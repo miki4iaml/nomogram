@@ -52,6 +52,9 @@ and this project adheres to
   unknowns it iterates. protee and pygraphviz are no longer development
   dependencies: the tests check the documents of `nomogram.graph` against a
   copy of the JSON schema of the format.
+- The software bill of materials attested with each release also covers
+  the `viz` extra: matplotlib and its own dependencies, which only this
+  extra installs, have the CycloneDX scope `optional`.
 
 ### Fixed
 
