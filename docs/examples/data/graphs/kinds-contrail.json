@@ -5,7 +5,7 @@
   "format": "protee-node-link/0",
   "producer": {
    "name": "nomogram",
-   "version": "0.10.0"
+   "version": "0.11.0"
   },
   "language": "en",
   "prefixes": {

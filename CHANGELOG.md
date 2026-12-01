@@ -8,6 +8,26 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-01
+
+The graphs of the catalog, for the drawings of protee, and a fuller
+software bill of materials. Three results:
+
+- The graph of a system holds the sources its equations cite and, for a
+  loop, the driver that iterates it: the thirteen equations of the loop
+  of COARE 3.6 cite five sources, with the number of the equation for two
+  of the citations, and its driver gives the 10 passes of the code and the
+  Newton method of nomogram ([the guide](docs/graphs.md)).
+- The documents follow the format `protee-node-link/0`, checked against
+  its JSON schema for the tree of the 175 kinds and for the four systems
+  of the catalog: nomogram's own keys prefixed, the edges of a system
+  mapped to P-Plan, each node IRI of a known vocabulary under a declared
+  prefix. Four of them are published as examples, and protee draws the
+  figures of the documentation from them.
+- The software bill of materials attested with each release covers the
+  `viz` extra: the ten components that only this extra installs have the
+  CycloneDX scope `optional`.
+
 ### Added
 
 - **The sources and the driver of a system, in its graph**:
@@ -2340,7 +2360,8 @@ First release.
 - Expressions accept `log10`, written `\log_{10}` in LaTeX.
 - README: usage example.
 
-[Unreleased]: https://github.com/miki4iaml/nomogram/compare/v0.10.0...develop
+[Unreleased]: https://github.com/miki4iaml/nomogram/compare/v0.11.0...develop
+[0.11.0]: https://github.com/miki4iaml/nomogram/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/miki4iaml/nomogram/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/miki4iaml/nomogram/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/miki4iaml/nomogram/compare/v0.7.0...v0.8.0
