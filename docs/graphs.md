@@ -73,7 +73,11 @@ The tree stops where the subset of QUDT that nomogram bundles stops: the
 parent of `RelativePartialPressure` in QUDT is not in it.
 
 Drawn by protee, with the styles of a script of the documentation
-([`graph_figures.py`](examples/graph_figures.py)), the same branch:
+([`graph_figures.py`](examples/graph_figures.py)), from the document
+[`kinds-relative-humidity.json`](examples/data/graphs/kinds-relative-humidity.json)
+that [`graph_documents.py`](examples/graph_documents.py) writes, the same
+branch (the documents of every figure of the documentation are in
+[`data/graphs`](examples/data/graphs/), examples of the format):
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/kinds-relative-humidity-dark.svg">
