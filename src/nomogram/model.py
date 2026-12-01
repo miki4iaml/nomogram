@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import datetime
 import math
+import re
 import warnings
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -92,6 +93,7 @@ __all__ = [
     "ValidityDomain",
     "ValidityWarning",
     "Variable",
+    "cited_authors",
 ]
 
 #: What :meth:`Formulation.evaluate` does with values outside the domains.
@@ -330,6 +332,57 @@ class Reference:
     status: ReferenceStatus
     note: str | None
     matches: tuple[ExternalMatch, ...]
+
+    @property
+    def author_year(self) -> str:
+        """The reference as a text cites it: Buck (1981), Wagner and Pruß
+        (2002), Edson et al. (2013), or the authors alone without a year.
+
+        The same label in the legends of plots and in the graphs of the
+        catalog (:func:`nomogram.graph.system_references`).
+        """
+        cited = cited_authors(self.authors)
+        return cited if self.year is None else f"{cited} ({self.year})"
+
+
+#: A personal author, "Surname, I.": initials follow the comma.
+_INITIALS = re.compile(r",\s*[A-ZÀ-Þ][.-]")
+
+#: One person in a list written with commas and "and": a surname, a comma,
+#: initials ("Edson, J. B., Jampana, V. and Hersbach, H.").
+_PERSON = re.compile(r"\s*(?:and\s+)?([^,;]+?),\s*((?:[A-ZÀ-Þ][a-zà-ÿ]?\.(?:\s|-)*)+)")
+
+
+def _people(text: str) -> list[str]:
+    """The surnames of a list of persons written with commas and "and", or
+    nothing if the text is anything else (a body, a single name)."""
+    names: list[str] = []
+    end = 0
+    for match in _PERSON.finditer(text):
+        if text[end : match.start()].strip(" ,"):
+            return []
+        names.append(match.group(1).strip())
+        end = match.end()
+    return names if not text[end:].strip(" ,.") else []
+
+
+def cited_authors(text: str) -> str:
+    """The authors as a text cites them: Buck; Wagner and Pruß; Dickson et al.
+
+    A personal author keeps the surname ("Buck, A. L." is Buck); a body
+    keeps its whole name ("IOC, SCOR and IAPSO"). The catalog separates
+    authors by semicolons, or writes them as a list with commas and "and"
+    ("Large, W. G. and Yeager, S. G."): both are read.
+    """
+    if ";" not in text:
+        people = _people(text)
+        if len(people) > 1:
+            return f"{people[0]} et al." if len(people) > 2 else " and ".join(people)
+    names = [
+        author.split(",")[0].strip() if _INITIALS.search(author) else author.strip()
+        for author in text.split(";")
+    ]
+    return f"{names[0]} et al." if len(names) > 2 else " and ".join(names)
 
 
 class UnitBasis(Enum):

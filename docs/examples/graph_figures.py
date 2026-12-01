@@ -103,15 +103,16 @@ def loop_document() -> dict[str, Any]:
         if node["type"] != "nomogram:equation":
             continue
         variable = nodes["variables." + node["id"].split(".", 1)[1]]
-        unit = variable.get("unit_symbol")
+        unit = variable.get("nomogram:unit_symbol")
+        rank = node["nomogram:rank"]
         merged.append(
             {
                 "id": node["id"],
-                "label": f"({node['rank']}) {variable['label']}"
+                "label": f"({rank}) {variable['label']}"
                 + ("" if unit in (None, "1") else f", {unit}"),
                 "type": "nomogram:equation",
                 "role": variable["role"],
-                "rank": node["rank"],
+                "nomogram:rank": rank,
                 "description": node["label"],
             }
         )
@@ -137,7 +138,7 @@ def loop_document() -> dict[str, Any]:
             f"Newton's method in nomogram\niterates {', '.join(unknowns)}"
         ),
         "type": "nomogram:solver",
-        "rank": 0,
+        "nomogram:rank": 0,
     }
     document = copy.deepcopy(base)
     document["nodes"] = [driver, *merged]
@@ -146,7 +147,7 @@ def loop_document() -> dict[str, Any]:
     vocabulary["type"] = [
         value
         for value in vocabulary["type"]
-        if value["id"] not in {"nomogram:gives", "nomogram:variable"}
+        if value["id"] in {"nomogram:equation", "nomogram:reads"}
     ] + [{"id": "nomogram:solver", "on": "node", "label": "loop driver"}]
     vocabulary["role"] = [v for v in vocabulary["role"] if v["id"] != "nomogram:input"]
     return document
@@ -154,7 +155,8 @@ def loop_document() -> dict[str, Any]:
 
 def chain_document() -> dict[str, Any]:
     """The chain of the guide to contrails: its formulations as a system
-    without a loop, built for the figure, each solved in turn."""
+    without a loop, built for the figure, each solved in turn; without the
+    sources the equations cite, which the figure leaves out."""
     formulations = catalog().formulations
     chain = System(
         key="contrail_chain",
@@ -162,7 +164,18 @@ def chain_document() -> dict[str, Any]:
         equations=tuple(Equation(formulations[key]) for key in CHAIN),
         start={},
     )
-    return system_graph(chain)
+    document = system_graph(chain)
+    document["nodes"] = [
+        n for n in document["nodes"] if n["type"] != "nomogram:reference"
+    ]
+    document["edges"] = [e for e in document["edges"] if e["type"] != "cito:cites"]
+    vocabulary = document["graph"]["vocabulary"]
+    vocabulary["type"] = [
+        v
+        for v in vocabulary["type"]
+        if v["id"] not in {"nomogram:reference", "cito:cites"}
+    ]
+    return document
 
 
 def loop_styles(theme: str) -> Styles:
@@ -385,7 +398,7 @@ def figures() -> dict[str, str]:
     drawn: list[
         tuple[str, dict[str, Any], Callable[[str], Styles], str | None, str, str | None]
     ] = [
-        ("coare-loop", loop_document(), loop_styles, "rank", "ortho", None),
+        ("coare-loop", loop_document(), loop_styles, "nomogram:rank", "ortho", None),
         (
             "kinds-relative-humidity",
             kind_graph(BRANCH),
@@ -395,7 +408,14 @@ def figures() -> dict[str, str]:
             None,
         ),
         ("kinds-contrail", kind_graph(CONTRAIL), branch_styles, None, "polyline", "LR"),
-        ("contrail-chain", chain_document(), loop_styles, "rank", "polyline", None),
+        (
+            "contrail-chain",
+            chain_document(),
+            loop_styles,
+            "nomogram:rank",
+            "polyline",
+            None,
+        ),
     ]
     found: dict[str, str] = {}
     for name, document, styles_of, order_by, splines, rankdir in drawn:

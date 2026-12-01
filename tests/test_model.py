@@ -190,3 +190,31 @@ def test_formulations_are_immutable() -> None:
         SONNTAG.label = "changed"  # type: ignore[misc]
     with pytest.raises(TypeError):
         SONNTAG.domains[0].bounds["t"] = (0.0, 1.0)  # type: ignore[index]
+
+
+def test_authors_are_cited_whichever_way_the_catalog_lists_them() -> None:
+    from nomogram.model import cited_authors
+
+    # Separated by semicolons, or listed with commas and "and".
+    assert cited_authors("Wagner, W.; Pruß, A.") == "Wagner and Pruß"
+    assert cited_authors("Large, W. G. and Yeager, S. G.") == "Large and Yeager"
+    assert cited_authors("Holtslag, A. A. M. and De Bruin, H. A. R.") == (
+        "Holtslag and De Bruin"
+    )
+    assert (
+        cited_authors("Edson, J. B., Jampana, V., Weller, R. A. and Hersbach, H.")
+        == "Edson et al."
+    )
+    # A body keeps its whole name, commas and "and" included.
+    assert cited_authors("IOC, SCOR and IAPSO") == "IOC, SCOR and IAPSO"
+    assert cited_authors("NOAA Physical Sciences Laboratory") == (
+        "NOAA Physical Sciences Laboratory"
+    )
+
+
+def test_a_reference_is_cited_by_its_authors_and_year() -> None:
+    references = catalog().references
+    assert references["edson2013"].author_year == "Edson et al. (2013)"
+    assert references["buck1981"].author_year == "Buck (1981)"
+    undated = dataclasses.replace(references["buck1981"], year=None)
+    assert undated.author_year == "Buck"

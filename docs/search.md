@@ -165,8 +165,10 @@ written in the catalog (`derivative`), by contrast, is an entry, found
 by its kind, by `provenance="derived"` and by `used_by` of its source. So is a
 graph of the catalog ([Graphs of kinds and systems](graphs.md)):
 `kind_graph` takes the kinds a search finds
-(`kind_graph(c.search("humid*", section="kinds"))`), `system_graph` a
-system.
+(`kind_graph(c.search("humid*", section="kinds"))`), `system_graph` and
+`system_references` a system. The sources a system's graph shows are
+references of the catalog, which a search finds as any entry
+(`c.search("edson", section="references")`).
 
 ## What grows without changing searches
 
