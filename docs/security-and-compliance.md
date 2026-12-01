@@ -2,13 +2,13 @@
 
 An assessment file for those who approve the use of nomogram on a
 laboratory network, in particular one without direct Internet access,
-and for the users who prepare that request. State as of 25 November 2026.
+and for the users who prepare that request. State as of 1 December 2026.
 
 | Item | Value |
 |---|---|
 | Component | nomogram, a Python library of scientific formulas |
-| Published version assessed | 0.10.0 (25 November 2026), on PyPI |
-| State of development | `develop` branch as of 25 November 2026 |
+| Published version assessed | 0.11.0 (1 December 2026), on PyPI |
+| State of development | `develop` branch as of 1 December 2026 |
 | Repository | <https://github.com/miki4iaml/nomogram> |
 | Licence | BSD-3-Clause (code); CC BY 4.0 and CC0 1.0 (third-party data) |
 | Persistent identifier | concept DOI 10.5281/zenodo.23373134 (Zenodo) |
@@ -64,7 +64,7 @@ evaluates them.
 
 **Run-time dependencies** (package installed without options) [public]:
 
-| Dependency | Version as of 25 November 2026 | Licence |
+| Dependency | Version as of 1 December 2026 | Licence |
 |---|---|---|
 | numpy | 2.5.4 | BSD-3-Clause (and 0BSD, MIT, Zlib, CC0 components) |
 | sympy | 1.14.0 | BSD |
@@ -176,8 +176,8 @@ identically in continuous integration [public:
   ([check_image_metadata.py](../scripts/check_image_metadata.py));
 - format of commit messages (Conventional Commits).
 
-**Tests** [public]: 3,211 tests as of 25 November 2026, run on the full,
-blocking matrix; branch coverage measured (99 % as of 25 November
+**Tests** [public]: 3,238 tests as of 1 December 2026, run on the full,
+blocking matrix; branch coverage measured (99 % as of 1 December
 2026), with a floor of 80 % required in every configuration.
 
 **Randomized tests of the expression parser** [public:
@@ -227,7 +227,7 @@ as diffs, never run in an environment where an agent works [public:
 
 ### 5.5 Alerts raised and handled
 
-As of 25 November 2026 [administrator: Security tab; public: the pull
+As of 1 December 2026 [administrator: Security tab; public: the pull
 requests cited]:
 - **Dependabot alerts**: 58, all fixed, none on a run-time dependency.
   40 concerned Pillow, which matplotlib brings with the `viz` extra; the
@@ -236,7 +236,11 @@ requests cited]:
   Dependabot pull request updated them ([#71](https://github.com/miki4iaml/nomogram/pull/71)).
 - **Dependabot version updates**: five pull requests, merged ([#5](https://github.com/miki4iaml/nomogram/pull/5), [#71](https://github.com/miki4iaml/nomogram/pull/71),
   [#154](https://github.com/miki4iaml/nomogram/pull/154), [#176](https://github.com/miki4iaml/nomogram/pull/176), [#216](https://github.com/miki4iaml/nomogram/pull/216)), read as diffs since 31 October (section 5.4); the last
-  one showed that pytest 9.2 broke a test, fixed first ([#179](https://github.com/miki4iaml/nomogram/pull/179)).
+  one showed that pytest 9.2 broke a test, fixed first ([#179](https://github.com/miki4iaml/nomogram/pull/179)). Two were
+  closed by Dependabot itself, their updates taken another way ([#214](https://github.com/miki4iaml/nomogram/pull/214),
+  [#242](https://github.com/miki4iaml/nomogram/pull/242)); one is open and held back ([#254](https://github.com/miki4iaml/nomogram/pull/254)): it brings a release
+  candidate of SymPy 1.15, which changes the printing and the typing of
+  expressions, and nomogram adapts to SymPy 1.15 once it is stable.
 - **CodeQL**: two alerts, both in tests, fixed before their pull request
   was merged: a test variable named like a secret ([#147](https://github.com/miki4iaml/nomogram/pull/147)), an imprecise
   filter of URLs ([#169](https://github.com/miki4iaml/nomogram/pull/169)).
@@ -276,8 +280,8 @@ The maintainer keeps a log of the alerts and of how each was handled
 then the SBOM, which the first command alone does not check:
 
 ```
-gh attestation verify nomogram-0.10.0-py3-none-any.whl --repo miki4iaml/nomogram
-gh attestation verify nomogram-0.10.0-py3-none-any.whl --repo miki4iaml/nomogram --predicate-type https://cyclonedx.org/bom
+gh attestation verify nomogram-0.11.0-py3-none-any.whl --repo miki4iaml/nomogram
+gh attestation verify nomogram-0.11.0-py3-none-any.whl --repo miki4iaml/nomogram --predicate-type https://cyclonedx.org/bom
 ```
 
 ## 7. Installation on a network without Internet access
@@ -287,7 +291,7 @@ A suggested procedure, to adapt to local rules [user]:
    for the target platform:
 
    ```
-   python -m pip download nomogram==0.10.0 --dest packages --only-binary=:all:
+   python -m pip download nomogram==0.11.0 --dest packages --only-binary=:all:
    ```
 
    For a platform or Python version other than the workstation's, add
@@ -299,7 +303,7 @@ A suggested procedure, to adapt to local rules [user]:
 4. On the target workstation, install without network access:
 
    ```
-   python -m pip install --no-index --find-links packages nomogram==0.10.0
+   python -m pip install --no-index --find-links packages nomogram==0.11.0
    ```
 
    To lock versions and digests, use a requirements file with hashes
