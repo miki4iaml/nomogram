@@ -1,0 +1,414 @@
+{
+ "directed": true,
+ "multigraph": true,
+ "graph": {
+  "format": "protee-node-link/0",
+  "producer": {
+   "name": "nomogram",
+   "version": "0.11.0"
+  },
+  "language": "en",
+  "prefixes": {
+   "qudt": "http://qudt.org/schema/qudt/",
+   "skos": "http://www.w3.org/2004/02/skos/core#",
+   "wikibase": "http://wikiba.se/ontology#",
+   "nomogram": null,
+   "quantitykind": "http://qudt.org/vocab/quantitykind/",
+   "si-quantity": "https://si-digital-framework.org/quantities/",
+   "wd": "http://www.wikidata.org/entity/"
+  },
+  "vocabulary": {
+   "type": [
+    {
+     "id": "qudt:QuantityKind",
+     "on": "node",
+     "label": "quantity kind"
+    },
+    {
+     "id": "wikibase:Item",
+     "on": "node",
+     "label": "Wikidata item"
+    },
+    {
+     "id": "skos:Concept",
+     "on": "node",
+     "label": "external concept"
+    },
+    {
+     "id": "qudt:specializationOf",
+     "on": "edge",
+     "label": "specializes"
+    },
+    {
+     "id": "skos:exactMatch",
+     "on": "edge",
+     "label": "exact match",
+     "symmetric": true
+    },
+    {
+     "id": "skos:closeMatch",
+     "on": "edge",
+     "label": "close match",
+     "symmetric": true
+    },
+    {
+     "id": "skos:broadMatch",
+     "on": "edge",
+     "label": "broad match"
+    }
+   ],
+   "origin": [
+    {
+     "id": "qudt",
+     "on": "node",
+     "label": "QUDT kind"
+    },
+    {
+     "id": "nomogram",
+     "on": "node",
+     "label": "nomogram kind",
+     "description": "a kind QUDT lacks, declared by nomogram as a specialization of a QUDT kind or of a provisional one"
+    },
+    {
+     "id": "provisional",
+     "on": "node",
+     "label": "provisional kind",
+     "description": "a kind with no QUDT kind to specialize, admitted while a pull request adding it to QUDT is open, or merged and awaiting a QUDT release"
+    }
+   ]
+  }
+ },
+ "nodes": [
+  {
+   "id": "kinds.DimensionlessRatio",
+   "label": "Dimensionless Ratio",
+   "type": "qudt:QuantityKind",
+   "origin": "qudt",
+   "iri": "http://qudt.org/vocab/quantitykind/DimensionlessRatio"
+  },
+  {
+   "id": "kinds.Efficiency",
+   "label": "Efficiency",
+   "type": "qudt:QuantityKind",
+   "origin": "qudt",
+   "iri": "http://qudt.org/vocab/quantitykind/Efficiency"
+  },
+  {
+   "id": "kinds.HeatingValue",
+   "label": "Calorific Value",
+   "type": "qudt:QuantityKind",
+   "origin": "qudt",
+   "iri": "http://qudt.org/vocab/quantitykind/HeatingValue"
+  },
+  {
+   "id": "kinds.InverseTemperature",
+   "label": "Inverse Temperature",
+   "type": "qudt:QuantityKind",
+   "origin": "qudt",
+   "iri": "http://qudt.org/vocab/quantitykind/InverseTemperature"
+  },
+  {
+   "id": "kinds.MassRatio",
+   "label": "Mass Ratio",
+   "type": "qudt:QuantityKind",
+   "origin": "qudt",
+   "iri": "http://qudt.org/vocab/quantitykind/MassRatio"
+  },
+  {
+   "id": "kinds.MixingLineSlope",
+   "label": "Mixing Line Slope",
+   "type": "qudt:QuantityKind",
+   "origin": "provisional",
+   "nomogram:pending": "https://github.com/qudt/qudt-public-repo/pull/1621"
+  },
+  {
+   "id": "kinds.SaturationVapourPressureSlope",
+   "label": "Saturation Vapour Pressure Slope",
+   "type": "qudt:QuantityKind",
+   "origin": "provisional",
+   "nomogram:pending": "https://github.com/qudt/qudt-public-repo/pull/1622"
+  },
+  {
+   "id": "kinds.SpecificEnergy",
+   "label": "Specific Energy",
+   "type": "qudt:QuantityKind",
+   "origin": "qudt",
+   "iri": "http://qudt.org/vocab/quantitykind/SpecificEnergy"
+  },
+  {
+   "id": "kinds.Temperature",
+   "label": "Temperature",
+   "type": "qudt:QuantityKind",
+   "origin": "qudt",
+   "iri": "http://qudt.org/vocab/quantitykind/Temperature"
+  },
+  {
+   "id": "kinds.OverallPropulsionEfficiency",
+   "label": "Overall Propulsion Efficiency",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
+   "id": "kinds.LowerHeatingValue",
+   "label": "Lower Heating Value",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
+   "id": "kinds.EmissionIndexOfWaterVapour",
+   "label": "Emission Index of Water Vapour",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
+   "id": "kinds.ContrailFactor",
+   "label": "Contrail Factor",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
+   "id": "kinds.ContrailMaximumThresholdTemperature",
+   "label": "Maximum Threshold Temperature of Contrail Formation",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
+   "id": "kinds.ContrailThresholdTemperature",
+   "label": "Threshold Temperature of Contrail Formation",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
+   "id": "kinds.ContrailMaximumThresholdTemperatureWithRespectToIce",
+   "label": "Maximum Threshold Temperature of Contrail Formation with respect to Ice",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
+   "id": "kinds.ContrailThresholdTemperatureWithRespectToIce",
+   "label": "Threshold Temperature of Contrail Formation with respect to Ice",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
+   "id": "kinds.ContrailCriticalRelativeHumidity",
+   "label": "Critical Relative Humidity of Contrail Formation",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
+   "id": "kinds.ContrailAvailableMoisturePerDegree",
+   "label": "Moisture Available from the Exhaust per Degree of Temperature Rise",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
+   "id": "kinds.ContrailCriticalTemperatureAtFixedMixing",
+   "label": "Critical Temperature of Contrail Formation at a Given Mixing",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
+   "id": "kinds.SaturationVapourPressureSlopeOverWater",
+   "label": "Slope of the Saturation Vapour Pressure over Water",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "water-vapour"
+  },
+  {
+   "id": "kinds.SaturationVapourPressureSlopeOverIce",
+   "label": "Slope of the Saturation Vapour Pressure over Ice",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "water-vapour"
+  },
+  {
+   "id": "http://www.wikidata.org/entity/Q11945244",
+   "label": "Q11945244",
+   "type": "wikibase:Item",
+   "iri": "http://www.wikidata.org/entity/Q11945244"
+  },
+  {
+   "id": "http://www.wikidata.org/entity/Q107028650",
+   "label": "Q107028650",
+   "type": "wikibase:Item",
+   "iri": "http://www.wikidata.org/entity/Q107028650"
+  },
+  {
+   "id": "http://www.wikidata.org/entity/Q1563068",
+   "label": "Q1563068",
+   "type": "wikibase:Item",
+   "iri": "http://www.wikidata.org/entity/Q1563068"
+  },
+  {
+   "id": "http://www.wikidata.org/entity/Q3023293",
+   "label": "Q3023293",
+   "type": "wikibase:Item",
+   "iri": "http://www.wikidata.org/entity/Q3023293"
+  },
+  {
+   "id": "https://si-digital-framework.org/quantities/SENG",
+   "label": "SENG",
+   "type": "skos:Concept",
+   "iri": "https://si-digital-framework.org/quantities/SENG"
+  },
+  {
+   "id": "http://www.wikidata.org/entity/Q11466",
+   "label": "Q11466",
+   "type": "wikibase:Item",
+   "iri": "http://www.wikidata.org/entity/Q11466"
+  },
+  {
+   "id": "http://www.wikidata.org/entity/Q902126",
+   "label": "Q902126",
+   "type": "wikibase:Item",
+   "iri": "http://www.wikidata.org/entity/Q902126"
+  }
+ ],
+ "edges": [
+  {
+   "source": "kinds.Efficiency",
+   "target": "http://www.wikidata.org/entity/Q11945244",
+   "key": 0,
+   "type": "skos:closeMatch",
+   "nomogram:verified": "2026-11-25"
+  },
+  {
+   "source": "kinds.HeatingValue",
+   "target": "kinds.SpecificEnergy",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.InverseTemperature",
+   "target": "http://www.wikidata.org/entity/Q107028650",
+   "key": 0,
+   "type": "skos:closeMatch",
+   "nomogram:verified": "2026-11-25"
+  },
+  {
+   "source": "kinds.MassRatio",
+   "target": "http://www.wikidata.org/entity/Q1563068",
+   "key": 0,
+   "type": "skos:closeMatch",
+   "nomogram:verified": "2026-11-25"
+  },
+  {
+   "source": "kinds.SpecificEnergy",
+   "target": "http://www.wikidata.org/entity/Q3023293",
+   "key": 0,
+   "type": "skos:closeMatch",
+   "nomogram:verified": "2026-11-25"
+  },
+  {
+   "source": "kinds.SpecificEnergy",
+   "target": "https://si-digital-framework.org/quantities/SENG",
+   "key": 0,
+   "type": "skos:exactMatch",
+   "nomogram:verified": "2026-11-25"
+  },
+  {
+   "source": "kinds.Temperature",
+   "target": "http://www.wikidata.org/entity/Q11466",
+   "key": 0,
+   "type": "skos:closeMatch",
+   "nomogram:verified": "2026-11-25"
+  },
+  {
+   "source": "kinds.OverallPropulsionEfficiency",
+   "target": "kinds.Efficiency",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.LowerHeatingValue",
+   "target": "kinds.HeatingValue",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.LowerHeatingValue",
+   "target": "http://www.wikidata.org/entity/Q902126",
+   "key": 0,
+   "type": "skos:broadMatch",
+   "nomogram:verified": "2026-11-25"
+  },
+  {
+   "source": "kinds.EmissionIndexOfWaterVapour",
+   "target": "kinds.MassRatio",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.ContrailFactor",
+   "target": "kinds.InverseTemperature",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.ContrailMaximumThresholdTemperature",
+   "target": "kinds.Temperature",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.ContrailThresholdTemperature",
+   "target": "kinds.Temperature",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.ContrailMaximumThresholdTemperatureWithRespectToIce",
+   "target": "kinds.Temperature",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.ContrailThresholdTemperatureWithRespectToIce",
+   "target": "kinds.Temperature",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.ContrailCriticalRelativeHumidity",
+   "target": "kinds.DimensionlessRatio",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.ContrailAvailableMoisturePerDegree",
+   "target": "kinds.InverseTemperature",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.ContrailCriticalTemperatureAtFixedMixing",
+   "target": "kinds.Temperature",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.SaturationVapourPressureSlopeOverWater",
+   "target": "kinds.SaturationVapourPressureSlope",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.SaturationVapourPressureSlopeOverIce",
+   "target": "kinds.SaturationVapourPressureSlope",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 [project]
 name = "nomogram"
-version = "0.10.0"
+version = "0.11.0"
 description = "Repository of scientific formulas: notations, units, validity domains"
 readme = "README.md"
 authors = [
@@ -65,7 +65,6 @@ dev = [
     "jsonschema>=4.18",
     "mypy>=2.4.0",
     "pre-commit>=4.6.2",
-    "protee[viz]>=0.1.0",
     "pytest>=9.1.1",
     "rdflib>=7.6",
     "ruff>=0.16.9",
@@ -82,6 +81,12 @@ enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 [[tool.mypy.overrides]]
 # SymPy and mpmath ship no type information (no py.typed marker).
 module = ["sympy", "sympy.*", "mpmath", "mpmath.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# protee draws the graph figures of the documentation outside nomogram's
+# lock (docs/examples/graph_figures.py, run by `uv run --isolated`).
+module = ["protee", "protee.*"]
 ignore_missing_imports = true
 
 [tool.pytest]

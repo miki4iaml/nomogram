@@ -5,6 +5,7 @@
 
 import dataclasses
 import math
+import re
 import warnings
 from typing import Any
 
@@ -12,7 +13,7 @@ import numpy as np
 import pytest
 
 from nomogram.catalog import catalog, load_catalog
-from nomogram.model import DomainBasis, OutOfDomainError, ValidityWarning
+from nomogram.model import DomainBasis, OutOfDomainError, ValidityWarning, cited_authors
 from nomogram.units import Q_
 
 CATALOG = catalog()
@@ -190,3 +191,66 @@ def test_formulations_are_immutable() -> None:
         SONNTAG.label = "changed"  # type: ignore[misc]
     with pytest.raises(TypeError):
         SONNTAG.domains[0].bounds["t"] = (0.0, 1.0)  # type: ignore[index]
+
+
+def test_authors_are_cited_whichever_way_the_catalog_lists_them() -> None:
+    from nomogram.model import cited_authors
+
+    # Separated by semicolons, or listed with commas and "and".
+    assert cited_authors("Wagner, W.; Pruß, A.") == "Wagner and Pruß"
+    assert cited_authors("Large, W. G. and Yeager, S. G.") == "Large and Yeager"
+    assert cited_authors("Holtslag, A. A. M. and De Bruin, H. A. R.") == (
+        "Holtslag and De Bruin"
+    )
+    assert (
+        cited_authors("Edson, J. B., Jampana, V., Weller, R. A. and Hersbach, H.")
+        == "Edson et al."
+    )
+    # An initial without a period: Edgar L Andreas signs "Andreas, E. L".
+    assert (
+        cited_authors("Grachev, A. A., Andreas, E. L, Fairall, C. W. and Guest, P. S.")
+        == "Grachev et al."
+    )
+    assert cited_authors("Andreas, E. L and Fairall, C. W.") == "Andreas and Fairall"
+    # A body keeps its whole name, commas and "and" included.
+    assert cited_authors("IOC, SCOR and IAPSO") == "IOC, SCOR and IAPSO"
+    assert cited_authors("NOAA, NASA, US Air Force") == "NOAA, NASA, US Air Force"
+    assert cited_authors("NOAA Physical Sciences Laboratory") == (
+        "NOAA Physical Sciences Laboratory"
+    )
+
+
+def test_no_list_of_persons_of_the_catalog_is_cited_by_its_first_name_alone() -> None:
+    # A list of persons ("Surname, I." and "and", no semicolon) is cited
+    # "A and B" or "A et al.", never by the first surname alone.
+    lists = {
+        key: reference.authors
+        for key, reference in catalog().references.items()
+        if ";" not in reference.authors
+        and " and " in reference.authors
+        and re.search(r",\s*[A-ZÀ-Þ]\.", reference.authors)
+    }
+    assert len(lists) == 19
+    for key, authors in lists.items():
+        cited = cited_authors(authors)
+        assert " et al." in cited or " and " in cited, (key, cited)
+
+
+def test_the_address_of_a_doi_is_encoded() -> None:
+    references = catalog().references
+    assert references["edson2013"].doi_address == (
+        "https://doi.org/10.1175/JPO-D-12-0173.1"
+    )
+    assert references["fairall2003"].doi_address == (
+        "https://doi.org/10.1175/1520-0442(2003)016%3C0571:BPOASF%3E2.0.CO;2"
+    )
+    without_doi = dataclasses.replace(references["fairall2003"], doi=None)
+    assert without_doi.doi_address is None
+
+
+def test_a_reference_is_cited_by_its_authors_and_year() -> None:
+    references = catalog().references
+    assert references["edson2013"].author_year == "Edson et al. (2013)"
+    assert references["buck1981"].author_year == "Buck (1981)"
+    undated = dataclasses.replace(references["buck1981"], year=None)
+    assert undated.author_year == "Buck"

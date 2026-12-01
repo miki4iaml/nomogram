@@ -476,7 +476,14 @@ def _records(catalog: Catalog) -> list[_Record]:
             _Record(
                 Entry("references", key, _join(r.authors, r.year, r.title), r),
                 words(_join(text, _matches_text(r.matches)))
-                | _whole(r.doi, r.url, f"https://doi.org/{r.doi}" if r.doi else None),
+                # The address of the DOI, encoded as the graphs and the
+                # guides write it, and bare as a reader may paste it.
+                | _whole(
+                    r.doi,
+                    r.url,
+                    r.doi_address,
+                    f"https://doi.org/{r.doi}" if r.doi else None,
+                ),
                 {},
                 citations=_sourced(catalog, key),
             )

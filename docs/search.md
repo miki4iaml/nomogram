@@ -41,8 +41,10 @@ c.uses("formulations.itu_r_p453_es_water")          # its parts, kinds, source
 - **Unit and scale symbols** are also kept whole, signs included: `°C`,
   `g/kg` or `%` finds its unit. So are the **DOI and URL** of a reference
   and the URL of a cross-check: `10.1016/0304-4203(80)90024-9` finds its
-  reference, bare or as its `https://doi.org/` address, and a wildcard
-  finds the addresses of one site (`*archive.org*`).
+  reference, bare or as its `https://doi.org/` address, written as a
+  reader pastes it or encoded as the graphs and the guides write it
+  (`Reference.doi_address`: `<` becomes `%3C`), and a wildcard finds the
+  addresses of one site (`*archive.org*`).
 - There is no approximate matching: a misspelt word finds nothing, which
   a wildcard can usually fix (`hum*d*`).
 
@@ -165,8 +167,10 @@ written in the catalog (`derivative`), by contrast, is an entry, found
 by its kind, by `provenance="derived"` and by `used_by` of its source. So is a
 graph of the catalog ([Graphs of kinds and systems](graphs.md)):
 `kind_graph` takes the kinds a search finds
-(`kind_graph(c.search("humid*", section="kinds"))`), `system_graph` a
-system.
+(`kind_graph(c.search("humid*", section="kinds"))`), `system_graph` and
+`system_references` a system. The sources a system's graph shows are
+references of the catalog, which a search finds as any entry
+(`c.search("edson", section="references")`).
 
 ## What grows without changing searches
 

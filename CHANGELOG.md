@@ -8,6 +8,94 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-01
+
+The graphs of the catalog, for the drawings of protee, and a fuller
+software bill of materials. Three results:
+
+- The graph of a system holds the sources its equations cite and, for a
+  loop, the driver that iterates it: the thirteen equations of the loop
+  of COARE 3.6 cite five sources, with the number of the equation for two
+  of the citations, and its driver gives the 10 passes of the code and the
+  Newton method of nomogram ([the guide](docs/graphs.md)).
+- The documents follow the format `protee-node-link/0`, checked against
+  its JSON schema for the tree of the 175 kinds and for the four systems
+  of the catalog: nomogram's own keys prefixed, the edges of a system
+  mapped to P-Plan, each node IRI of a known vocabulary under a declared
+  prefix. Four of them are published as examples, and protee draws the
+  figures of the documentation from them.
+- The software bill of materials attested with each release covers the
+  `viz` extra: the ten components that only this extra installs have the
+  CycloneDX scope `optional`.
+
+### Added
+
+- **The sources and the driver of a system, in its graph**:
+  `system_graph` adds the sources the equations cite, as nodes of type
+  `nomogram:reference` (labelled as a text cites them, with their title,
+  the address of their DOI as `iri` and an address to follow as `url`), and
+  an edge `cito:cites` from an equation to each source, with the number of
+  the equation in that source as `locator` when the catalog gives it; a
+  system with a loop starts with its driver, `nomogram:driver` (the passes
+  of the source and Newton's method), with an edge `nomogram:iterates` to
+  each unknown. The declared types `nomogram:gives` and `nomogram:reads`
+  say which terms of P-Plan they correspond to (`mappings`, in the form of
+  SSSOM), and each node IRI from a vocabulary nomogram knows has that
+  vocabulary declared among the prefixes (`quantitykind` and `si-quantity`
+  as QUDT declares them, `wd`, `cf-standard-name`, `doi`)
+  ([the guide](docs/graphs.md)).
+- `nomogram.graph.system_references`: the sources of a system in the order
+  a text numbers them; `Reference.author_year` and
+  `nomogram.model.cited_authors`: the label they are cited by, the same in
+  the legends of plots and in the graphs.
+- `Reference.doi_address`: the address of a DOI, encoded so that a link
+  or an IRI can hold it (`<` becomes `%3C`); the search finds a reference
+  by this address as by the bare one.
+- The rosetta maps the graphs to P-Plan, PROV, SSSOM, XDSM and the N²
+  matrix, with their false friends (`prov:specializationOf` is not
+  `qudt:specializationOf`) ([the rosetta](docs/rosetta.md)).
+- The documents the graph figures of the documentation are drawn from,
+  published in `docs/examples/data/graphs/` by `graph_documents.py`:
+  examples of the format `protee-node-link/0`; a test checks that they
+  follow the catalog.
+
+### Changed
+
+- **Incompatible**: in the documents of `nomogram.graph`, nomogram's own
+  keys take its prefix: `rank`, `formulation`, `outside`, `kind`, `unit`,
+  `unit_symbol`, `verified` and `pending`, and `reference` in `graph`,
+  become `nomogram:rank` and so on, so that a key without prefix is
+  always one of the format `protee-node-link/0` or an attribute the
+  document declares. The reference of a system is written only when the
+  catalog holds it, as a node of the graph. A drawing ordered by rank
+  passes `order_by="nomogram:rank"`.
+- A provisional kind, in the graphs, is described as admitted while its
+  pull request to QUDT is open, or merged and awaiting a QUDT release.
+- The graph figures of the documentation are drawn by protee 0.5.0
+  through its own functions (each equation contracted with the variable it
+  gives, themes, legend, logo below the figure), by a command outside
+  nomogram's lock; the driver of the loop of COARE 3.6 is linked to the
+  unknowns it iterates. protee and pygraphviz are no longer development
+  dependencies: the tests check the documents of `nomogram.graph` against a
+  copy of the JSON schema of the format.
+- The software bill of materials attested with each release also covers
+  the `viz` extra: matplotlib and its own dependencies, which only this
+  extra installs, have the CycloneDX scope `optional`.
+
+### Fixed
+
+- Authors listed with commas and "and" (19 references of the catalog, such
+  as Edson et al. 2013, Large and Yeager 2004, or Grachev et al. 2007,
+  whose "Andreas, E. L" has an initial without a period) were cited by
+  their first surname alone in the legends of plots; they are now cited as
+  a text cites them.
+- Six links of the bibliography of the guide to the evaporation duct were
+  broken: the DOIs of the American Meteorological Society hold `<` and
+  `>`, now encoded in their address.
+- In the graphs of kinds, the declared description of the origin
+  `nomogram` admits a kind that specializes a provisional one; the rosetta
+  gives the roles of a system's graph with their prefix.
+
 ## [0.10.0] - 2026-11-25
 
 Contrail formation from aircraft exhaust, and what the model needed for
@@ -2272,7 +2360,8 @@ First release.
 - Expressions accept `log10`, written `\log_{10}` in LaTeX.
 - README: usage example.
 
-[Unreleased]: https://github.com/miki4iaml/nomogram/compare/v0.10.0...develop
+[Unreleased]: https://github.com/miki4iaml/nomogram/compare/v0.11.0...develop
+[0.11.0]: https://github.com/miki4iaml/nomogram/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/miki4iaml/nomogram/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/miki4iaml/nomogram/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/miki4iaml/nomogram/compare/v0.7.0...v0.8.0

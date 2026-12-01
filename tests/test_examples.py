@@ -558,7 +558,8 @@ def test_coare_example_writes_its_plot(
     assert output.read_bytes().startswith(b"\x89PNG")
 
 
-GRAPH_FIGURES = ROOT / "docs" / "examples" / "graph_figures.py"
+GRAPH_DOCUMENTS = ROOT / "docs" / "examples" / "graph_documents.py"
+GRAPH_DATA = ROOT / "docs" / "examples" / "data" / "graphs"
 IMAGES = ROOT / "docs" / "images"
 FIGURES = {
     "coare-loop": ROOT / "docs" / "coare-system.md",
@@ -566,89 +567,131 @@ FIGURES = {
     "kinds-contrail": ROOT / "docs" / "contrails.md",
     "contrail-chain": ROOT / "docs" / "contrails.md",
 }
+#: The document each figure is drawn from, when the figure keeps the labels
+#: of its nodes (the loop relabels its equations: see its own test).
+DRAWN_FROM = {
+    "kinds-relative-humidity": "kinds-relative-humidity",
+    "kinds-contrail": "kinds-contrail",
+    "contrail-chain": "contrail-chain",
+}
 
 
-def projection(svg: str) -> list[tuple[str, ...]]:
-    """What a figure shows, without where: each element with its colours,
-    its dashes, its text and its tooltip. Graphviz measures text with the fonts of the
-    workstation, so that positions and sizes differ from one system to
-    another; what is drawn does not."""
-    from xml.etree import ElementTree
-
-    rows: list[tuple[str, ...]] = []
-    for element in ElementTree.fromstring(svg).iter():
-        tag = element.tag.rsplit("}", 1)[-1]
-        if tag == "image":
-            rows.append((tag,))
-            continue
-        rows.append(
-            (
-                tag,
-                element.get("fill", ""),
-                element.get("stroke", ""),
-                element.get("stroke-dasharray", ""),
-                (element.text or "").strip(),
-                element.get("{http://www.w3.org/1999/xlink}title", ""),
-            )
-        )
-    return rows
+def _svg_texts(root: Any) -> set[str]:
+    """The texts and titles of an SVG: what it writes and what it shows on hover."""
+    titles = {e.get("{http://www.w3.org/1999/xlink}title") for e in root.iter()}
+    texts = {
+        (e.text or "").strip()
+        for e in root.iter()
+        if e.tag.endswith("}text") or e.tag.endswith("}title")
+    }
+    return {s for s in titles | texts if s}
 
 
 @pytest.fixture(scope="module")
-def drawn(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """The figures drawn anew, in a process of their own: a crash of
-    Graphviz then fails the tests instead of the whole run."""
-    import subprocess
-    import sys
+def graph_documents() -> Any:
+    spec = importlib.util.spec_from_file_location("graph_documents", GRAPH_DOCUMENTS)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
-    directory = tmp_path_factory.mktemp("figures")
-    done = subprocess.run(
-        [sys.executable, str(GRAPH_FIGURES), str(directory)],
-        capture_output=True,
-        text=True,
-        timeout=300,
-        check=False,
-    )
-    assert done.returncode == 0, done.stderr
-    return directory
+
+def test_documents_of_the_graph_figures_follow_the_catalog(
+    graph_documents: Any,
+) -> None:
+    # The figures are drawn from these files by graph_figures.py, with
+    # protee, outside nomogram's lock: a file out of date asks to run
+    # graph_documents.py, then to draw the figures again (CONTRIBUTING). The
+    # version of the producer counts: a new version writes them again.
+    import json
+
+    documents = graph_documents.documents()
+    assert sorted(p.stem for p in GRAPH_DATA.glob("*.json")) == sorted(documents)
+    for name, document in documents.items():
+        written = json.loads((GRAPH_DATA / f"{name}.json").read_text(encoding="utf-8"))
+        fresh = json.loads(graph_documents.text(document))
+        assert written == fresh, (
+            f"{name}.json is out of date: run docs/examples/graph_documents.py, "
+            "then draw the figures again (CONTRIBUTING)"
+        )
 
 
 @pytest.mark.parametrize("name", sorted(FIGURES))
 @pytest.mark.parametrize("suffix", ["", "-dark"])
-def test_figures_of_the_graphs_are_those_the_script_draws(
-    drawn: Path, name: str, suffix: str
-) -> None:
+def test_figures_of_the_graphs_are_shown_by_their_guide(name: str, suffix: str) -> None:
+    from xml.etree import ElementTree
+
     file = f"{name}{suffix}.svg"
-    committed = (IMAGES / file).read_text(encoding="utf-8")
-    assert projection((drawn / file).read_text(encoding="utf-8")) == projection(
-        committed
+    root = ElementTree.fromstring((IMAGES / file).read_text(encoding="utf-8"))
+    assert root.tag.endswith("}svg")
+    # The logo is embedded below the figure, never linked.
+    assert any(
+        e.tag.endswith("}image")
+        and e.get("{http://www.w3.org/1999/xlink}href", e.get("href", "")).startswith(
+            "data:image/svg+xml;base64,"
+        )
+        for e in root.iter()
     )
     assert f"images/{file}" in FIGURES[name].read_text(encoding="utf-8")
 
 
-def test_the_loop_figure_follows_the_table_of_the_guide(drawn: Path) -> None:
+@pytest.mark.parametrize("name", sorted(DRAWN_FROM))
+def test_figures_of_the_graphs_show_their_documents(name: str) -> None:
+    # A figure drawn again after its document: every node it shows (the
+    # sources left aside) has its label in the SVG.
+    import json
+    from xml.etree import ElementTree
+
+    document = json.loads(
+        (GRAPH_DATA / f"{DRAWN_FROM[name]}.json").read_text(encoding="utf-8")
+    )
+    shown = _svg_texts(
+        ElementTree.fromstring((IMAGES / f"{name}.svg").read_text(encoding="utf-8"))
+    )
+    missing = [
+        node["label"]
+        for node in document["nodes"]
+        if node["type"] != "nomogram:reference"
+        and not any(node["label"] in text for text in shown)
+    ]
+    assert missing == [], f"draw the figures again (CONTRIBUTING): {missing}"
+
+
+def test_the_loop_figure_follows_the_table_of_the_guide() -> None:
     from xml.etree import ElementTree
 
     from nomogram.catalog import catalog
+    from nomogram.graph import system_graph
 
     system = catalog().systems["coare36_surface_layer"]
     root = ElementTree.fromstring(
-        (drawn / "coare-loop.svg").read_text(encoding="utf-8")
+        (IMAGES / "coare-loop.svg").read_text(encoding="utf-8")
     )
     texts = [(e.text or "").strip() for e in root.iter() if e.tag.endswith("}text")]
     # Each equation numbered as the row of the table that gives its variable.
     for rank, equation in enumerate(system.equations, start=1):
         assert any(t.startswith(f"({rank}) {equation.output}") for t in texts), rank
-    assert any(f"{system.iterations} passes in the code" in t for t in texts)
-    # The seven reads that close the loop are the dashed edges of the figure.
-    dashed = [
+    # The driver as the export labels it, then the unknowns it iterates.
+    driver = system_graph(system)["nodes"][0]
+    assert driver["type"] == "nomogram:driver"
+    assert driver["label"] in texts
+    iterated = next(t for t in texts if t.startswith("iterates "))
+    assert set(iterated.removeprefix("iterates ").split(", ")) == set(system.unknowns)
+    # The seven reads that close the loop are dashed; the links of the
+    # driver to the unknowns, dotted (the legend left aside).
+    edges = [
         group
         for group in root.iter()
         if group.get("class") == "edge"
-        and group.get("id", "").startswith("figure-")
-        and any(e.get("stroke-dasharray") for e in group)
+        and not group.get("id", "").startswith("protee-legend")
     ]
-    assert len(dashed) == 7
+
+    def dashes(group: Any) -> set[str]:
+        return {e.get("stroke-dasharray", "") for e in group} - {""}
+
+    assert len([g for g in edges if "5,2" in dashes(g)]) == 7
+    assert len([g for g in edges if "1,5" in dashes(g)]) == len(system.unknowns)
 
 
 CONTRAILS = ROOT / "docs" / "examples" / "contrails.py"

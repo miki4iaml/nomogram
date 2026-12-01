@@ -34,7 +34,6 @@ never signed, so that plots stay reusable in a layout of one's own.
 from __future__ import annotations
 
 import dataclasses
-import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any, Literal
@@ -52,7 +51,7 @@ from nomogram.display import (
     sentence_case,
     symbol,
 )
-from nomogram.model import Citation, ConventionalScale, Notation
+from nomogram.model import Citation, ConventionalScale, Notation, cited_authors
 from nomogram.units import is_offset_unit, ureg
 
 __all__ = [
@@ -87,9 +86,6 @@ _LEGEND_FILL = 0.9
 #: Largest deviations smaller than this share of the largest of all are
 #: rounding: they count as zero when curves go off scale.
 _NEGLIGIBLE = 1e-9
-
-#: A personal author, "Surname, I.": initials follow the comma.
-_INITIALS = re.compile(r",\s*[A-ZÀ-Þ][.-]")
 
 
 def _pyplot() -> Any:
@@ -232,16 +228,8 @@ def _label(comparison: Comparison, key: str) -> str:
 
 
 def _authors(text: str) -> str:
-    """The authors as a text cites them: Buck; Wagner and Pruß; Dickson et al.
-
-    A personal author keeps the surname ("Buck, A. L." is Buck); a body
-    keeps its whole name ("IOC, SCOR and IAPSO").
-    """
-    names = [
-        author.split(",")[0].strip() if _INITIALS.search(author) else author.strip()
-        for author in text.split(";")
-    ]
-    return f"{names[0]} et al." if len(names) > 2 else " and ".join(names)
+    """The authors as a text cites them (:func:`nomogram.model.cited_authors`)."""
+    return cited_authors(text)
 
 
 def _cited(comparison: Comparison, key: str) -> str | None:
@@ -261,9 +249,7 @@ def _cited(comparison: Comparison, key: str) -> str | None:
     reference = catalog().references.get(citations[0].reference)
     if reference is None:
         return None
-    text = _authors(reference.authors)
-    if reference.year is not None:
-        text += f" ({reference.year})"
+    text = reference.author_year
     if citations[0].equation:
         text += f", eq. {citations[0].equation}"
     return text

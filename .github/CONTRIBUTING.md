@@ -69,11 +69,12 @@ The first command also installs the optional extras (`viz`), which the
 tests cover. The second command installs the hooks at all three stages
 (pre-commit, commit-msg, pre-push).
 
-The development group also brings protee, with Graphviz embedded
-through pygraphviz (nothing to install on the workstation), and
-jsonschema: the tests check the documents of `nomogram.graph` with
-protee's own check and JSON schema. Neither is a dependency of the
-package.
+The development group also brings jsonschema: the tests check the
+documents of `nomogram.graph` against a copy of the JSON schema of
+the format `protee-node-link/0` (`tests/data/`), whose digest they
+check. protee, which owns the format and draws the graph figures of
+the documentation, is no dependency, not even a development one: the
+figures are drawn outside the lock (see [Commands](#commands)).
 
 ## Local checks
 
@@ -186,11 +187,25 @@ uv run ruff check --fix && uv run ruff format
 uv run mypy                                # strict typing
 uv run --isolated --python 3.13 --all-extras pytest   # reproduce CI
 uv run --isolated --resolution lowest-direct --all-extras pytest   # lower bounds
+uv run python docs/examples/graph_documents.py   # documents of the graph figures
+uv run --isolated --with "protee[viz]==0.5.0" python docs/examples/graph_figures.py docs/images
 ```
 
-`--isolated` matters for the last two commands: without it, `uv run`
-re-locks `uv.lock` with the requested resolution and replaces the
-project's `.venv`.
+`--isolated` matters for the commands that reproduce CI and the lower
+bounds: without it, `uv run` re-locks `uv.lock` with the requested
+resolution and replaces the project's `.venv`. For the graph figures,
+`--with` keeps protee out of the project's `.venv`, and `--isolated`
+draws them in a fresh environment of the project rather than in the
+local `.venv`.
+
+The graph figures of the documentation are drawn by protee from the
+documents of `docs/examples/data/graphs/`. When a test reports one of
+them out of date, run the last two commands in that order; run the
+last one alone when the version of protee changes, written in the
+command and in `docs/examples/graph_figures.py`. Graphviz measures
+text with the fonts of the workstation: draw them always on the same
+workstation, so that their differences from one version to the next
+are those of their content.
 
 ## Contribution workflow
 
@@ -240,7 +255,10 @@ For the maintainer, in this order:
 2. Pull request against `develop` (squash): version bump in
    `pyproject.toml` and `CITATION.cff`, `[Unreleased]` section of
    `CHANGELOG.md` turned into `[x.y.z] - date`, titled
-   `chore: release x.y.z`. The same pull request brings
+   `chore: release x.y.z`. The documents of the graph figures name the
+   version that writes them: write them again after the bump
+   (`uv run python docs/examples/graph_documents.py`; a test checks
+   it). The same pull request brings
    `docs/security-and-compliance.md` up to date: the date, the version
    assessed, the dependency versions, the number of tests and the
    coverage, the alerts handled, the checklist; and `README.md` with
