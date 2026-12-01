@@ -236,7 +236,11 @@ requests cited]:
   Dependabot pull request updated them ([#71](https://github.com/miki4iaml/nomogram/pull/71)).
 - **Dependabot version updates**: five pull requests, merged ([#5](https://github.com/miki4iaml/nomogram/pull/5), [#71](https://github.com/miki4iaml/nomogram/pull/71),
   [#154](https://github.com/miki4iaml/nomogram/pull/154), [#176](https://github.com/miki4iaml/nomogram/pull/176), [#216](https://github.com/miki4iaml/nomogram/pull/216)), read as diffs since 31 October (section 5.4); the last
-  one showed that pytest 9.2 broke a test, fixed first ([#179](https://github.com/miki4iaml/nomogram/pull/179)).
+  one showed that pytest 9.2 broke a test, fixed first ([#179](https://github.com/miki4iaml/nomogram/pull/179)). Two were
+  closed by Dependabot itself, their updates taken another way ([#214](https://github.com/miki4iaml/nomogram/pull/214),
+  [#242](https://github.com/miki4iaml/nomogram/pull/242)); one is open and held back ([#254](https://github.com/miki4iaml/nomogram/pull/254)): it brings a release
+  candidate of SymPy 1.15, which changes the printing and the typing of
+  expressions, and nomogram adapts to SymPy 1.15 once it is stable.
 - **CodeQL**: two alerts, both in tests, fixed before their pull request
   was merged: a test variable named like a secret ([#147](https://github.com/miki4iaml/nomogram/pull/147)), an imprecise
   filter of URLs ([#169](https://github.com/miki4iaml/nomogram/pull/169)).
