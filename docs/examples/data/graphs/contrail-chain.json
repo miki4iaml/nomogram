@@ -14,7 +14,8 @@
    "nomogram": null,
    "cito": "http://purl.org/spar/cito/",
    "p-plan": "http://purl.org/net/p-plan#",
-   "semapv": "https://w3id.org/semapv/vocab/"
+   "semapv": "https://w3id.org/semapv/vocab/",
+   "doi": "https://doi.org/"
   },
   "vocabulary": {
    "type": [

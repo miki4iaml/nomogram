@@ -3,6 +3,7 @@
 
 """Tests for the node-link documents of nomogram.graph."""
 
+import functools
 import json
 import re
 from pathlib import Path
@@ -14,6 +15,22 @@ import nomogram
 from nomogram.catalog import catalog
 from nomogram.graph import FORMAT, kind_graph, system_graph, system_references
 
+#: A copy of the JSON schema of the format, the file protee 0.5.0 ships
+#: (protee/schemas/protee-node-link-0.schema.json in its wheel), and its
+#: SHA-256: protee stays outside nomogram's lock.
+SCHEMA = Path(__file__).parent / "data" / "protee-node-link-0.schema.json"
+SCHEMA_SHA256 = "fa8f7dc76983996f01118a744505c29a57f07a7c0ef7f8761201528362ea00ee"
+
+
+@functools.cache
+def _format_keys() -> dict[str, frozenset[str]]:
+    """The keys the format defines, by part of a document (from its schema)."""
+    definitions = json.loads(SCHEMA.read_text(encoding="utf-8"))["$defs"]
+    return {
+        part: frozenset(definitions[part]["properties"])
+        for part in ("graph", "node", "edge")
+    }
+
 
 def _deviations(document: dict[str, Any]) -> list[str]:
     """The deviations of a document from the rules of protee-node-link/0."""
@@ -24,6 +41,13 @@ def _deviations(document: dict[str, Any]) -> list[str]:
     if graph["format"] != FORMAT:
         found.append("format")
     prefixes = graph.get("prefixes", {})
+    keys = _format_keys()
+    for key in graph:
+        if ":" in key:
+            if key.split(":", 1)[0] not in prefixes:
+                found.append(f"undeclared prefix of a graph key: {key}")
+        elif key not in keys["graph"]:
+            found.append(f"graph key outside the format: {key}")
     declared: dict[str, dict[str, str]] = {}
     for attribute, values in graph.get("vocabulary", {}).items():
         declared[attribute] = {}
@@ -36,8 +60,13 @@ def _deviations(document: dict[str, Any]) -> list[str]:
             if ":" in value["id"] and value["id"].split(":", 1)[0] not in prefixes:
                 found.append(f"undeclared prefix: {value['id']}")
             for mapping in value.get("mappings", ()):
-                for term in (mapping["predicate"], mapping["object"]):
-                    if term.split(":", 1)[0] not in prefixes:
+                terms = (
+                    mapping["predicate"],
+                    mapping["object"],
+                    mapping.get("justification"),
+                )
+                for term in terms:
+                    if term and term.split(":", 1)[0] not in prefixes:
                         found.append(f"undeclared prefix in a mapping: {term}")
             if "symmetric" in value and value["on"] != "edge":
                 found.append(f"symmetric node value: {value['id']}")
@@ -53,10 +82,27 @@ def _deviations(document: dict[str, Any]) -> list[str]:
                     found.append(f"{on} {attribute}={item[attribute]} undeclared")
             if any(value is None for value in item.values()):
                 found.append(f"null in {item}")
-            # A key with a prefix is a producer's own: its prefix is declared.
+            # A key with a prefix is a producer's own, its prefix declared; a
+            # key without is the format's, or an attribute the document declares.
             for key in item:
-                if ":" in key and key.split(":", 1)[0] not in prefixes:
-                    found.append(f"undeclared prefix of a key: {key}")
+                if ":" in key:
+                    if key.split(":", 1)[0] not in prefixes:
+                        found.append(f"undeclared prefix of a key: {key}")
+                elif key not in keys[on] and key not in declared:
+                    found.append(f"{on} key outside the format: {key}")
+    namespaces = [iri for iri in prefixes.values() if iri]
+    for node in document["nodes"]:
+        for name in ("iri", "url"):
+            if name in node and re.search(r"[\s<>\"{}|\\^`]", node[name]):
+                found.append(f"invalid {name}: {node[name]}")
+        # An IRI from a vocabulary nomogram knows has its prefix declared; an
+        # external concept of another vocabulary keeps its IRI in full.
+        if (
+            "iri" in node
+            and node["type"] != "skos:Concept"
+            and not any(node["iri"].startswith(ns) for ns in namespaces)
+        ):
+            found.append(f"node IRI with no declared prefix: {node['iri']}")
     for edge in document["edges"]:
         if edge["source"] not in ids or edge["target"] not in ids:
             found.append(f"edge to no node: {edge}")
@@ -256,7 +302,7 @@ def test_system_graph_of_coare() -> None:
     graph = document["graph"]
     assert graph["label"] == system.label
     assert graph["description"] == system.note
-    assert graph["reference"] == "references.coare36"
+    assert graph["nomogram:reference"] == "references.coare36"
     drivers = [n for n in document["nodes"] if n["type"] == "nomogram:driver"]
     equations = [n for n in document["nodes"] if n["type"] == "nomogram:equation"]
     variables = [n for n in document["nodes"] if n["type"] == "nomogram:variable"]
@@ -329,6 +375,7 @@ def test_system_graph_has_its_driver_its_sources_and_their_citations() -> None:
         "cito": "http://purl.org/spar/cito/",
         "p-plan": "http://purl.org/net/p-plan#",
         "semapv": "https://w3id.org/semapv/vocab/",
+        "doi": "https://doi.org/",
     }
     # The loop driver comes first: the passes of the code, Newton's method.
     assert document["nodes"][0] == {
@@ -358,7 +405,15 @@ def test_system_graph_has_its_driver_its_sources_and_their_citations() -> None:
     assert edson["id"] == "references.edson2013"
     assert edson["description"] == "On the exchange of momentum over the open ocean"
     assert edson["iri"] == edson["url"] == "https://doi.org/10.1175/JPO-D-12-0173.1"
+    # A DOI is encoded as an IRI holds it; a source without DOI has its
+    # address alone, which no vocabulary covers.
+    assert (
+        sources[2]["iri"]
+        == sources[2]["url"]
+        == ("https://doi.org/10.1175/1520-0442(2003)016%3C0571:BPOASF%3E2.0.CO;2")
+    )
     assert sources[0]["url"].startswith("https://github.com/NOAA-PSL/COARE-algorithm/")
+    assert "iri" not in sources[0]
     cites = [e for e in document["edges"] if e["type"] == "cito:cites"]
     located = {
         (e["source"], e["target"], e["locator"]) for e in cites if "locator" in e
@@ -425,6 +480,45 @@ def test_a_source_without_an_address_has_no_iri() -> None:
     assert "iri" not in node
     assert "url" not in node
     assert node["label"] == "NOAA Physical Sciences Laboratory (2026)"
+    # An address without DOI is followed, not an identifier.
+    node = _reference_node(dataclasses.replace(reference, url="https://example.org/r"))
+    assert "iri" not in node
+    assert node["url"] == "https://example.org/r"
+
+
+def test_a_system_cites_each_source_once_and_only_those_the_catalog_holds() -> None:
+    import dataclasses
+
+    system = catalog().systems["coare36_surface_layer"]
+    equation = system.equations[1]
+    formulation = equation.formulation
+    cited = formulation.citations[0]
+    formulation = dataclasses.replace(
+        formulation,
+        citations=(
+            *formulation.citations,
+            cited,
+            dataclasses.replace(cited, reference="mine2026"),
+        ),
+    )
+    mine = dataclasses.replace(
+        system,
+        equations=(
+            system.equations[0],
+            dataclasses.replace(equation, formulation=formulation),
+            *system.equations[2:],
+        ),
+        reference="mine2026",
+    )
+    document = system_graph(mine)
+    assert _deviations(document) == []
+    assert [
+        (e["target"], e.get("locator"))
+        for e in document["edges"]
+        if e["source"] == "equations.z_0M" and e["type"] == "cito:cites"
+    ] == [("references.edson2013", "11"), ("references.coare36", None)]
+    # A personal reference of the system is no node: the graph does not name it.
+    assert "nomogram:reference" not in document["graph"]
 
 
 def test_system_references_number_the_sources_in_order() -> None:
@@ -472,7 +566,7 @@ def test_system_graph_without_note_or_reference() -> None:
     )
     graph = system_graph(system)["graph"]
     assert "description" not in graph
-    assert "reference" not in graph
+    assert "nomogram:reference" not in graph
 
 
 def test_edges_are_grouped_by_source_in_the_order_of_the_nodes() -> None:
@@ -505,27 +599,16 @@ def test_graphs_guide_code_runs(
     assert written == namespace["coare"]
 
 
-#: A copy of the JSON schema of the format, from protee 0.5.0, and its
-#: SHA-256 (LF line endings): protee stays outside nomogram's lock.
-SCHEMA = Path(__file__).parent / "data" / "protee-node-link-0.schema.json"
-SCHEMA_SHA256 = "720edc6f3e423613a160d06969a9ef527e5cd8fc107618dbbbd62bacaab4fcba"
-
-
 def test_documents_follow_the_schema_of_the_format() -> None:
     # The format belongs to protee (protee-node-link/0): its JSON schema,
     # checked against the copy's digest, and the rules that cross parts of a
-    # document (_deviations).
+    # document (_deviations), for the tree of every kind and every system.
     import hashlib
 
     jsonschema = pytest.importorskip("jsonschema")
     data = SCHEMA.read_bytes().replace(b"\r\n", b"\n")
     assert hashlib.sha256(data).hexdigest() == SCHEMA_SHA256
     schema = json.loads(data)
-    for document in (
-        kind_graph(),
-        kind_graph(["RelativeHumidity", "RelativeHumidityWithRespectToIce"]),
-        system_graph("coare36_surface_layer"),
-        system_graph("schumann1996_threshold_temperature"),
-    ):
+    for document in (kind_graph(), *map(system_graph, catalog().systems)):
         jsonschema.validate(document, schema)
-        assert _deviations(document) == []
+        assert _deviations(document) == [], document["graph"].get("label")

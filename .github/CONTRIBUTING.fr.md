@@ -210,8 +210,9 @@ uv run --isolated --with "protee[viz]==0.5.0" python docs/examples/graph_figures
 `--isolated` compte pour les commandes qui reproduisent la CI et les
 versions minimales : sans lui, `uv run` reverrouille `uv.lock` avec la
 résolution demandée et remplace le `.venv` du projet. Pour les figures
-de graphes, il installe protee dans un environnement à lui, à part de
-celui du projet.
+de graphes, `--with` tient protee hors du `.venv` du projet, et
+`--isolated` les dessine dans un environnement neuf du projet plutôt que
+dans le `.venv` local.
 
 Les figures de graphes de la documentation sont dessinées par protee
 à partir des documents de `docs/examples/data/graphs/`. Quand un test
@@ -269,7 +270,11 @@ Pour le mainteneur, dans cet ordre :
    repris ; encore ouverte, il reste.
 2. PR vers `develop` (squash) : version dans `pyproject.toml` et
    `CITATION.cff`, section `[Unreleased]` du `CHANGELOG.md` devenue
-   `[x.y.z] - date`, titre `chore: release x.y.z`. La même PR met à
+   `[x.y.z] - date`, titre `chore: release x.y.z`. Les documents des
+   figures de graphes nomment la version qui les écrit : les réécrire
+   après le changement de version
+   (`uv run python docs/examples/graph_documents.py` ; un test le
+   vérifie). La même PR met à
    jour `docs/security-and-compliance.md` : la date, la version évaluée,
    les versions des dépendances, le nombre de tests et la couverture,
    les alertes traitées, la liste de contrôle ; et `README.md` avec

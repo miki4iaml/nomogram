@@ -67,7 +67,7 @@
      "id": "nomogram",
      "on": "node",
      "label": "nomogram kind",
-     "description": "a kind QUDT lacks, declared by nomogram as a specialization of a QUDT kind"
+     "description": "a kind QUDT lacks, declared by nomogram as a specialization of a QUDT kind or of a provisional one"
     },
     {
      "id": "provisional",

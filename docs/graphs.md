@@ -126,8 +126,9 @@ that loop draws it, each equation merged with the variable it gives
 
 Last come the sources the equations cite, of type `nomogram:reference`:
 `references.` and their key, labelled as a text cites them
-(`Edson et al. (2013)`), with their title as description and their DOI
-address, or else their address, as `iri` and `url`. An edge
+(`Edson et al. (2013)`), with their title as description, the address of
+their DOI as `iri` (`Reference.doi_address`, encoded so that an IRI can
+hold it), and that address, or else their own, as `url`. An edge
 `cito:cites` goes from an equation to each source it cites, with the
 number of the equation in that source as `locator` when the catalog
 gives it (equation 11 of Edson et al. for the roughness length). The
@@ -155,18 +156,22 @@ agreed with protee:
   variables and reads), each with its
   label, its description and, for an edge, whether it is symmetric; a
   system's graph also has its `label`, its `description` (the note of the
-  system) and its `reference`;
+  system) and, when the catalog holds it, its reference
+  (`nomogram:reference`, the `id` of its node);
 - a node `id` is opaque and stable from one version of nomogram to the
   next, never expanded, even as an IRI;
 - types are prefixed by the vocabulary that defines their meaning
   (`qudt:`, `skos:`, `wikibase:`, `cito:`), and by `nomogram:` for what
   exists in nomogram alone; nomogram has no published namespace yet, so
   its prefix maps to `null`;
-- each node IRI has its vocabulary declared among the prefixes:
-  `quantitykind` and `si-quantity`, the prefixes QUDT itself declares
-  for its quantity kinds and for the quantities of the SI Digital
-  Framework, `wd` for Wikidata, and `cf-standard-name` for the CF
-  standard names of the NERC Vocabulary Server, which declares none;
+- each node IRI from a vocabulary nomogram knows has that vocabulary
+  declared among the prefixes: `quantitykind` and `si-quantity`, the
+  prefixes QUDT itself declares for its quantity kinds and for the
+  quantities of the SI Digital Framework, `wd` for Wikidata,
+  `cf-standard-name` for the CF standard names of the NERC Vocabulary
+  Server, which declares none, and `doi` for the DOI of a source; a source
+  without DOI has no IRI, only its address (`url`), and a concept of
+  another vocabulary keeps its IRI in full;
 - the types of a system's edges say which terms of P-Plan, the
   vocabulary of the plan of a computation, they correspond to
   (`mappings`, a key of the format, in the form of SSSOM): `gives` is
@@ -183,8 +188,8 @@ agreed with protee:
   nomogram's own keys take its prefix (`nomogram:rank`,
   `nomogram:formulation`, `nomogram:outside`, `nomogram:kind`,
   `nomogram:unit`, `nomogram:unit_symbol`, `nomogram:verified`,
-  `nomogram:pending`, `nomogram:iterations`, `nomogram:method`), and a
-  consumer keeps them.
+  `nomogram:pending`, `nomogram:iterations`, `nomogram:method`, and
+  `nomogram:reference` in `graph`), and a consumer keeps them.
 
 A key added to the format, if optional, keeps its version; a key removed,
 renamed or changed in meaning changes it.

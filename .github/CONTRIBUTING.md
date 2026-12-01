@@ -194,8 +194,9 @@ uv run --isolated --with "protee[viz]==0.5.0" python docs/examples/graph_figures
 `--isolated` matters for the commands that reproduce CI and the lower
 bounds: without it, `uv run` re-locks `uv.lock` with the requested
 resolution and replaces the project's `.venv`. For the graph figures,
-it installs protee in an environment of its own, apart from the
-project's.
+`--with` keeps protee out of the project's `.venv`, and `--isolated`
+draws them in a fresh environment of the project rather than in the
+local `.venv`.
 
 The graph figures of the documentation are drawn by protee from the
 documents of `docs/examples/data/graphs/`. When a test reports one of
@@ -254,7 +255,10 @@ For the maintainer, in this order:
 2. Pull request against `develop` (squash): version bump in
    `pyproject.toml` and `CITATION.cff`, `[Unreleased]` section of
    `CHANGELOG.md` turned into `[x.y.z] - date`, titled
-   `chore: release x.y.z`. The same pull request brings
+   `chore: release x.y.z`. The documents of the graph figures name the
+   version that writes them: write them again after the bump
+   (`uv run python docs/examples/graph_documents.py`; a test checks
+   it). The same pull request brings
    `docs/security-and-compliance.md` up to date: the date, the version
    assessed, the dependency versions, the number of tests and the
    coverage, the alerts handled, the checklist; and `README.md` with

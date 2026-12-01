@@ -38,6 +38,7 @@ from enum import Enum
 from functools import cached_property, lru_cache
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal, get_args
+from urllib.parse import quote
 
 import numpy as np
 import sympy
@@ -344,13 +345,36 @@ class Reference:
         cited = cited_authors(self.authors)
         return cited if self.year is None else f"{cited} ({self.year})"
 
+    @property
+    def doi_address(self) -> str | None:
+        """The address of the DOI, ``https://doi.org/`` and the DOI, or None.
+
+        The characters a URI path excludes are percent-encoded (RFC 3986):
+        ``10.1175/1520-0442(2003)016<0571:BPOASF>2.0.CO;2`` becomes
+        ``https://doi.org/10.1175/1520-0442(2003)016%3C0571:BPOASF%3E2.0.CO;2``,
+        an address that a link and an IRI can hold.
+        """
+        if self.doi is None:
+            return None
+        return f"https://doi.org/{quote(self.doi, safe=_PATH_SAFE)}"
+
+
+#: What a segment of a URI path may hold besides letters, digits and
+#: "-._~": the sub-delimiters, ":" and "@" (RFC 3986, section 3.3); "/"
+#: separates segments.
+_PATH_SAFE = "/:@!$&'()*+,;="
 
 #: A personal author, "Surname, I.": initials follow the comma.
 _INITIALS = re.compile(r",\s*[A-ZÀ-Þ][.-]")
 
 #: One person in a list written with commas and "and": a surname, a comma,
-#: initials ("Edson, J. B., Jampana, V. and Hersbach, H.").
-_PERSON = re.compile(r"\s*(?:and\s+)?([^,;]+?),\s*((?:[A-ZÀ-Þ][a-zà-ÿ]?\.(?:\s|-)*)+)")
+#: initials ("Edson, J. B., Jampana, V. and Hersbach, H."). An initial
+#: without a period ends the person, before a comma, "and" or the end of
+#: the text: Edgar L Andreas signs "Andreas, E. L".
+_PERSON = re.compile(
+    r"\s*(?:and\s+)?([^,;]+?),\s*"
+    r"((?:[A-ZÀ-Þ][a-zà-ÿ]?(?:\.|(?=\s*,|\s+and\b|\s*$))(?:\s|-)*)+)"
+)
 
 
 def _people(text: str) -> list[str]:

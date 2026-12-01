@@ -397,7 +397,7 @@ def bibliography(called: Iterable[str]) -> list[str]:
         (CATALOG.references[key] for key in cited),
         key=lambda r: (r.authors.casefold(), r.year or 0),
     ):
-        link = f"https://doi.org/{reference.doi}" if reference.doi else reference.url
+        link = reference.doi_address or reference.url
         container = f" {reference.container}." if reference.container else ""
         lines.append(
             f"- {reference.authors} ({reference.year}). *{reference.title}*."
