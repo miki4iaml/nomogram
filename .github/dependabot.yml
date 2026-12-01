@@ -30,5 +30,11 @@ updates:
     groups:
       python:
         patterns: ["*"]
+    # SymPy's minor versions (1.15, its release candidates included) come by
+    # a pull request of their own, which adapts nomogram to them; SymPy 1.14
+    # keeps mpmath below 1.4.
+    ignore:
+      - dependency-name: sympy
+        update-types: ["version-update:semver-minor"]
     commit-message:
       prefix: build
