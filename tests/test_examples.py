@@ -567,6 +567,24 @@ FIGURES = {
     "kinds-contrail": ROOT / "docs" / "contrails.md",
     "contrail-chain": ROOT / "docs" / "contrails.md",
 }
+#: The document each figure is drawn from, when the figure keeps the labels
+#: of its nodes (the loop relabels its equations: see its own test).
+DRAWN_FROM = {
+    "kinds-relative-humidity": "kinds-relative-humidity",
+    "kinds-contrail": "kinds-contrail",
+    "contrail-chain": "contrail-chain",
+}
+
+
+def _svg_texts(root: Any) -> set[str]:
+    """The texts and titles of an SVG: what it writes and what it shows on hover."""
+    titles = {e.get("{http://www.w3.org/1999/xlink}title") for e in root.iter()}
+    texts = {
+        (e.text or "").strip()
+        for e in root.iter()
+        if e.tag.endswith("}text") or e.tag.endswith("}title")
+    }
+    return {s for s in titles | texts if s}
 
 
 @pytest.fixture(scope="module")
@@ -584,7 +602,8 @@ def test_documents_of_the_graph_figures_follow_the_catalog(
 ) -> None:
     # The figures are drawn from these files by graph_figures.py, with
     # protee, outside nomogram's lock: a file out of date asks to run
-    # graph_documents.py, then to draw the figures again (CONTRIBUTING).
+    # graph_documents.py, then to draw the figures again (CONTRIBUTING). The
+    # version of the producer counts: a new version writes them again.
     import json
 
     documents = graph_documents.documents()
@@ -592,8 +611,6 @@ def test_documents_of_the_graph_figures_follow_the_catalog(
     for name, document in documents.items():
         written = json.loads((GRAPH_DATA / f"{name}.json").read_text(encoding="utf-8"))
         fresh = json.loads(graph_documents.text(document))
-        for each in (written, fresh):
-            each["graph"]["producer"].pop("version")
         assert written == fresh, (
             f"{name}.json is out of date: run docs/examples/graph_documents.py, "
             "then draw the figures again (CONTRIBUTING)"
@@ -609,14 +626,43 @@ def test_figures_of_the_graphs_are_shown_by_their_guide(name: str, suffix: str) 
     root = ElementTree.fromstring((IMAGES / file).read_text(encoding="utf-8"))
     assert root.tag.endswith("}svg")
     # The logo is embedded below the figure, never linked.
-    assert any(e.tag.endswith("}image") for e in root.iter())
+    assert any(
+        e.tag.endswith("}image")
+        and e.get("{http://www.w3.org/1999/xlink}href", e.get("href", "")).startswith(
+            "data:image/svg+xml;base64,"
+        )
+        for e in root.iter()
+    )
     assert f"images/{file}" in FIGURES[name].read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("name", sorted(DRAWN_FROM))
+def test_figures_of_the_graphs_show_their_documents(name: str) -> None:
+    # A figure drawn again after its document: every node it shows (the
+    # sources left aside) has its label in the SVG.
+    import json
+    from xml.etree import ElementTree
+
+    document = json.loads(
+        (GRAPH_DATA / f"{DRAWN_FROM[name]}.json").read_text(encoding="utf-8")
+    )
+    shown = _svg_texts(
+        ElementTree.fromstring((IMAGES / f"{name}.svg").read_text(encoding="utf-8"))
+    )
+    missing = [
+        node["label"]
+        for node in document["nodes"]
+        if node["type"] != "nomogram:reference"
+        and not any(node["label"] in text for text in shown)
+    ]
+    assert missing == [], f"draw the figures again (CONTRIBUTING): {missing}"
 
 
 def test_the_loop_figure_follows_the_table_of_the_guide() -> None:
     from xml.etree import ElementTree
 
     from nomogram.catalog import catalog
+    from nomogram.graph import system_graph
 
     system = catalog().systems["coare36_surface_layer"]
     root = ElementTree.fromstring(
@@ -626,7 +672,12 @@ def test_the_loop_figure_follows_the_table_of_the_guide() -> None:
     # Each equation numbered as the row of the table that gives its variable.
     for rank, equation in enumerate(system.equations, start=1):
         assert any(t.startswith(f"({rank}) {equation.output}") for t in texts), rank
-    assert any(f"{system.iterations} passes in the code" in t for t in texts)
+    # The driver as the export labels it, then the unknowns it iterates.
+    driver = system_graph(system)["nodes"][0]
+    assert driver["type"] == "nomogram:driver"
+    assert driver["label"] in texts
+    iterated = next(t for t in texts if t.startswith("iterates "))
+    assert set(iterated.removeprefix("iterates ").split(", ")) == set(system.unknowns)
     # The seven reads that close the loop are dashed; the links of the
     # driver to the unknowns, dotted (the legend left aside).
     edges = [

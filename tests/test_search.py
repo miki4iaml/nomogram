@@ -243,6 +243,13 @@ def test_dois_and_urls_are_kept_whole() -> None:
     # A SICI-style DOI, in lower case as Crossref returns it.
     sici = "10.1175/1520-0450(1981)020<1527:nefcvp>2.0.co;2"
     assert "references.buck1981" in CATALOG.search(sici).refs
+    # Its address, bare as a reader pastes it, or encoded as the graphs and
+    # the guides write it.
+    buck = CATALOG.references["buck1981"]
+    assert buck.doi_address is not None
+    assert "%3C1527" in buck.doi_address
+    for address in (f"https://doi.org/{buck.doi}", buck.doi_address):
+        assert "references.buck1981" in CATALOG.search(address).refs, address
     assert "references.robinson1954" in CATALOG.search("*archive.org*").refs
 
 

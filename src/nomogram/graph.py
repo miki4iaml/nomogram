@@ -36,11 +36,14 @@ siblings towards external vocabularies, ``cito:cites`` from an equation to
 a source; ``nomogram:`` only for what exists in nomogram alone, such as the
 edges of a system. nomogram has no published namespace yet: its prefix
 maps to ``null``. The keys of nomogram's own attributes are prefixed the
-same way (``nomogram:rank``, ``nomogram:unit``), so that a key without
-prefix is always one of the format (``id``, ``label``, ``iri``, ``url``,
-``locator``...). Each node IRI has its vocabulary declared among the
-prefixes (``quantitykind``, ``wd``, ``si-quantity``, ``cf-standard-name``),
-and the declared types of a system's edges say which terms of P-Plan they
+same way (``nomogram:rank``, ``nomogram:unit``, ``nomogram:reference`` in
+``graph``), so that a key without prefix is always one of the format
+(``id``, ``label``, ``iri``, ``url``, ``locator``...) or an attribute
+whose values the document declares (``origin``, ``role``). A node IRI
+from a vocabulary nomogram knows has that vocabulary declared among the
+prefixes (``quantitykind``, ``wd``, ``si-quantity``, ``cf-standard-name``,
+``doi``); a source without DOI has no IRI, only its address (``url``).
+The declared types of a system's edges say which terms of P-Plan they
 correspond to (``mappings``).
 """
 
@@ -72,13 +75,15 @@ _PREFIXES: Mapping[str, str | None] = {
     "semapv": "https://w3id.org/semapv/vocab/",
     # The vocabularies of node IRIs. quantitykind, si-quantity and si-unit
     # are the prefixes QUDT declares in its own files; wd is Wikidata's;
-    # the NERC Vocabulary Server writes CF standard names in full, so the
-    # name of cf-standard-name is nomogram's, after QUDT's pattern.
+    # doi is the usual prefix of DOIs (identifiers.org, Bioregistry); the
+    # NERC Vocabulary Server writes CF standard names in full, so the name
+    # of cf-standard-name is nomogram's, after QUDT's pattern.
     "quantitykind": "http://qudt.org/vocab/quantitykind/",
     "si-quantity": "https://si-digital-framework.org/quantities/",
     "si-unit": "https://si-digital-framework.org/SI/units/",
     "cf-standard-name": "http://vocab.nerc.ac.uk/standard_name/",
     "wd": "http://www.wikidata.org/entity/",
+    "doi": "https://doi.org/",
 }
 
 #: The prefixes a node IRI may start with; none is the start of another.
@@ -88,6 +93,7 @@ _IRI_PREFIXES = (
     "si-unit",
     "cf-standard-name",
     "wd",
+    "doi",
 )
 
 #: The mappings of a system's edges to P-Plan, the vocabulary of the plan
@@ -181,7 +187,7 @@ _VOCABULARY: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "label": "nomogram kind",
             "description": (
                 "a kind QUDT lacks, declared by nomogram as a specialization "
-                "of a QUDT kind"
+                "of a QUDT kind or of a provisional one"
             ),
         },
         "provisional": {
@@ -342,8 +348,9 @@ def system_graph(
     -------
     dict
         The document (see the module docstring), whose ``graph`` also has
-        the ``label`` and ``description`` (the note) of the system and its
-        ``reference``, a node of the graph. A system with unknowns starts
+        the ``label`` and ``description`` (the note) of the system and,
+        when the catalog holds it, its reference (``nomogram:reference``),
+        a node of the graph. A system with unknowns starts
         with its loop driver: ``id`` ``drivers.<system>``, the type
         ``nomogram:driver``, ``nomogram:rank`` 0, the passes of the source
         (``nomogram:iterations``) if stated and the method of nomogram
@@ -362,8 +369,9 @@ def system_graph(
         Last, the sources (:func:`system_references`): ``id``
         ``references.<key>``, the type ``nomogram:reference``, the label a
         text cites them by (``Edson et al. (2013)``), the title as
-        description, and their DOI address, or else their address, as
-        ``iri`` and ``url``. An edge ``nomogram:reads`` goes from a
+        description, the address of their DOI as ``iri``
+        (:attr:`nomogram.model.Reference.doi_address`), and that address,
+        or else their own, as ``url``. An edge ``nomogram:reads`` goes from a
         variable to each equation that takes it, with the role
         ``nomogram:closing`` where the equation comes before the one giving
         the variable, or is that one (the reads the source iterates); an
@@ -454,8 +462,8 @@ def system_graph(
     header: dict[str, Any] = {"label": system.label}
     if system.note:
         header["description"] = system.note
-    if system.reference is not None:
-        header["reference"] = f"references.{system.reference}"
+    if system.reference in found.references:
+        header["nomogram:reference"] = f"references.{system.reference}"
     return _document(header, nodes, edges)
 
 
@@ -554,17 +562,18 @@ def _driver_node(system: System) -> dict[str, Any]:
 
 
 def _reference_node(reference: Reference) -> dict[str, Any]:
-    """The node of a source: its label as a text cites it, its title, and
-    its DOI address, or else its address, to identify it and to follow it."""
+    """The node of a source: its label as a text cites it, its title, the
+    address of its DOI to identify it, and an address to follow it."""
     node: dict[str, Any] = {
         "id": f"references.{reference.key}",
         "label": reference.author_year,
         "type": "nomogram:reference",
         "description": reference.title,
     }
-    address = f"https://doi.org/{reference.doi}" if reference.doi else reference.url
+    if reference.doi_address:
+        node["iri"] = reference.doi_address
+    address = reference.doi_address or reference.url
     if address:
-        node["iri"] = address
         node["url"] = address
     return node
 

@@ -41,8 +41,10 @@ c.uses("formulations.itu_r_p453_es_water")          # its parts, kinds, source
 - **Unit and scale symbols** are also kept whole, signs included: `°C`,
   `g/kg` or `%` finds its unit. So are the **DOI and URL** of a reference
   and the URL of a cross-check: `10.1016/0304-4203(80)90024-9` finds its
-  reference, bare or as its `https://doi.org/` address, and a wildcard
-  finds the addresses of one site (`*archive.org*`).
+  reference, bare or as its `https://doi.org/` address, written as a
+  reader pastes it or encoded as the graphs and the guides write it
+  (`Reference.doi_address`: `<` becomes `%3C`), and a wildcard finds the
+  addresses of one site (`*archive.org*`).
 - There is no approximate matching: a misspelt word finds nothing, which
   a wildcard can usually fix (`hum*d*`).
 

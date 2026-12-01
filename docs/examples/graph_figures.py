@@ -6,14 +6,16 @@ of the tree of kinds, and the kinds and the chain of formulations of the
 family of contrails, each in a light and a dark variant.
 
 They are drawn by protee from the documents of ``data/graphs/``, which
-``graph_documents.py`` writes from ``nomogram.graph``; this script only
-chooses what each figure shows and its styles. In the loop, protee
-contracts each equation with the variable it gives (``contract``), the
-script numbers it as in the table of ``docs/coare-system.md``, and the
-driver of the export, linked to the unknowns it iterates, says how the
-loop is iterated. protee lays out (the orthogonal routing of the loop in a
-process of its own), applies the theme of the variant, and places the
-legend below on the left and the logo below on the right.
+``graph_documents.py`` writes from ``nomogram.graph``, once protee has
+checked that each follows the format; this script only chooses what each
+figure shows and its styles. In the loop, protee contracts each equation
+with the variable it gives (``contract``), and the script labels it as in
+the table of ``docs/coare-system.md``; the driver keeps the label of the
+export, which says how the loop is iterated, and the script adds a line
+naming the unknowns it iterates. These labels belong to the view. protee
+lays out (the orthogonal routing of the loop in a process of its own),
+applies the theme of the variant, and places the legend below on the left
+and the logo below on the right.
 
 Run outside nomogram's lock, with the version of protee the documentation
 is drawn with::
@@ -32,6 +34,7 @@ from pathlib import Path
 from typing import Any
 
 from protee import viz
+from protee.io import check_node_link
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data" / "graphs"
@@ -63,10 +66,15 @@ type Styles = dict[str, dict[tuple[str, str], dict[str, str]]]
 
 
 def load(name: str) -> dict[str, Any]:
-    """A document of ``data/graphs/``."""
+    """A document of ``data/graphs/``, checked by protee against the format."""
     document: dict[str, Any] = json.loads(
         (DATA / f"{name}.json").read_text(encoding="utf-8")
     )
+    departures = check_node_link(document)
+    if departures:
+        raise ValueError(
+            f"{name}.json departs from the format: {'; '.join(departures)}"
+        )
     return document
 
 
@@ -87,7 +95,8 @@ def loop_view(document: Mapping[str, Any]) -> dict[str, Any]:
     """The loop alone, without its inputs and the sources: each equation
     contracted with the variable it gives, labelled with its rank, which
     numbers the table of the guide, its variable and its unit; the driver
-    says how many passes the code makes and which unknowns it iterates."""
+    keeps the label of the export, and a second line names the unknowns it
+    iterates."""
     dropped = {
         n["id"]
         for n in document["nodes"]
@@ -109,11 +118,7 @@ def loop_view(document: Mapping[str, Any]) -> dict[str, Any]:
                 unknowns.append(name)
     for node in loop["nodes"]:
         if node["type"] == "nomogram:driver":
-            node["label"] = (
-                f"loop driver: {node['nomogram:iterations']} passes in the code "
-                f"(fixed point), Newton's method in nomogram\n"
-                f"iterates {', '.join(unknowns)}"
-            )
+            node["label"] += f"\niterates {', '.join(unknowns)}"
     return loop
 
 
