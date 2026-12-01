@@ -61,7 +61,7 @@ only correspondences checked in those versions.
 | trade term | none | — | — | — | — | — | `nomogram.model.TradeTerm`: a term whose meaning depends on the trade (absolute humidity), recorded as a label pointing to unambiguous kinds, never as a kind. |
 | CF standard name | none | — | — | — | CF standard name, with canonical units | — | The geoscience name of a variable in a data file (`air_temperature`). Linked to a QUDT kind, or to a kind nomogram declares when QUDT has none (`virtual_temperature`, `air_potential_temperature`); one kind may have several CF names, and one CF name may name several kinds that differ only by their scale (`air_temperature`: thermodynamic and Celsius temperatures, since CF allows `degC`). Each link carries its SKOS relation and date: `air_temperature` is a *narrow* match of the thermodynamic and Celsius temperatures (the temperature of air only), so `input="air_temperature"` also finds sea-water formulations, through the broader kind. |
 | external match | `qudt:wikidataMatch`, `qudt:siExactMatch`, `qudt:ucumCode`, `qudt:udunitsCode`; SKOS `exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch` | BIPM SI Reference Point | — | — | — | MathModDB `Wikidata QID` (P12), `QUDT quantity kind ID`, `QUDT constant ID` | `nomogram.semantics.ExternalMatch`: target, SKOS relation, date of last verification. QUDT's `wikidataMatch` is imported as a close match, its `siExactMatch` (SI Digital Framework of the BIPM) as an exact match. See "External links". |
-| node-link graph | none (the edges of the tree of kinds are QUDT's `specializationOf` and SKOS matches) | — | — | — | — | — | `nomogram.graph`: the tree of kinds, or the equations and variables of a system, as a node-link document of NetworkX (`node_link_data`), with the conventions `protee-node-link/0`. A node is a kind, an external entity (its IRI as `id`), an equation or a variable; an edge a specialization, a match, or `nomogram:gives` and `nomogram:reads` between equations and variables; a variable's `role` is `input`, `unknown` or `intermediate` ([graphs.md](graphs.md)). |
+| node-link graph | none (the edges of the tree of kinds are QUDT's `specializationOf` and SKOS matches) | — | — | — | — | — | `nomogram.graph`: the tree of kinds, or the equations and variables of a system, as a node-link document of NetworkX (`node_link_data`), with the conventions `protee-node-link/0`. A node is a kind, an external entity (its IRI as `id`), an equation, a variable, the driver of a loop or a source; an edge a specialization, a match, `nomogram:gives` and `nomogram:reads` between equations and variables, `nomogram:iterates` from the driver to the unknowns, or `cito:cites` from an equation to a source; a variable's `role` is `input`, `unknown` or `intermediate` ([graphs.md](graphs.md); the vocabularies of plans, provenance and process diagrams: [Graphs](#graphs-plans-provenance-and-process-diagrams)). |
 | unit definition | `qudt:Unit` with `conversionMultiplier`, `conversionOffset` | — | the pint expression it maps to | — | — | Wikidata P2370 *conversion to SI unit* | `nomogram.semantics.UnitDefinition`: the QUDT record of a unit. Named after Wikidata's description of P2968 ("unit of measure definition according to QUDT") to avoid a clash with `pint.Unit`. |
 
 ## Mathematical concepts: nomogram and SymPy
@@ -146,6 +146,32 @@ expression, `==` writes the second, an implicit equation, never a
 structural equality; nomogram keeps its two members
 (`equation_members`) rather than building `Eq`, which would turn an
 equation true or false for every value into `true` or `false`.
+
+## Graphs: plans, provenance and process diagrams
+
+The graph of a system ([graphs.md](graphs.md)) describes the plan of a
+computation, not one of its runs. Several vocabularies describe such
+graphs; the document says which terms of P-Plan its edges correspond to
+(`mappings`, in the form of SSSOM).
+
+| nomogram | P-Plan | PROV | XDSM, N² | Notes |
+|---|---|---|---|---|
+| equation (`nomogram:equation`) | `p-plan:Step` | `prov:Activity` describes a run, not a plan | a component on the diagonal | One formulation, giving one variable, at its rank in the order the source computes. |
+| variable (`nomogram:variable`) | `p-plan:Variable` | `prov:Entity` (a value a run produced) | the data that flows off the diagonal | |
+| `nomogram:gives` | `p-plan:hasOutputVar`: `skos:exactMatch` | `prov:wasGeneratedBy`, from the entity to the run | an output, on the row of its equation | The mapping is declared in the document, justified by `semapv:ManualMappingCuration`. |
+| `nomogram:reads` | `p-plan:isInputVarOf`: `skos:closeMatch` only | `prov:used`, from the run to the entity | an input, in the column of its equation | Close, not exact: a read that closes a loop (`nomogram:closing`) takes the value of the previous pass, which P-Plan does not say. |
+| read that closes a loop | — | — | a feedback: a cell below the diagonal | In the order of the source, the reads below the diagonal are exactly those marked `nomogram:closing`. |
+| loop driver (`nomogram:driver`, `nomogram:iterates`) | — (`p-plan:MultiStep` is a step that is itself a plan) | — | the driver, a rounded rectangle that iterates a loop | ProvONE names it `provone:Controller`. nomogram gives the passes of the source and its own method (Newton's). |
+| citation (`cito:cites`, `locator`) | — | — | — | CiTO's term, the most general (`cito:citesAsSourceDocument` would need the intent of each citation, which the catalog does not record); `locator`, a key of the format, holds the number of the equation in the source. |
+| N² matrix | — | — | the design structure matrix, in the convention of XDSM and of OpenMDAO | The literature of design structure matrices has two opposite orientations: XDSM writes the outputs of a component on its row and its inputs in its column, so that a feedback lies below the diagonal. |
+
+### Same name, another concept, in graphs
+
+| Term | nomogram | Elsewhere | Reading |
+|---|---|---|---|
+| specialization | `qudt:specializationOf`: a quantity kind specializes another, its values feed every input of the other | `prov:specializationOf`: an entity that presents more specific aspects of another (provenance) | Two different relations under one name: nomogram uses QUDT's, between kinds only. |
+| used | `nomogram:reads`, a step of the plan reads a variable | `prov:used`, a run used an entity | The plan and the run are distinct: P-Plan for the first, PROV for the second. |
+| driver | the node that iterates a loop of a system | XDSM's driver also runs an optimizer or a design of experiments | nomogram's driver only iterates the equations of a system. |
 
 ## Reference case: humidity of air
 
@@ -567,3 +593,16 @@ qualifier P9758 *symbol represents*).
 - Çengel, Y. A., Boles, M. A. *Thermodynamics: An Engineering
   Approach*, chapter 14, "Gas–vapor mixtures and air-conditioning".
 - ASHRAE, *Handbook — Fundamentals*, chapter 1, "Psychrometrics".
+- Garijo, D., Gil, Y. *The P-Plan Ontology*,
+  <https://dgarijo.github.io/Vocabularies/P-PLAN/index.htm> (CC BY 4.0).
+- W3C (2013). *PROV-O: The PROV Ontology*, <https://www.w3.org/TR/prov-o/>.
+- Matentzoglu, N. et al. *Simple Standard for Sharing Ontological Mappings
+  (SSSOM)*, <https://w3id.org/sssom/spec> (CC BY 4.0).
+- Peroni, S., Shotton, D. *CiTO, the Citation Typing Ontology*,
+  <https://sparontologies.github.io/cito/> (CC BY 4.0).
+- Lambe, A. B., Martins, J. R. R. A. (2012). Extensions to the design
+  structure matrix for the description of multidisciplinary design,
+  analysis, and optimization processes. *Structural and Multidisciplinary
+  Optimization* 46(2), 273–284, doi:10.1007/s00158-012-0763-y.
+- OpenMDAO, *Details of the N2 diagram*,
+  <https://openmdao.org/newdocs/versions/latest/features/model_visualization/n2_details/n2_details.html>.

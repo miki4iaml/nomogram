@@ -8,7 +8,10 @@ kind it specializes and to its matches in external vocabularies (CF
 standard names, Wikidata items, quantities of the SI Digital Framework of
 the BIPM). :func:`system_graph` gives a system of
 equations: its equations, its variables, which equation gives which
-variable and which variables each equation reads.
+variable and which variables each equation reads, the sources each
+equation cites and, for a loop, the driver that iterates it.
+:func:`system_references` gives those sources in the order a text would
+number them.
 
 Both return a document of the node-link format of NetworkX
 (``networkx.node_link_data(G, edges="edges")``), with the conventions of
@@ -29,23 +32,32 @@ Both return a document of the node-link format of NetworkX
 
 Types are prefixed by the vocabulary that defines their meaning:
 ``qudt:specializationOf`` between kinds, ``skos:exactMatch`` and its
-siblings towards external vocabularies; ``nomogram:`` only for what exists
-in nomogram alone, such as the edges of a system. nomogram has no
-published namespace yet: its prefix maps to ``null``.
+siblings towards external vocabularies, ``cito:cites`` from an equation to
+a source; ``nomogram:`` only for what exists in nomogram alone, such as the
+edges of a system. nomogram has no published namespace yet: its prefix
+maps to ``null``. The keys of nomogram's own attributes are prefixed the
+same way (``nomogram:rank``, ``nomogram:unit``), so that a key without
+prefix is always one of the format (``id``, ``label``, ``iri``, ``url``,
+``locator``...). Each node IRI has its vocabulary declared among the
+prefixes (``quantitykind``, ``wd``, ``si-quantity``, ``cf-standard-name``),
+and the declared types of a system's edges say which terms of P-Plan they
+correspond to (``mappings``).
 """
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from nomogram.catalog import Catalog
+    from nomogram.model import Reference
     from nomogram.search import Entry
     from nomogram.semantics import ExternalMatch, QuantityKind
     from nomogram.systems import System
 
-__all__ = ["FORMAT", "kind_graph", "system_graph"]
+__all__ = ["FORMAT", "kind_graph", "system_graph", "system_references"]
 
 #: Name and version of the node-link conventions the documents follow.
 FORMAT = "protee-node-link/0"
@@ -55,7 +67,34 @@ _PREFIXES: Mapping[str, str | None] = {
     "skos": "http://www.w3.org/2004/02/skos/core#",
     "wikibase": "http://wikiba.se/ontology#",
     "nomogram": None,
+    "cito": "http://purl.org/spar/cito/",
+    "p-plan": "http://purl.org/net/p-plan#",
+    "semapv": "https://w3id.org/semapv/vocab/",
+    # The vocabularies of node IRIs. quantitykind, si-quantity and si-unit
+    # are the prefixes QUDT declares in its own files; wd is Wikidata's;
+    # the NERC Vocabulary Server writes CF standard names in full, so the
+    # name of cf-standard-name is nomogram's, after QUDT's pattern.
+    "quantitykind": "http://qudt.org/vocab/quantitykind/",
+    "si-quantity": "https://si-digital-framework.org/quantities/",
+    "si-unit": "https://si-digital-framework.org/SI/units/",
+    "cf-standard-name": "http://vocab.nerc.ac.uk/standard_name/",
+    "wd": "http://www.wikidata.org/entity/",
 }
+
+#: The prefixes a node IRI may start with; none is the start of another.
+_IRI_PREFIXES = (
+    "quantitykind",
+    "si-quantity",
+    "si-unit",
+    "cf-standard-name",
+    "wd",
+)
+
+#: The mappings of a system's edges to P-Plan, the vocabulary of the plan
+#: of a computation (a step reads input variables and gives output ones).
+#: "gives" is exactly hasOutputVar; "reads" only close to isInputVarOf,
+#: since a read that closes a loop takes the value of the previous pass.
+_CURATED = "semapv:ManualMappingCuration"
 
 _WIKIDATA = "http://www.wikidata.org/entity/"
 #: The SI Digital Framework of the BIPM, the target of QUDT's siExactMatch.
@@ -79,6 +118,19 @@ _VOCABULARY: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "description": "a formulation of the catalog, giving one variable",
         },
         "nomogram:variable": {"on": "node", "label": "variable"},
+        "nomogram:driver": {
+            "on": "node",
+            "label": "loop driver",
+            "description": (
+                "what iterates a loop: the passes of the source and the "
+                "method of nomogram"
+            ),
+        },
+        "nomogram:reference": {
+            "on": "node",
+            "label": "source",
+            "description": "a source an equation cites: article, report or code",
+        },
         "qudt:specializationOf": {"on": "edge", "label": "specializes"},
         "skos:exactMatch": {"on": "edge", "label": "exact match", "symmetric": True},
         "skos:closeMatch": {"on": "edge", "label": "close match", "symmetric": True},
@@ -88,11 +140,38 @@ _VOCABULARY: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "on": "edge",
             "label": "gives",
             "description": "from an equation to the variable it gives",
+            "mappings": [
+                {
+                    "predicate": "skos:exactMatch",
+                    "object": "p-plan:hasOutputVar",
+                    "justification": _CURATED,
+                }
+            ],
         },
         "nomogram:reads": {
             "on": "edge",
             "label": "reads",
             "description": "from a variable to an equation that takes it",
+            "mappings": [
+                {
+                    "predicate": "skos:closeMatch",
+                    "object": "p-plan:isInputVarOf",
+                    "justification": _CURATED,
+                }
+            ],
+        },
+        "cito:cites": {
+            "on": "edge",
+            "label": "cites",
+            "description": (
+                "from an equation to a source it cites, with the number of the "
+                "equation in the source (locator) when the catalog gives it"
+            ),
+        },
+        "nomogram:iterates": {
+            "on": "edge",
+            "label": "iterates",
+            "description": "from a loop driver to an unknown it iterates",
         },
     },
     "origin": {
@@ -110,7 +189,8 @@ _VOCABULARY: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "label": "provisional kind",
             "description": (
                 "a kind with no QUDT kind to specialize, admitted while a "
-                "pull request adding it to QUDT is open"
+                "pull request adding it to QUDT is open, or merged and "
+                "awaiting a QUDT release"
             ),
         },
     },
@@ -175,9 +255,10 @@ def kind_graph(
     matches : bool
         Also draw the matches of each kind in external vocabularies, as
         nodes whose ``id`` is their IRI, linked by their SKOS relation and
-        the date of their last verification (``verified``): a CF standard
-        name, labelled by its name; a Wikidata item, by its identifier; a
-        quantity of the SI Digital Framework, by its code (``PRES``).
+        the date of their last verification (``nomogram:verified``): a CF
+        standard name, labelled by its name; a Wikidata item, by its
+        identifier; a quantity of the SI Digital Framework, by its code
+        (``PRES``).
 
     Returns
     -------
@@ -186,8 +267,8 @@ def kind_graph(
         reference as ``id``, its label, the type ``qudt:QuantityKind``, its
         ``origin`` (``qudt``, ``nomogram`` or ``provisional``), its
         ``family`` if a family of the catalog declares it, its ``iri`` if
-        QUDT has one, and ``pending``, the pull request to QUDT, if it is
-        provisional.
+        QUDT has one, and ``nomogram:pending``, the pull request to QUDT,
+        if it is provisional.
 
     Raises
     ------
@@ -236,7 +317,7 @@ def kind_graph(
                     "source": f"kinds.{name}",
                     "target": match.target,
                     "type": _RELATIONS[match.relation.value],
-                    "verified": match.verified.isoformat(),
+                    "nomogram:verified": match.verified.isoformat(),
                 }
             )
     nodes.extend(external.values())
@@ -262,20 +343,34 @@ def system_graph(
     dict
         The document (see the module docstring), whose ``graph`` also has
         the ``label`` and ``description`` (the note) of the system and its
-        ``reference``. The equations come first, in the order the source
-        computes them: ``id`` ``equations.<variable given>``, the label and
-        the reference (``formulation``) of the formulation, its ``rank`` in
-        that order (1 for the first) and ``outside``, if the source's
-        practice for its domains is stated. The variables follow, in order
-        of first reading: ``id`` ``variables.<name>``, their ``role``
-        (``nomogram:input``, ``nomogram:unknown``,
-        ``nomogram:intermediate``), the reference of their ``kind``, their
-        ``unit`` (its QUDT name) and its symbol (``unit_symbol``), and their
-        description. An edge ``nomogram:reads`` goes from a
+        ``reference``, a node of the graph. A system with unknowns starts
+        with its loop driver: ``id`` ``drivers.<system>``, the type
+        ``nomogram:driver``, ``nomogram:rank`` 0, the passes of the source
+        (``nomogram:iterations``) if stated and the method of nomogram
+        (``nomogram:method``, ``"Newton"``), with an edge
+        ``nomogram:iterates`` to each unknown. The equations follow, in the
+        order the source computes them: ``id``
+        ``equations.<variable given>``, the label and the reference
+        (``nomogram:formulation``) of the formulation, its
+        ``nomogram:rank`` in that order (1 for the first) and
+        ``nomogram:outside``, if the source's practice for its domains is
+        stated. Then the variables, in order of first reading: ``id``
+        ``variables.<name>``, their ``role`` (``nomogram:input``,
+        ``nomogram:unknown``, ``nomogram:intermediate``), the reference of
+        their ``nomogram:kind``, their ``nomogram:unit`` (its QUDT name)
+        and its symbol (``nomogram:unit_symbol``), and their description.
+        Last, the sources (:func:`system_references`): ``id``
+        ``references.<key>``, the type ``nomogram:reference``, the label a
+        text cites them by (``Edson et al. (2013)``), the title as
+        description, and their DOI address, or else their address, as
+        ``iri`` and ``url``. An edge ``nomogram:reads`` goes from a
         variable to each equation that takes it, with the role
         ``nomogram:closing`` where the equation comes before the one giving
         the variable, or is that one (the reads the source iterates); an
-        edge ``nomogram:gives`` from an equation to its variable.
+        edge ``nomogram:gives`` from an equation to its variable; an edge
+        ``cito:cites`` from an equation to each source it cites, with the
+        number of the equation in that source as ``locator`` when the
+        catalog gives it.
 
     Raises
     ------
@@ -287,15 +382,7 @@ def system_graph(
         For a system given as anything else than a system, a name, a
         reference or an entry.
     """
-    from nomogram.systems import System
-
-    if not isinstance(system, System):
-        found = _catalog(catalog)
-        key = _key(system, "systems")
-        if key not in found.systems:
-            msg = f"no system {key!r}"
-            raise KeyError(msg)
-        system = found.systems[key]
+    system, found = _system(system, catalog)
     roles = {
         **dict.fromkeys(system.inputs, "nomogram:input"),
         **dict.fromkeys(system.intermediates, "nomogram:intermediate"),
@@ -305,30 +392,56 @@ def system_graph(
     nodes: list[dict[str, Any]] = []
     edges: list[dict[str, Any]] = []
     variables: dict[str, dict[str, Any]] = {}
+    if system.unknowns:
+        driver = _driver_node(system)
+        nodes.append(driver)
+        edges.extend(
+            {
+                "source": driver["id"],
+                "target": f"variables.{name}",
+                "type": "nomogram:iterates",
+            }
+            for name in system.unknowns
+        )
     for rank, equation in enumerate(system.equations, start=1):
         formulation = equation.formulation
         node: dict[str, Any] = {
             "id": f"equations.{equation.output}",
             "label": formulation.label,
             "type": "nomogram:equation",
-            "rank": rank,
-            "formulation": f"formulations.{formulation.key}",
+            "nomogram:rank": rank,
+            "nomogram:formulation": f"formulations.{formulation.key}",
         }
         if equation.outside is not None:
-            node["outside"] = equation.outside
+            node["nomogram:outside"] = equation.outside
         nodes.append(node)
+        cited: set[tuple[str, str | None]] = set()
+        for citation in formulation.citations:
+            if citation.reference not in found.references:
+                continue  # a personal reference the catalog does not hold
+            if (citation.reference, citation.equation) in cited:
+                continue
+            cited.add((citation.reference, citation.equation))
+            edge: dict[str, Any] = {
+                "source": f"equations.{equation.output}",
+                "target": f"references.{citation.reference}",
+                "type": "cito:cites",
+            }
+            if citation.equation:
+                edge["locator"] = citation.equation
+            edges.append(edge)
         for name in (*equation.reads, equation.output):
             if name not in variables:
                 variables[name] = _variable_node(system, name, roles[name])
         for name in equation.reads:
-            edge = {
+            read: dict[str, Any] = {
                 "source": f"variables.{name}",
                 "target": f"equations.{equation.output}",
                 "type": "nomogram:reads",
             }
             if giver.get(name, 0) >= rank:
-                edge["role"] = "nomogram:closing"
-            edges.append(edge)
+                read["role"] = "nomogram:closing"
+            edges.append(read)
         edges.append(
             {
                 "source": f"equations.{equation.output}",
@@ -337,12 +450,61 @@ def system_graph(
             }
         )
     nodes.extend(variables.values())
+    nodes.extend(_reference_node(r) for r in system_references(system, catalog=found))
     header: dict[str, Any] = {"label": system.label}
     if system.note:
         header["description"] = system.note
     if system.reference is not None:
         header["reference"] = f"references.{system.reference}"
     return _document(header, nodes, edges)
+
+
+def system_references(
+    system: str | Entry | System, *, catalog: Catalog | None = None
+) -> list[Reference]:
+    """The sources a system cites, in the order a text would number them.
+
+    The references its equations cite, in the order of the equations and
+    of their citations, each once at its first citation; then the reference
+    of the system itself, if no equation cites it. A citation of a
+    reference the catalog does not hold is left out. Their label is
+    :attr:`nomogram.model.Reference.author_year`; their number, their place
+    in the list plus one.
+
+    Parameters
+    ----------
+    system : str, Entry or System
+        The system, or its key, its reference (``"systems.<key>"``) or the
+        entry a search found.
+    catalog : Catalog, optional
+        The catalog that holds the system and the references; the bundled
+        one by default.
+
+    Returns
+    -------
+    list of Reference
+
+    Raises
+    ------
+    KeyError
+        For a system the catalog does not have.
+    ValueError
+        For an entry of another section than the systems.
+    TypeError
+        For a system given as anything else than a system, a name, a
+        reference or an entry.
+    """
+    system, found = _system(system, catalog)
+    keys = [
+        citation.reference
+        for equation in system.equations
+        for citation in equation.formulation.citations
+    ]
+    if system.reference is not None:
+        keys.append(system.reference)
+    return [
+        found.references[key] for key in dict.fromkeys(keys) if key in found.references
+    ]
 
 
 def _catalog(catalog: Catalog | None) -> Catalog:
@@ -352,6 +514,59 @@ def _catalog(catalog: Catalog | None) -> Catalog:
     from nomogram.catalog import catalog as bundled
 
     return bundled()
+
+
+def _system(
+    system: str | Entry | System, catalog: Catalog | None
+) -> tuple[System, Catalog]:
+    """The system given or named, and the catalog that holds its references."""
+    from nomogram.systems import System
+
+    found = _catalog(catalog)
+    if isinstance(system, System):
+        return system, found
+    key = _key(system, "systems")
+    if key not in found.systems:
+        msg = f"no system {key!r}"
+        raise KeyError(msg)
+    return found.systems[key], found
+
+
+def _driver_node(system: System) -> dict[str, Any]:
+    """The loop driver of a system with unknowns: the passes of the source,
+    when stated, and the method of nomogram."""
+    passes = system.iterations
+    label = "loop driver: Newton's method in nomogram"
+    if passes is not None:
+        label = (
+            f"loop driver: {passes} passes in the source, Newton's method in nomogram"
+        )
+    node: dict[str, Any] = {
+        "id": f"drivers.{system.key}",
+        "label": label,
+        "type": "nomogram:driver",
+        "nomogram:rank": 0,
+    }
+    if passes is not None:
+        node["nomogram:iterations"] = passes
+    node["nomogram:method"] = "Newton"
+    return node
+
+
+def _reference_node(reference: Reference) -> dict[str, Any]:
+    """The node of a source: its label as a text cites it, its title, and
+    its DOI address, or else its address, to identify it and to follow it."""
+    node: dict[str, Any] = {
+        "id": f"references.{reference.key}",
+        "label": reference.author_year,
+        "type": "nomogram:reference",
+        "description": reference.title,
+    }
+    address = f"https://doi.org/{reference.doi}" if reference.doi else reference.url
+    if address:
+        node["iri"] = address
+        node["url"] = address
+    return node
 
 
 def _key(entry: str | Entry, section: str) -> str:
@@ -400,7 +615,7 @@ def _kind_node(name: str, kind: QuantityKind, family: str | None) -> dict[str, A
     if kind.iri:
         node["iri"] = kind.iri
     if kind.pending is not None:
-        node["pending"] = kind.pending.pull_request
+        node["nomogram:pending"] = kind.pending.pull_request
     return node
 
 
@@ -435,9 +650,9 @@ def _variable_node(system: System, name: str, role: str) -> dict[str, Any]:
         "label": name,
         "type": "nomogram:variable",
         "role": role,
-        "kind": f"kinds.{variable.kind}",
-        "unit": variable.unit,
-        "unit_symbol": semantic_catalog().units[variable.unit].symbol,
+        "nomogram:kind": f"kinds.{variable.kind}",
+        "nomogram:unit": variable.unit,
+        "nomogram:unit_symbol": semantic_catalog().units[variable.unit].symbol,
     }
     if variable.description:
         node["description"] = variable.description
@@ -472,15 +687,28 @@ def _document(
         for attribute, values in _VOCABULARY.items()
     }
     vocabulary = {
-        attribute: [{"id": value, **_VOCABULARY[attribute][value]} for value in values]
+        attribute: [
+            {"id": value, **copy.deepcopy(_VOCABULARY[attribute][value])}
+            for value in values
+        ]
         for attribute, values in used.items()
         if values
     }
-    prefixes = {
-        value.split(":", 1)[0]
-        for values in used.values()
-        for value in values
-        if ":" in value
+    terms = [value for values in used.values() for value in values]
+    terms += [
+        term
+        for entries in vocabulary.values()
+        for entry in entries
+        for mapping in entry.get("mappings", ())
+        for term in (mapping["predicate"], mapping["object"], mapping["justification"])
+    ]
+    prefixes = {term.split(":", 1)[0] for term in terms if ":" in term}
+    prefixes |= {
+        prefix
+        for node in nodes
+        if "iri" in node
+        for prefix in _IRI_PREFIXES
+        if node["iri"].startswith(str(_PREFIXES[prefix]))
     }
     return {
         "directed": True,

@@ -8,6 +8,47 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **The sources and the driver of a system, in its graph**:
+  `system_graph` adds the sources the equations cite, as nodes of type
+  `nomogram:reference` (labelled as a text cites them, with their title
+  and their DOI address, or else their address, as `iri` and `url`), and
+  an edge `cito:cites` from an equation to each source, with the number of
+  the equation in that source as `locator` when the catalog gives it; a
+  system with a loop starts with its driver, `nomogram:driver` (the passes
+  of the source and Newton's method), with an edge `nomogram:iterates` to
+  each unknown. The declared types `nomogram:gives` and `nomogram:reads`
+  say which terms of P-Plan they correspond to (`mappings`, in the form of
+  SSSOM), and each node IRI has its vocabulary declared among the prefixes
+  (`quantitykind` and `si-quantity` as QUDT declares them, `wd`,
+  `cf-standard-name`) ([the guide](docs/graphs.md)).
+- `nomogram.graph.system_references`: the sources of a system in the order
+  a text numbers them; `Reference.author_year` and
+  `nomogram.model.cited_authors`: the label they are cited by, the same in
+  the legends of plots and in the graphs.
+- The rosetta maps the graphs to P-Plan, PROV, SSSOM, XDSM and the N²
+  matrix, with their false friends (`prov:specializationOf` is not
+  `qudt:specializationOf`) ([the rosetta](docs/rosetta.md)).
+
+### Changed
+
+- **Incompatible**: in the documents of `nomogram.graph`, nomogram's own
+  keys take its prefix: `rank`, `formulation`, `outside`, `kind`, `unit`,
+  `unit_symbol`, `verified` and `pending` become `nomogram:rank` and so
+  on, so that a key without prefix is always one of the format
+  `protee-node-link/0`. A drawing ordered by rank passes
+  `order_by="nomogram:rank"`.
+- A provisional kind, in the graphs, is described as admitted while its
+  pull request to QUDT is open, or merged and awaiting a QUDT release.
+
+### Fixed
+
+- Authors listed with commas and "and" (18 references of the catalog, such
+  as Edson et al. 2013 or Large and Yeager 2004) were cited by their first
+  surname alone in the legends of plots; they are now cited as a text
+  cites them.
+
 ## [0.10.0] - 2026-11-25
 
 Contrail formation from aircraft exhaust, and what the model needed for
