@@ -53,9 +53,10 @@ Appleman (1953), Schumann (1996, 2000, 2012) and Gierens (2021) write it.
 From the engine and the fuel to the threshold, the formulations follow
 one another, each reading what the ones before give; the implicit
 equations also call the saturation vapour pressure of Schumann (2012) and
-its slope, which the figure leaves out. Drawn by protee, as a system
-without a loop built for the figure
-([`graph_figures.py`](examples/graph_figures.py)):
+its slope, which the figure leaves out. Drawn by protee
+([`graph_figures.py`](examples/graph_figures.py)), as a system without a
+loop built for the figure
+([`graph_documents.py`](examples/graph_documents.py)):
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/contrail-chain-dark.svg">

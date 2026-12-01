@@ -76,11 +76,13 @@ La première commande installe aussi les extras optionnels (`viz`),
 couverts par les tests. La seconde commande installe les hooks aux trois stades (pre-commit,
 commit-msg, pre-push).
 
-Le groupe de développement apporte aussi protee, avec Graphviz embarqué
-par pygraphviz (rien à installer sur le poste), et jsonschema : les
-tests contrôlent les documents de `nomogram.graph` par le contrôle et
-le schéma JSON de protee. Ni l'un ni l'autre n'est une dépendance du
-paquet.
+Le groupe de développement apporte aussi jsonschema : les tests
+contrôlent les documents de `nomogram.graph` par une copie du schéma
+JSON du format `protee-node-link/0` (`tests/data/`), dont ils
+vérifient l'empreinte. protee, à qui appartient le format et qui
+dessine les figures de graphes de la documentation, n'est pas une
+dépendance, pas même de développement : les figures se tracent hors
+du verrou (voir [Commandes](#commandes)).
 
 ## Contrôles locaux
 
@@ -201,11 +203,24 @@ uv run ruff check --fix && uv run ruff format
 uv run mypy                                # typage strict
 uv run --isolated --python 3.13 --all-extras pytest   # reproduire la CI
 uv run --isolated --resolution lowest-direct --all-extras pytest   # versions minimales
+uv run python docs/examples/graph_documents.py   # documents des figures de graphes
+uv run --isolated --with "protee[viz]==0.5.0" python docs/examples/graph_figures.py docs/images
 ```
 
-`--isolated` compte pour les deux dernières commandes : sans lui,
-`uv run` reverrouille `uv.lock` avec la résolution demandée et remplace
-le `.venv` du projet.
+`--isolated` compte pour les commandes qui reproduisent la CI et les
+versions minimales : sans lui, `uv run` reverrouille `uv.lock` avec la
+résolution demandée et remplace le `.venv` du projet. Pour les figures
+de graphes, il installe protee dans un environnement à lui, à part de
+celui du projet.
+
+Les figures de graphes de la documentation sont dessinées par protee
+à partir des documents de `docs/examples/data/graphs/`. Quand un test
+signale l'un d'eux périmé, lancer les deux dernières commandes dans cet
+ordre ; lancer la dernière seule quand la version de protee change,
+écrite dans la commande et dans `docs/examples/graph_figures.py`.
+Graphviz mesure le texte avec les polices du poste : les dessiner
+toujours sur le même poste, pour que leurs différences d'une version à
+l'autre soient celles de leur contenu.
 
 ## Circuit d'une contribution
 

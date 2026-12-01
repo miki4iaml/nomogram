@@ -505,27 +505,27 @@ def test_graphs_guide_code_runs(
     assert written == namespace["coare"]
 
 
-def test_documents_pass_the_checks_of_protee() -> None:
-    # The format belongs to protee (protee-node-link/0): its own check, its
-    # JSON schema and its reading and writing back, from the development
-    # group, as a consumer of these documents would use them.
+#: A copy of the JSON schema of the format, from protee 0.5.0, and its
+#: SHA-256 (LF line endings): protee stays outside nomogram's lock.
+SCHEMA = Path(__file__).parent / "data" / "protee-node-link-0.schema.json"
+SCHEMA_SHA256 = "720edc6f3e423613a160d06969a9ef527e5cd8fc107618dbbbd62bacaab4fcba"
+
+
+def test_documents_follow_the_schema_of_the_format() -> None:
+    # The format belongs to protee (protee-node-link/0): its JSON schema,
+    # checked against the copy's digest, and the rules that cross parts of a
+    # document (_deviations).
+    import hashlib
+
     jsonschema = pytest.importorskip("jsonschema")
-    node_link = pytest.importorskip("protee.io")
-    schema = node_link.node_link_schema()
+    data = SCHEMA.read_bytes().replace(b"\r\n", b"\n")
+    assert hashlib.sha256(data).hexdigest() == SCHEMA_SHA256
+    schema = json.loads(data)
     for document in (
         kind_graph(),
         kind_graph(["RelativeHumidity", "RelativeHumidityWithRespectToIce"]),
         system_graph("coare36_surface_layer"),
+        system_graph("schumann1996_threshold_temperature"),
     ):
-        assert node_link.check_node_link(document) == ()
         jsonschema.validate(document, schema)
-        table = node_link.from_node_link(document)
-        written = node_link.to_node_link(
-            table.graph,
-            table.arcs,
-            table.nodes,
-            attributes=table.attributes,
-            multigraph=table.multigraph,
-            ids=table.ids,
-        )
-        assert written == document
+        assert _deviations(document) == []

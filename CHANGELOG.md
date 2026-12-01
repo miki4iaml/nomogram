@@ -30,6 +30,10 @@ and this project adheres to
 - The rosetta maps the graphs to P-Plan, PROV, SSSOM, XDSM and the N²
   matrix, with their false friends (`prov:specializationOf` is not
   `qudt:specializationOf`) ([the rosetta](docs/rosetta.md)).
+- The documents the graph figures of the documentation are drawn from,
+  published in `docs/examples/data/graphs/` by `graph_documents.py`:
+  examples of the format `protee-node-link/0`; a test checks that they
+  follow the catalog.
 
 ### Changed
 
@@ -41,6 +45,13 @@ and this project adheres to
   `order_by="nomogram:rank"`.
 - A provisional kind, in the graphs, is described as admitted while its
   pull request to QUDT is open, or merged and awaiting a QUDT release.
+- The graph figures of the documentation are drawn by protee 0.5.0
+  through its own functions (each equation contracted with the variable it
+  gives, themes, legend, logo below the figure), by a command outside
+  nomogram's lock; the driver of the loop of COARE 3.6 is linked to the
+  unknowns it iterates. protee and pygraphviz are no longer development
+  dependencies: the tests check the documents of `nomogram.graph` against a
+  copy of the JSON schema of the format.
 
 ### Fixed
 
