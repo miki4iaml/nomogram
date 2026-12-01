@@ -258,6 +258,11 @@ The maintainer keeps a log of the alerts and of how each was handled
   the build and a software bill of materials (SBOM) in CycloneDX format.
   According to GitHub's documentation, such a provenance attestation
   meets SLSA v1.0 Build Level 2.
+- The SBOM lists the dependencies that the lock file resolves, those of
+  the `viz` extra included. The components that only this extra
+  installs, matplotlib and its own dependencies, have the scope
+  `optional`, so that a reader can tell what an installation without
+  the extra holds ([sbom_scope.py](../scripts/sbom_scope.py)).
 - Publication on PyPI goes through **Trusted Publishing** (OIDC, no
   stored token), after **human approval** of the protected `pypi`
   environment, restricted to `v*` tags.
@@ -398,9 +403,15 @@ legal advice.
 - **SLSA**: Build Level 3 would need an isolated build in a reusable
   workflow; it is not targeted to date.
 - **Bit-for-bit reproducibility** of the build not verified.
-- **SBOM**: attested on GitHub, it is not published on PyPI. PEP 770
-  places it in the wheel (`.dist-info/sboms/`), which the build backend
-  used, uv_build, does not offer to date.
+- **SBOM**: attested on GitHub, it is not published on PyPI. PEP 770,
+  which places SBOM files in the wheel (`.dist-info/sboms/`), describes
+  the software bundled in the archive: the wheel of nomogram bundles
+  none, and the dependencies, installed separately, are outside its
+  scope. The SBOM gives the versions of the lock file at the time of the
+  release, those the tests ran on, not those an installation resolves
+  from the lowest versions declared (section 7). It states no licence,
+  which the export of uv does not provide (the licences of the run-time
+  dependencies: section 3).
 - **Dependency versions**: the package declares lowest versions; locking
   versions and digests is the user's responsibility (section 7).
 - **Verifying attestations** needs network access; it is therefore done
@@ -436,7 +447,7 @@ legal advice.
 | 19 | Bit-for-bit reproducibility verified, SLSA Build Level 3 | To do | — |
 | 20 | Continuity beyond a single maintainer | To do | — |
 | 21 | Randomized testing (fuzzing) of the parser | Partly done: random texts, not coverage-guided | Section 5.2 |
-| 22 | Software bill of materials published on PyPI | To do | Section 10 |
+| 22 | Software bill of materials covering the extras and stating licences | Partly done: the `viz` extra covered, no licences | Sections 6 and 10 |
 | 23 | Two-factor authentication on the accounts that publish | Done | Section 5.3 |
 
 ## 12. Outlook and DevSecOps principles
