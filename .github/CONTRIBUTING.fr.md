@@ -394,8 +394,11 @@ participant, vous vous engagez à le respecter.
 
 ## Agents de codage
 
-Ce projet utilise des agents de codage ; toute contribution est relue
-et signée par un contributeur humain. Aucune mention d'outil n'est
+Ce projet utilise des agents de codage ; toute contribution faite avec
+eux est signée par un contributeur humain, qui en répond, et acceptée
+avant sa fusion : à la lecture de son diff, ou selon des critères
+d'acceptation que ce contributeur a fixés à l'avance (contrôles au vert,
+périmètre respecté, texte clair). Aucune mention d'outil n'est
 ajoutée aux commits ni aux PR : la signature humaine engage le
 contributeur, quel que soit l'outil employé.
 

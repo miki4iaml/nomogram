@@ -375,8 +375,11 @@ By participating, you agree to uphold it.
 
 ## Coding agents
 
-This project uses coding agents; every contribution is reviewed and
-signed by a human contributor. No tool attribution is added to commits
+This project uses coding agents; every contribution made with them is
+signed by a human contributor, who answers for it, and accepted before
+it is merged: on reading its diff, or against acceptance criteria that
+contributor set beforehand (checks green, scope respected, text clear).
+No tool attribution is added to commits
 or pull requests: the human signature commits the contributor,
 whatever the tool used.
 
