@@ -131,7 +131,8 @@ covers each. They are goals, not comparisons with other tools.
   v1.0.0, optional scope, ASCII-only subject.
 - Commits signed and verified by GitHub, required on every pull
   request.
-- Versions: `0.x` until a `1.0.0` whose scope is still to be defined.
+- Versions: `0.x` until a `1.0.0`, released once the public API is
+  stable.
   Version declared only in `pyproject.toml`, read through
   `importlib.metadata`. Git tags prefixed with `v`.
 - `requires-python = ">=3.12"`. Development on 3.12.
@@ -171,6 +172,10 @@ No safety rule is bypassed, including during project bootstrap.
   would load its instructions.
 - Nothing personal or internal in what is published: no legal name,
   no internal path, no work email address, no customer name.
+- Vulnerabilities are reported privately, as
+  [SECURITY.md](.github/SECURITY.md) says, never in a public issue;
+  the measures taken are described in
+  [the security and compliance page](docs/security-and-compliance.md).
 
 ## Working rules
 
@@ -184,7 +189,9 @@ No safety rule is bypassed, including during project bootstrap.
   limits of the axes; the rest of the formatting stays in the script
   that draws the figure. A setting several figures need becomes an
   option or a preset; an example showing an option sets it.
-- No new dependency without explicit approval.
+- No new dependency without an evaluation and explicit approval:
+  need, licence, cost, portability, health, placement, alternatives
+  ([CONTRIBUTING, Adding a dependency](.github/CONTRIBUTING.md#adding-a-dependency)).
 - The lowest supported versions of the dependencies are a goal, not a
   constraint: when keeping one would cost complexity, readability,
   maintainability or many more tests, propose raising it, stating why

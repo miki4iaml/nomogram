@@ -76,6 +76,37 @@ check. protee, which owns the format and draws the graph figures of
 the documentation, is no dependency, not even a development one: the
 figures are drawn outside the lock (see [Commands](#commands)).
 
+## Adding a dependency
+
+No dependency is added without the maintainer's explicit approval
+(AGENTS.md). A proposal measures rather than assumes (metadata on PyPI,
+`uv tree`, a trial with `uvx` or `uv run --with`, without changing the
+project) and covers:
+
+1. **Need**: does the standard library, or a package already in
+   `uv.lock`, suffice? If so, stop there.
+2. **Licence**: the SPDX expression of its metadata, compatible with
+   BSD-3-Clause; a strong copyleft is stated explicitly.
+3. **Cost**: its transitive dependencies and its size, against the
+   structural constraint: the core installs on an offline workstation,
+   without heavy dependencies.
+4. **Portability**: wheels, or pure Python, for Windows, Linux and
+   macOS, and for every Python version of the CI matrix.
+5. **Health and security**: recent activity, number of maintainers,
+   security advisories (OSV), publisher; for a GitHub Action, a
+   verified publisher and a pin by commit SHA.
+6. **Placement**: the core, avoided unless strongly justified; an
+   extra, imported lazily inside the functions that need it, with an
+   explicit message when it is missing; the `dev` group for tooling,
+   preferably through a local `uv run --frozen` hook, so that `uv.lock`
+   stays the single source of versions.
+7. **Alternatives**: at least one, with its advantages and constraints.
+
+Once approved: `uv add`, with `--dev` or `--optional <extra>` as placed,
+and an explicit lower bound; `uv.lock` shows only the expected package
+and the transitive ones announced; a `CHANGELOG.md` entry if the change
+is visible to users.
+
 ## Local checks
 
 | Stage | Checks |
