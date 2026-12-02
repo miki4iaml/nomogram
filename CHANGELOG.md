@@ -8,6 +8,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- Dependabot proposes the version updates of the dependencies and of the
+  actions once a month; security updates still come as soon as an
+  advisory concerns a dependency, outside that schedule and without the
+  seven days of delay (security and compliance page).
+
 ## [0.11.0] - 2026-12-01
 
 The graphs of the catalog, for the drawings of protee, and a fuller

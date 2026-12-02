@@ -203,9 +203,11 @@ failure can be replayed. They are not coverage-guided fuzzing.
 - **Code analysis**: CodeQL (Python and GitHub Actions) [administrator,
   results in the Security tab].
 - **Dependencies**: Dependabot alerts and security updates; grouped
-  version updates, proposed no earlier than seven days after their
-  release, so that a compromised release is more likely to be caught
-  before adoption [public: [dependabot.yml](../.github/dependabot.yml)].
+  version updates, once a month, proposed no earlier than seven days
+  after their release, so that a compromised release is more likely to
+  be caught before adoption. Security updates follow neither the month
+  nor the seven days: they come as soon as an advisory concerns a
+  dependency [public: [dependabot.yml](../.github/dependabot.yml)].
 - **Secrets**: secret scanning and push protection [administrator].
 - **Two-factor authentication**: GitHub requires it of every account
   that contributes code since March 2023, and PyPI of every account
