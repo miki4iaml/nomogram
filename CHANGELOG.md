@@ -8,6 +8,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- A workflow outside the CI runs the tests each month on the Python
+  versions in bugfix that the CI matrix does not cover yet (3.14 and
+  3.15); the supported versions remain those of the matrix (3.12 and
+  3.13).
+
 ### Changed
 
 - Dependabot proposes the version updates of the dependencies and of the

@@ -334,7 +334,13 @@ rationale.
   package profile — pure Python, light dependencies, diverse target
   audiences — which makes integration cheap and portability a real
   concern. Do not align this matrix with that of a heavier repository
-  for the sake of uniformity: the package profile decides.
+  for the sake of uniformity: the package profile decides. The Python
+  versions in bugfix that the matrix does not cover yet (3.14 and 3.15
+  in December 2026) are tested apart, monthly and on demand, by the
+  `python-bugfix.yml` workflow: neither required nor run on pull
+  requests, it promises nothing and does not grow the CI; it warns
+  ahead of the version the matrix will take next, and its failures are
+  looked at with the monthly Dependabot updates.
 - **Contributor signatures**: a squash merge produces a commit signed
   by GitHub, which hides the commits of the pull request; the
   `signatures` CI job therefore requires each of them to be signed and

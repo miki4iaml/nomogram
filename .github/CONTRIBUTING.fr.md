@@ -353,6 +353,12 @@ leurs raisons.
   variés —, qui rend l'intégration peu coûteuse et la portabilité
   réellement importante. Ne pas aligner cette matrice sur celle d'un
   dépôt plus lourd par souci d'uniformité : le profil du paquet décide.
+  Les versions de Python en bugfix que la matrice ne couvre pas encore
+  (3.14 et 3.15 en décembre 2026) sont testées à part, chaque mois et à
+  la demande, par le workflow `python-bugfix.yml` : ni exigé ni lancé
+  sur les PR, il ne promet rien et n'alourdit pas la CI ; il prévient
+  avant la version que la matrice prendra ensuite, et ses échecs sont
+  examinés avec les mises à jour mensuelles de Dependabot.
 - **Signatures des contributeurs** : une fusion par squash produit un
   commit signé par GitHub, qui masque les commits de la PR ; le job de
   CI `signatures` exige donc que chacun d'eux soit signé et vérifié.
