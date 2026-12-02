@@ -84,6 +84,37 @@ dessine les figures de graphes de la documentation, n'est pas une
 dépendance, pas même de développement : les figures se tracent hors
 du verrou (voir [Commandes](#commandes)).
 
+## Ajouter une dépendance
+
+Aucune dépendance ne s'ajoute sans l'accord explicite du mainteneur
+(AGENTS.md). Une proposition mesure plutôt qu'elle ne suppose
+(métadonnées sur PyPI, `uv tree`, un essai par `uvx` ou `uv run --with`,
+sans modifier le projet) et couvre :
+
+1. **Besoin** : la bibliothèque standard, ou un paquet déjà présent dans
+   `uv.lock`, suffit-il ? Si oui, s'arrêter là.
+2. **Licence** : l'expression SPDX de ses métadonnées, compatible avec
+   BSD-3-Clause ; un copyleft fort se signale explicitement.
+3. **Coût** : ses dépendances transitives et sa taille, au regard de la
+   contrainte structurante : le cœur s'installe sur un poste déconnecté,
+   sans dépendance lourde.
+4. **Portabilité** : des roues, ou du pur Python, pour Windows, Linux et
+   macOS, et pour chaque version de Python de la matrice de CI.
+5. **Santé et sécurité** : activité récente, nombre de mainteneurs, avis
+   de sécurité (OSV), éditeur ; pour une action GitHub, un éditeur
+   vérifié et un épinglage par empreinte de commit.
+6. **Placement** : le cœur, à éviter sauf justification forte ; un
+   extra, importé à la demande dans les fonctions qui en ont besoin, avec
+   un message explicite s'il manque ; le groupe `dev` pour l'outillage, de
+   préférence par un hook local `uv run --frozen`, pour que `uv.lock` reste
+   la seule source des versions.
+7. **Alternatives** : au moins une, avec ses avantages et ses contraintes.
+
+Après accord : `uv add`, avec `--dev` ou `--optional <extra>` selon le
+placement, et une borne basse explicite ; `uv.lock` ne montre que le
+paquet attendu et les transitives annoncées ; une entrée au
+`CHANGELOG.md` si le changement est visible des utilisateurs.
+
 ## Contrôles locaux
 
 | Stade | Contrôles |
@@ -322,6 +353,12 @@ leurs raisons.
   variés —, qui rend l'intégration peu coûteuse et la portabilité
   réellement importante. Ne pas aligner cette matrice sur celle d'un
   dépôt plus lourd par souci d'uniformité : le profil du paquet décide.
+  Les versions de Python en bugfix que la matrice ne couvre pas encore
+  (3.14 et 3.15 en décembre 2026) sont testées à part, chaque mois et à
+  la demande, par le workflow `python-bugfix.yml` : ni exigé ni lancé
+  sur les PR, il ne promet rien et n'alourdit pas la CI ; il prévient
+  avant la version que la matrice prendra ensuite, et ses échecs sont
+  examinés avec les mises à jour mensuelles de Dependabot.
 - **Signatures des contributeurs** : une fusion par squash produit un
   commit signé par GitHub, qui masque les commits de la PR ; le job de
   CI `signatures` exige donc que chacun d'eux soit signé et vérifié.
@@ -357,8 +394,11 @@ participant, vous vous engagez à le respecter.
 
 ## Agents de codage
 
-Ce projet utilise des agents de codage ; toute contribution est relue
-et signée par un contributeur humain. Aucune mention d'outil n'est
+Ce projet utilise des agents de codage ; toute contribution faite avec
+eux est signée par un contributeur humain, qui en répond, et acceptée
+avant sa fusion : à la lecture de son diff, ou selon des critères
+d'acceptation que ce contributeur a fixés à l'avance (contrôles au vert,
+périmètre respecté, texte clair). Aucune mention d'outil n'est
 ajoutée aux commits ni aux PR : la signature humaine engage le
 contributeur, quel que soit l'outil employé.
 

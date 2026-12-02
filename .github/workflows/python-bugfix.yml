@@ -1,0 +1,57 @@
+# Python versions in bugfix, outside the CI: runs the tests on the Python
+# versions that still receive bugfix releases and that the CI matrix does
+# not cover yet (3.14 and 3.15 in December 2026), monthly and on demand.
+# Neither a required check nor run on pull requests: it promises nothing
+# and does not grow the CI; it warns ahead of the version the matrix will
+# take next (CONTRIBUTING, Settled decisions, CI matrix).
+#
+# Versions follow the Python release cycle
+# (https://peps.python.org/api/release-cycle.json): add a version when it
+# is released, remove it when it enters the matrix or security-only
+# maintenance. Actions pinned by commit SHA (enforced by the repository);
+# updated by Dependabot.
+
+name: Python bugfix versions
+
+on:
+  schedule:
+    # Monthly, on the first, the day of the Dependabot updates.
+    - cron: "23 5 1 * *"
+  # Manual run from the Actions tab.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time: a manual run waits for the monthly one, and the other way round.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    name: tests (${{ matrix.os }}, ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.14", "3.15"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: "0.13.5"
+          python-version: ${{ matrix.python }}
+          # No cache: a monthly run gains nothing from it, and leaves the
+          # cache of the CI untouched.
+          enable-cache: false
+
+      - run: uv sync --frozen --all-extras
+
+      - name: Tests
+        run: uv run --frozen pytest
