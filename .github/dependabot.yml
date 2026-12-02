@@ -1,8 +1,10 @@
 # Grouped updates (one pull request per ecosystem), against develop,
 # squash merge after review. Dependabot commits are signed by GitHub.
-# Security updates stay individual and immediate (Dependabot default);
-# version updates wait 7 days after a release (cooldown), so that a
-# compromised release is more likely to be caught before adoption.
+# Version updates come once a month for both ecosystems, and wait 7
+# days after a release (cooldown), so that a compromised release is
+# more likely to be caught before adoption. Security updates follow
+# neither: they stay individual and come as soon as an advisory
+# concerns a dependency (Dependabot default).
 
 version: 2
 updates:
@@ -24,7 +26,7 @@ updates:
     directory: /
     target-branch: develop
     schedule:
-      interval: weekly
+      interval: monthly
     cooldown:
       default-days: 7
     groups:
