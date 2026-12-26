@@ -565,7 +565,7 @@ def test_step_back_accepts_a_step_by_its_width() -> None:
         InversionError, match="step_back accepts it by its width on t, 1"
     ):
         invert(f, "t", output=output, input=given, search=search)
-    with pytest.raises(InversionError, match="up to 1 apart, beyond step_back = 0.5"):
+    with pytest.raises(InversionError, match="about 1 apart, beyond step_back = 0.5"):
         invert(f, "t", output=output, input=given, search=search, step_back=0.5)
     with pytest.raises(InversionError, match="positive or zero"):
         invert(f, "t", output=output, input=given, search=search, step_back=-1.0)

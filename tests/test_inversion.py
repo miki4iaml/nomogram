@@ -21,6 +21,7 @@ from nomogram.model import (
     ValidityWarning,
     Variable,
 )
+from nomogram.monotonicity import monotonicity
 from nomogram.units import Q_
 
 CATALOG = catalog()
@@ -797,9 +798,17 @@ def test_the_direction_of_a_branch() -> None:
     from nomogram.inversion import _branch_direction
 
     inside = np.linspace(-1.0, 1.0, 9)
-    # Unproven, its derivative vanishing at 0: the samples decide.
+    # Proven, though its derivative vanishes at 0.
     cube = TESTS["cube"]
     assert _branch_direction(cube, "t", -1.0, 1.0, inside, lambda x: x**3) == (1, "")
+    # Unproven, its derivative bounded term by term having both signs near
+    # 1: the samples decide.
+    dependency = TESTS["dependency"]
+    assert monotonicity(dependency, "t", (0.0, 2.0)).status == "unproven"
+    found = _branch_direction(
+        dependency, "t", 0.0, 2.0, inside + 1.0, lambda x: (x - 1) ** 3 + 1
+    )
+    assert found == (1, "")
     # Refuted: a step back at t = 1.
     back = TESTS["back_at_end"]
     direction, why = _branch_direction(back, "t", 0.0, 2.0, inside, lambda x: x)

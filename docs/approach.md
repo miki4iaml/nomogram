@@ -214,21 +214,26 @@ width on the input (`steps`, `widths`). The inverse accepts a step up to
 instead the width accepted on the solved variable, in its unit
 (`step_back=`: an altitude within 20 cm, say, accepts the 10.3 cm of the
 71 km junction, which 10 cm refuses). Within an accepted step, a target
-has two solutions, at most `widths` apart: `solutions()` gives both
-(below), and `evaluate` either.
+has two solutions, about `widths` apart (the step over the smaller slope
+at the junction, which slopes that fall further away may widen):
+`solutions()` gives both (below), and `evaluate` either.
 
 The same proof is open to the caller:
 `nomogram.monotonicity.monotonicity(formulation, input, over)` says
 whether a formulation is monotonic in one input over a box the caller
 chooses: proven (in the wide sense: never decreasing, or never
 increasing), refuted (with a counterexample), or unproven, with its
-method. `strict` says whether no branch is constant: a branch that
-varies is an analytic function, whose derivative, proven of one sign,
-vanishes at isolated points only. The constant branches (`plateaus`)
-and the junctions where the value jumps forward (`jumps`) are listed
-with the verdict, even when the proof does not conclude. KEYPS, below, is proven increasing in ζ over −1000 ≤ ζ ≤ 0,
-with Φ_M from 10⁻³ to 10³. It is a property nomogram computes, with its
-box, never a validity domain.
+method. `strict` says whether the output varies with the input
+wherever the other inputs stand: no branch is constant, and, with
+several inputs, the derivative is bounded away from zero, which it may
+not be on a face of the box (p t is constant in t where p = 0). With one
+input, a branch that varies is an analytic function, whose derivative,
+proven of one sign, vanishes at isolated points only. The constant
+branches (`plateaus`) and the junctions where the value jumps forward,
+in the direction of the branches proven (`jumps`), are listed with the
+verdict, even when the proof does not conclude. KEYPS, below, is proven
+increasing in ζ over −1000 ≤ ζ ≤ 0, with Φ_M from 10⁻³ to 10³. It is a
+property nomogram computes, with its box, never a validity domain.
 SymPy's `is_monotonic` does not serve: read in SymPy 1.14, it answers
 no for x³ over [−1, 1], and yes for a function that jumps down.
 
@@ -276,9 +281,12 @@ with a `RootWarning` that points to `solutions()`, whatever the
 `outside` option. Where a source jumps forward at a junction, the values
 in between have no solution: NaN, as for the symbolic inverse by
 branches, and a `RootWarning` that counts them. A plateau whose value is
-reached again across a step back (a step next to a plateau, so wide that
-only `step_back=math.inf` accepts it) is not represented: `solutions()`
-raises an error for that target, and `evaluate` gives NaN.
+reached again across a step back is not represented, nor are more than
+two solutions across several steps back: `solutions()` raises an error
+for that target, and `evaluate` gives NaN, with a `RootWarning`. A step
+next to a plateau has an infinite width on the input: no finite
+`step_back` accepts it, but the default relative tolerance does when it
+is small, as does `step_back=math.inf`.
 Every inverse is tested **both ways**, for every formulation over water
 (f(f⁻¹(e)) = e, below), and every formulation over ice through the
 frost point (f⁻¹(f(t)) = t):

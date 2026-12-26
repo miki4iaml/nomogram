@@ -24,8 +24,9 @@ and this project adheres to
   branch within `PLATEAU_TOLERANCE` (10⁻¹², relative) has that interval.
 - `monotonicity` says whether the monotonicity it proves is strict
   (`strict`), and lists the constant branches (`plateaus`, of the new
-  class `Plateau`) and the jumps forward at junctions (`jumps`), even
-  when the proof does not conclude.
+  class `Plateau`) and the jumps forward at junctions (`jumps`, in the
+  direction of the branches proven), even when the proof does not
+  conclude.
 
 ### Changed
 
@@ -44,8 +45,12 @@ and this project adheres to
 - **Incompatible**: `NumericalInverse.evaluate` gives NaN, with a
   `RootWarning` that points to `solutions()`, for a target whose
   solutions form an interval, whatever the `outside` option, instead of
-  one end of that interval; the validity domains may cut it to one point,
-  which it then gives. This concerns every source with a constant branch:
+  one end of that interval; with `outside="nan"` (the default), the
+  validity domains may cut it to one point, which it then gives. It also
+  gives NaN, with a `RootWarning`, for a target whose solutions
+  `solutions()` does not represent (an interval and a point across a step
+  back, more than two points across steps back, an interval the domains
+  split). This concerns every source with a constant branch:
   the mixed-phase fraction of the IFS, the profile coefficient of Paulus
   (1989) at its value Γ₀, and the Charnock coefficients of Fairall et al.
   (2003) and COARE 3.6. Within a step back accepted at a junction, it
@@ -111,6 +116,16 @@ and this project adheres to
   whose relative bound admits one end only (y no greater than x on the
   plateau y = 300 over [250, 300]): the end the bisection returned lay
   outside. It now gives 300, the solution the bound admits.
+- `NumericalInverse.evaluate` gave NaN for a target that a piecewise
+  definition takes at a junction where it jumps forward, when the branch
+  holding the junction takes it there (x + 10 from 100 included, after
+  x below 100: the target 110). It now gives the junction.
+- `monotonicity` proved monotonic a piecewise definition with a branch
+  that holds at one point only (5 at t = 1, between two branches t),
+  which it never examined, and one whose derivative mpmath bounds by a
+  complex interval (a fractional power of a negative number, such as
+  the saturation vapour pressure of Ambaum (2020) below 0 K), taken as
+  real. The first is now refuted, the second unproven.
 
 ## [0.11.0] - 2026-12-01
 

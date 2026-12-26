@@ -100,6 +100,90 @@ def test_a_derivative_that_changes_sign_refutes() -> None:
 
 
 @pytest.mark.parametrize(
+    ("formulation", "interval"),
+    [
+        (one("(t - 1) ** 2"), (0.0, 2.0)),
+        (one("cos(t)"), (-1.0, 1.0)),
+        (catalog().formulations["wmo_normal_gravity_wgs84"], (-1.0, 1.0)),
+    ],
+)
+def test_a_derivative_that_vanishes_where_the_box_is_cut_refutes(
+    formulation: Formulation, interval: tuple[float, float]
+) -> None:
+    # The derivative is 0 at the centre of the box, where it is cut, and
+    # changes sign there: each half reaches 0 at one end, which the proof
+    # takes in the wide sense, and only their centres show the two signs.
+    (x,) = formulation.inputs
+    found = monotonicity(formulation, x.identifier, interval)
+    assert (found.status, found.direction) == ("refuted", None)
+    assert "changes sign" in found.method
+
+
+@pytest.mark.parametrize(
+    ("expression", "interval"),
+    [
+        ("t ** 3", (-1.0, 1.0)),
+        ("t - sin(t)", (-5.0, 5.0)),
+        ("(t - 1) ** 2", (0.0, 3.0)),
+        ("cos(t / 10)", (1.0, 20.0)),
+        ("atan(t) - t / 2", (-3.0, 3.0)),
+        ("exp(-t ** 2)", (0.0, 4.0)),
+    ],
+)
+def test_the_verdict_agrees_with_sympy(
+    expression: str, interval: tuple[float, float]
+) -> None:
+    # Oracles: is_increasing and is_decreasing for the wide sense; strict
+    # where the derivative vanishes at finitely many points (solveset).
+    f = one(expression)
+    t = sympy.Symbol("t", real=True)
+    within = sympy.Interval(*interval)
+    found = monotonicity(f, "t", interval)
+    increasing = sympy.is_increasing(f.sympy_expression, within, t)
+    decreasing = sympy.is_decreasing(f.sympy_expression, within, t)
+    if found.status == "refuted":
+        assert not increasing
+        assert not decreasing
+        return
+    assert found.status == "proven"
+    assert (increasing, decreasing) == (
+        found.direction == "increasing",
+        found.direction == "decreasing",
+    )
+    zeros = sympy.solveset(sympy.diff(f.sympy_expression, t), t, within)
+    assert found.strict == bool(zeros.is_finite_set)
+
+
+def test_a_slope_that_vanishes_on_a_face_is_not_strict() -> None:
+    # p * t is constant in t where p = 0, on a face of the box.
+    f = one("p * t", inputs=f"{T}, {P}")
+    found = monotonicity(f, "t", {"t": (0.0, 1.0), "p": (0.0, 1.0)})
+    assert (found.status, found.direction, found.strict) == (
+        "proven",
+        "increasing",
+        False,
+    )
+    away = monotonicity(f, "t", {"t": (0.0, 1.0), "p": (0.5, 1.0)})
+    assert (away.direction, away.strict) == ("increasing", True)
+
+
+def test_a_derivative_below_the_smallest_float_proves_nothing() -> None:
+    # The derivative changes sign at 1, its negative part about -1e-435:
+    # rounded outward, never to 0.
+    f = one("exp(-1000) * (t - 1) ** 2 / 2 + exp(1000 * (t - 2)) / 1000")
+    found = monotonicity(f, "t", (0.0, 2.2))
+    assert found.status != "proven"
+
+
+def test_a_complex_bound_proves_nothing() -> None:
+    # (T_0 / T) ** (Delta_c / R_v) has no real value below 0 K: mpmath
+    # bounds it by a complex interval, never a sign.
+    ambaum = catalog().formulations["ambaum2020"]
+    found = monotonicity(ambaum, "T", (-30.0, -20.0))
+    assert found.status == "unproven"
+
+
+@pytest.mark.parametrize(
     ("expression", "interval", "reason"),
     [
         # The derivative is negative everywhere, but the function has a pole.
@@ -252,6 +336,105 @@ def test_plateaus_listed_when_the_proof_fails() -> None:
     )
     assert found.status == "unproven"
     assert found.plateaus == (Plateau(-1.0, 0.0, True, False, (0.0, 0.0)),)
+
+
+def test_jumps_listed_when_the_proof_fails() -> None:
+    # Two branches proven increasing, then a pole: the jump at 0 in the
+    # direction of the branches proven.
+    found = monotonicity(
+        one("piecewise((0, t < 0), (1 + t, 0 <= t < 1), (3 + 1 / (t - 2), t >= 1))"),
+        "t",
+        (-1.0, 3.0),
+    )
+    assert (found.status, found.direction) == ("unproven", None)
+    assert dict(found.jumps) == {0.0: 1.0}
+
+
+def test_a_branch_flat_once_simplified_has_one_value() -> None:
+    # (t + 1)^2 - t^2 - 2 t is 1, the input written in it.
+    found = monotonicity(
+        one("piecewise(((t + 1) ** 2 - t ** 2 - 2 * t, t < 0), (1 + t, t >= 0))"),
+        "t",
+        (-10.0, 10.0),
+    )
+    assert (found.status, found.direction) == ("proven", "increasing")
+    assert [(p.low, p.high, p.value) for p in found.plateaus] == [
+        (-10.0, 0.0, (1.0, 1.0))
+    ]
+
+
+def test_plateaus_whose_values_differ_by_a_rounding_are_joined() -> None:
+    f = one(
+        "piecewise((a + b, t < 0), (c, 0 <= t < 1), (c + d * (t - 1), t >= 1))",
+        extra="coefficients = { a = 0.1, b = 0.2, c = 0.3, d = 1.0 }",
+    )
+    found = monotonicity(f, "t", (-1.0, 2.0))
+    assert (found.status, found.direction) == ("proven", "increasing")
+    ((low, high),) = [(p.low, p.high) for p in found.plateaus]
+    assert (low, high) == (-1.0, 1.0)
+
+
+def test_constant_branches_alike_over_the_other_inputs_stay_apart() -> None:
+    # p / 1000 and 1 - p / 1000 take the same values over p in [0, 1000],
+    # never at the same p: two plateaus, and a step back.
+    f = one("piecewise((p / 1000, t < 0), (1 - p / 1000, t >= 0))", inputs=f"{T}, {P}")
+    found = monotonicity(f, "t", {"t": (-1.0, 1.0), "p": (0.0, 1000.0)})
+    assert found.status == "refuted"
+    assert [(p.low, p.high) for p in found.plateaus] == [(-1.0, 0.0), (0.0, 1.0)]
+
+
+def test_a_branch_that_holds_at_one_point_is_examined() -> None:
+    found = monotonicity(
+        one("piecewise((t, t < 1), (5, 1 <= t <= 1), (t, t > 1))"), "t", (0.0, 2.0)
+    )
+    assert found.status == "refuted"
+    assert set(found.steps) == {1.0}
+    assert dict(found.jumps) == {1.0: 4.0}
+    forward = monotonicity(
+        one("piecewise((t, t < 1), (1.5, 1 <= t <= 1), (t + 1, t > 1))"),
+        "t",
+        (0.0, 2.0),
+    )
+    assert (forward.status, forward.direction) == ("proven", "increasing")
+
+
+def test_a_constant_branch_without_a_real_value() -> None:
+    f = one(
+        "piecewise((sqrt(c), t < 0), (t, t >= 0))", extra="coefficients = { c = -1.0 }"
+    )
+    found = monotonicity(f, "t", (-1.0, 1.0))
+    assert found.status == "unproven"
+    assert "not a finite real number" in found.method
+
+
+@pytest.mark.parametrize(
+    ("expression", "direction", "high"),
+    [
+        ("c * t + 2", None, 2.0),
+        ("piecewise((c * t + 2, t < 0), (t + 2, t >= 0))", "increasing", 0.0),
+    ],
+)
+def test_a_branch_made_constant_by_a_coefficient(
+    expression: str, direction: str | None, high: float
+) -> None:
+    found = monotonicity(
+        one(expression, extra="coefficients = { c = 0.0 }"), "t", (-2.0, 2.0)
+    )
+    assert (found.status, found.direction) == ("proven", direction)
+    assert [(p.low, p.high, p.value) for p in found.plateaus] == [
+        (-2.0, high, (2.0, 2.0))
+    ]
+
+
+def test_a_staircase_within_the_junction_tolerance_is_constant() -> None:
+    f = one(
+        "piecewise((a, t < 1), (a + b, t >= 1))",
+        extra="coefficients = { a = 1e15, b = 100.0 }",
+    )
+    found = monotonicity(f, "t", (0.0, 3.0))
+    assert (found.status, found.direction) == ("proven", None)
+    assert "within JUNCTION_TOLERANCE" in found.method
+    assert len(found.plateaus) == 1
 
 
 def test_a_continuous_piecewise_definition_is_proven() -> None:
@@ -511,6 +694,29 @@ def test_the_bounds_of_a_junction_that_fail(monkeypatch: pytest.MonkeyPatch) -> 
     # One input: the step at the point itself, with no finite bound.
     monkeypatch.setattr(engine, "_enclosure", lambda *_: (-math.inf, math.inf))
     assert engine._junction(t, t - 1, ((0.0, 1.0),), 0, 1.0, 1, (t,), 100) is None
+
+
+def test_the_jumps_that_cannot_be_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
+    t, p = sympy.symbols("t p", real=True)
+    one_input = ((0.0, 1.0),)
+    # One input: a step that is not a real number, or not finite.
+    assert engine._jump(t, sympy.sqrt(t - 2), one_input, 0, 1.0, 1, (t,), 100) is None
+    huge = sympy.Float(1e308) * 10 * t
+    assert engine._jump(t, huge, one_input, 0, 1.0, 1, (t,), 100) is None
+    # Several: the largest step over the other inputs not bounded.
+    monkeypatch.setattr(engine, "_largest", lambda *_: None)
+    cell = ((0.0, 1.0), (1.0, 2.0))
+    assert engine._jump(t * p, t * p - p, cell, 0, 1.0, 1, (t, p), 100) is None
+
+
+def test_constant_branches_whose_junctions_cannot_be_bounded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(engine, "_jump", lambda *_: None)
+    found = monotonicity(one("piecewise((2, t < 5), (3, t >= 5))"), "t", (0.0, 10.0))
+    assert (found.status, found.direction) == ("unproven", None)
+    assert "the junctions cannot be bounded" in found.method
+    assert len(found.plateaus) == 2
 
 
 def test_what_cannot_be_differentiated_or_bounded(

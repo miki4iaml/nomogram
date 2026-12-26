@@ -6,12 +6,18 @@
 :func:`monotonicity` tells whether the output of a formulation varies in
 one direction with one of its inputs over a box of input values the
 caller chooses. The derivative is bounded with the interval arithmetic of
-mpmath (``mpmath.iv``), whose bounds are rigorous: on each sub-box where
-the bounds of the derivative exclude zero, and those of the function are
-finite (no pole), the sign is proven. The box is halved where the bounds
-are too wide (geometrically where an interval spans decades), up to
-:data:`BOX_BUDGET` sub-boxes. A point where the derivative has the
-opposite sign refutes the claim.
+mpmath (``mpmath.iv``), whose bounds are rigorous, rounded outwards to
+floats: on each sub-box where the bounds of the derivative do not reach
+the other sign (a bound of 0 counts with its side), and those of the
+function are finite and real (no pole), the sign is proven, in the wide
+sense. The box is halved where the bounds are too wide (geometrically
+where an interval spans decades), up to :data:`BOX_BUDGET` sub-boxes. A
+point where the derivative has the opposite sign refutes the claim. The
+monotonicity is strict for one input when no branch is constant (an
+analytic function whose derivative, of one sign, vanishes at isolated
+points only); for several inputs, or an implicit equation, when the
+bounds of the derivative exclude zero on every sub-box. The constant
+branches (plateaus) and the jumps forward at junctions are listed.
 
 The result is a property computed by nomogram, with its method and its
 box: never a validity domain, which only a source or the physics states.
@@ -77,6 +83,10 @@ _PRECISION = 1e-3
 #: How the proof is made, as :attr:`Monotonicity.method` says it.
 _METHOD = "interval arithmetic (mpmath.iv) on the derivative"
 
+#: What :func:`_search` says with a sign that a sub-box bounded by 0 shares:
+#: the monotonicity is proven in the wide sense only.
+_WIDE = "a bound of the derivative at 0"
+
 Status = Literal["proven", "refuted", "unproven"]
 Direction = Literal["increasing", "decreasing"]
 Box = tuple[tuple[float, float], ...]
@@ -94,9 +104,9 @@ class Plateau:
         The interval of the input where the branch holds, within the box,
         in the input's unit.
     low_closed, high_closed : bool
-        Whether the branch holds at each end: by its condition, or at an
-        end of the box, which is closed. Where it does not, another branch
-        holds, whose value may be the same.
+        Whether the branch holds at each end, as its condition says, an
+        end of the box included. Where it does not, another branch holds,
+        whose value may be the same.
     value : (float, float)
         The constant value, in the unit of the output: its bounds over the
         intervals of the other inputs in ``over``, equal when it does not
@@ -140,10 +150,13 @@ class Monotonicity:
         branches are all constant, that of its first jump; ``None``
         otherwise.
     strict : bool
-        Whether the monotonicity proven is strict: no branch is constant.
-        A branch that varies is an analytic function, whose derivative,
-        proven of one sign, vanishes at isolated points only, so that it is
-        strictly monotonic. ``False`` unless the status is ``"proven"``.
+        Whether the monotonicity proven is strict, for every value of the
+        other inputs. For one input, no branch is constant: a branch that
+        varies is an analytic function, whose derivative, proven of one
+        sign, vanishes at isolated points only. For several inputs, or an
+        implicit equation, whose derivative may vanish over a whole value
+        of another input, the bounds of the derivative also exclude zero
+        on every sub-box. ``False`` unless the status is ``"proven"``.
     input : str
         The input in which monotonicity is examined.
     over : mapping of str to (float, float)
@@ -168,14 +181,18 @@ class Monotonicity:
         steps back by 8.9e-6 of its pressure at 11 km and 1.6e-5 at 71 km,
         for a nearly equal relative slope: 5.6 and 10.3 cm of altitude.
     plateaus : tuple of Plateau
-        The branches on which the output is constant, in the order of the
-        input, listed as soon as the branches are known, even when the
-        proof does not conclude.
+        The branches on which the output is constant, by interval of the
+        other inputs, then in the order of the input; adjacent ones joined
+        where their values agree within :data:`JUNCTION_TOLERANCE`. Listed
+        as soon as the branches are known, even when the proof does not
+        conclude.
     jumps : mapping of float to float
         The junctions on the input where the value jumps forward, in the
         direction of the branches, by more than :data:`JUNCTION_TOLERANCE`
         of the value: the largest jump, in the unit of the output, by the
-        input's value at the junction. Listed when the direction is known.
+        input's value at the junction. Listed even when the proof does not
+        conclude, in the direction of the branches proven; none where no
+        direction is known.
     """
 
     status: Status
@@ -300,9 +317,18 @@ class _Found:
     strict: bool = False
 
 
-def _unproven(reason: str, plateaus: tuple[Plateau, ...] = ()) -> _Found:
+def _unproven(
+    reason: str,
+    plateaus: tuple[Plateau, ...] = (),
+    jumps: dict[float, float] | None = None,
+) -> _Found:
     """An unproven verdict, with why."""
-    return _Found("unproven", method=f"{_METHOD}: {reason}", plateaus=plateaus)
+    return _Found(
+        "unproven",
+        method=f"{_METHOD}: {reason}",
+        plateaus=plateaus,
+        jumps=jumps or {},
+    )
 
 
 def _prove(
@@ -336,8 +362,10 @@ def _prove(
         )
         if sign == 1 or sign == -1:
             method = f"{_METHOD} (-h_x / h_y, over the unknown too)"
-            # -h_x / h_y varies, analytic: its zeros are isolated.
-            return _Found("proven", sign, method, strict=True)
+            # -h_x / h_y may vanish over the whole curve of the solutions
+            # for a value of another input: strict only where its bounds
+            # exclude zero everywhere.
+            return _Found("proven", sign, method, strict=reason != _WIDE)
         # Over the unknown, the box holds more than the solutions: no refutation.
         return _unproven(
             reason or "a change of sign over a box wider than the solutions"
@@ -404,6 +432,7 @@ def _prove(
             return _unproven("no branch holds in part of the box")
         smooth[cell] = branch
     k = symbols.index(variable)
+    numbers = dict(constants)
     varying: list[Box] = []
     flat: list[Box] = []
     for cell, branch in smooth.items():
@@ -414,10 +443,18 @@ def _prove(
         if inner != cell and smooth.get(inner) == branch:
             # A face at an end of the box, of the branch of the cell inside.
             continue
-        (flat if _derivative(branch, variable, None) == 0 else varying).append(cell)
-    plateaus = _plateaus(flat, smooth, branch_of, symbols, names, k, constants)
+        # Flat or not with the values of the coefficients: a slope written
+        # with a coefficient of 0 is nil.
+        slope = _derivative(branch.xreplace(numbers), variable, None)
+        (flat if slope == 0 else varying).append(cell)
+    try:
+        plateaus = _plateaus(flat, smooth, branch_of, symbols, names, k, constants)
+    except ValueError as error:
+        return _unproven(str(error))
+    junctions = _junctions(spans[k], smooth, branch_of, k)
     signs: dict[int, tuple[float, ...]] = {}
     reasons = []
+    wide = False
     for cell in varying:
         sign, at, reason = _sign_of(
             smooth[cell], symbols, variable, None, cell, budget, constants
@@ -428,20 +465,22 @@ def _prove(
         if sign is None:
             reasons.append(reason)
             continue
+        wide = wide or reason == _WIDE
         signs.setdefault(sign, _middle(cell))
         if len(signs) == 2:
             method = f"{_METHOD}: the derivative changes sign between branches"
             return _Found("refuted", 0, method, signs[-sign], plateaus=plateaus)
     if reasons:
-        return _unproven(reasons[0], plateaus)
-    junctions = []
-    for before_span, after_span in pairwise(spans[k]):
-        for cell, before in smooth.items():
-            if cell[k] != before_span:
-                continue
-            after = smooth.get((*cell[:k], after_span, *cell[k + 1 :]))
-            if after is not None and after != before:
-                junctions.append((cell, before, after, before_span[1]))
+        # The jumps forward in the direction of the branches proven, if any.
+        jumps: dict[float, float] = {}
+        for sign in signs:
+            for cell, before, after, cut in junctions:
+                jump = _jump(
+                    before, after, cell, k, cut, sign, symbols, budget, constants
+                )
+                if jump is not None and jump > jumps.get(cut, 0.0):
+                    jumps[cut] = jump
+        return _unproven(reasons[0], plateaus, jumps)
     if signs:
         (sign,) = signs
     else:
@@ -451,11 +490,13 @@ def _prove(
             return _unproven("the junctions cannot be bounded", plateaus)
         if moves == 0:
             method = f"{_METHOD}: the value is constant over the box"
+            if junctions:
+                method += ", its junctions within JUNCTION_TOLERANCE"
             return _Found("proven", 0, method, plateaus=plateaus)
         sign = moves
     steps: dict[float, float] = {}
     widths: dict[float, float] = {}
-    jumps: dict[float, float] = {}
+    jumps = {}
     first: tuple[float, ...] | None = None
     for cell, before, after, cut in junctions:
         found = _junction(before, after, cell, k, cut, sign, symbols, budget, constants)
@@ -476,9 +517,39 @@ def _prove(
             f"back at {len(steps)} junction(s)"
         )
         return _Found("refuted", sign, method, first, steps, widths, plateaus, jumps)
+    # For one input, a branch that varies is analytic: its derivative,
+    # proven of one sign, vanishes at isolated points only.
+    strict = not plateaus and (len(symbols) == 1 or not wide)
     return _Found(
-        "proven", sign, _METHOD, plateaus=plateaus, jumps=jumps, strict=not plateaus
+        "proven", sign, _METHOD, plateaus=plateaus, jumps=jumps, strict=strict
     )
+
+
+def _junctions(
+    spans: list[tuple[float, float]],
+    smooth: Mapping[Box, Any],
+    branch_of: Callable[[Box], Any],
+    k: int,
+) -> list[tuple[Box, Any, Any, float]]:
+    """The junctions on the input: for each cell, its branch and that of the
+    next cell, with the input's value there. A branch that holds only at
+    the junction itself (1 <= t <= 1) stands between them, from each side."""
+    junctions = []
+    for before_span, after_span in pairwise(spans):
+        cut = before_span[1]
+        inside = before_span[0] < cut < after_span[1]
+        for cell, before in smooth.items():
+            if cell[k] != before_span:
+                continue
+            after = smooth.get((*cell[:k], after_span, *cell[k + 1 :]))
+            if after is None:
+                continue
+            at = branch_of((*cell[:k], (cut, cut), *cell[k + 1 :])) if inside else None
+            if at is not None and at != before and at != after:
+                junctions += [(cell, before, at, cut), (cell, at, after, cut)]
+            elif after != before:
+                junctions.append((cell, before, after, cut))
+    return junctions
 
 
 def _numeric_exponents(expression: Any, values: Mapping[Any, float]) -> Any:
@@ -503,8 +574,20 @@ def _plateaus(
     k: int,
     constants: Constants,
 ) -> tuple[Plateau, ...]:
-    """The plateaus of the cells whose branch is constant in the input,
-    adjacent cells of one value joined, in the order of the input."""
+    """The plateaus of the cells whose branch is constant in the input, by
+    cell of the other inputs, then in the order of the input. Adjacent cells
+    are joined where their branch is the same, or, for one input, where
+    their values agree within :data:`JUNCTION_TOLERANCE`; never two
+    branches of several inputs whose bounds alone agree.
+
+    Raises
+    ------
+    ValueError
+        If the value of a constant branch is not a finite real number.
+    """
+    import sympy
+
+    numbers = dict(constants)
     found = []
     for cell in flat:
         branch = smooth[cell]
@@ -512,29 +595,31 @@ def _plateaus(
         for end in cell[k]:
             # Closed where the branch holds at the end itself.
             ends.append(branch_of((*cell[:k], (end, end), *cell[k + 1 :])) == branch)
-        if branch.free_symbols - {symbol for symbol, _ in constants}:
-            function = _interval_function(symbols, (branch, branch), constants)
+        # The value at a point of the cell: the input may remain in a branch
+        # constant in it ((t + 1)**2 - t**2 - 2 t), and widen the bounds.
+        here = branch.xreplace({symbols[k]: sympy.Float(_centre(*cell[k]))})
+        if here.free_symbols - set(numbers):
+            function = _interval_function(symbols, (here, here), constants)
             value = _enclosure(function, cell)
         else:
-            exact = float(branch.xreplace(dict(constants)))
+            try:
+                exact = float(here.xreplace(numbers))
+            except (TypeError, ValueError, ArithmeticError):
+                exact = math.nan
+            if not math.isfinite(exact):
+                msg = "a constant branch whose value is not a finite real number"
+                raise ValueError(msg)
             value = (exact, exact)
         others = {names[j]: cell[j] for j in range(len(names)) if j != k}
         low, high = cell[k]
-        found.append(
-            Plateau(low, high, ends[0], ends[1], value, MappingProxyType(others))
-        )
-    found.sort(key=lambda p: (sorted(p.over.items()), p.low))
-    joined: list[Plateau] = []
-    for plateau in found:
-        last = joined[-1] if joined else None
-        if (
-            last is not None
-            and last.over == plateau.over
-            and last.value == plateau.value
-            and last.high == plateau.low
-            and (last.high_closed or plateau.low_closed)
-        ):
-            joined[-1] = Plateau(
+        plateau = Plateau(low, high, ends[0], ends[1], value, MappingProxyType(others))
+        found.append((plateau, branch))
+    found.sort(key=lambda pair: (sorted(pair[0].over.items()), pair[0].low))
+    joined: list[tuple[Plateau, Any]] = []
+    for plateau, branch in found:
+        if joined and _joins(joined[-1], (plateau, branch)):
+            last = joined[-1][0]
+            merged = Plateau(
                 last.low,
                 plateau.high,
                 last.low_closed,
@@ -542,9 +627,25 @@ def _plateaus(
                 last.value,
                 last.over,
             )
+            joined[-1] = (merged, joined[-1][1])
         else:
-            joined.append(plateau)
-    return tuple(joined)
+            joined.append((plateau, branch))
+    return tuple(plateau for plateau, _ in joined)
+
+
+def _joins(first: tuple[Plateau, Any], second: tuple[Plateau, Any]) -> bool:
+    """Whether two plateaus, each with its branch, make one: adjacent, the
+    junction held by one of them, and the same branch, or, for one input,
+    values that agree within :data:`JUNCTION_TOLERANCE`."""
+    (a, before), (b, after) = first, second
+    if a.over != b.over or a.high != b.low or not (a.high_closed or b.low_closed):
+        return False
+    if before == after:
+        return True
+    if b.over:
+        return False
+    size = max(abs(a.value[0]), abs(b.value[0]))
+    return abs(a.value[0] - b.value[0]) <= JUNCTION_TOLERANCE * size
 
 
 def _first_move(
@@ -837,11 +938,18 @@ def _interval_namespace() -> dict[str, Any]:
 
         def bounded(value: Any) -> Any:
             value = iv.mpf(value)
-            low = function(precise.mpf(float(value.a)))
-            high = function(precise.mpf(float(value.b)))
+            if isinstance(value, iv.mpc):
+                msg = "a complex argument"
+                raise TypeError(msg)
+            start, end = _outward(value)
+            low = function(precise.mpf(start))
+            high = function(precise.mpf(end))
             # 2**-50 is eight units in the last place of a double.
             return iv.mpf(
-                [float(low - abs(low) * 2**-50), float(high + abs(high) * 2**-50)]
+                [
+                    _float(low - abs(low) * 2**-50, -1),
+                    _float(high + abs(high) * 2**-50, 1),
+                ]
             )
 
         return bounded
@@ -862,14 +970,18 @@ def _interval_namespace() -> dict[str, Any]:
 
 
 def _enclosure(function: Callable[..., Any], box: Box) -> tuple[float, float]:
-    """Bounds of the last value of the function over the box, (-inf, inf)
-    where they cannot be computed or the bounds of the first are not finite."""
+    """Bounds of the last value of the function over the box, rounded
+    outwards to floats; (-inf, inf) where they cannot be computed, the
+    bounds of the first are not finite, or a value may not be real (a
+    power of a negative interval is complex in mpmath)."""
     from mpmath import iv
 
     try:
         values = function(*[iv.mpf([low, high]) for low, high in box])
-        first, last = iv.mpf(values[0]), iv.mpf(values[-1])
-        ends = [float(first.a), float(first.b), float(last.a), float(last.b)]
+        first, last = _real(values[0]), _real(values[-1])
+        if first is None or last is None:
+            return -math.inf, math.inf
+        ends = [*_outward(first), *_outward(last)]
     except (ValueError, ZeroDivisionError, OverflowError, TypeError, ArithmeticError):
         return -math.inf, math.inf
     if not all(math.isfinite(v) for v in ends[:2]) or any(math.isnan(v) for v in ends):
@@ -877,12 +989,45 @@ def _enclosure(function: Callable[..., Any], box: Box) -> tuple[float, float]:
     return ends[2], ends[3]
 
 
+def _real(value: Any) -> Any:
+    """A value of mpmath as a real interval; None where it may not be real."""
+    import mpmath
+    from mpmath import iv
+
+    value = iv.mpf(value)
+    if isinstance(value, iv.mpc):
+        if any(mpmath.mp.make_mpf(end) != 0 for end in value.imag._mpi_):
+            return None
+        value = value.real
+    return value
+
+
+def _outward(value: Any) -> tuple[float, float]:
+    """The ends of a real interval of mpmath as floats, rounded outwards."""
+    import mpmath
+
+    low, high = (mpmath.mp.make_mpf(end) for end in value._mpi_)
+    return _float(low, -1), _float(high, 1)
+
+
+def _float(value: Any, direction: int) -> float:
+    """A number of mpmath as a float, rounded down (-1) or up (1): never to
+    0 from either side, below the smallest float."""
+    rounded = float(value)
+    if direction < 0 and rounded > value:
+        return math.nextafter(rounded, -math.inf)
+    if direction > 0 and rounded < value:
+        return math.nextafter(rounded, math.inf)
+    return rounded
+
+
 def _search(
     function: Callable[..., Any], box: Box, budget: int
 ) -> tuple[int | None, tuple[float, ...] | None, str]:
     """+1 or -1 when the last value keeps that sign over the box in the
-    wide sense (a bound may be 0), 0 when it takes both strictly (with a
-    point of the sign found second), None when undecided, with why."""
+    wide sense (a bound may be 0, and why is then :data:`_WIDE`), 0 when it
+    takes both strictly (with a point of the sign found second), None when
+    undecided, with why."""
     pending = [box]
     seen: dict[int, tuple[float, ...]] = {}
     weak: set[int] = set()
@@ -902,18 +1047,19 @@ def _search(
         if low == high == 0:
             # Nil over the sub-box: a point, which has no sign.
             continue
+        # The centre alone may show a sign the whole box does not: examined
+        # before a bound of 0 lets the box count with its side, so that a
+        # derivative that vanishes at a cut and changes sign still refutes.
+        point_low, point_high = _enclosure(function, tuple((m, m) for m in middle))
+        if point_low > 0 or point_high < 0:
+            seen.setdefault(1 if point_low > 0 else -1, middle)
+            if len(seen) == 2:
+                return 0, list(seen.values())[1], ""
         if low == 0 or high == 0:
             sign = 1 if low == 0 else -1
             if -sign not in seen and -sign not in weak:
                 weak.add(sign)
                 continue
-        else:
-            # The centre alone may show a sign the whole box does not.
-            point_low, point_high = _enclosure(function, tuple((m, m) for m in middle))
-            if point_low > 0 or point_high < 0:
-                seen.setdefault(1 if point_low > 0 else -1, middle)
-                if len(seen) == 2:
-                    return 0, list(seen.values())[1], ""
         k = _widest(current, box)
         if k is not None:
             pending.extend(_halves(current, k))
@@ -926,7 +1072,7 @@ def _search(
     if len(signs) == 2:
         return None, None, "bounds of both signs at the ends of sub-boxes"
     (sign,) = signs
-    return sign, None, ""
+    return sign, None, _WIDE if weak else ""
 
 
 def _largest(
