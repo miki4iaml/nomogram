@@ -391,14 +391,16 @@ class _Found:
 
 def _cells(slope_a: Any, slope_b: Any, h_a: Any, h_b: Any) -> Any:
     """Where a critical point is sought: h defined and of one sign at both
-    ends of a cell (one of them may be 0), h_y of opposite signs."""
+    ends of a cell (one of them may be 0), h_y of opposite signs or 0 at one
+    end (a double root on a sample of the grid, where h_y is exactly 0)."""
     with np.errstate(invalid="ignore"):
         return (
             ~np.isnan(h_a)
             & ~np.isnan(h_b)
             & (np.sign(h_a) * np.sign(h_b) >= 0)
             & ((h_a != 0) | (h_b != 0))
-            & (np.sign(slope_a) * np.sign(slope_b) < 0)
+            & (np.sign(slope_a) * np.sign(slope_b) <= 0)
+            & ((slope_a != 0) | (slope_b != 0))
         )
 
 

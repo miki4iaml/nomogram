@@ -84,6 +84,22 @@ def test_a_double_root_is_a_critical_point_where_the_residual_is_zero() -> None:
     assert every(members, 0.0, 10.0).status == _roots.NONE
 
 
+def test_a_double_root_on_a_sample_of_the_grid_is_double() -> None:
+    # The residual and its slope are exactly 0 at the sample 1.0: no cell
+    # sees the slope change sign strictly.
+    assert 1.0 in _roots.grid(0.0, 10.0)
+
+    def members(y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        return (y - 1.0) ** 2 * (y - 3.0), 0 * y
+
+    def slope(y: np.ndarray) -> np.ndarray:
+        return (y - 1.0) * (3.0 * y - 7.0)
+
+    found = every(members, 0.0, 10.0, slope=slope)
+    assert roots_of(found)[0] == pytest.approx([1.0, 3.0], abs=1e-12)
+    assert found.double.tolist() == [True, False]
+
+
 def test_two_roots_in_one_cell_lie_either_side_of_its_critical_point() -> None:
     # 2.3 and 2.301 fall in one cell of the grid, the residual of one
     # sign at both its ends.
