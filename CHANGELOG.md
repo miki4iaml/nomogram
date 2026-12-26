@@ -67,6 +67,22 @@ and this project adheres to
   a source constant over the interval searched; it now accepts the
   profile coefficient of Paulus (1989) numerically, with a step back
   accepted.
+- The root of an implicit equation is sought between the samples of its
+  residual too, at its critical points: two roots within one step of the
+  grid give NaN and a `RootWarning`, "several roots", instead of "no
+  root" (a pair of close roots of κ-Köhler); a root on a relative
+  bound counts with the others, so that the threshold of Schumann (1996)
+  at liquid saturation, with a T_LM above the point where the mixing
+  line touches the saturation curve, gives NaN and "several roots"
+  instead of the lower root. A root costs about twice as many
+  evaluations (some 60 µs a point for KEYPS).
+- Newton's method of a system starts again from passes of the fixed
+  point where the first guess of an implicit unknown lies beyond where
+  its root is sought, as where a residual is undefined there, instead of
+  giving NaN; that unknown stays within its relative bounds too.
+- `stats` counts a relative bound of the unknown of an implicit equation
+  as a bound: "bounded by a physical domain, a relative bound or its
+  kind"; no count of the catalog changes.
 
 ### Fixed
 
@@ -148,6 +164,26 @@ and this project adheres to
   without a warning (1/x searched from 1e-300 to 1: 18 % off for the
   target 1e30) or within a false gap (searched from 1e-40 to 1e3). It
   now halves in the order of floats, down to adjacent floats.
+- A double root of an implicit equation, where its residual does not
+  change sign, was found by chance or not at all, and an end of the
+  search was a root only on a relative bound, by a threshold that
+  depended on the writing of the equation: the threshold of Schumann
+  (1996) at liquid saturation (U = 1) came out 3.7 × 10⁻¹¹ K below
+  T_LM. A point where the residual is zero to the precision of its data,
+  within 8 units of roundoff of the size of its terms, is now a root at
+  every end, a double root at a critical point: T_LM exactly, whether
+  the equation is written as printed, its members multiplied by 10⁶ or
+  their logarithms taken.
+- A loop of a system through an implicit equation could leave its
+  relative bound: through the threshold of Schumann (1996) at U = 1,
+  started above T_LM, Newton's method converged 4 × 10⁻⁵ K above it.
+- `monotonicity` of an implicit equation with a relative bound raised a
+  `ValueError` without an interval of its unknown; it now takes that
+  interval within the bound, over the box of its input, and above 0
+  where the search starts at 0. An end of an interval below 10⁻³⁰⁸ in
+  absolute value lost its sign, which left proofs unfinished (the
+  saturation vapour pressure near 0 K): the threshold of Schumann (1996)
+  is now proven increasing in U up to 0.99.
 
 ## [0.11.0] - 2026-12-01
 

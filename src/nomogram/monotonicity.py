@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import heapq
 import math
+import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -233,7 +234,10 @@ def monotonicity(
         The box: a finite interval for every input, in its unit; a pair
         alone for a formulation of one input. For an implicit equation,
         the interval of the output may be given too; it defaults to where
-        the root is sought, which must then be finite.
+        the root is sought, within its relative bounds over the box of
+        their inputs, which must then be finite (a low end of 0, where an
+        expression such as exp(a0/T) is not defined, becomes the smallest
+        positive normal float).
     budget : int, optional
         Sub-boxes examined before giving up, for each branch.
 
@@ -265,7 +269,7 @@ def monotonicity(
     if formulation.implicit:
         names.insert(0, output)
         if output not in over:
-            over = {**over, output: formulation._search_interval(None)}
+            over = {**over, output: _unknown_interval(formulation, over)}
     unknown = sorted(set(over) - set(names))
     if unknown:
         msg = f"{formulation.key} has no variable {', '.join(unknown)}"
@@ -974,6 +978,27 @@ def _interval_namespace() -> dict[str, Any]:
     }
 
 
+def _unknown_interval(
+    formulation: Formulation, over: Mapping[str, tuple[float, float]]
+) -> tuple[float, float]:
+    """The default interval of the unknown of an implicit equation: where
+    its root is sought, within its relative bounds over the box of their
+    inputs (T_LC <= T_LM, the box of T_LM); a low end of 0 becomes the
+    smallest positive normal float."""
+    low, high = formulation._search_interval(None)
+    for index, side in formulation._relative_ends:
+        bounds = over.get(formulation.inputs[index].identifier)
+        if bounds is None:
+            continue  # its interval is missing, which is said below
+        if side == "most":
+            high = min(high, float(bounds[1]))
+        else:
+            low = max(low, float(bounds[0]))
+    if low == 0.0 < high:
+        low = sys.float_info.min
+    return low, high
+
+
 def _enclosure(function: Callable[..., Any], box: Box) -> tuple[float, float]:
     """Bounds of the last value of the function over the box, rounded
     outwards to floats; (-inf, inf) where they cannot be computed, the
@@ -1017,12 +1042,21 @@ def _outward(value: Any) -> tuple[float, float]:
 
 def _float(value: Any, direction: int) -> float:
     """A number of mpmath as a float, rounded down (-1) or up (1): never to
-    0 from either side, below the smallest float."""
+    0 from either side, below the smallest float. A number of one sign
+    keeps it there: below the smallest float, a lower end above 0 gives
+    the smallest float, and an upper end below 0 its opposite, inside by
+    less than that float, so that the sign mpmath proves is kept (the
+    saturation vapour pressure near 0 K, exp(a0/T), far below 1e-308)."""
     rounded = float(value)
     if direction < 0 and rounded > value:
         return math.nextafter(rounded, -math.inf)
     if direction > 0 and rounded < value:
         return math.nextafter(rounded, math.inf)
+    if rounded == 0 and value != 0:
+        if direction < 0 and value > 0:
+            return math.ulp(0.0)
+        if direction > 0 and value < 0:
+            return -math.ulp(0.0)
     return rounded
 
 
