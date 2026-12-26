@@ -141,7 +141,7 @@ STEP_BACK_TOLERANCE = 1e-4
 #: junctions of :func:`~nomogram.monotonicity.monotonicity`, and that within
 #: which a numerical inverse takes a target as reached at the end of an
 #: interval between junctions that step back, at a junction that holds a
-#: value of its own, or at a junction where the source jumps forward; and
+#: value of its own, or on a jump forward of the source; and
 #: that of the side of a junction the conditions do not decide.
 PLATEAU_TOLERANCE = 1e-12
 
@@ -1115,7 +1115,7 @@ class NumericalInverse:
     slope at the junction, which the slopes further away may widen); or
     none, beyond the images
     of the ends of the search interval and within a gap where the source
-    jumps forward at a junction. The validity domains then cut the set, as
+    jumps forward. The validity domains then cut the set, as
     the ``outside`` option says.
 
     :meth:`evaluate` gives the solution where it is one point. Where the
@@ -1473,6 +1473,21 @@ class NumericalInverse:
         values = {sympy.Symbol(name, real=True): value for name, value in pairs}
         return nodes, pieces, values, sympy.Symbol(identifier, real=True)
 
+    @cached_property
+    def _junctions(self) -> Any:
+        """The finite ends of the conditions of the branches, sorted; None
+        where a condition cannot be split."""
+        if self._definitions is None:
+            return None
+        _, pieces, values, _ = self._definitions
+        ends = {
+            float(end.xreplace(values))
+            for branches in pieces
+            for piece in branches
+            for end in (piece.low, piece.high)
+        }
+        return np.array(sorted(e for e in ends if math.isfinite(e)))
+
     def _branch_at(self, point: float) -> Any:
         """The source's expression at a value of its input, each piecewise
         definition replaced by the branch whose condition holds there, by
@@ -1561,12 +1576,15 @@ class NumericalInverse:
 
         A target is reached between the images of the ends, within
         ``tolerance`` of them, relative. Within a gap where the source jumps
-        forward, the bisection ends on the jump, or next to a value where
-        the source has none: the source changes over the last bracket more
-        than the collapse over its finite values over the search interval,
-        and more than over the brackets of the same width a width away
-        either side, as a source steep but continuous does not; a solution only where the
-        source takes the target there, within :data:`PLATEAU_TOLERANCE`.
+        forward, the bisection ends on the jump: the source changes over the
+        last bracket more than ``COLLAPSE`` times the range of its finite
+        values over the search interval, and the bracket holds an end of
+        the conditions of its branches, or a side without value, or the
+        change is more than four times that over either bracket of the same
+        width at least a float away, as a source steep but continuous does
+        not, but for the bracket next to an end without a finite image. A
+        solution there only where the source takes the target at a side,
+        within :data:`PLATEAU_TOLERANCE`.
         """
         low, high = ends
         solved, below, above = _bisect(forward, target, low, high, increasing)
@@ -1584,16 +1602,31 @@ class NumericalInverse:
             at_below, at_above = forward(below), forward(above)
             width = above - below
             change = np.abs(at_above - at_below)
-            # Either side, over a bracket of the same width a width away (past
-            # a junction that holds a value of its own): a source steep but
-            # continuous (1/x next to 0) changes as much there.
+            # Either side, over a bracket of the same width a width away, at
+            # least a float (past a junction that holds a value of its own,
+            # the floats twice as close below a power of two): a source steep
+            # but continuous (1/x next to 0) changes within a factor four as
+            # much there. A side without value is left out; two, a jump.
+            left = np.minimum(below - width, np.nextafter(below, -np.inf))
+            further_left = np.minimum(below - 2 * width, np.nextafter(left, -np.inf))
+            right = np.maximum(above + width, np.nextafter(above, np.inf))
+            further_right = np.maximum(above + 2 * width, np.nextafter(right, np.inf))
             beside = np.fmax(
-                np.abs(forward(below - width) - forward(below - 2 * width)),
-                np.abs(forward(above + 2 * width) - forward(above + width)),
+                np.abs(forward(left) - forward(further_left)),
+                np.abs(forward(further_right) - forward(right)),
             )
+            jump = ~(change <= 4 * beside)
+            # An end of the conditions in the bracket, a float either side: a
+            # jump there, though another jump or a pole may be as close.
+            if self._junctions is not None:
+                lows = np.searchsorted(self._junctions, np.nextafter(below, -np.inf))
+                highs = np.searchsorted(
+                    self._junctions, np.nextafter(above, np.inf), side="right"
+                )
+                jump |= highs > lows
             # Collapsed too where a side has no value (a junction that no
             # branch holds): a solution only where the other side is the target.
-            collapsed = ~(change <= scale) & ~(change <= 4 * beside)
+            collapsed = ~(change <= scale) & jump
             close = PLATEAU_TOLERANCE * np.abs(target)
             on_above = collapsed & (np.abs(at_above - target) <= close)
             on_below = collapsed & ~on_above & (np.abs(at_below - target) <= close)
@@ -1938,7 +1971,7 @@ class NumericalInverse:
             Where the solutions of a target form an interval (a plateau of
             the source), or are none of the sets :meth:`solutions`
             represents; and within a gap of the image where the source
-            jumps forward at a junction.
+            jumps forward.
         """
         target = self._target(inputs, outside, basis, scale)
         flat = target.ravel()
@@ -1950,8 +1983,8 @@ class NumericalInverse:
         if gap.any():
             message = (
                 f"{self.key}: NaN for {int(gap.sum())} within a gap of the "
-                f"image of {self.source.key}, which jumps forward at a "
-                f"junction: no value of {source_input.identifier} gives them"
+                f"image of {self.source.key}, which jumps forward there: no "
+                f"value of {source_input.identifier} gives them"
             )
             warnings.warn(message, RootWarning, stacklevel=2)
         unrepresented = np.zeros(flat.size, dtype=bool)

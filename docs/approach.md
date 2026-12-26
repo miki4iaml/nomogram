@@ -281,9 +281,9 @@ a relative bound y ≤ x, the plateau y = 300 over [250, 300] keeps only
 its top, 300. `evaluate` gives a value where the set is one point, and
 one of the two within a step back; where the set is an interval, NaN
 with a `RootWarning` that points to `solutions()`, whatever the
-`outside` option. Where a source jumps forward at a junction, the values
-in between have no solution: NaN, as for the symbolic inverse by
-branches, and a `RootWarning` that counts them. A plateau whose value is
+`outside` option. Where a source jumps forward, the values in between
+have no solution: NaN, as for the symbolic inverse by branches, and a
+`RootWarning` that counts them. A plateau whose value is
 reached again across a step back is not represented, nor are more than
 two solutions across several steps back: `solutions()` raises an error
 for that target, and `evaluate` gives NaN, with a `RootWarning`. A step

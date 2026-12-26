@@ -715,6 +715,15 @@ JUNCTIONS = (
     "piecewise((1000000 * (x - 10) + 5, x <= 10), (1000000 * (x - 10) + 4, x > 10))",
     # A jump forward that no branch holds.
     "piecewise((x, x < 10), (x + 1, x > 10))",
+    # A value of its own at a power of two, where the floats are twice as
+    # close below as above, increasing and decreasing.
+    "piecewise((x, x < 1), (6, 1 <= x <= 1), (x + 10, x > 1))",
+    "piecewise((600 - x, x < 256), (300, 256 <= x <= 256), (590 - x, x > 256))",
+    # Two junctions two floats apart.
+    (
+        "piecewise((x, x < 1), (x + 10, 1 <= x < 1.0000000000000004), "
+        "(x + 20, x >= 1.0000000000000004))"
+    ),
 )
 
 
@@ -736,6 +745,11 @@ JUNCTIONS = (
         (JUNCTIONS[8], (5.0, 15.0), 11.5),
         (JUNCTIONS[8], (5.0, 15.0), 12.0),
         (JUNCTIONS[8], (5.0, 15.0), 10.5),
+        (JUNCTIONS[9], (0.0, 2.0), 3.0),
+        (JUNCTIONS[9], (0.0, 2.0), 8.0),
+        (JUNCTIONS[10], (250.0, 260.0), 340.0),
+        (JUNCTIONS[11], (0.0, 2.0), 5.0),
+        (JUNCTIONS[11], (0.0, 2.0), 15.0),
     ],
 )
 def test_a_junction_of_a_value_of_its_own_or_of_none(
