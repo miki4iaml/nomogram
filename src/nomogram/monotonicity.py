@@ -36,7 +36,7 @@ from __future__ import annotations
 
 import heapq
 import math
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 from itertools import pairwise, product
@@ -606,6 +606,7 @@ def _search(
     takes both (with a point of the sign found second), None when undecided,
     with why."""
     pending = [box]
+    initial = [high - low for low, high in box]
     seen: dict[int, tuple[float, ...]] = {}
     examined, stuck = 0, ""
     while pending:
@@ -622,7 +623,7 @@ def _search(
             point_low, point_high = _enclosure(function, tuple((m, m) for m in middle))
             if point_low > 0 or point_high < 0:
                 seen.setdefault(1 if point_low > 0 else -1, middle)
-            k = _widest(current)
+            k = _widest(current, initial)
             if k is None:
                 where = ", ".join(f"{m:.6g}" for m in middle)
                 stuck = f"bounds too wide, or a pole, near {where}"
@@ -648,6 +649,7 @@ def _largest(
     until that bound comes within the precision of a value reached.
     """
     best, where = -math.inf, _middle(box)
+    initial = [high - low for low, high in box]
     pending = [(-_enclosure(function, box)[1], 0, box)]
     unsplit, count = -math.inf, 0
     while pending:
@@ -659,7 +661,7 @@ def _largest(
         value = _enclosure(function, tuple((m, m) for m in middle))[0]
         if value > best:
             best, where = value, middle
-        k = _widest(current)
+        k = _widest(current, initial)
         if k is None:
             unsplit = max(unsplit, upper)
             continue
@@ -672,10 +674,15 @@ def _largest(
     return (bound, where) if math.isfinite(bound) else None
 
 
-def _widest(box: Box) -> int | None:
-    """The variable along which a box is widest, relative to its values;
-    None when every width is below :data:`_RESOLUTION`, or for a point."""
-    widths = [(h - lo) / max(abs(lo), abs(h), 1.0) for lo, h in box]
+def _widest(box: Box, initial: Sequence[float]) -> int | None:
+    """The variable along which a box is widest, relative to its width in
+    the box the search started from (``initial``), so that the proof does
+    not depend on the units; None when every relative width is below
+    :data:`_RESOLUTION`, or for a point."""
+    widths = [
+        (h - lo) / width if width > 0 else 0.0
+        for (lo, h), width in zip(box, initial, strict=True)
+    ]
     if not widths or max(widths) < _RESOLUTION:
         return None
     return max(range(len(box)), key=widths.__getitem__)

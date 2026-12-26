@@ -414,3 +414,44 @@ def test_the_interval_search_at_its_limits() -> None:
     low, high = engine._halves(((-1000.0, -1.0),), 0)
     assert low == ((-1000.0, -math.sqrt(1000.0)),)
     assert high == ((-math.sqrt(1000.0), -1.0),)
+
+
+KOHLER = (
+    SOURCE
+    + """
+[formulations.kohler]
+label = "Koehler curve, the wet diameter written once"
+expression = "S == (1 - kappa * D_d**3 / (D**3 - (1 - kappa) * D_d**3)) * exp(A / D)"
+fixed_units = true
+output = {{ identifier = "D", kind = "{kind}", unit = "{unit}", description = "D" }}
+inputs = [{{ identifier = "S", kind = "DimensionlessRatio", unit = "UNITLESS", description = "S" }}]
+coefficients = {{ D_d = {dry!r}, kappa = 0.6, A = {kelvin!r} }}
+
+[[formulations.kohler.citations]]
+reference = "src"
+"""
+)
+
+
+@pytest.mark.parametrize(
+    ("kind", "unit", "scale"),
+    [
+        ("Length", "M", 1.0),
+        # The diameter in micrometres, as a ratio to 1 um.
+        ("DimensionlessRatio", "UNITLESS", 1e-6),
+        ("Length", "KiloM", 1e3),
+    ],
+)
+def test_the_proof_does_not_depend_on_the_unit(
+    kind: str, unit: str, scale: float
+) -> None:
+    # The Koehler curve of a dry particle of 100 nm (kappa = 0.6, A = 2.1 nm)
+    # up to 0.9 um, just below its critical diameter (0.93 um), where the
+    # slope nears 0: the same proof in metres, micrometres and kilometres,
+    # the boxes being halved down to a width relative to the box examined.
+    dry, kelvin = 100e-9 / scale, 2.1e-9 / scale
+    document = KOHLER.format(kind=kind, unit=unit, dry=dry, kelvin=kelvin)
+    formulation = load_catalog([document]).formulations["kohler"]
+    box = {"S": (0.9, 1.0015), "D": (dry * (1 + 1e-6), 0.9e-6 / scale)}
+    verdict = monotonicity(formulation, "S", box)
+    assert (verdict.status, verdict.direction) == ("proven", "increasing")

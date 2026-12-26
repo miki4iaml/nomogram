@@ -787,13 +787,20 @@ def test_the_direction_of_a_branch() -> None:
     inside = np.linspace(-1.0, 1.0, 9)
     # Unproven, its derivative vanishing at 0: the samples decide.
     cube = TESTS["cube"]
-    assert _branch_direction(cube, "t", -1.0, 1.0, inside, lambda x: x**3) == 1
+    assert _branch_direction(cube, "t", -1.0, 1.0, inside, lambda x: x**3) == (1, "")
     # Refuted: a step back at t = 1.
     back = TESTS["back_at_end"]
-    assert _branch_direction(back, "t", 0.0, 2.0, inside, lambda x: x) is None
+    direction, why = _branch_direction(back, "t", 0.0, 2.0, inside, lambda x: x)
+    assert direction is None
+    assert why.startswith("not monotonic in t over [0.0, 2.0] (refuted: ")
     # No interval to prove over: the samples alone.
-    assert _branch_direction(cube, "t", 1.0, 1.0, inside, lambda x: -x) == -1
-    assert _branch_direction(cube, "t", 1.0, 1.0, inside, lambda x: x**2) is None
+    assert _branch_direction(cube, "t", 1.0, 1.0, inside, lambda x: -x) == (-1, "")
+    direction, why = _branch_direction(cube, "t", 1.0, 1.0, inside, lambda x: x**2)
+    assert direction is None
+    assert why == (
+        "not strictly monotonic in t on 9 samples over [-1.0, 1.0] "
+        "(proof: not examined)"
+    )
 
 
 def test_a_domain_open_on_one_side_is_carried_as_it_is() -> None:
@@ -815,3 +822,186 @@ def test_a_domain_open_on_one_side_is_carried_as_it_is() -> None:
     )
     assert dict(carried.bounds) == {"t": (0.0, math.inf), "p": (1.0, 8.0)}
     assert not carried.tolerance
+
+
+DOMES = """
+[references.src]
+authors = "Author, A."
+title = "A title"
+status = "verified"
+
+[formulations.dome]
+label = "Quadratic dome, highest at 3.98 degC (fresh water, Mironov 2008, eq. 20)"
+expression = "r0 * (1 - a / 2 * (t - tm) ** 2)"
+fixed_units = true
+output = { identifier = "p", kind = "VapourPressure", unit = "PA", description = "out" }
+inputs = [{ identifier = "t", kind = "CelsiusTemperature", unit = "DEG_C", description = "in" }]
+coefficients = { r0 = 999.98, a = 1.6509e-5, tm = 3.98 }
+
+[[formulations.dome.citations]]
+reference = "src"
+
+[[formulations.dome.citations.domains]]
+bounds = { t = [0.0, 30.0] }
+
+"""
+WARM_SIDE = """
+[references.src]
+authors = "Author, A."
+title = "A title"
+status = "verified"
+
+[formulations.warm_side]
+label = "The same dome, stated above its top only"
+expression = "r0 * (1 - a / 2 * (t - tm) ** 2)"
+fixed_units = true
+output = { identifier = "p", kind = "VapourPressure", unit = "PA", description = "out" }
+inputs = [{ identifier = "t", kind = "CelsiusTemperature", unit = "DEG_C", description = "in" }]
+coefficients = { r0 = 999.98, a = 1.6509e-5, tm = 3.98 }
+
+[[formulations.warm_side.citations]]
+reference = "src"
+
+[[formulations.warm_side.citations.domains]]
+bounds = { t = [5.0, 30.0] }
+"""
+DOME_TESTS = {
+    **load_catalog([DOMES]).formulations,
+    **load_catalog([WARM_SIDE]).formulations,
+}
+
+
+def test_a_closed_form_needs_a_monotonic_source() -> None:
+    # SymPy solves the dome, but below its top each value has two
+    # solutions over the stated domain: no closed form, and the numerical
+    # inverse refuses the source too.
+    dome = DOME_TESTS["dome"]
+    refused = (
+        r"dome: the closed form found for t is refused, dome being not "
+        r"monotonic in t over \[0\.0, 30\.0\] \(refuted: "
+    )
+    with pytest.raises(InversionError, match=refused):
+        invert(dome, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+    with pytest.raises(InversionError, match=r"dome is not monotonic in t over"):
+        invert(dome, "t", output=TEMPERATURE, input=PRESSURE)
+    # Stated above its top, where it decreases: the closed form stays.
+    warm = invert(DOME_TESTS["warm_side"], "t", output=TEMPERATURE, input=PRESSURE)
+    assert isinstance(warm, Formulation)
+    assert float(
+        warm.evaluate(p=Q_(999.98 * (1 - 1.6509e-5 / 2 * 36), "Pa")).magnitude
+    ) == (pytest.approx(9.98))
+
+
+# The formulations of one input whose inverse had a closed form before a
+# closed form needed a strictly monotonic source (26 December 2026).
+CLOSED_FORMS = (
+    "alduchov_eskridge1996",
+    "ambaum2020_constant_latent_heat",
+    "ambaum2020_latent_heat_fusion",
+    "ambaum2020_latent_heat_vaporization",
+    "bechtold2015_magnus_ice",
+    "bechtold2015_magnus_water",
+    "bechtold2015_saturation_vapour_pressure_constant_latent_heat",
+    "bolton1980",
+    "buck1981",
+    "buck1981_ice",
+    "buck1981_magnus",
+    "buck1996",
+    "buck1996_ice",
+    "businger1985_gradient_function_heat_stable",
+    "businger1985_gradient_richardson_number_stable",
+    "businger1985_profile_function_heat_stable",
+    "businger1985_profile_function_momentum_stable",
+    "celsius_temperature_definition",
+    "coare36_salinity_factor",
+    "cox_salinity_jpots1966",
+    "dickson2007_total_molality",
+    "dyer_hicks1970_richardson_number_unstable",
+    "ecmwf_ifs_geopotential",
+    "ecmwf_ifs_gradient_function_heat_stable",
+    "ecmwf_ifs_gradient_function_heat_unstable",
+    "ecmwf_ifs_gradient_function_momentum_stable",
+    "ecmwf_ifs_gradient_function_momentum_unstable",
+    "ecmwf_ifs_latent_heat_fusion",
+    "ecmwf_ifs_latent_heat_sublimation",
+    "ecmwf_ifs_latent_heat_vaporization",
+    "ecmwf_ifs_roughness_length_heat_sea",
+    "ecmwf_ifs_roughness_length_humidity_sea",
+    "ecmwf_ifs_saturation_ice",
+    "ecmwf_ifs_saturation_water",
+    "ecmwf_ifs_tropopause_critical_lapse_rate",
+    "ecmwf_ifs_visibility",
+    "edson2013_charnock_coefficient",
+    "edson2013_friction_velocity_high_wind",
+    "edson2013_neutral_drag_coefficient_high_wind",
+    "era5_geometric_altitude",
+    "fairall1978_gradient_function_heat",
+    "fairall1978_gradient_function_heat_stable",
+    "fairall1978_gradient_function_momentum",
+    "fairall1978_gradient_function_momentum_stable",
+    "fairall1978_mixing_ratio",
+    "fairall1996_gustiness_velocity",
+    "frederickson1994_gradient_function_scalar",
+    "geopotential_height_definition",
+    "gierens2021_maximum_threshold_temperature_cubic",
+    "gierens2021_maximum_threshold_temperature_low",
+    "iso2533_acceleration_of_free_fall",
+    "iso2533_speed_of_sound",
+    "itu_r_p453_reference_profile",
+    "itu_r_p453_refractive_index",
+    "itu_r_p453_surface_refractivity",
+    "itu_r_p835_geometric_altitude",
+    "itu_r_p835_geopotential_height",
+    "itu_r_p835_water_vapour_density",
+    "knudsen1901_salinity",
+    "kramm2013_stability_parameter_webb",
+    "lapse_rate_definition",
+    "large_yeager2004_latent_heat_flux",
+    "large_yeager2004_neutral_transfer_coefficient_humidity",
+    "large_yeager2004_profile_function_heat",
+    "marti_mauersberger1993",
+    "mixing_ratio_from_specific_humidity",
+    "murray1967",
+    "murray1967_ice",
+    "nayar2016_vapour_pressure_ratio",
+    "nws_pressure_altitude",
+    "paulus1989_evaporation_duct_height_limited",
+    "raoult_sharqawy2010",
+    "robinson1954_vapour_pressure_ratio",
+    "schumann1996_emission_index_water_vapour",
+    "schumann1996_maximum_threshold_temperature_fit",
+    "schumann1996_maximum_threshold_temperature_ice_fit",
+    "sea_surface_saturation_specific_humidity",
+    "sonntag1990_magnus",
+    "specific_humidity_from_mixing_ratio",
+    "sverdrup1942_vapour_pressure_ratio",
+    "tetens1930",
+    "vaisala2013_ice",
+    "vaisala2013_water",
+    "vertical_temperature_gradient_definition",
+    "webb1970_gradient_function_heat_stable",
+    "witting1908_vapour_pressure_ratio",
+    "wmo2008_ice",
+    "wmo_enhancement_factor",
+    "wmo_mole_fraction_from_mixing_ratio",
+)
+
+
+def test_the_closed_forms_of_the_catalog_stay() -> None:
+    # Finding a closed form did not change: one found before is kept if
+    # its source is strictly monotonic where it holds, as each of them is.
+    # A piecewise definition was already held to it, branch by branch.
+    from nomogram.inversion import _bounds, _check_samples, _not_monotonic
+
+    assert len(CLOSED_FORMS) == 89
+    refused = {}
+    for key in CLOSED_FORMS:
+        source = FORMULATIONS[key]
+        if source.sympy_expression.has(sympy.Piecewise):
+            continue
+        (x,) = source.inputs
+        samples = _check_samples(_bounds(source, x.identifier), x.unit)
+        why = _not_monotonic(source, x.identifier, samples)
+        if why:
+            refused[key] = why
+    assert refused == {}

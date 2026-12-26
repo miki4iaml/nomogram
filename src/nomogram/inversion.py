@@ -313,8 +313,9 @@ def _branch_direction(
     high: float,
     inside: Any,
     forward: Any,
-) -> int | None:
-    """+1 or -1 when a branch is strictly monotonic, None otherwise.
+) -> tuple[int | None, str]:
+    """+1 or -1 when a branch is strictly monotonic, None otherwise, with
+    why it is not.
 
     Proven by interval arithmetic over the branch's interval, or over the
     span of its samples where an end is infinite; checked on the samples
@@ -322,18 +323,50 @@ def _branch_direction(
     """
     start = low if np.isfinite(low) else float(inside[0])
     stop = high if np.isfinite(high) else float(inside[-1])
+    status = "not examined"
     if start < stop:
         verdict = monotonicity(formulation, solve_for, (start, stop))
         if verdict.status == "proven":
-            return 1 if verdict.direction == "increasing" else -1
+            return (1 if verdict.direction == "increasing" else -1), ""
         if verdict.status == "refuted":
-            return None
+            at = ", ".join(f"{k} = {v!r}" for k, v in verdict.at.items())
+            return None, (
+                f"not monotonic in {solve_for} over [{start!r}, {stop!r}] "
+                f"(refuted: {verdict.method}, at {at})"
+            )
+        status = verdict.status
     steps = np.diff(forward(inside))
     if np.all(steps > 0):
-        return 1
+        return 1, ""
     if np.all(steps < 0):
-        return -1
-    return None
+        return -1, ""
+    return None, (
+        f"not strictly monotonic in {solve_for} on {len(inside)} samples over "
+        f"[{float(inside[0])!r}, {float(inside[-1])!r}] (proof: {status})"
+    )
+
+
+def _check_samples(interval: tuple[float, float] | None, unit: str) -> Any:
+    """The values of the input a closed form is checked on: inside the
+    interval searched, or ordinary temperatures without one, to pick the
+    right branch of a solution."""
+    if interval is not None:
+        return np.linspace(interval[0], interval[1], 7)[1:-1]
+    return np.array([5.0, 20.0, 35.0]) + (273.15 if unit == "K" else 0.0)
+
+
+def _not_monotonic(formulation: Formulation, solve_for: str, samples: Any) -> str:
+    """Why a source without a piecewise definition is not strictly monotonic
+    where its closed-form inverse would hold, or an empty string: over its
+    stated validity domain, or over the span of the samples without one
+    (:func:`_branch_direction`)."""
+    stated = _bounds(formulation, solve_for)
+    low, high = stated or (float(np.min(samples)), float(np.max(samples)))
+    inside = _branch_samples(low, high, samples)
+    direction, why = _branch_direction(
+        formulation, solve_for, low, high, inside, _forward(formulation)
+    )
+    return "" if direction is not None else why
 
 
 def _checked_monotonicity(
@@ -472,7 +505,7 @@ def _closed_form_of_pieces(
         high = float(piece.high.xreplace(values))
         inside = _branch_samples(low, high, samples)
         forward = _forward(formulation, branch)
-        direction = _branch_direction(
+        direction, _ = _branch_direction(
             formulation, solve_for, low, high, inside, forward
         )
         if direction is None:
@@ -513,9 +546,18 @@ def _symbolic(
     key: str,
     label: str,
     samples: Any,
-) -> Formulation | None:
+) -> Formulation | str:
+    """The closed-form inverse, or why there is none.
+
+    Without a piecewise definition, a closed form found is kept only if the
+    source is strictly monotonic, as each branch of a piecewise definition
+    must be (:func:`_branch_direction`): over its stated validity domain,
+    or over the span of the samples without one; otherwise a single
+    solution of ``sympy.solve`` would stand for all of them.
+    """
     import sympy
 
+    none = f"no closed form found for {solve_for}"
     if formulation.sympy_expression.has(sympy.Piecewise):
         found = _closed_form_of_pieces(formulation, solve_for, output, input, samples)
     else:
@@ -527,8 +569,14 @@ def _symbolic(
             input,
             samples,
         )
+        why = "" if found is None else _not_monotonic(formulation, solve_for, samples)
+        if why:
+            return (
+                f"the closed form found for {solve_for} is refused, "
+                f"{formulation.key} being {why}"
+            )
     if found is None:
-        return None
+        return none
     source, coefficients = found
     forward = _forward(formulation)
     shift = _offset(formulation.inputs[0].unit, output.unit)
@@ -541,7 +589,7 @@ def _symbolic(
     ):
         # A relative bound compares numbers in one unit: it does not carry
         # a change from K to degC; the numerical inverse keeps it.
-        return None
+        return none
 
     def carried(domains: tuple[ValidityDomain, ...]) -> tuple[ValidityDomain, ...]:
         return _carried_domains(
@@ -897,7 +945,13 @@ def invert(
         Identification of the result; derived from the source otherwise.
     method : {"auto", "symbolic", "numerical"}
         ``"auto"`` tries a closed form, then falls back to numerical
-        inversion; the others force one method. A piecewise definition
+        inversion; the others force one method. A closed form is kept
+        only if the source is strictly monotonic (proven, or checked on
+        samples where no proof concludes) over its stated validity
+        domain, or, without one, over the span of the values the closed
+        form is checked on: within ``search``, or a few ordinary values
+        (5 to 35 in the unit of the input, 278.15 to 308.15 in K). A
+        piecewise definition
         has a closed form only if each branch is strictly monotonic on
         its interval, has a closed form itself, and the images of the
         intervals do not overlap.
@@ -960,18 +1014,12 @@ def invert(
     label = label or f"Inverse of: {formulation.label}"
     interval = search or _bounds(formulation, solve_for)
     if method != "numerical":
-        if interval is not None:
-            samples = np.linspace(interval[0], interval[1], 7)[1:-1]
-        else:
-            # Ordinary temperatures, to pick the right branch of a solution.
-            samples = np.array([5.0, 20.0, 35.0]) + (
-                273.15 if source_input.unit == "K" else 0.0
-            )
+        samples = _check_samples(interval, source_input.unit)
         closed = _symbolic(formulation, solve_for, output, input, key, label, samples)
-        if closed is not None:
+        if isinstance(closed, Formulation):
             return closed
         if method == "symbolic":
-            msg = f"{formulation.key}: no closed form found for {solve_for}"
+            msg = f"{formulation.key}: {closed}"
             if f"{PIECEWISE}(" in formulation.expression:
                 msg += (
                     " (a piecewise definition needs each branch strictly "

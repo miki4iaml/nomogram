@@ -153,15 +153,23 @@ nomogram derives new formulations by symbolic computation. Inverting
 each saturation vapour pressure formulation e_s = f(T) gives the dew
 point t_d = f⁻¹(e):
 
-- **when SymPy finds a closed form**, it becomes a formulation of its
+- **when SymPy finds a closed form** and the source is strictly
+  monotonic, it becomes a formulation of its
   own, with an expression, its LaTeX, the validity domains carried over,
   and a record of its origin: the interval of the temperature becomes
   that of the dew point, the inverse's output, and its image through
   the function that of the vapour pressure, its input. The Magnus form
   gives back the classical dew point formula,
-  t_d = B ln(e/C) / (A − ln(e/C)), with no hand-written formula;
-- **when there is none** (the IAPWS equation, Goff-Gratch...), the
-  inverse is solved numerically, and says so. It searches the validity
+  t_d = B ln(e/C) / (A − ln(e/C)), with no hand-written formula. The
+  monotonicity is proven over the domain the source states, or over the
+  span of a few ordinary values without one, or checked on samples where
+  no proof concludes, as for each branch of a piecewise definition
+  (below): a source that rises then falls, such as the density of fresh
+  water around 4 °C, has two solutions for most values, which a single
+  closed form would not give;
+- **when there is none** (the IAPWS equation, Goff-Gratch...), or the
+  source is not strictly monotonic, the inverse is solved numerically,
+  and says so. It searches the validity
   domain a source states; when none does, or the domain is open on one
   side, nomogram does not choose the interval, the caller gives it
   (`search=`). This is not meant for production: it makes the
