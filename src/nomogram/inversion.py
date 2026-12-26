@@ -1473,28 +1473,13 @@ class NumericalInverse:
         values = {sympy.Symbol(name, real=True): value for name, value in pairs}
         return nodes, pieces, values, sympy.Symbol(identifier, real=True)
 
-    @cached_property
-    def _junctions(self) -> Any:
-        """The finite ends of the conditions of the branches, sorted; None
-        where a condition cannot be split."""
-        if self._definitions is None:
-            return None
-        _, pieces, values, _ = self._definitions
-        ends = {
-            float(end.xreplace(values))
-            for branches in pieces
-            for piece in branches
-            for end in (piece.low, piece.high)
-        }
-        return np.array(sorted(e for e in ends if math.isfinite(e)))
-
     def _branch_at(self, point: float) -> Any:
         """The source's expression at a value of its input, each piecewise
-        definition replaced by the branch whose condition holds there, as
-        :func:`~nomogram.monotonicity.monotonicity` finds it, outer first:
-        a definition nested in a branch that does not hold needs none. None
-        where a definition left has no branch that holds, or where a
-        condition cannot be split."""
+        definition replaced by the branch whose condition holds there, by
+        the conditions as :func:`~nomogram.monotonicity.monotonicity` reads
+        them, outer definition first: one nested in a branch that does not
+        hold needs none. None where a definition left has no branch that
+        holds, or where a condition cannot be split."""
         import sympy
 
         from nomogram.monotonicity import _branches
@@ -1517,8 +1502,9 @@ class NumericalInverse:
         """The side of a junction that steps back that holds it:
         ``"before"`` or ``"after"``, by the conditions of the branches; None
         where neither does, the junction holding a value of its own (a
-        branch that holds only there, or definitions that change there
-        together) or none (no branch holds there). A
+        branch that holds only there, or definitions that change there, one
+        holding it before and another after) or none (no branch holds
+        there). A
         branch that holds only there, of the value of a side within
         :data:`PLATEAU_TOLERANCE` and the change over a float either side,
         belongs to that side."""
@@ -1575,11 +1561,12 @@ class NumericalInverse:
 
         A target is reached between the images of the ends, within
         ``tolerance`` of them, relative. Within a gap where the source jumps
-        forward, by the test of collapse over the finite values of the
-        source over the search interval, the bisection ends on a junction
-        of the conditions, or next to a value where the source has none: a
-        solution only where the source takes the target there, within
-        :data:`PLATEAU_TOLERANCE`.
+        forward, the bisection ends on the jump, or next to a value where
+        the source has none: the source changes over the last bracket more
+        than the collapse over its finite values over the search interval,
+        and more than over the brackets of the same width a width away
+        either side, as a source steep but continuous does not; a solution only where the
+        source takes the target there, within :data:`PLATEAU_TOLERANCE`.
         """
         low, high = ends
         solved, below, above = _bisect(forward, target, low, high, increasing)
@@ -1595,18 +1582,18 @@ class NumericalInverse:
         scale = COLLAPSE * abs(float(whole[1] - whole[0]))
         with np.errstate(invalid="ignore"):
             at_below, at_above = forward(below), forward(above)
+            width = above - below
+            change = np.abs(at_above - at_below)
+            # Either side, over a bracket of the same width a width away (past
+            # a junction that holds a value of its own): a source steep but
+            # continuous (1/x next to 0) changes as much there.
+            beside = np.fmax(
+                np.abs(forward(below - width) - forward(below - 2 * width)),
+                np.abs(forward(above + 2 * width) - forward(above + width)),
+            )
             # Collapsed too where a side has no value (a junction that no
             # branch holds): a solution only where the other side is the target.
-            collapsed = ~(np.abs(at_above - at_below) <= scale)
-            # A continuous source steep next to an end without a finite image
-            # changes more than the scale over the last bracket: a jump only
-            # across a junction, a float either side.
-            if self._junctions is not None:
-                lows = np.searchsorted(self._junctions, np.nextafter(below, -np.inf))
-                highs = np.searchsorted(
-                    self._junctions, np.nextafter(above, np.inf), side="right"
-                )
-                collapsed &= (highs > lows) | np.isnan(at_below) | np.isnan(at_above)
+            collapsed = ~(change <= scale) & ~(change <= 4 * beside)
             close = PLATEAU_TOLERANCE * np.abs(target)
             on_above = collapsed & (np.abs(at_above - target) <= close)
             on_below = collapsed & ~on_above & (np.abs(at_below - target) <= close)

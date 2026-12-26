@@ -828,6 +828,24 @@ def test_no_gap_where_the_source_is_steep_next_to_an_end_not_finite(
     assert solved.low.magnitude[0] == pytest.approx(1 / target, rel=1e-9)
 
 
+@pytest.mark.parametrize(
+    ("expression", "search"),
+    [
+        # A jump forward of a continuous expression, at 0, from -pi/2 to
+        # pi/2, with no piecewise definition or away from its junction.
+        ("x + atan(1 / x)", (-1.0, 1.0)),
+        ("piecewise((x + atan(1 / x), x < 5), (x + 10, x >= 5))", (-1.0, 6.0)),
+    ],
+)
+def test_a_gap_away_from_the_junctions_of_the_conditions(
+    expression: str, search: tuple[float, float]
+) -> None:
+    found = inverse(defined(expression), search=search, method="numerical")
+    assert sets(found, 1.0).state[0] == "empty"
+    with pytest.warns(RootWarning, match="within a gap"):
+        assert math.isnan(found.evaluate(y=Q_(1.0, "K")).magnitude)
+
+
 def test_a_search_interval_not_finite_is_left_as_it_is() -> None:
     # The end without a value is not moved: the bisection would never end.
     found = inverse(defined("ln(x)"), search=(1.0, 10.0), method="numerical")
