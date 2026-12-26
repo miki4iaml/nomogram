@@ -900,10 +900,11 @@ def test_a_closed_form_needs_a_monotonic_source() -> None:
         (3.98, ("[5.0, 30.0]",), ("[0.0, 30.0]",), (), None, "[0.0, 30.0]"),
         # A physical domain alone.
         (3.98, (), (), ("[0.0, 30.0]",), None, "[0.0, 30.0]"),
-        # No domain: over the search interval given, an open end as far as
-        # the ordinary values.
-        (3.98, (), (), (), (0.0, 30.0), "[0.0, 30.0]"),
+        # No domain: over the ordinary values, which the search interval
+        # widens, never narrows; and so an open end.
+        (3.98, (), (), (), (0.0, 30.0), "[0.0, 35.0]"),
         (3.98, (), (), (), (0.0, math.inf), "[0.0, 35.0]"),
+        (32.0, ("[0.0, inf]",), (), (), (0.0, 10.0), "[0.0, 35.0]"),
     ],
 )
 def test_where_a_closed_form_is_checked(
@@ -926,7 +927,7 @@ def test_where_a_closed_form_is_checked(
         )
 
 
-def test_a_closed_form_checked_where_it_holds() -> None:
+def test_a_closed_form_checked_over_the_ordinary_values() -> None:
     # No domain and no search: over the ordinary values, from 5 to 35
     # degC, all above the top; and so with a search interval open above.
     for search in (None, (0.0, math.inf)):
@@ -937,11 +938,17 @@ def test_a_closed_form_checked_where_it_holds() -> None:
     assert isinstance(
         invert(dome(3.98), "t", output=TEMPERATURE, input=PRESSURE), Formulation
     )
-    # The domains of one citation apply together: from 5 degC, above the top.
+
+
+def test_the_domains_of_one_citation_apply_together() -> None:
+    # From 5 degC, above the top: the closed form stays.
     warm = dome(3.98, "[0.0, 30.0]", "[5.0, 30.0]")
     assert isinstance(
         invert(warm, "t", output=TEMPERATURE, input=PRESSURE), Formulation
     )
+
+
+def test_the_solution_is_picked_where_the_closed_form_is_checked() -> None:
     # Above 100 degC, far from the ordinary values: the solution is picked
     # there, the branch above the top.
     hot = dome(50.0, "[100.0, inf]")
@@ -949,6 +956,50 @@ def test_a_closed_form_checked_where_it_holds() -> None:
     assert isinstance(found, Formulation)
     target = hot.evaluate(t=Q_(120.0, "degC"))
     assert float(found.evaluate(p=target).magnitude) == pytest.approx(120.0)
+
+
+@pytest.mark.parametrize(
+    ("bounds", "physical"),
+    [
+        # A stated domain and a physical one that do not meet, and two
+        # domains of one citation that do not.
+        pytest.param(("[-10.0, 20.0]",), ("[30.0, inf]",), id="stated and physical"),
+        pytest.param(("[0.0, 10.0]", "[20.0, 30.0]"), (), id="one citation"),
+    ],
+)
+def test_no_closed_form_where_the_domains_admit_no_value(
+    bounds: tuple[str, ...], physical: tuple[str, ...]
+) -> None:
+    empty = dome(3.98, *bounds, physical=physical)
+    with pytest.raises(InversionError, match="admit no value of it"):
+        invert(empty, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+
+
+OPEN_BRANCH = """
+[references.src]
+authors = "Author, A."
+title = "A title"
+status = "verified"
+
+[formulations.d]
+label = "A dome below 0 degC, a decay above"
+expression = "piecewise((r0 - (t + c) ** 2, t <= 0), (k * exp(-t), t > 0))"
+fixed_units = true
+output = { identifier = "p", kind = "VapourPressure", unit = "PA", description = "out" }
+inputs = [{ identifier = "t", kind = "CelsiusTemperature", unit = "DEG_C", description = "in" }]
+coefficients = { r0 = 1000.0, c = 25.0, k = 375.0 }
+
+[[formulations.d.citations]]
+reference = "src"
+"""
+
+
+def test_an_open_branch_is_checked_as_far_as_the_window_is_wide() -> None:
+    # The branch below 0 degC rises to its top at -25 degC, 30 below the
+    # junction as the ordinary values are wide: not strictly monotonic.
+    source = load_catalog([OPEN_BRANCH]).formulations["d"]
+    with pytest.raises(InversionError, match="no closed form found for t"):
+        invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
 
 
 @pytest.mark.parametrize("search", [(30.0, 0.0), (5.0, 5.0), (math.nan, 30.0)])
@@ -1097,18 +1148,24 @@ CLOSED_FORMS = (
 
 def test_the_closed_forms_of_the_catalog_stay() -> None:
     # The source of each closed form found before the rule is strictly
-    # monotonic where the closed form holds, so that the rule keeps them
-    # all; that invert still gives each was checked once (26 December
-    # 2026), the search of a closed form being unchanged. A piecewise
-    # definition was already held to the rule, branch by branch.
+    # monotonic over the window its closed form is checked on, so that the
+    # rule keeps them all; a piecewise definition, already held to the rule
+    # branch by branch, still has its closed form. That invert gives the
+    # same closed forms was checked by comparing their expressions (26
+    # December 2026): the rest of the search costs some 20 seconds.
     from nomogram.inversion import _check_window, _not_monotonic
 
     refused = {}
     for key in CLOSED_FORMS:
         source = FORMULATIONS[key]
-        if source.sympy_expression.has(sympy.Piecewise):
-            continue
         (x,) = source.inputs
+        if source.sympy_expression.has(sympy.Piecewise):
+            found = invert(
+                source, x.identifier, output=x, input=source.output, method="symbolic"
+            )
+            if not isinstance(found, Formulation):
+                refused[key] = "numerical"
+            continue
         window = _check_window(source, x.identifier, None, x.unit)
         why = _not_monotonic(source, x.identifier, window)
         if why:

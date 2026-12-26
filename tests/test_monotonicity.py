@@ -488,3 +488,23 @@ def test_a_box_of_extreme_values_is_proven(
     expression = f"{u} ** 3 / 3 - {u} ** 2 + 1.01 * {u}"
     verdict = monotonicity(one(expression), "t", (low, high))
     assert (verdict.status, verdict.direction) == ("proven", "increasing")
+
+
+def test_a_box_whose_ends_add_up_beyond_a_float_is_proven() -> None:
+    # Halved linearly, whose middle would overflow as the sum of its ends:
+    # a slope of (u - 1.35)^2 + 0.0775 over the box.
+    ((low, middle),), ((same, high),) = engine._halves(((1e308, 1.7e308),), 0)
+    assert low < middle == same < high
+    assert middle == pytest.approx(1.35e308)
+    u = "(t / 1e308)"
+    expression = f"{u} ** 3 / 3 - 1.35 * {u} ** 2 + 1.9 * {u}"
+    verdict = monotonicity(one(expression), "t", (1e308, 1.7e308))
+    assert (verdict.status, verdict.direction) == ("proven", "increasing")
+
+
+def test_another_input_from_0_does_not_exhaust_the_budget() -> None:
+    # The salinity from 0 is no longer halved over decades near 0, each
+    # sub-box halved again in temperature: proven within the budget.
+    weiss = catalog().formulations["weiss_price1980_vapour_pressure"]
+    verdict = monotonicity(weiss, "T", {"T": (273.0, 313.0), "S": (0.0, 40.0)})
+    assert (verdict.status, verdict.direction) == ("proven", "increasing")

@@ -21,14 +21,19 @@ over a search interval, once the formulation is proven monotonic there
 no proof concludes; it is refused where the formulation is not.
 
 A closed form is kept only if the formulation is **strictly monotonic**
-where it would hold: over the values its validity domains admit (the
-domains its citations state, by union between citations, within its
-physical domains), an open end as far as the search interval or a few
-ordinary values; without a domain, over the search interval or those
-ordinary values. nomogram proves it by interval arithmetic, or checks it
+over the smallest interval holding the values its validity domains admit
+on the unknown (the domains its citations state, those of one citation
+together, within its physical domains). An open end is checked over
+ordinary values (5 to 35 in the unit of the input, 278.15 to 308.15 in
+K), or as far beyond the other end as they are wide, and further where
+the search interval reaches; without a domain, over those values and the
+search interval. nomogram proves it by interval arithmetic, or checks it
 on samples when no proof concludes, and picks the solution on samples
 taken there. Otherwise a single solution would stand for several, and
-the inverse is numerical. A piecewise definition is inverted branch
+the inverse is numerical; where the domains admit no value, there is no
+closed form. A closed form whose domains leave an end open, or bound the
+output alone, is checked over those values only, though it is not
+bounded there. A piecewise definition is inverted branch
 by branch, **provided each branch is strictly monotonic on its
 interval** (a constant branch is not): each branch then needs a closed
 form, and the images of the intervals, which become the conditions of
@@ -361,9 +366,11 @@ def _admitted(formulation: Formulation, solve_for: str) -> tuple[float, float]:
     """The smallest interval of the input holding every value its validity
     domains admit, an end possibly infinite: the union of the domains its
     citations state, each citation's applying together, within its
-    physical domains; ``(-inf, inf)`` without any."""
+    physical domains; ``(-inf, inf)`` without any; empty (``low > high``)
+    where they admit no value."""
     low, high = -np.inf, np.inf
     stated = []
+    stating = False
     for citation in formulation.citations:
         bounds = [
             d.bounds[solve_for]
@@ -371,13 +378,15 @@ def _admitted(formulation: Formulation, solve_for: str) -> tuple[float, float]:
             if d.basis.value == "stated" and solve_for in d.bounds
         ]
         if bounds:
+            stating = True
             start = max(float(b[0]) for b in bounds)
             stop = min(float(b[1]) for b in bounds)
+            # Domains of one citation that do not meet admit no value.
             if start <= stop:
                 stated.append((start, stop))
-    if stated:
-        low = min(start for start, _ in stated)
-        high = max(stop for _, stop in stated)
+    if stating:
+        low = min((start for start, _ in stated), default=np.inf)
+        high = max((stop for _, stop in stated), default=-np.inf)
     for d in formulation.domains:
         if d.basis.value == "physical" and solve_for in d.bounds:
             low = max(low, float(d.bounds[solve_for][0]))
@@ -393,23 +402,29 @@ def _check_window(
 ) -> tuple[float, float]:
     """The finite interval of the input on which a closed form is checked:
     where its validity domains admit values (:func:`_admitted`), an
-    infinite end replaced by the end of ``search`` on that side, or else by
-    ordinary values (:data:`_ORDINARY`), so that an infinite end is checked
-    only that far."""
+    infinite end checked over ordinary values (:data:`_ORDINARY`), or as far
+    beyond the other end as they are wide, and further where ``search``
+    reaches: the search interval widens the check, never narrows it, so
+    that an infinite end is checked only that far. Empty (``low > high``)
+    where the domains admit no value."""
     low, high = _admitted(formulation, solve_for)
-    if search is not None:
-        if not np.isfinite(low) and np.isfinite(search[0]) and search[0] < high:
-            low = float(search[0])
-        if not np.isfinite(high) and np.isfinite(search[1]) and search[1] > low:
-            high = float(search[1])
+    if low > high:
+        return low, high
     first, last = (v + (273.15 if unit == "K" else 0.0) for v in _ORDINARY)
     if np.isfinite(low) and np.isfinite(high):
         return low, high
     if np.isfinite(low):
-        return low, max(last, low + last - first)
-    if np.isfinite(high):
-        return min(first, high - last + first), high
-    return first, last
+        start, stop = low, max(last, low + last - first)
+    elif np.isfinite(high):
+        start, stop = min(first, high - last + first), high
+    else:
+        start, stop = first, last
+    if search is not None:
+        if not np.isfinite(low) and np.isfinite(search[0]):
+            start = min(start, float(search[0]))
+        if not np.isfinite(high) and np.isfinite(search[1]):
+            stop = max(stop, float(search[1]))
+    return start, stop
 
 
 def _check_samples(window: tuple[float, float]) -> Any:
@@ -623,9 +638,17 @@ def _symbolic(
     import sympy
 
     none = f"no closed form found for {solve_for}"
+    if not window[0] <= window[1]:
+        return (
+            f"no closed form for {solve_for}: the validity domains of "
+            f"{formulation.key} admit no value of it"
+        )
     samples = _check_samples(window)
     if formulation.sympy_expression.has(sympy.Piecewise):
-        found = _closed_form_of_pieces(formulation, solve_for, output, input, samples)
+        # An infinite end of a branch is checked as far as the window is wide.
+        found = _closed_form_of_pieces(
+            formulation, solve_for, output, input, np.asarray(window)
+        )
     else:
         found = _closed_form(
             formulation,
@@ -1014,14 +1037,15 @@ def invert(
         inversion; the others force one method. A closed form is kept
         only if the source is strictly monotonic (proven, or checked on
         samples where no proof concludes) over the smallest interval
-        holding the values its validity domains admit: the domains its
-        citations state, by union between citations (those of one
-        citation apply together), within its physical domains; an
-        infinite end is replaced by the end of ``search`` on that side,
-        or else by ordinary values (5 to 35 in the unit of the input,
-        278.15 to 308.15 in K), and without a domain the interval is
-        ``search`` or those values. The solution is picked on samples
-        inside that interval. A piecewise definition
+        holding the values its validity domains admit on x: the domains
+        its citations state (those of one citation apply together),
+        within its physical domains. An infinite end is checked over
+        ordinary values (5 to 35 in the unit of the input, 278.15 to
+        308.15 in K, or as far beyond the other end as they are wide),
+        and further where ``search`` reaches; without a domain, over
+        those values and ``search``. Where the domains admit no value of
+        x, there is none. The solution is picked on samples inside that
+        interval. A piecewise definition
         has a closed form only if each branch is strictly monotonic on
         its interval, has a closed form itself, and the images of the
         intervals do not overlap.

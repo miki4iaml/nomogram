@@ -161,13 +161,15 @@ point t_d = f⁻¹(e):
   the function that of the vapour pressure, its input. The Magnus form
   gives back the classical dew point formula,
   t_d = B ln(e/C) / (A − ln(e/C)), with no hand-written formula. The
-  monotonicity is proven where the closed form holds: over the values the
-  validity domains admit (the domains of one citation together, those of
-  several by union, within the physical domains), an open end as far as
-  the interval searched or a few ordinary values; without a domain, over
-  the interval searched or those values. The solution is picked on
+  monotonicity is proven over the smallest interval holding the values
+  the validity domains admit on the unknown (the domains of one citation
+  together, within the physical domains), an open end over a few
+  ordinary values and as far as the interval searched; without a domain,
+  over those values and the interval searched. The solution is picked on
   samples taken there, and the monotonicity checked on samples where no
-  proof concludes, as for each branch of a piecewise definition (below). A source that rises
+  proof concludes, as for each branch of a piecewise definition (below);
+  a closed form whose domains leave an end open is checked that far only.
+  A source that rises
   then falls, such as the density of fresh water around 4 °C, has two
   solutions for most values, which a single closed form would not give;
 - **when there is none** (the IAPWS equation, Goff-Gratch...), or the

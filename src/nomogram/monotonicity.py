@@ -64,8 +64,11 @@ JUNCTION_TOLERANCE = 1e-12
 _RESOLUTION = 1e-9
 
 #: Fraction of the width of a box searched across 0 below which the magnitude of a
-#: sub-box no longer scales its width: the resolution near 0.
-_FLOOR = 1e-6
+#: sub-box no longer scales its width: the resolution near 0. Smaller, another
+#: input starting at 0 is halved there over decades, each sub-box halved again
+#: in the input examined (Weiss and Price 1980, salinity from 0, ran out of
+#: sub-boxes at 1e-6).
+_FLOOR = 1e-3
 
 #: Relative precision of the largest step back at a junction over other inputs.
 _PRECISION = 1e-3
@@ -701,7 +704,8 @@ def _relative_width(span: tuple[float, float], start: tuple[float, float]) -> fl
         return 0.0
     magnitude = max(abs(low), abs(high))
     if first <= 0 <= last:
-        magnitude = max(magnitude, _FLOOR * (last - first))
+        # Each end scaled first: the width of a box may exceed the largest float.
+        magnitude = max(magnitude, _FLOOR * last - _FLOOR * first)
     return (high - low) / magnitude
 
 
@@ -716,6 +720,8 @@ def _halves(box: Box, k: int) -> tuple[Box, Box]:
         middle = -(math.sqrt(-low) * math.sqrt(-high))
     else:
         middle = (low + high) / 2
+        if not math.isfinite(middle):  # the sum beyond the largest float
+            middle = low / 2 + high / 2
     left, right = list(box), list(box)
     left[k], right[k] = (low, middle), (middle, high)
     return tuple(left), tuple(right)
