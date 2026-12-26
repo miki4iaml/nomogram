@@ -23,15 +23,16 @@ no proof concludes; it is refused where the formulation is not.
 A closed form is kept only if the formulation is **strictly monotonic**
 over the smallest interval holding the values its validity domains admit
 on the unknown (the domains its citations state, those of one citation
-together, within its physical domains). An open end is checked over
-ordinary values (5 to 35 in the unit of the input, 278.15 to 308.15 in
-K), or as far beyond the other end as they are wide, and further where
-the search interval reaches; without a domain, over those values and the
-search interval. nomogram proves it by interval arithmetic, or checks it
-on samples when no proof concludes, and picks the solution on samples
-taken there. Otherwise a single solution would stand for several, and
-the inverse is numerical; where the domains admit no value, there is no
-closed form. A closed form whose domains leave an end open, or bound the
+together, within its physical domains). An open end is checked as far
+as ordinary values (5 to 35 in the unit of the input, 278.15 to 308.15
+in K) and at least as far beyond the other end as they are wide, and
+further where the search interval reaches; without a domain, over those
+values and the search interval. nomogram proves it by interval
+arithmetic, or checks it on samples when no proof concludes, and picks
+the solution on samples taken there. Otherwise a single solution would
+stand for several, and the inverse is numerical. Where the domains admit
+no value, or a single one, there is no closed form, and ``"auto"``
+without a search interval gives no numerical inverse either. A closed form whose domains leave an end open, or bound the
 output alone, is checked over those values only, though it is not
 bounded there. A piecewise definition is inverted branch
 by branch, **provided each branch is strictly monotonic on its
@@ -115,9 +116,10 @@ STEP_BACK_TOLERANCE = 1e-4
 _SAMPLES = 2001
 
 #: Ordinary values of an input, on which a closed form is checked where the
-#: validity domains leave both ends open, or as far beyond an end they bound
-#: as these values are wide (the search interval only widens the check): 5
-#: to 35 in the input's unit (degC for a temperature), 278.15 to 308.15 in K.
+#: validity domains leave both ends open; beyond an end they bound, an open
+#: end reaches these values and at least as far as they are wide (the
+#: search interval only widens the check): 5 to 35 in the input's unit
+#: (degC for a temperature), 278.15 to 308.15 in K.
 _ORDINARY = (5.0, 35.0)
 
 #: Name of the offset coefficient, 273.15 K, added when the result changes
@@ -314,18 +316,19 @@ def _closed_form(
     return None
 
 
-def _branch_samples(
+def _branch_span(
     low: float,
     high: float,
     window: tuple[float, float],
     admitted: tuple[float, float],
-) -> Any:
-    """Points inside the interval of a branch.
+) -> tuple[float, float]:
+    """The interval over which a branch on ``[low, high]`` is checked.
 
-    An infinite end is taken as far beyond the other end as ``window`` is
-    wide, or to the end of the window beyond it, but no further than the
-    values the validity domains admit (``admitted``, :func:`_admitted`)
-    where the branch holds some of them.
+    A finite end is the branch's own. An infinite end is taken as far
+    beyond the other end as ``window`` is wide, or to the end of the window
+    beyond it, but no further than the values the validity domains admit
+    (``admitted``, :func:`_admitted`) where the branch holds an interval of
+    them; where it holds none, as far as the window is wide.
     """
     first, last = window
     width = last - first
@@ -337,6 +340,12 @@ def _branch_samples(
     )
     if bounded[0] < bounded[1]:
         start, stop = bounded
+    return start, stop
+
+
+def _inside(start: float, stop: float) -> Any:
+    """Points inside an interval, its ends excluded (a branch may be
+    undefined at the end of its interval)."""
     return np.linspace(start, stop, 51)[1:-1]
 
 
@@ -420,8 +429,9 @@ def _check_window(
 ) -> tuple[float, float]:
     """The finite interval of the input on which a closed form is checked:
     where its validity domains admit values (:func:`_admitted`), an
-    infinite end checked over ordinary values (:data:`_ORDINARY`), or as far
-    beyond the other end as they are wide, and further where ``search``
+    infinite end checked as far as ordinary values (:data:`_ORDINARY`) and
+    at least as far beyond the other end as they are wide, and further
+    where ``search``
     reaches: the search interval widens the check, never narrows it, so
     that an infinite end is checked only that far. Empty (``low > high``)
     where the domains admit no value, a single point where they admit
@@ -460,7 +470,7 @@ def _not_monotonic(
     over the window of :func:`_check_window`, where its closed-form inverse
     would hold, or an empty string (:func:`_branch_direction`)."""
     low, high = window
-    inside = _branch_samples(low, high, window, window)
+    inside = _inside(low, high)
     direction, why = _branch_direction(
         formulation, solve_for, low, high, inside, _forward(formulation)
     )
@@ -574,8 +584,8 @@ def _closed_form_of_pieces(
     """A closed-form inverse of a piecewise definition, branch by branch.
 
     Each branch must be strictly monotonic on its interval (proven, or
-    checked on samples, see :func:`_branch_direction`), an infinite end
-    checked as :func:`_branch_samples` says, and have a closed-form
+    checked on samples, see :func:`_branch_direction`) over the span
+    :func:`_branch_span` gives, and have a closed-form
     inverse; the inverse takes the image of each interval as its
     condition, and the images must not overlap, but for the rounding by
     which the two sides of a continuous junction differ
@@ -605,10 +615,12 @@ def _closed_form_of_pieces(
         branch = expr.xreplace({nodes[0]: piece.expression})
         low = float(piece.low.xreplace(values))
         high = float(piece.high.xreplace(values))
-        inside = _branch_samples(low, high, window, admitted)
+        # Proven over the whole span, so up to the values the domains admit.
+        start, stop = _branch_span(low, high, window, admitted)
+        inside = _inside(start, stop)
         forward = _forward(formulation, branch)
         direction, _ = _branch_direction(
-            formulation, solve_for, low, high, inside, forward
+            formulation, solve_for, start, stop, inside, forward
         )
         if direction is None:
             return None
@@ -665,7 +677,7 @@ def _symbolic(
 ) -> Formulation | str:
     """The closed-form inverse, or why there is none.
 
-    None where the validity domains admit no interval of values
+    No closed form where the validity domains admit no interval of values
     (:func:`_check_window`). Without a piecewise definition, the solution
     is picked on samples inside ``window``, and a closed form found is kept
     only if the source is strictly monotonic over the window
@@ -1087,16 +1099,20 @@ def invert(
         samples where no proof concludes) over the smallest interval
         holding the values its validity domains admit on x: the domains
         its citations state (those of one citation apply together),
-        within its physical domains. An infinite end is checked over
-        ordinary values (5 to 35 in the unit of the input, 278.15 to
-        308.15 in K, or as far beyond the other end as they are wide),
-        and further where ``search`` reaches; without a domain, over
-        those values and ``search``. Where the domains admit no value of
-        x, there is none. The solution is picked on samples inside that
-        interval. A piecewise definition
-        has a closed form only if each branch is strictly monotonic on
-        its interval, has a closed form itself, and the images of the
-        intervals do not overlap.
+        within its physical domains. An infinite end is checked as far
+        as ordinary values (5 to 35 in the unit of the input, 278.15 to
+        308.15 in K) and at least as far beyond the other end as they
+        are wide, and further where ``search`` reaches; without a domain,
+        over those values and ``search``. Where the domains admit no
+        value of x, or a single one, there is none, and ``"auto"``
+        without ``search`` raises an error. The solution is picked on
+        samples inside that interval. A piecewise definition has a
+        closed form only if each branch is strictly monotonic on its
+        interval (an infinite end checked as far as that interval is
+        wide, within the values the domains admit), has a closed form
+        itself, and the images of the intervals do not overlap, but for
+        the rounding by which the two sides of a continuous junction
+        differ (:data:`~nomogram.monotonicity.JUNCTION_TOLERANCE`).
     search : (float, float), optional
         Interval of x searched by numerical inversion, in x's unit;
         defaults to the source's stated validity domain. It must be

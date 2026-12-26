@@ -46,10 +46,11 @@ and this project adheres to
   samples taken there, and no longer on ordinary values outside the
   domains of the unknown. Each branch of a piecewise definition already
   had to be so, an infinite end now checked as far as that interval is
-  wide, within the values the domains admit; otherwise `"auto"` falls
-  back to the numerical inverse, and `"symbolic"` raises an error that
-  names the verdict. Where the domains admit no value, or a single one,
-  there is no closed form, and, without a search interval, no numerical
+  wide, within the values the domains admit where the branch holds an
+  interval of them; otherwise `"auto"` falls back to the numerical
+  inverse, and `"symbolic"` raises an error that names the verdict.
+  Where the domains admit no value, or a single one, there is no closed
+  form, and `"auto"` without a search interval gives no numerical
   inverse either. No closed form of the catalog changes. An empty or
   reversed search interval is now refused before any method is tried.
 - `invert` refused the closed form of a piecewise definition continuous
@@ -62,10 +63,11 @@ and this project adheres to
   diameter in micrometres and not in metres. Each width is now taken
   relative to the magnitude of its box (near 0, to a thousandth of the
   width of the box searched), and the verdict no longer depends on the
-  scale of the unit (a change of origin, from degrees Celsius to kelvins,
-  still moves the magnitudes). A box whose ends multiply or add up beyond the range of a float,
-  such as 1e-200 to 1e-150 or 1e308 to 1.7e308, no longer raises an
-  error, and a point where it is refuted lies in the box.
+  scale of the unit (a change of origin, from degrees Celsius to
+  kelvins, still moves the magnitudes). A box whose ends multiply or add
+  up beyond the range of a float, such as 1e-200 to 1e-150 or 1e308 to
+  1.7e308, no longer raises an error, and a point where it is refuted
+  lies in the box.
 
 ## [0.11.0] - 2026-12-01
 

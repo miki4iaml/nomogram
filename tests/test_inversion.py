@@ -1026,16 +1026,83 @@ def test_an_open_branch_is_checked_as_far_as_the_window_is_wide() -> None:
         invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
 
 
+LOW_OPEN = "piecewise((r0 - (t + c) ** 2, t <= 0), (k * exp(-t), t > 0))"
+HIGH_OPEN = "piecewise((k * exp(t), t <= 0), (r0 - (t - c) ** 2, t > 0))"
+
+
+def open_branch(
+    *stated: str, expression: str = LOW_OPEN, c: float = 25.0, r0: float = 1000.0
+) -> Formulation:
+    """The source of OPEN_BRANCH, or this expression, continuous at 0 degC,
+    its top at c degC from 0, with these stated domains."""
+    text = OPEN_BRANCH.replace(LOW_OPEN, expression).replace(
+        "r0 = 1000.0, c = 25.0, k = 375.0", f"r0 = {r0!r}, c = {c!r}, k = {r0 - c**2!r}"
+    )
+    text += "".join(
+        f"\n[[formulations.d.citations.domains]]\nbounds = {{ t = {b} }}\n"
+        for b in stated
+    )
+    return load_catalog([text]).formulations["d"]
+
+
 def test_an_open_branch_is_checked_only_where_the_domains_admit_values() -> None:
     # Stated from -10 degC: the branch below 0 degC is checked from there,
     # where it decreases, and not as far as its top at -25 degC.
-    stated = "\n[[formulations.d.citations.domains]]\nbounds = { t = [-10.0, 30.0] }\n"
-    source = load_catalog([OPEN_BRANCH + stated]).formulations["d"]
+    source = open_branch("[-10.0, 30.0]")
     found = invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
     assert isinstance(found, Formulation)
     for t in (-5.0, 10.0):
         target = source.evaluate(t=Q_(t, "degC"))
         assert float(found.evaluate(p=target).magnitude) == pytest.approx(t)
+
+
+@pytest.mark.parametrize(
+    ("expression", "stated"),
+    [
+        pytest.param(LOW_OPEN, "[-10.0, 30.0]", id="low end"),
+        pytest.param(HIGH_OPEN, "[-30.0, 10.0]", id="high end"),
+    ],
+)
+def test_an_open_branch_is_checked_up_to_the_values_admitted(
+    expression: str, stated: str
+) -> None:
+    # The top, 9.9 degC from the junction, lies 0.1 degC from the end the
+    # domain sets: -10 and -9.8 degC (or 10 and 9.8) give the same value.
+    source = open_branch(stated, expression=expression, c=9.9)
+    with pytest.raises(InversionError, match="no closed form found for t"):
+        invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+
+
+def test_an_open_branch_is_checked_beyond_the_window_where_values_are_admitted() -> (
+    None
+):
+    # Stated from -10 degC with no upper end: the branch above 0 degC is
+    # checked as far as the window is wide beyond its junction, to 45 degC,
+    # where its top at 40 degC lies, and not only to 35 degC.
+    source = open_branch("[-10.0, inf]", expression=HIGH_OPEN, c=40.0, r0=2000.0)
+    with pytest.raises(InversionError, match="no closed form found for t"):
+        invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+
+
+def test_a_branch_holding_no_value_admitted_is_checked_as_wide_as_the_window() -> None:
+    # Stated from 2 degC: the branch below 0 degC holds none of it, and is
+    # checked over 28 degC below its junction, where its top at -25 degC
+    # lies; a top at -100 degC lies beyond, and the branch decreases there.
+    source = open_branch("[2.0, 30.0]")
+    with pytest.raises(InversionError, match="no closed form found for t"):
+        invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+    source = open_branch("[2.0, 30.0]", c=100.0, r0=20000.0)
+    found = invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+    assert isinstance(found, Formulation)
+    target = source.evaluate(t=Q_(10.0, "degC"))
+    assert float(found.evaluate(p=target).magnitude) == pytest.approx(10.0)
+
+
+def test_no_closed_form_of_pieces_where_the_domains_admit_no_value() -> None:
+    empty = open_branch("[0.0, 10.0]", "[20.0, 30.0]")
+    why = "d: no closed form for t: the validity domains of d admit no value of it"
+    with pytest.raises(InversionError, match=f"^{re.escape(why)}$"):
+        invert(empty, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
 
 
 PIECES = """
@@ -1063,17 +1130,24 @@ def pieces(expression: str, coefficients: str) -> Formulation:
     return load_catalog([text]).formulations["d"]
 
 
-@pytest.mark.parametrize(("step", "joined"), [(-1e-14, True), (-1e-9, False)])
+@pytest.mark.parametrize(
+    ("sign", "back", "joined"),
+    [(1.0, 1e-14, True), (1.0, 1e-9, False), (-1.0, 1e-14, True), (-1.0, 1e-9, False)],
+)
 def test_the_images_at_a_continuous_junction_may_differ_by_a_rounding(
-    step: float, joined: bool
+    sign: float, back: float, joined: bool
 ) -> None:
-    # Continuous at 273.15 K but for a step back of the value, relative:
-    # within the rounding of a junction, the images of the branches only
-    # touch; beyond it, they overlap.
-    b1, b2, c1 = 6150.0, 5400.0, 3.5e12
-    c2 = c1 * math.exp((b2 - b1) / 273.15) * (1 + step)
+    # Continuous at 273.15 K, which no branch holds, but for a step back of
+    # the value, relative, increasing (sign 1) or decreasing (-1): within
+    # the rounding of a junction, the images of the branches only touch;
+    # beyond it, they overlap.
+    b1, b2 = 6150.0, 5400.0
+    c1 = 3.5e12 if sign > 0 else 1.0
+    c2 = c1 * math.exp(sign * (b2 - b1) / 273.15) * (1 - sign * back)
+    minus = "-" if sign > 0 else ""
     source = pieces(
-        "piecewise((c1 * exp(-b1 / t), t <= 273.15), (c2 * exp(-b2 / t), t > 273.15))",
+        f"piecewise((c1 * exp({minus}b1 / t), t < 273.15), "
+        f"(c2 * exp({minus}b2 / t), t > 273.15))",
         f"c1 = {c1!r}, b1 = {b1!r}, c2 = {c2!r}, b2 = {b2!r}",
     )
     x = source.inputs[0]
@@ -1086,6 +1160,20 @@ def test_the_images_at_a_continuous_junction_may_differ_by_a_rounding(
     for t in (250.0, 300.0):
         target = source.evaluate(t=Q_(t, "K"))
         assert float(found.evaluate(p=target).to("K").magnitude) == pytest.approx(t)
+
+
+def test_the_images_of_branches_apart_may_not_overlap_by_a_rounding() -> None:
+    # The value at 273.15 K comes back, but for a rounding, from 280 K:
+    # two temperatures, not one junction.
+    b1, b2, c1 = 6150.0, 5400.0, 3.5e12
+    c2 = c1 * math.exp(-b1 / 273.15) / math.exp(-b2 / 280.0) * (1 - 1e-14)
+    source = pieces(
+        "piecewise((c1 * exp(-b1 / t), t <= 273.15), (c2 * exp(-b2 / t), t > 280))",
+        f"c1 = {c1!r}, b1 = {b1!r}, c2 = {c2!r}, b2 = {b2!r}",
+    )
+    x = source.inputs[0]
+    with pytest.raises(InversionError, match="no closed form found for t"):
+        invert(source, "t", output=x, input=source.output, method="symbolic")
 
 
 def test_no_closed_form_where_a_branch_rises_without_bound_to_a_junction() -> None:

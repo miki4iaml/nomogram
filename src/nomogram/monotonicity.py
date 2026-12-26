@@ -399,7 +399,7 @@ def _branches(
                     start < high or (piece.high_closed and start == high)
                 )
             else:
-                holds = low < (start + end) / 2 < high
+                holds = low < _centre(start, end) < high
             if holds:
                 chosen[node] = piece.expression
                 break
