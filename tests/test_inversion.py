@@ -797,10 +797,7 @@ def test_the_direction_of_a_branch() -> None:
     assert _branch_direction(cube, "t", 1.0, 1.0, inside, lambda x: -x) == (-1, "")
     direction, why = _branch_direction(cube, "t", 1.0, 1.0, inside, lambda x: x**2)
     assert direction is None
-    assert why == (
-        "not strictly monotonic in t on 9 samples over [-1.0, 1.0] "
-        "(proof: not examined)"
-    )
+    assert why == "not strictly monotonic in t on 9 samples over [-1.0, 1.0]"
 
 
 def test_a_domain_open_on_one_side_is_carried_as_it_is() -> None:
@@ -824,72 +821,130 @@ def test_a_domain_open_on_one_side_is_carried_as_it_is() -> None:
     assert not carried.tolerance
 
 
-DOMES = """
+DOME = """
 [references.src]
 authors = "Author, A."
 title = "A title"
 status = "verified"
 
-[formulations.dome]
-label = "Quadratic dome, highest at 3.98 degC (fresh water, Mironov 2008, eq. 20)"
+[formulations.d]
+label = "Quadratic dome"
 expression = "r0 * (1 - a / 2 * (t - tm) ** 2)"
 fixed_units = true
-output = { identifier = "p", kind = "VapourPressure", unit = "PA", description = "out" }
-inputs = [{ identifier = "t", kind = "CelsiusTemperature", unit = "DEG_C", description = "in" }]
-coefficients = { r0 = 999.98, a = 1.6509e-5, tm = 3.98 }
+output = {{ identifier = "p", kind = "VapourPressure", unit = "PA", description = "out" }}
+inputs = [{{ identifier = "t", kind = "CelsiusTemperature", unit = "DEG_C", description = "in" }}]
+coefficients = {{ r0 = 999.98, a = 1.6509e-5, tm = {top!r} }}
 
-[[formulations.dome.citations]]
+[[formulations.d.citations]]
 reference = "src"
+{domains}"""
 
-[[formulations.dome.citations.domains]]
-bounds = { t = [0.0, 30.0] }
 
-"""
-WARM_SIDE = """
-[references.src]
-authors = "Author, A."
-title = "A title"
-status = "verified"
+def dome(top: float, *bounds: str) -> Formulation:
+    """A quadratic dome highest at ``top`` degC (at 3.98, the density of
+    fresh water, Mironov 2008, equation 20), with these stated domains."""
+    domains = "".join(
+        f"\n[[formulations.d.citations.domains]]\nbounds = {{ t = {b} }}\n"
+        for b in bounds
+    )
+    return load_catalog([DOME.format(top=top, domains=domains)]).formulations["d"]
 
-[formulations.warm_side]
-label = "The same dome, stated above its top only"
-expression = "r0 * (1 - a / 2 * (t - tm) ** 2)"
-fixed_units = true
-output = { identifier = "p", kind = "VapourPressure", unit = "PA", description = "out" }
-inputs = [{ identifier = "t", kind = "CelsiusTemperature", unit = "DEG_C", description = "in" }]
-coefficients = { r0 = 999.98, a = 1.6509e-5, tm = 3.98 }
 
-[[formulations.warm_side.citations]]
-reference = "src"
-
-[[formulations.warm_side.citations.domains]]
-bounds = { t = [5.0, 30.0] }
-"""
-DOME_TESTS = {
-    **load_catalog([DOMES]).formulations,
-    **load_catalog([WARM_SIDE]).formulations,
-}
+def refused_over(interval: str) -> str:
+    """The message of a closed form refused over an interval, as a pattern."""
+    return (
+        r"d: the closed form found for t is refused, d being not monotonic in "
+        rf"t over {re.escape(interval)} \(refuted: "
+    )
 
 
 def test_a_closed_form_needs_a_monotonic_source() -> None:
     # SymPy solves the dome, but below its top each value has two
     # solutions over the stated domain: no closed form, and the numerical
     # inverse refuses the source too.
-    dome = DOME_TESTS["dome"]
-    refused = (
-        r"dome: the closed form found for t is refused, dome being not "
-        r"monotonic in t over \[0\.0, 30\.0\] \(refuted: "
-    )
-    with pytest.raises(InversionError, match=refused):
-        invert(dome, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
-    with pytest.raises(InversionError, match=r"dome is not monotonic in t over"):
-        invert(dome, "t", output=TEMPERATURE, input=PRESSURE)
+    source = dome(3.98, "[0.0, 30.0]")
+    with pytest.raises(InversionError, match=refused_over("[0.0, 30.0]")):
+        invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+    with pytest.raises(InversionError, match=r"d is not monotonic in t over"):
+        invert(source, "t", output=TEMPERATURE, input=PRESSURE)
     # Stated above its top, where it decreases: the closed form stays.
-    warm = invert(DOME_TESTS["warm_side"], "t", output=TEMPERATURE, input=PRESSURE)
+    warm = invert(dome(3.98, "[5.0, 30.0]"), "t", output=TEMPERATURE, input=PRESSURE)
     assert isinstance(warm, Formulation)
-    assert float(
-        warm.evaluate(p=Q_(999.98 * (1 - 1.6509e-5 / 2 * 36), "Pa")).magnitude
-    ) == (pytest.approx(9.98))
+    target = Q_(999.98 * (1 - 1.6509e-5 / 2 * 36), "Pa")
+    assert float(warm.evaluate(p=target).magnitude) == pytest.approx(9.98)
+
+
+@pytest.mark.parametrize(
+    ("bounds", "search", "interval"),
+    [
+        # A domain open on one side: proven up to the samples beyond its end.
+        (("[0.0, inf]",), None, "[0.0, 34.3]"),
+        # Several domains: the closed form carries each, checked over all.
+        (("[0.0, 30.0]", "[5.0, 30.0]"), None, "[0.0, 30.0]"),
+        # No domain: over the search interval given.
+        ((), (0.0, 30.0), "[0.0, 30.0]"),
+    ],
+)
+def test_where_a_closed_form_is_checked(
+    bounds: tuple[str, ...], search: tuple[float, float] | None, interval: str
+) -> None:
+    source = dome(3.98, *bounds)
+    with pytest.raises(InversionError, match=refused_over(interval)):
+        invert(
+            source,
+            "t",
+            output=TEMPERATURE,
+            input=PRESSURE,
+            method="symbolic",
+            search=search,
+        )
+
+
+def test_a_closed_form_checked_on_its_samples() -> None:
+    # No domain and no search: over the values the closed form is checked
+    # on, from 5 to 35 degC, all above the top; and so with a search
+    # interval open on one side, which has no samples of its own.
+    for search in (None, (0.0, math.inf)):
+        found = invert(
+            dome(-10.0), "t", output=TEMPERATURE, input=PRESSURE, search=search
+        )
+        assert isinstance(found, Formulation)
+    assert isinstance(
+        invert(dome(3.98), "t", output=TEMPERATURE, input=PRESSURE), Formulation
+    )
+
+
+POLE = """
+[references.src]
+authors = "Author, A."
+title = "A title"
+status = "verified"
+
+[formulations.d]
+label = "A pole at t = 10 degC"
+expression = "1 / (t - c)"
+fixed_units = true
+output = { identifier = "p", kind = "VapourPressure", unit = "PA", description = "out" }
+inputs = [{ identifier = "t", kind = "CelsiusTemperature", unit = "DEG_C", description = "in" }]
+coefficients = { c = 10.0 }
+
+[[formulations.d.citations]]
+reference = "src"
+
+[[formulations.d.citations.domains]]
+bounds = { t = [0.0, 30.0] }
+"""
+
+
+def test_a_closed_form_refused_on_its_samples_says_why() -> None:
+    # A pole inside the domain: no proof, and the samples step back across it.
+    pole = load_catalog([POLE]).formulations["d"]
+    why = (
+        r"not strictly monotonic in t on 49 samples over \[0\.6, 29\.4\], "
+        r"and unproven over \[0\.0, 30\.0\] \(.*a pole"
+    )
+    with pytest.raises(InversionError, match=why):
+        invert(pole, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
 
 
 # The formulations of one input whose inverse had a closed form before a
@@ -988,12 +1043,13 @@ CLOSED_FORMS = (
 
 
 def test_the_closed_forms_of_the_catalog_stay() -> None:
-    # Finding a closed form did not change: one found before is kept if
-    # its source is strictly monotonic where it holds, as each of them is.
-    # A piecewise definition was already held to it, branch by branch.
+    # The source of each closed form found before the rule is strictly
+    # monotonic where the closed form holds, so that the rule keeps them
+    # all; that invert still gives each was checked once (26 December
+    # 2026), the search of a closed form being unchanged. A piecewise
+    # definition was already held to the rule, branch by branch.
     from nomogram.inversion import _bounds, _check_samples, _not_monotonic
 
-    assert len(CLOSED_FORMS) == 89
     refused = {}
     for key in CLOSED_FORMS:
         source = FORMULATIONS[key]

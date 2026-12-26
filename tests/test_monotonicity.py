@@ -455,3 +455,15 @@ def test_the_proof_does_not_depend_on_the_unit(
     box = {"S": (0.9, 1.0015), "D": (dry * (1 + 1e-6), 0.9e-6 / scale)}
     verdict = monotonicity(formulation, "S", box)
     assert (verdict.status, verdict.direction) == ("proven", "increasing")
+
+
+@pytest.mark.parametrize("scale", [1.0, 1e-3, 1e3])
+def test_a_box_over_decades_is_proven(scale: float) -> None:
+    # A slope (x - 1)^2 + 1e-4 that nears 0 at the bottom of six decades:
+    # halved geometrically there, the box is measured on the same
+    # logarithmic scale, whatever the unit.
+    expression = (
+        f"(t / {scale!r}) ** 3 / 3 - (t / {scale!r}) ** 2 + 1.0001 * t / {scale!r}"
+    )
+    verdict = monotonicity(one(expression), "t", (scale, 1e6 * scale))
+    assert (verdict.status, verdict.direction) == ("proven", "increasing")

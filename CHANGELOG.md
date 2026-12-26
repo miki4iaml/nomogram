@@ -36,16 +36,18 @@ and this project adheres to
   as a quadratic dome (the density of fresh water around 4 °C): one
   solution of SymPy stood for both, and values with two solutions came
   out as NaN without a warning. A closed form is now kept only if the
-  source is strictly monotonic over its stated domain, as each branch of
-  a piecewise definition already had to be; otherwise `"auto"` falls
-  back to the numerical inverse, and `"symbolic"` raises an error that
-  names the verdict. No closed form of the catalog changes.
+  source is strictly monotonic over its stated domains, or, without one,
+  over the search interval or the values the closed form is checked on,
+  as each branch of a piecewise definition already had to be; otherwise
+  `"auto"` falls back to the numerical inverse, and `"symbolic"` raises
+  an error that names the verdict. No closed form of the catalog changes.
 - `monotonicity` could fail to prove a monotonic function because of
   the unit of its variables: the boxes it halves stopped at a width
   fixed in the unit, so that the same Köhler curve was proven with the
   diameter in micrometres and not in metres. The widths are now taken
-  relative to the box examined, and the verdict no longer depends on
-  the unit.
+  relative to the box the proof starts from, on a logarithmic scale
+  where it spans decades, and the verdict no longer depends on the
+  unit.
 
 ## [0.11.0] - 2026-12-01
 

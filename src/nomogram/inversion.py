@@ -20,13 +20,16 @@ over a search interval, once the formulation is proven monotonic there
 (:func:`nomogram.monotonicity.monotonicity`), or found so on samples when
 no proof concludes; it is refused where the formulation is not.
 
-A piecewise definition is inverted branch by branch, **provided each
-branch is strictly monotonic on its interval** (nomogram proves it by
-interval arithmetic, or checks it on samples when no proof concludes; a
-constant branch is not):
-each branch then needs a closed form, and the images of the intervals,
-which become the conditions of the inverse, must not overlap. Otherwise
-the inverse is numerical.
+A closed form is kept only if the formulation is **strictly monotonic**
+where it would hold: over the validity domains its source states, or,
+without one, over the search interval or the values it is checked on
+(nomogram proves it by interval arithmetic, or checks it on samples when
+no proof concludes). Otherwise a single solution would stand for several,
+and the inverse is numerical. A piecewise definition is inverted branch
+by branch, **provided each branch is strictly monotonic on its
+interval** (a constant branch is not): each branch then needs a closed
+form, and the images of the intervals, which become the conditions of
+the inverse, must not overlap. Otherwise the inverse is numerical.
 
 Values stay on the reference scales of their kinds at both ends (ITS-90
 for temperatures, Reference Salinity for salinities): the inverse takes
@@ -323,7 +326,7 @@ def _branch_direction(
     """
     start = low if np.isfinite(low) else float(inside[0])
     stop = high if np.isfinite(high) else float(inside[-1])
-    status = "not examined"
+    unproven = ""
     if start < stop:
         verdict = monotonicity(formulation, solve_for, (start, stop))
         if verdict.status == "proven":
@@ -334,7 +337,7 @@ def _branch_direction(
                 f"not monotonic in {solve_for} over [{start!r}, {stop!r}] "
                 f"(refuted: {verdict.method}, at {at})"
             )
-        status = verdict.status
+        unproven = f", and unproven over [{start!r}, {stop!r}] ({verdict.method})"
     steps = np.diff(forward(inside))
     if np.all(steps > 0):
         return 1, ""
@@ -342,26 +345,44 @@ def _branch_direction(
         return -1, ""
     return None, (
         f"not strictly monotonic in {solve_for} on {len(inside)} samples over "
-        f"[{float(inside[0])!r}, {float(inside[-1])!r}] (proof: {status})"
+        f"[{float(inside[0])!r}, {float(inside[-1])!r}]{unproven}"
     )
 
 
 def _check_samples(interval: tuple[float, float] | None, unit: str) -> Any:
     """The values of the input a closed form is checked on: inside the
-    interval searched, or ordinary temperatures without one, to pick the
-    right branch of a solution."""
-    if interval is not None:
+    interval searched, or ordinary temperatures without a finite one, to
+    pick the right branch of a solution."""
+    if interval is not None and np.isfinite(interval).all():
         return np.linspace(interval[0], interval[1], 7)[1:-1]
     return np.array([5.0, 20.0, 35.0]) + (273.15 if unit == "K" else 0.0)
 
 
-def _not_monotonic(formulation: Formulation, solve_for: str, samples: Any) -> str:
+def _not_monotonic(
+    formulation: Formulation,
+    solve_for: str,
+    samples: Any,
+    search: tuple[float, float] | None = None,
+) -> str:
     """Why a source without a piecewise definition is not strictly monotonic
-    where its closed-form inverse would hold, or an empty string: over its
-    stated validity domain, or over the span of the samples without one
-    (:func:`_branch_direction`)."""
-    stated = _bounds(formulation, solve_for)
-    low, high = stated or (float(np.min(samples)), float(np.max(samples)))
+    where its closed-form inverse would hold, or an empty string
+    (:func:`_branch_direction`): over every stated validity domain on the
+    input, an end possibly infinite; without one, over ``search`` when it
+    is finite, or over the span of the samples."""
+    stated = [
+        d.bounds[solve_for]
+        for d in formulation.domains
+        if d.basis.value == "stated" and solve_for in d.bounds
+    ]
+    if stated:
+        # The closed form carries every domain: the smallest interval
+        # holding them all.
+        low = float(min(low for low, _ in stated))
+        high = float(max(high for _, high in stated))
+    elif search is not None and np.isfinite(search).all() and search[0] < search[1]:
+        low, high = float(search[0]), float(search[1])
+    else:
+        low, high = float(np.min(samples)), float(np.max(samples))
     inside = _branch_samples(low, high, samples)
     direction, why = _branch_direction(
         formulation, solve_for, low, high, inside, _forward(formulation)
@@ -546,14 +567,14 @@ def _symbolic(
     key: str,
     label: str,
     samples: Any,
+    search: tuple[float, float] | None = None,
 ) -> Formulation | str:
     """The closed-form inverse, or why there is none.
 
     Without a piecewise definition, a closed form found is kept only if the
-    source is strictly monotonic, as each branch of a piecewise definition
-    must be (:func:`_branch_direction`): over its stated validity domain,
-    or over the span of the samples without one; otherwise a single
-    solution of ``sympy.solve`` would stand for all of them.
+    source is strictly monotonic where it would hold, as each branch of a
+    piecewise definition must be (:func:`_not_monotonic`); otherwise a
+    single solution of ``sympy.solve`` would stand for all of them.
     """
     import sympy
 
@@ -569,7 +590,11 @@ def _symbolic(
             input,
             samples,
         )
-        why = "" if found is None else _not_monotonic(formulation, solve_for, samples)
+        why = (
+            ""
+            if found is None
+            else _not_monotonic(formulation, solve_for, samples, search)
+        )
         if why:
             return (
                 f"the closed form found for {solve_for} is refused, "
@@ -947,11 +972,11 @@ def invert(
         ``"auto"`` tries a closed form, then falls back to numerical
         inversion; the others force one method. A closed form is kept
         only if the source is strictly monotonic (proven, or checked on
-        samples where no proof concludes) over its stated validity
-        domain, or, without one, over the span of the values the closed
-        form is checked on: within ``search``, or a few ordinary values
-        (5 to 35 in the unit of the input, 278.15 to 308.15 in K). A
-        piecewise definition
+        samples where no proof concludes) over the smallest interval
+        holding its stated validity domains, an end possibly infinite;
+        without one, over ``search``, or over the span of the values the
+        closed form is checked on (5 to 35 in the unit of the input,
+        278.15 to 308.15 in K). A piecewise definition
         has a closed form only if each branch is strictly monotonic on
         its interval, has a closed form itself, and the images of the
         intervals do not overlap.
@@ -1015,7 +1040,9 @@ def invert(
     interval = search or _bounds(formulation, solve_for)
     if method != "numerical":
         samples = _check_samples(interval, source_input.unit)
-        closed = _symbolic(formulation, solve_for, output, input, key, label, samples)
+        closed = _symbolic(
+            formulation, solve_for, output, input, key, label, samples, search
+        )
         if isinstance(closed, Formulation):
             return closed
         if method == "symbolic":
