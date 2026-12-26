@@ -958,21 +958,45 @@ def test_the_solution_is_picked_where_the_closed_form_is_checked() -> None:
     assert float(found.evaluate(p=target).magnitude) == pytest.approx(120.0)
 
 
+@pytest.mark.parametrize("method", ["auto", "symbolic"])
 @pytest.mark.parametrize(
-    ("bounds", "physical"),
+    ("bounds", "physical", "which"),
     [
         # A stated domain and a physical one that do not meet, and two
         # domains of one citation that do not.
-        pytest.param(("[-10.0, 20.0]",), ("[30.0, inf]",), id="stated and physical"),
-        pytest.param(("[0.0, 10.0]", "[20.0, 30.0]"), (), id="one citation"),
+        pytest.param(
+            ("[-10.0, 20.0]",),
+            ("[30.0, inf]",),
+            "no value of it",
+            id="stated and physical",
+        ),
+        pytest.param(
+            ("[0.0, 10.0]", "[20.0, 30.0]"), (), "no value of it", id="one citation"
+        ),
+        # A stated domain and a physical one that meet at one value.
+        pytest.param(
+            ("[20.0, 30.0]",), ("[30.0, inf]",), "only t = 30.0", id="one value"
+        ),
     ],
 )
 def test_no_closed_form_where_the_domains_admit_no_value(
-    bounds: tuple[str, ...], physical: tuple[str, ...]
+    bounds: tuple[str, ...],
+    physical: tuple[str, ...],
+    which: str,
+    method: Literal["auto", "symbolic"],
 ) -> None:
+    # Nor a numerical inverse without a search interval, the domains being
+    # all it would search.
     empty = dome(3.98, *bounds, physical=physical)
-    with pytest.raises(InversionError, match="admit no value of it"):
-        invert(empty, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+    why = f"d: no closed form for t: the validity domains of d admit {which}"
+    with pytest.raises(InversionError, match=f"^{re.escape(why)}$"):
+        invert(empty, "t", output=TEMPERATURE, input=PRESSURE, method=method)
+    if method == "auto":
+        # Given one, it searches there.
+        found = invert(
+            empty, "t", output=TEMPERATURE, input=PRESSURE, search=(5.0, 30.0)
+        )
+        assert isinstance(found, NumericalInverse)
 
 
 OPEN_BRANCH = """
@@ -1000,6 +1024,80 @@ def test_an_open_branch_is_checked_as_far_as_the_window_is_wide() -> None:
     source = load_catalog([OPEN_BRANCH]).formulations["d"]
     with pytest.raises(InversionError, match="no closed form found for t"):
         invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+
+
+def test_an_open_branch_is_checked_only_where_the_domains_admit_values() -> None:
+    # Stated from -10 degC: the branch below 0 degC is checked from there,
+    # where it decreases, and not as far as its top at -25 degC.
+    stated = "\n[[formulations.d.citations.domains]]\nbounds = { t = [-10.0, 30.0] }\n"
+    source = load_catalog([OPEN_BRANCH + stated]).formulations["d"]
+    found = invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+    assert isinstance(found, Formulation)
+    for t in (-5.0, 10.0):
+        target = source.evaluate(t=Q_(t, "degC"))
+        assert float(found.evaluate(p=target).magnitude) == pytest.approx(t)
+
+
+PIECES = """
+[references.src]
+authors = "Author, A."
+title = "A title"
+status = "verified"
+
+[formulations.d]
+label = "Pieces"
+expression = "{expression}"
+fixed_units = true
+output = {{ identifier = "p", kind = "VapourPressure", unit = "PA", description = "out" }}
+inputs = [{{ identifier = "t", kind = "ThermodynamicTemperature", unit = "K", description = "in" }}]
+coefficients = {{ {coefficients} }}
+
+[[formulations.d.citations]]
+reference = "src"
+"""
+
+
+def pieces(expression: str, coefficients: str) -> Formulation:
+    """A piecewise definition of p in Pa by t in K."""
+    text = PIECES.format(expression=expression, coefficients=coefficients)
+    return load_catalog([text]).formulations["d"]
+
+
+@pytest.mark.parametrize(("step", "joined"), [(-1e-14, True), (-1e-9, False)])
+def test_the_images_at_a_continuous_junction_may_differ_by_a_rounding(
+    step: float, joined: bool
+) -> None:
+    # Continuous at 273.15 K but for a step back of the value, relative:
+    # within the rounding of a junction, the images of the branches only
+    # touch; beyond it, they overlap.
+    b1, b2, c1 = 6150.0, 5400.0, 3.5e12
+    c2 = c1 * math.exp((b2 - b1) / 273.15) * (1 + step)
+    source = pieces(
+        "piecewise((c1 * exp(-b1 / t), t <= 273.15), (c2 * exp(-b2 / t), t > 273.15))",
+        f"c1 = {c1!r}, b1 = {b1!r}, c2 = {c2!r}, b2 = {b2!r}",
+    )
+    x = source.inputs[0]
+    if not joined:
+        with pytest.raises(InversionError, match="no closed form found for t"):
+            invert(source, "t", output=x, input=source.output, method="symbolic")
+        return
+    found = invert(source, "t", output=x, input=source.output, method="symbolic")
+    assert isinstance(found, Formulation)
+    for t in (250.0, 300.0):
+        target = source.evaluate(t=Q_(t, "K"))
+        assert float(found.evaluate(p=target).to("K").magnitude) == pytest.approx(t)
+
+
+def test_no_closed_form_where_a_branch_rises_without_bound_to_a_junction() -> None:
+    # The middle branch rises without bound towards t = 1 K, where the last
+    # starts from 6 Pa: their images overlap, though at one junction.
+    source = pieces(
+        "piecewise((t, t <= 0), (1 / (1 - t), 0 < t < 1), (5 + t, t >= 1))",
+        "",
+    )
+    x = source.inputs[0]
+    with pytest.raises(InversionError, match="no closed form found for t"):
+        invert(source, "t", output=x, input=source.output, method="symbolic")
 
 
 @pytest.mark.parametrize("search", [(30.0, 0.0), (5.0, 5.0), (math.nan, 30.0)])

@@ -163,12 +163,16 @@ point t_d = f⁻¹(e):
   t_d = B ln(e/C) / (A − ln(e/C)), with no hand-written formula. The
   monotonicity is proven over the smallest interval holding the values
   the validity domains admit on the unknown (the domains of one citation
-  together, within the physical domains), an open end over a few
-  ordinary values and as far as the interval searched; without a domain,
-  over those values and the interval searched. The solution is picked on
-  samples taken there, and the monotonicity checked on samples where no
-  proof concludes, as for each branch of a piecewise definition (below);
-  a closed form whose domains leave an end open is checked that far only.
+  together, within the physical domains); an open end is checked as far
+  as the ordinary values of the input (5 to 35 in its unit, 278.15 to
+  308.15 K) and at least as far beyond the other end as they are wide,
+  and as far as the interval searched; without a domain, over those
+  values and the interval searched. Domains that admit no value, or a
+  single one, give no closed form, nor, without an interval searched, a
+  numerical inverse. The solution is picked on samples taken there, and
+  the monotonicity checked on samples where no proof concludes, as for
+  each branch of a piecewise definition (below); a closed form whose
+  domains leave an end open is checked that far only.
   A source that rises
   then falls, such as the density of fresh water around 4 °C, has two
   solutions for most values, which a single closed form would not give;
@@ -223,12 +227,15 @@ no for x³ over [−1, 1], and yes for a function that jumps down.
 A piecewise definition (over ice below 0 degC, over water above) is
 inverted branch by branch, with a clear limit: **each branch must be
 strictly monotonic on its interval**. nomogram proves it, or checks it
-on samples where no proof concludes, solves each branch, and takes the image of each interval as the
+on samples where no proof concludes, an infinite end as far as the
+interval checked is wide, within the values the domains admit; it
+solves each branch, and takes the image of each interval as the
 condition of its inverse branch (e < 6.112 hPa, then e ≥ 6.112 hPa); a
 gap between two images, where no temperature gives the vapour pressure,
 has no inverse (NaN). A branch that is not strictly monotonic, has no
-closed form, or whose image overlaps another's makes the whole inverse
-numerical. Most formulas of the field meet the condition: saturation
+closed form, or whose image overlaps another's, by more than the
+rounding by which the two sides of a continuous junction differ, makes
+the whole inverse numerical. Most formulas of the field meet the condition: saturation
 pressures, layers of a standard atmosphere. A constant branch does not:
 the 0 and 1 of a mixed-phase fraction are each reached on a whole
 interval of temperatures. The numerical inverse returns the end where

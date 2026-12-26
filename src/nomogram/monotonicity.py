@@ -63,11 +63,11 @@ JUNCTION_TOLERANCE = 1e-12
 #: Relative width below which a sub-box is not halved again.
 _RESOLUTION = 1e-9
 
-#: Fraction of the width of a box searched across 0 below which the magnitude of a
-#: sub-box no longer scales its width: the resolution near 0. Smaller, another
-#: input starting at 0 is halved there over decades, each sub-box halved again
-#: in the input examined (Weiss and Price 1980, salinity from 0, ran out of
-#: sub-boxes at 1e-6).
+#: Fraction of the width of a box searched, where it holds 0, below which the
+#: magnitude of a sub-box no longer scales its width: the resolution near 0.
+#: Smaller, another input starting at 0 is halved there over decades, each
+#: sub-box halved again in the input examined (Weiss and Price 1980,
+#: salinity from 0, ran out of sub-boxes at 1e-6).
 _FLOOR = 1e-3
 
 #: Relative precision of the largest step back at a junction over other inputs.
@@ -366,9 +366,16 @@ def _prove(
     return "proven", sign, _METHOD, None, {}, {}
 
 
+def _centre(low: float, high: float) -> float:
+    """The middle of an interval, also where its ends add up beyond the
+    largest float."""
+    middle = (low + high) / 2
+    return middle if math.isfinite(middle) else low / 2 + high / 2
+
+
 def _middle(cell: Box) -> tuple[float, ...]:
     """The centre of a box."""
-    return tuple((low + high) / 2 for low, high in cell)
+    return tuple(_centre(low, high) for low, high in cell)
 
 
 def _branches(
@@ -719,9 +726,7 @@ def _halves(box: Box, k: int) -> tuple[Box, Box]:
     elif high < 0 and low / high > 10:
         middle = -(math.sqrt(-low) * math.sqrt(-high))
     else:
-        middle = (low + high) / 2
-        if not math.isfinite(middle):  # the sum beyond the largest float
-            middle = low / 2 + high / 2
+        middle = _centre(low, high)
     left, right = list(box), list(box)
     left[k], right[k] = (low, middle), (middle, high)
     return tuple(left), tuple(right)

@@ -38,26 +38,34 @@ and this project adheres to
   out as NaN without a warning. A closed form is now kept only if the
   source is strictly monotonic over the smallest interval holding the
   values its validity domains admit on the unknown (those of one citation
-  together, within the physical domains); an open end is checked over
-  ordinary values, 5 to 35 in the unit of the input or as far beyond the
-  other end, and further where the search interval reaches; without a
-  domain, over those values and the search interval. Its solution is
-  picked on samples taken there, and no longer on ordinary values outside
-  the domains of the unknown. Each branch of a piecewise definition
-  already had to be so; otherwise `"auto"` falls back to the numerical
-  inverse, and `"symbolic"` raises an error that names the verdict; where
-  the domains admit no value, there is no closed form. No closed form of
-  the catalog changes. An empty or reversed search interval is now
-  refused before any method is tried.
+  together, within the physical domains); an open end is checked as far
+  as the ordinary values of the input (5 to 35 in its unit, 278.15 to
+  308.15 K) and at least as far beyond the other end as they are wide,
+  and further where the search interval reaches; without a domain, over
+  those values and the search interval. Its solution is picked on
+  samples taken there, and no longer on ordinary values outside the
+  domains of the unknown. Each branch of a piecewise definition already
+  had to be so, an infinite end now checked as far as that interval is
+  wide, within the values the domains admit; otherwise `"auto"` falls
+  back to the numerical inverse, and `"symbolic"` raises an error that
+  names the verdict. Where the domains admit no value, or a single one,
+  there is no closed form, and, without a search interval, no numerical
+  inverse either. No closed form of the catalog changes. An empty or
+  reversed search interval is now refused before any method is tried.
+- `invert` refused the closed form of a piecewise definition continuous
+  at a junction when the rounding of its coefficients made the images of
+  the two branches overlap there; they may now differ by that rounding
+  (`JUNCTION_TOLERANCE`).
 - `monotonicity` could fail to prove a monotonic function because of
   the unit of its variables: the boxes it halves stopped at a width
   fixed in the unit, so that the same Köhler curve was proven with the
   diameter in micrometres and not in metres. Each width is now taken
   relative to the magnitude of its box (near 0, to a thousandth of the
   width of the box searched), and the verdict no longer depends on the
-  unit. A box whose ends multiply or add up beyond the range of a float,
+  scale of the unit (a change of origin, from degrees Celsius to kelvins,
+  still moves the magnitudes). A box whose ends multiply or add up beyond the range of a float,
   such as 1e-200 to 1e-150 or 1e308 to 1.7e308, no longer raises an
-  error.
+  error, and a point where it is refuted lies in the box.
 
 ## [0.11.0] - 2026-12-01
 

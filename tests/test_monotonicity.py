@@ -490,7 +490,7 @@ def test_a_box_of_extreme_values_is_proven(
     assert (verdict.status, verdict.direction) == ("proven", "increasing")
 
 
-def test_a_box_whose_ends_add_up_beyond_a_float_is_proven() -> None:
+def test_a_box_whose_ends_add_up_beyond_a_float_gets_a_verdict() -> None:
     # Halved linearly, whose middle would overflow as the sum of its ends:
     # a slope of (u - 1.35)^2 + 0.0775 over the box.
     ((low, middle),), ((same, high),) = engine._halves(((1e308, 1.7e308),), 0)
@@ -500,6 +500,12 @@ def test_a_box_whose_ends_add_up_beyond_a_float_is_proven() -> None:
     expression = f"{u} ** 3 / 3 - 1.35 * {u} ** 2 + 1.9 * {u}"
     verdict = monotonicity(one(expression), "t", (1e308, 1.7e308))
     assert (verdict.status, verdict.direction) == ("proven", "increasing")
+    # A slope of (u - 1.35)^2 - 0.0225, negative from 1.2e308 to 1.5e308:
+    # refuted at a point of the box.
+    expression = f"{u} ** 3 / 3 - 1.35 * {u} ** 2 + 1.8 * {u}"
+    verdict = monotonicity(one(expression), "t", (1e308, 1.7e308))
+    assert verdict.status == "refuted"
+    assert 1e308 <= verdict.at["t"] <= 1.7e308
 
 
 def test_another_input_from_0_does_not_exhaust_the_budget() -> None:

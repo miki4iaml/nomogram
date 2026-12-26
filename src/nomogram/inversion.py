@@ -80,7 +80,7 @@ from nomogram.model import (
     _check_options,
     _flag_beyond,
 )
-from nomogram.monotonicity import Monotonicity, monotonicity
+from nomogram.monotonicity import JUNCTION_TOLERANCE, Monotonicity, monotonicity
 from nomogram.semantics import semantic_catalog
 from nomogram.units import Q_, convert
 
@@ -114,9 +114,10 @@ STEP_BACK_TOLERANCE = 1e-4
 #: of implicit equations (geometric near each end and around 0).
 _SAMPLES = 2001
 
-#: Ordinary values of an input, on which a closed form is checked where
-#: neither the validity domains nor the search interval bound it: 5 to 35
-#: in the input's unit (degC for a temperature), 278.15 to 308.15 in K.
+#: Ordinary values of an input, on which a closed form is checked where the
+#: validity domains leave both ends open, or as far beyond an end they bound
+#: as these values are wide (the search interval only widens the check): 5
+#: to 35 in the input's unit (degC for a temperature), 278.15 to 308.15 in K.
 _ORDINARY = (5.0, 35.0)
 
 #: Name of the offset coefficient, 273.15 K, added when the result changes
@@ -313,12 +314,29 @@ def _closed_form(
     return None
 
 
-def _branch_samples(low: float, high: float, samples: Any) -> Any:
-    """Points inside the interval of a branch, near the given samples."""
-    first, last = float(np.min(samples)), float(np.max(samples))
-    width = max(last - first, 1.0)
+def _branch_samples(
+    low: float,
+    high: float,
+    window: tuple[float, float],
+    admitted: tuple[float, float],
+) -> Any:
+    """Points inside the interval of a branch.
+
+    An infinite end is taken as far beyond the other end as ``window`` is
+    wide, or to the end of the window beyond it, but no further than the
+    values the validity domains admit (``admitted``, :func:`_admitted`)
+    where the branch holds some of them.
+    """
+    first, last = window
+    width = last - first
     start = low if np.isfinite(low) else min(first, high - width)
     stop = high if np.isfinite(high) else max(last, low + width)
+    bounded = (
+        start if np.isfinite(low) else max(start, admitted[0]),
+        stop if np.isfinite(high) else min(stop, admitted[1]),
+    )
+    if bounded[0] < bounded[1]:
+        start, stop = bounded
     return np.linspace(start, stop, 51)[1:-1]
 
 
@@ -406,7 +424,8 @@ def _check_window(
     beyond the other end as they are wide, and further where ``search``
     reaches: the search interval widens the check, never narrows it, so
     that an infinite end is checked only that far. Empty (``low > high``)
-    where the domains admit no value."""
+    where the domains admit no value, a single point where they admit
+    one."""
     low, high = _admitted(formulation, solve_for)
     if low > high:
         return low, high
@@ -441,7 +460,7 @@ def _not_monotonic(
     over the window of :func:`_check_window`, where its closed-form inverse
     would hold, or an empty string (:func:`_branch_direction`)."""
     low, high = window
-    inside = _branch_samples(low, high, _check_samples(window))
+    inside = _branch_samples(low, high, window, window)
     direction, why = _branch_direction(
         formulation, solve_for, low, high, inside, _forward(formulation)
     )
@@ -549,15 +568,19 @@ def _closed_form_of_pieces(
     solve_for: str,
     output: Variable,
     input: Variable,
-    samples: Any,
+    window: tuple[float, float],
+    admitted: tuple[float, float],
 ) -> tuple[str, list[Coefficient]] | None:
     """A closed-form inverse of a piecewise definition, branch by branch.
 
     Each branch must be strictly monotonic on its interval (proven, or
-    checked on samples, see :func:`_branch_direction`) and have a
-    closed-form inverse; the inverse takes the image
-    of each interval as its condition, and the images must not overlap.
-    One piecewise definition only: with several, ``None``.
+    checked on samples, see :func:`_branch_direction`), an infinite end
+    checked as :func:`_branch_samples` says, and have a closed-form
+    inverse; the inverse takes the image of each interval as its
+    condition, and the images must not overlap, but for the rounding by
+    which the two sides of a continuous junction differ
+    (:data:`~nomogram.monotonicity.JUNCTION_TOLERANCE`). One piecewise
+    definition only: with several, ``None``.
     """
     import sympy
 
@@ -582,7 +605,7 @@ def _closed_form_of_pieces(
         branch = expr.xreplace({nodes[0]: piece.expression})
         low = float(piece.low.xreplace(values))
         high = float(piece.high.xreplace(values))
-        inside = _branch_samples(low, high, samples)
+        inside = _branch_samples(low, high, window, admitted)
         forward = _forward(formulation, branch)
         direction, _ = _branch_direction(
             formulation, solve_for, low, high, inside, forward
@@ -601,17 +624,31 @@ def _closed_form_of_pieces(
         if lower is None and upper is None:
             return None
         texts.append(f"({source}, {_image_condition(input.identifier, lower, upper)})")
+        below, above = (low, high) if direction > 0 else (high, low)
         spans.append(
             (
                 lower[0] if lower else -np.inf,
                 not (lower and lower[1]),
                 upper[0] if upper else np.inf,
                 bool(upper and upper[1]),
+                below,
+                above,
             )
         )
     spans.sort()
-    for (_, _, top, top_closed), (bottom, bottom_open, _, _) in pairwise(spans):
-        if top > bottom or (top == bottom and top_closed and not bottom_open):
+    for first, second in pairwise(spans):
+        top, top_closed, top_at = first[2], first[3], first[5]
+        bottom, bottom_open, bottom_at = second[0], second[1], second[4]
+        size = max(abs(top), abs(bottom))
+        # The two sides of a continuous junction differ by a rounding.
+        joined = (
+            top_at == bottom_at
+            and np.isfinite(size)
+            and abs(top - bottom) <= JUNCTION_TOLERANCE * size
+        )
+        if not joined and (
+            top > bottom or (top == bottom and top_closed and not bottom_open)
+        ):
             return None
     # Each branch is monotonic, and the images do not overlap.
     return f"{PIECEWISE}({', '.join(texts)})", coefficients
@@ -628,26 +665,37 @@ def _symbolic(
 ) -> Formulation | str:
     """The closed-form inverse, or why there is none.
 
-    The solution is picked on samples inside ``window``
-    (:func:`_check_window`). Without a piecewise definition, a closed form
-    found is kept only if the source is strictly monotonic over the window,
-    as each branch of a piecewise definition must be on its interval
+    None where the validity domains admit no interval of values
+    (:func:`_check_window`). Without a piecewise definition, the solution
+    is picked on samples inside ``window``, and a closed form found is kept
+    only if the source is strictly monotonic over the window
     (:func:`_not_monotonic`); otherwise a single solution of
-    ``sympy.solve`` would stand for all of them.
+    ``sympy.solve`` would stand for all of them. Each branch of a piecewise
+    definition must be so on its interval, where its solution is picked
+    (:func:`_closed_form_of_pieces`).
     """
     import sympy
 
     none = f"no closed form found for {solve_for}"
-    if not window[0] <= window[1]:
+    if not window[0] < window[1]:
+        which = (
+            "no value of it"
+            if window[0] > window[1]
+            else f"only {solve_for} = {float(window[0])!r}"
+        )
         return (
             f"no closed form for {solve_for}: the validity domains of "
-            f"{formulation.key} admit no value of it"
+            f"{formulation.key} admit {which}"
         )
     samples = _check_samples(window)
     if formulation.sympy_expression.has(sympy.Piecewise):
-        # An infinite end of a branch is checked as far as the window is wide.
         found = _closed_form_of_pieces(
-            formulation, solve_for, output, input, np.asarray(window)
+            formulation,
+            solve_for,
+            output,
+            input,
+            window,
+            _admitted(formulation, solve_for),
         )
     else:
         found = _closed_form(
@@ -1115,9 +1163,12 @@ def invert(
         closed = _symbolic(formulation, solve_for, output, input, key, label, window)
         if isinstance(closed, Formulation):
             return closed
-        if method == "symbolic":
+        # Without a search interval, the domains are all a numerical
+        # inverse would search.
+        nowhere = not window[0] < window[1]
+        if method == "symbolic" or (nowhere and search is None):
             msg = f"{formulation.key}: {closed}"
-            if f"{PIECEWISE}(" in formulation.expression:
+            if not nowhere and f"{PIECEWISE}(" in formulation.expression:
                 msg += (
                     " (a piecewise definition needs each branch strictly "
                     "monotonic on its interval, with a closed form, and images "
