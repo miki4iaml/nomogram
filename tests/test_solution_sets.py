@@ -509,8 +509,11 @@ def defined(expression: str) -> Formulation:
 
 
 def stepping(expression: str, search: tuple[float, float]) -> NumericalInverse:
-    """The inverse of a definition that steps back, every step accepted."""
-    return inverse(defined(expression), search=search, step_back=math.inf)
+    """The numerical inverse of a definition that steps back, every step
+    accepted."""
+    return inverse(
+        defined(expression), search=search, step_back=math.inf, method="numerical"
+    )
 
 
 def test_a_plateau_with_a_point_across_a_step_back() -> None:
@@ -638,6 +641,17 @@ def test_a_target_within_the_rounding_of_a_plateau_across_a_step_back() -> None:
             (True, True),
             (True, False),
         ),
+        # Two piecewise definitions: the branches on either side reach the
+        # value of the plateau and leave it at once.
+        (
+            (
+                "piecewise((x - 245, x < 250), (5, 250 <= x <= 255), (x - 250, x > 255))"
+                " * piecewise((1, x <= 300), (2, x > 300))"
+            ),
+            5.0,
+            (True, True),
+            (False, False),
+        ),
     ],
 )
 def test_an_end_of_the_search_is_searched_where_the_value_goes_on(
@@ -683,6 +697,13 @@ JUNCTIONS = (
     ),
     # A junction that no branch holds.
     "piecewise((x, x < 10), (x - 1, x > 10))",
+    # A junction held by a side, steeper than the tolerance over a float,
+    # or where the value is near zero.
+    "piecewise((x - 10, x <= 10), (x - 10.0001, x > 10))",
+    "piecewise((10 - x, x < 10), (10.0009765625 - x, x >= 10))",
+    "piecewise((1000000 * (x - 10) + 5, x <= 10), (1000000 * (x - 10) + 4, x > 10))",
+    # A jump forward that no branch holds.
+    "piecewise((x, x < 10), (x + 1, x > 10))",
 )
 
 
@@ -698,6 +719,12 @@ JUNCTIONS = (
         (JUNCTIONS[3], (0.0, 14.0), 200.0625),
         (JUNCTIONS[4], (5.0, 15.0), 12.0),
         (JUNCTIONS[4], (5.0, 15.0), 9.5),
+        (JUNCTIONS[5], (5.0, 15.0), 0.0),
+        (JUNCTIONS[6], (5.0, 15.0), 0.0009765625),
+        (JUNCTIONS[7], (9.0, 11.0), 5.0),
+        (JUNCTIONS[8], (5.0, 15.0), 11.5),
+        (JUNCTIONS[8], (5.0, 15.0), 12.0),
+        (JUNCTIONS[8], (5.0, 15.0), 10.5),
     ],
 )
 def test_a_junction_of_a_value_of_its_own_or_of_none(
@@ -729,15 +756,29 @@ def test_three_solutions_across_a_junction_of_a_value_of_its_own() -> None:
         sets(found, 9.5)
 
 
-def test_an_end_of_the_search_where_the_source_is_not_finite() -> None:
-    # ln(x) searched from 0, where its image is infinite.
+@pytest.mark.parametrize("start", [0.0, -1.0])
+def test_an_end_of_the_search_where_the_source_is_not_finite(start: float) -> None:
+    # ln(x) searched from 0, where its image is infinite, or from -1, where
+    # it has none.
     found = inverse(defined("ln(x)"), search=(1.0, 10.0), method="numerical")
-    replaced = dataclasses.replace(found, search=(0.0, 10.0))
+    replaced = dataclasses.replace(found, search=(start, 10.0))
     solved = sets(replaced, 0.0, 1.0, 2.0)
     assert list(solved.state) == ["point", "point", "point"]
     assert list(solved.low.magnitude) == pytest.approx(
         [1.0, math.e, math.exp(2.0)], rel=1e-12
     )
+
+
+def test_a_gap_next_to_an_end_of_the_search_where_the_source_is_not_finite() -> None:
+    # ln(x) jumps forward by 1 at 2: the gap stays one, the image at 0
+    # infinite.
+    found = inverse(
+        defined("piecewise((ln(x), x < 2), (ln(x) + 1, x >= 2))"),
+        search=(1.0, 10.0),
+        method="numerical",
+    )
+    replaced = dataclasses.replace(found, search=(0.0, 10.0))
+    assert list(sets(replaced, 1.0, 1.2, 1.6).state) == ["empty"] * 3
 
 
 @pytest.mark.parametrize("method", ["auto", "numerical"])

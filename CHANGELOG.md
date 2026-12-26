@@ -122,10 +122,16 @@ and this project adheres to
   definition takes at a junction where it jumps forward, when the branch
   holding the junction takes it there (x + 10 from 100 included, after
   x below 100: the target 110). It now gives the junction.
-- `NumericalInverse.evaluate` gave a junction that no branch holds,
-  within a step back accepted there, for a target beyond the step (x
-  below 10, x − 1 above: 10 for the target 12), when the bisection fell
-  on it. It now gives 13.
+- `NumericalInverse.evaluate` gave a junction that no branch holds, for
+  a target beyond it, when the bisection fell on it: within a step back
+  accepted there (x below 10, x − 1 above: 10 for the target 12, now 13),
+  or where the source jumps forward (x + 1 above: 10 for the targets 11.5
+  and 12, now 10.5 and 11; 10 for 10.5, within the gap, now NaN with a
+  `RootWarning`).
+- `NumericalInverse.evaluate` gave a value for a target within a gap
+  where the source jumps forward when the image of an end of the search
+  interval is infinite (ln x below 2, ln x + 1 above, searched from 0: 2
+  for the targets 1.0 to 1.6); it now gives NaN with a `RootWarning`.
 - `monotonicity` proved monotonic a piecewise definition with a branch
   that holds at one point only (5 at t = 1, between two branches t),
   which it never examined, and one whose derivative mpmath bounds by a
