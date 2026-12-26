@@ -1098,6 +1098,53 @@ def test_a_branch_holding_no_value_admitted_is_checked_as_wide_as_the_window() -
     assert float(found.evaluate(p=target).magnitude) == pytest.approx(10.0)
 
 
+def celsius(expression: str, coefficients: str, *stated: str) -> Formulation:
+    """p in Pa by t in degC, from this expression, with these stated domains."""
+    text = OPEN_BRANCH.replace(
+        "piecewise((r0 - (t + c) ** 2, t <= 0), (k * exp(-t), t > 0))", expression
+    ).replace("r0 = 1000.0, c = 25.0, k = 375.0", coefficients)
+    text += "".join(
+        f"\n[[formulations.d.citations.domains]]\nbounds = {{ t = {b} }}\n"
+        for b in stated
+    )
+    return load_catalog([text]).formulations["d"]
+
+
+def test_a_pole_next_to_the_values_admitted_refuses_the_closed_form() -> None:
+    # A pole at -9.9 degC, 0.1 from the end the domain sets: no proof
+    # concludes, and the samples lie inside the span; the end itself, on
+    # the other side of the pole, shows it.
+    coefficients = "A = 6.0, a = 0.05, b = 9.9"
+    branch = "A * exp(a * t / (b + t))"
+    source = celsius(
+        f"piecewise(({branch}, t <= 0), (A * exp(t / 10), t > 0))",
+        coefficients,
+        "[-10.0, 30.0]",
+    )
+    with pytest.raises(InversionError, match="no closed form found for t"):
+        invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+    # Without pieces, though one to one, it is not monotonic either.
+    plain = celsius(branch, coefficients, "[-10.0, 30.0]")
+    with pytest.raises(InversionError, match="not strictly monotonic in t on 51"):
+        invert(plain, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+
+
+def test_a_corner_beyond_the_largest_float_does_not_hide_a_dip() -> None:
+    # Above 0 degC, a dip at 0.05 degC, and values beyond the largest float
+    # from 9.87 degC to 10, where the domain ends: the proof over the whole
+    # branch spends its sub-boxes there; over the part next to the
+    # junction, which the samples leave out, it refutes.
+    c0, a, m = 41.4, 7.0, 0.05
+    g0 = math.exp(c0 + a * m**2)
+    source = celsius(
+        "piecewise((g0 * exp(t / 10), t <= 0), (exp(c0 + a * (t - m) ** 2), t > 0))",
+        f"c0 = {c0!r}, a = {a!r}, m = {m!r}, g0 = {g0!r}",
+        "[-30.0, 10.0]",
+    )
+    with pytest.raises(InversionError, match="no closed form found for t"):
+        invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+
+
 def test_no_closed_form_of_pieces_where_the_domains_admit_no_value() -> None:
     empty = open_branch("[0.0, 10.0]", "[20.0, 30.0]")
     why = "d: no closed form for t: the validity domains of d admit no value of it"
@@ -1230,7 +1277,7 @@ def test_a_closed_form_refused_on_its_samples_says_why() -> None:
     # A pole inside the domain: no proof, and the samples step back across it.
     pole = load_catalog([POLE]).formulations["d"]
     why = (
-        r"not strictly monotonic in t on 49 samples over \[0\.6, 29\.4\], "
+        r"not strictly monotonic in t on 51 samples over \[0\.0, 30\.0\], "
         r"and unproven over \[0\.0, 30\.0\] \(.*a pole"
     )
     with pytest.raises(InversionError, match=why):

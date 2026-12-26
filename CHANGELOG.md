@@ -45,9 +45,12 @@ and this project adheres to
   those values and the search interval. Its solution is picked on
   samples taken there, and no longer on ordinary values outside the
   domains of the unknown. Each branch of a piecewise definition already
-  had to be so, an infinite end now checked as far as that interval is
-  wide, within the values the domains admit where the branch holds an
-  interval of them; otherwise `"auto"` falls back to the numerical
+  had to be so, an infinite end now checked at least as far beyond the
+  other end as that interval is wide, or to its end, and no further than
+  the values the domains admit where the branch holds an interval of
+  them; where no proof concludes, the samples now include the ends of
+  the interval checked, and a proof over the parts next to them may
+  still refute; otherwise `"auto"` falls back to the numerical
   inverse, and `"symbolic"` raises an error that names the verdict.
   Where the domains admit no value, or a single one, there is no closed
   form, and `"auto"` without a search interval gives no numerical

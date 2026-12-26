@@ -510,6 +510,11 @@ def test_a_box_whose_ends_add_up_beyond_a_float_gets_a_verdict() -> None:
     expression = "piecewise((t / 1e300, t <= 1.2e308), (t / 1e300 + 1.0, t > 1.2e308))"
     verdict = monotonicity(one(expression), "t", (1e308, 1.7e308))
     assert (verdict.status, verdict.direction) == ("proven", "increasing")
+    expression = (
+        "piecewise((t / 1e300, t <= -1.2e308), (t / 1e300 + 1.0, t > -1.2e308))"
+    )
+    verdict = monotonicity(one(expression), "t", (-1.7e308, -1e308))
+    assert (verdict.status, verdict.direction) == ("proven", "increasing")
 
 
 def test_another_input_from_0_does_not_exhaust_the_budget() -> None:

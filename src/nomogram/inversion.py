@@ -28,12 +28,13 @@ as ordinary values (5 to 35 in the unit of the input, 278.15 to 308.15
 in K) and at least as far beyond the other end as they are wide, and
 further where the search interval reaches; without a domain, over those
 values and the search interval. nomogram proves it by interval
-arithmetic, or checks it on samples when no proof concludes, and picks
-the solution on samples taken there. Otherwise a single solution would
-stand for several, and the inverse is numerical. Where the domains admit
-no value, or a single one, there is no closed form, and ``"auto"``
-without a search interval gives no numerical inverse either. A closed form whose domains leave an end open, or bound the
-output alone, is checked over those values only, though it is not
+arithmetic, or checks it on samples, its ends included, when no proof
+concludes, and picks the solution on samples taken there. Otherwise a
+single solution would stand for several, and the inverse is numerical.
+Where the domains admit no value, or a single one, there is no closed
+form, and ``"auto"`` without a search interval gives no numerical
+inverse either. A closed form whose domains leave an end open, or bound
+the output alone, is checked over those values only, though it is not
 bounded there. A piecewise definition is inverted branch
 by branch, **provided each branch is strictly monotonic on its
 interval** (a constant branch is not): each branch then needs a closed
@@ -326,7 +327,8 @@ def _branch_span(
 
     A finite end is the branch's own. An infinite end is taken as far
     beyond the other end as ``window`` is wide, or to the end of the window
-    beyond it, but no further than the values the validity domains admit
+    beyond it, whichever is further, but no further than the values the
+    validity domains admit
     (``admitted``, :func:`_admitted`) where the branch holds an interval of
     them; where it holds none, as far as the window is wide.
     """
@@ -360,9 +362,13 @@ def _branch_direction(
     """+1 or -1 when a branch is strictly monotonic, None otherwise, with
     why it is not.
 
-    Proven by interval arithmetic over the branch's interval, or over the
-    span of its samples where an end is infinite; checked on the samples
-    when no proof concludes.
+    Proven by interval arithmetic over ``[low, high]``, or over the span
+    of the samples where an end is infinite. Where no proof concludes, a
+    proof over the parts next to the ends, which the samples leave out,
+    and over the part between them may still refute: a corner whose
+    bounds are not finite (values beyond the largest float) can spend the
+    budget of the whole proof. Otherwise the samples decide, with the
+    ends where the branch is finite.
     """
     start = low if np.isfinite(low) else float(inside[0])
     stop = high if np.isfinite(high) else float(inside[-1])
@@ -371,13 +377,28 @@ def _branch_direction(
         verdict = monotonicity(formulation, solve_for, (start, stop))
         if verdict.status == "proven":
             return (1 if verdict.direction == "increasing" else -1), ""
-        if verdict.status == "refuted":
-            at = ", ".join(f"{k} = {v!r}" for k, v in verdict.at.items())
-            return None, (
-                f"not monotonic in {solve_for} over [{start!r}, {stop!r}] "
-                f"(refuted: {verdict.method}, at {at})"
-            )
-        unproven = f", and unproven over [{start!r}, {stop!r}] ({verdict.method})"
+        parts = [(start, stop)]
+        if verdict.status == "unproven":
+            unproven = f", and unproven over [{start!r}, {stop!r}] ({verdict.method})"
+            first, last = float(inside[0]), float(inside[-1])
+            parts = [(start, first), (first, last), (last, stop)]
+        for part in parts:
+            if not part[0] < part[1]:
+                continue
+            if part != (start, stop):
+                verdict = monotonicity(formulation, solve_for, part)
+            if verdict.status == "refuted":
+                at = ", ".join(f"{k} = {v!r}" for k, v in verdict.at.items())
+                return None, (
+                    f"not monotonic in {solve_for} over [{part[0]!r}, {part[1]!r}] "
+                    f"(refuted: {verdict.method}, at {at})"
+                )
+    # The ends of a finite interval, which a proof that does not conclude
+    # leaves unchecked: a top or a pole next to one lies beyond the samples.
+    ends = forward(np.array([low, high], dtype=float))
+    before = [low] if low < inside[0] and np.isfinite(ends[0]) else []
+    after = [high] if high > inside[-1] and np.isfinite(ends[1]) else []
+    inside = np.concatenate([before, inside, after])
     steps = np.diff(forward(inside))
     if np.all(steps > 0):
         return 1, ""
@@ -615,7 +636,7 @@ def _closed_form_of_pieces(
         branch = expr.xreplace({nodes[0]: piece.expression})
         low = float(piece.low.xreplace(values))
         high = float(piece.high.xreplace(values))
-        # Proven over the whole span, so up to the values the domains admit.
+        # Checked over the whole span, so up to the values the domains admit.
         start, stop = _branch_span(low, high, window, admitted)
         inside = _inside(start, stop)
         forward = _forward(formulation, branch)
@@ -1108,8 +1129,10 @@ def invert(
         without ``search`` raises an error. The solution is picked on
         samples inside that interval. A piecewise definition has a
         closed form only if each branch is strictly monotonic on its
-        interval (an infinite end checked as far as that interval is
-        wide, within the values the domains admit), has a closed form
+        interval (an infinite end checked at least as far beyond the
+        other end as that interval is wide, or to its end, and no
+        further than the values the domains admit where the branch holds
+        an interval of them), has a closed form
         itself, and the images of the intervals do not overlap, but for
         the rounding by which the two sides of a continuous junction
         differ (:data:`~nomogram.monotonicity.JUNCTION_TOLERANCE`).

@@ -227,10 +227,10 @@ no for x³ over [−1, 1], and yes for a function that jumps down.
 A piecewise definition (over ice below 0 degC, over water above) is
 inverted branch by branch, with a clear limit: **each branch must be
 strictly monotonic on its interval**. nomogram proves it, or checks it
-on samples where no proof concludes, an infinite end as far as the
-interval checked is wide, within the values the domains admit where the
-branch holds an interval of them; it
-solves each branch, and takes the image of each interval as the
+on samples, its ends included, where no proof concludes, an infinite end
+at least as far beyond the other as the interval checked is wide, or to
+its end, and no further than the values the domains admit where the
+branch holds an interval of them; it solves each branch, and takes the image of each interval as the
 condition of its inverse branch (e < 6.112 hPa, then e ≥ 6.112 hPa); a
 gap between two images, where no temperature gives the vapour pressure,
 has no inverse (NaN). A branch that is not strictly monotonic, has no
