@@ -233,17 +233,21 @@ the branch holds an interval of them. Where no proof concludes, a proof
 over the parts next to the ends, which the samples leave out, and over
 the part between them may still refute it: a corner whose values exceed
 the largest float can spend the budget of the whole proof. Otherwise
-samples decide, with the ends where the branch is finite; an end equal
-to the sample next to it, where the slope vanishes, passes. A step at a
-junction, at an end of a branch, does not count: the images of the
-branches are compared apart. nomogram solves each branch, and takes the
-image of each interval as the condition of its inverse branch
-(e < 6.112 hPa, then e ≥ 6.112 hPa); a
-gap between two images, where no temperature gives the vapour pressure,
-has no inverse (NaN). A branch that is not strictly monotonic, has no
-closed form, or whose image overlaps another's, by more than the
-rounding by which the two sides of a continuous junction differ, makes
-the whole inverse numerical. Most formulas of the field meet the
+samples decide: strictly monotonic on them, and never stepping back in
+the parts next to the ends, sampled as many times, the ends included
+where the branch is finite; equal values pass there, which a slope
+vanishing at an end may round alike. A turn whose values all exceed the
+largest float, or that lies between two samples, escapes the check. The
+branches must all go in one direction, their images in the order of
+their intervals, so that the formulation is monotonic as a whole.
+nomogram solves each branch, and takes the image of each interval as
+the condition of its inverse branch (e < 6.112 hPa, then
+e ≥ 6.112 hPa); a gap between two images, where no temperature gives
+the vapour pressure, has no inverse (NaN). A branch that is not
+strictly monotonic, goes the other way, has no closed form, or whose
+image lies out of order or overlaps another's by more than the rounding
+by which the two sides of a continuous junction differ, makes the whole
+inverse numerical. Most formulas of the field meet the
 condition: saturation pressures, layers of a standard atmosphere. A
 constant branch does not: the 0 and 1 of a mixed-phase fraction are each
 reached on a whole interval of temperatures. The numerical inverse

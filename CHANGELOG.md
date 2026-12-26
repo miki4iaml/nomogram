@@ -50,11 +50,12 @@ and this project adheres to
   the values the domains admit where the branch holds an interval of
   them; where no proof concludes, a proof over the parts next to the
   ends of the interval checked, and over the part between them, may
-  still refute, and the samples now include the ends where the branch is
-  finite, an end equal to the sample next to it passing; a step at a
-  junction, at an end of the interval of a branch, no longer refutes it,
-  the images of the branches being compared apart; otherwise `"auto"`
-  falls back to the numerical
+  still refute, and the samples now include the parts next to the ends,
+  sampled as many times, where the branch must never step back, the ends
+  included where it is finite; the branches must now all go in one
+  direction, their images in the order of the intervals, so that the
+  source is monotonic as a whole, as the domains carried onto the
+  inverse assume; otherwise `"auto"` falls back to the numerical
   inverse, and `"symbolic"` raises an error that names the verdict.
   Where the domains admit no value, or a single one, there is no closed
   form, and `"auto"` without a search interval gives no numerical

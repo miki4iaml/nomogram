@@ -31,9 +31,12 @@ values and the search interval. nomogram proves it by interval
 arithmetic; when no proof concludes, a proof over the parts next to the
 ends of that interval, which the samples leave out, and over the part
 between them may still refute it, and otherwise it is checked on
-samples, the ends included where the formulation is finite (an end equal
-to the sample next to it passes). nomogram picks the solution on samples
-taken there. Otherwise a
+samples: strictly monotonic on them, and never stepping back in the
+parts next to the ends, sampled as many times, the ends included where
+the formulation is finite (equal values pass there, which a slope
+vanishing at an end may round alike). A turn whose values all exceed
+the largest float, or that lies between two samples, escapes the check.
+nomogram picks the solution on samples taken there. Otherwise a
 single solution would stand for several, and the inverse is numerical.
 Where the domains admit no value, or a single one, there is no closed
 form, and ``"auto"`` without a search interval gives no numerical
@@ -41,9 +44,12 @@ inverse either. A closed form whose domains leave an end open, or bound
 the output alone, is checked over those values only, though it is not
 bounded there. A piecewise definition is inverted branch
 by branch, **provided each branch is strictly monotonic on its
-interval** (a constant branch is not): each branch then needs a closed
-form, and the images of the intervals, which become the conditions of
-the inverse, must not overlap. Otherwise the inverse is numerical.
+interval** (a constant branch is not), checked as above, all in one
+direction: each branch then needs a closed form, and the images of the
+intervals, which become the conditions of the inverse, must follow one
+another in the order of the intervals without overlapping, so that the
+formulation is strictly monotonic as a whole. Otherwise the inverse is
+numerical.
 
 Values stay on the reference scales of their kinds at both ends (ITS-90
 for temperatures, Reference Salinity for salinities): the inverse takes
@@ -355,12 +361,6 @@ def _inside(start: float, stop: float) -> Any:
     return np.linspace(start, stop, 51)[1:-1]
 
 
-def _steps_at_ends_only(verdict: Monotonicity, ends: tuple[float, float]) -> bool:
-    """Whether a verdict gives a direction, refuted, if at all, only by
-    steps back at junctions at the ends of the interval."""
-    return verdict.direction is not None and set(verdict.steps) <= set(ends)
-
-
 def _branch_direction(
     formulation: Formulation,
     solve_for: str,
@@ -373,23 +373,23 @@ def _branch_direction(
     why it is not.
 
     Proven by interval arithmetic over ``[low, high]``, or over the span
-    of the samples where an end is infinite. A step at a junction at an
-    end of that interval, where the branch meets the next one, does not
-    count: the images of the branches are compared apart. Where no proof
-    concludes, a proof over the parts next to the ends, which the samples
-    leave out, and over the part between them may still refute: a corner
-    whose bounds are not finite (values beyond the largest float) can
-    spend the budget of the whole proof. Otherwise the samples decide,
-    and the ends of a finite interval where the branch is finite: a step
-    back there refutes, not a value equal to that of the sample next to
-    it, which a slope vanishing at the end may round to.
+    of the samples where an end is infinite. Where no proof concludes, a
+    proof over the parts next to the ends, which the samples leave out,
+    and over the part between them may still refute: a corner whose
+    bounds are not finite (values beyond the largest float) can spend the
+    budget of the whole proof. Otherwise the samples decide: strictly
+    monotonic on them, and, in the parts next to the ends of a finite
+    interval, sampled as many times, its ends included, never stepping
+    back where the branch is finite; equal values pass there, which a
+    slope vanishing at an end may round alike. A turn whose values all
+    exceed the largest float, or that lies between two samples, escapes.
     """
     start = low if np.isfinite(low) else float(inside[0])
     stop = high if np.isfinite(high) else float(inside[-1])
     unproven = ""
     if start < stop:
         verdict = monotonicity(formulation, solve_for, (start, stop))
-        if _steps_at_ends_only(verdict, (start, stop)):
+        if verdict.status == "proven":
             return (1 if verdict.direction == "increasing" else -1), ""
         parts = [(start, stop)]
         if verdict.status == "unproven":
@@ -401,32 +401,33 @@ def _branch_direction(
                 continue
             if part != (start, stop):
                 verdict = monotonicity(formulation, solve_for, part)
-            if verdict.status == "refuted" and not _steps_at_ends_only(verdict, part):
+            if verdict.status == "refuted":
                 at = ", ".join(f"{k} = {v!r}" for k, v in verdict.at.items())
                 return None, (
                     f"not monotonic in {solve_for} over [{part[0]!r}, {part[1]!r}] "
                     f"(refuted: {verdict.method}, at {at})"
                 )
-    # The ends of a finite interval, which a proof that does not conclude
-    # leaves unchecked: a top or a pole next to one lies beyond the samples.
-    ends = forward(np.array([low, high], dtype=float))
-    before = bool(np.isfinite(low) and low < inside[0] and np.isfinite(ends[0]))
-    after = bool(np.isfinite(high) and high > inside[-1] and np.isfinite(ends[1]))
-    values = forward(inside)
-    steps = np.diff(values)
-    first = values[0] - ends[0] if before else np.nan
-    last = ends[1] - values[-1] if after else np.nan
+    # The parts next to the ends of a finite interval, which the samples
+    # leave out and a proof that does not conclude leaves unchecked: a top
+    # or a pole there lies beyond the samples.
+    edges = []
+    if np.isfinite(low) and low < inside[0]:
+        edges.append(np.concatenate([[low], _inside(low, inside[0]), inside[:1]]))
+    if np.isfinite(high) and high > inside[-1]:
+        edges.append(np.concatenate([inside[-1:], _inside(inside[-1], high), [high]]))
+    steps = np.diff(forward(inside))
+    edge_steps = [np.diff(v[np.isfinite(v)]) for v in map(forward, edges)]
     for direction in (1, -1):
-        if (
-            np.all(direction * steps > 0)
-            and not direction * first < 0
-            and not direction * last < 0
+        if np.all(direction * steps > 0) and not any(
+            np.any(direction * s < 0) for s in edge_steps
         ):
             return direction, ""
-    checked = np.concatenate([[low] if before else [], inside, [high] if after else []])
+    checked = len(inside) + sum(len(edge) - 1 for edge in edges)
+    first = low if np.isfinite(low) and low < inside[0] else inside[0]
+    last = high if np.isfinite(high) and high > inside[-1] else inside[-1]
     return None, (
-        f"not strictly monotonic in {solve_for} on {len(checked)} samples over "
-        f"[{float(checked[0])!r}, {float(checked[-1])!r}]{unproven}"
+        f"not strictly monotonic in {solve_for} on {checked} samples over "
+        f"[{float(first)!r}, {float(last)!r}]{unproven}"
     )
 
 
@@ -626,12 +627,15 @@ def _closed_form_of_pieces(
 
     Each branch must be strictly monotonic on its interval (proven, or
     checked on samples, see :func:`_branch_direction`) over the span
-    :func:`_branch_span` gives, and have a closed-form
-    inverse; the inverse takes the image of each interval as its
-    condition, and the images must not overlap, but for the rounding by
-    which the two sides of a continuous junction differ
-    (:data:`~nomogram.monotonicity.JUNCTION_TOLERANCE`). One piecewise
-    definition only: with several, ``None``.
+    :func:`_branch_span` gives, all in one direction, and have a
+    closed-form inverse; the inverse takes the image of each interval as
+    its condition, and the images must follow one another in the order
+    of the intervals without overlapping, but for the rounding by which
+    the two sides of a continuous junction differ
+    (:data:`~nomogram.monotonicity.JUNCTION_TOLERANCE`). The source is
+    then strictly monotonic as a whole, as the domains carried onto the
+    inverse assume (:func:`_carried_domains`). One piecewise definition
+    only: with several, ``None``.
     """
     import sympy
 
@@ -652,6 +656,7 @@ def _closed_form_of_pieces(
     values = {sympy.Symbol(name, real=True): value for name, value in pairs}
     texts, spans = [], []
     coefficients: list[Coefficient] = []
+    sign = 0
     for piece in pieces:
         branch = expr.xreplace({nodes[0]: piece.expression})
         low = float(piece.low.xreplace(values))
@@ -663,8 +668,9 @@ def _closed_form_of_pieces(
         direction, _ = _branch_direction(
             formulation, solve_for, start, stop, inside, forward
         )
-        if direction is None:
+        if direction is None or direction == -sign:
             return None
+        sign = direction
         found = _closed_form(formulation, branch, solve_for, output, input, inside)
         if found is None:
             return None
@@ -692,6 +698,9 @@ def _closed_form_of_pieces(
     for first, second in pairwise(spans):
         top, top_closed, top_at = first[2], first[3], first[5]
         bottom, bottom_open, bottom_at = second[0], second[1], second[4]
+        if sign * (bottom_at - first[4]) <= 0:
+            # The images out of the order of the intervals: not monotonic.
+            return None
         size = max(abs(top), abs(bottom))
         # The two sides of a continuous junction differ by a rounding.
         joined = (
@@ -703,7 +712,8 @@ def _closed_form_of_pieces(
             top > bottom or (top == bottom and top_closed and not bottom_open)
         ):
             return None
-    # Each branch is monotonic, and the images do not overlap.
+    # Each branch is monotonic, in one direction, and the images follow
+    # one another without overlapping.
     return f"{PIECEWISE}({', '.join(texts)})", coefficients
 
 
@@ -1137,9 +1147,10 @@ def invert(
         ``"auto"`` tries a closed form, then falls back to numerical
         inversion; the others force one method. A closed form is kept
         only if the source is strictly monotonic (proven, or checked on
-        samples, the ends included where it is finite, when no proof
-        concludes and none refutes over the parts of the interval) over
-        the smallest interval
+        samples when no proof concludes and none refutes over the parts
+        of the interval: strictly monotonic on them, and never stepping
+        back next to the ends, sampled as many times, the ends included
+        where it is finite) over the smallest interval
         holding the values its validity domains admit on x: the domains
         its citations state (those of one citation apply together),
         within its physical domains. An infinite end is checked as far
@@ -1154,10 +1165,11 @@ def invert(
         interval (an infinite end checked at least as far beyond the
         other end as that interval is wide, or to its end, and no
         further than the values the domains admit where the branch holds
-        an interval of them), has a closed form
-        itself, and the images of the intervals do not overlap, but for
-        the rounding by which the two sides of a continuous junction
-        differ (:data:`~nomogram.monotonicity.JUNCTION_TOLERANCE`).
+        an interval of them), all in one direction, has a closed form
+        itself, and the images of the intervals follow one another in
+        their order without overlapping, but for the rounding by which
+        the two sides of a continuous junction differ
+        (:data:`~nomogram.monotonicity.JUNCTION_TOLERANCE`).
     search : (float, float), optional
         Interval of x searched by numerical inversion, in x's unit;
         defaults to the source's stated validity domain. It must be
@@ -1232,7 +1244,8 @@ def invert(
             if not nowhere and f"{PIECEWISE}(" in formulation.expression:
                 msg += (
                     " (a piecewise definition needs each branch strictly "
-                    "monotonic on its interval, with a closed form, and images "
+                    "monotonic on its interval, all in one direction, with a "
+                    "closed form, and images in the order of the intervals "
                     "that do not overlap)"
                 )
             raise InversionError(msg)

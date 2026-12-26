@@ -1125,7 +1125,7 @@ def test_a_pole_next_to_the_values_admitted_refuses_the_closed_form() -> None:
         invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
     # Without pieces, though one to one, it is not monotonic either.
     plain = celsius(branch, coefficients, "[-10.0, 30.0]")
-    with pytest.raises(InversionError, match="not strictly monotonic in t on 51"):
+    with pytest.raises(InversionError, match="not strictly monotonic in t on 149"):
         invert(plain, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
 
 
@@ -1145,22 +1145,62 @@ def test_a_corner_beyond_the_largest_float_does_not_hide_a_dip() -> None:
         invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
 
 
-@pytest.mark.parametrize("middle", ["3 - t / k", "2 + (t - k) ** 2 / (k * k)"])
-def test_a_step_at_a_junction_leaves_a_branch_monotonic(middle: str) -> None:
-    # Branches in opposite directions, their images apart: one to one. The
-    # value steps at the ends of the middle branch, which the proof over
-    # it sees; the comparison of the images settles the junctions. The
-    # second middle branch is flat at its end: no proof concludes over it.
-    source = celsius(
-        f"piecewise((t / k, t <= 0), ({middle}, 0 < t <= k), (4 + t, t > k))",
-        "k = 10.0",
-        "[-10.0, 30.0]",
-    )
-    inverse = invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
-    # A vapour pressure is not negative: from 0 degC.
-    values = [0.0, 5.0, 20.0]
-    p = source.evaluate(t=Q_(values, "degC"))
-    assert inverse.evaluate(p=p).magnitude == pytest.approx(values, rel=1e-12)
+@pytest.mark.parametrize(
+    "expression",
+    [
+        # Branches in opposite directions: a step back at 0, seen from the
+        # middle branch, or none (gaps at 0 and 10); the second is flat at
+        # its end, where no proof concludes.
+        "piecewise((t / k, t <= 0), (3 - t / k, 0 < t <= k), (4 + t, t > k))",
+        (
+            "piecewise((t / k, t <= 0), (2 + (t - k) ** 2 / (k * k), 0 < t <= k), "
+            "(4 + t, t > k))"
+        ),
+        (
+            "piecewise((t / k, -k <= t <= 0), (50 - t / k, 0 < t < k), "
+            "(4 + t, k <= t <= 3 * k))"
+        ),
+        (
+            "piecewise((t / k, -k <= t < 0), (50 - t / k, 0 < t < k), "
+            "(4 + t, k < t <= 3 * k))"
+        ),
+        # One direction, the images out of the order of the intervals.
+        (
+            "piecewise((t / k, -k <= t < 0), (50 + t / k, 0 < t < k), "
+            "(4 + t, k < t <= 3 * k))"
+        ),
+    ],
+)
+def test_no_closed_form_for_a_source_one_to_one_but_not_monotonic(
+    expression: str,
+) -> None:
+    # The images of the branches lie apart, but the domain carried onto
+    # the inverse, from f(-10) to f(30), would assume a monotonic source:
+    # it would leave out the image of the middle branch.
+    source = celsius(expression, "k = 10.0", "[-10.0, 30.0]")
+    with pytest.raises(InversionError, match="no closed form found for t"):
+        invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+
+
+@pytest.mark.parametrize(
+    ("expression", "coefficients"),
+    [
+        # A top at m, beyond the largest float from m - 0.0365 to
+        # m + 0.0365, where the proof spends its budget; the samples, from
+        # 0.2, fall. At m = 0.1, f(0) equals f(0.2).
+        ("exp(c0 - a * (t - m) ** 2)", "c0 = 709.796, a = 10.0, m = 0.1"),
+        ("exp(c0 - a * (t - m) ** 2)", "c0 = 709.796, a = 10.0, m = 0.095"),
+        # A pole between the last sample, 9.8, and the end.
+        ("a * t - 1 / (t - c)", "a = 200.0, c = 9.9"),
+    ],
+)
+def test_a_turn_next_to_an_end_refuses_the_closed_form(
+    expression: str, coefficients: str
+) -> None:
+    source = celsius(expression, coefficients, "[0.0, 10.0]")
+    why = r"not strictly monotonic in t on 149 samples over \[0\.0, 10\.0\]"
+    with pytest.raises(InversionError, match=why):
+        invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
 
 
 def test_an_end_that_rounds_to_the_sample_next_to_it_passes() -> None:
@@ -1304,7 +1344,7 @@ def test_a_closed_form_refused_on_its_samples_says_why() -> None:
     # A pole inside the domain: no proof, and the samples step back across it.
     pole = load_catalog([POLE]).formulations["d"]
     why = (
-        r"not strictly monotonic in t on 51 samples over \[0\.0, 30\.0\], "
+        r"not strictly monotonic in t on 149 samples over \[0\.0, 30\.0\], "
         r"and unproven over \[0\.0, 30\.0\] \(.*a pole"
     )
     with pytest.raises(InversionError, match=why):
