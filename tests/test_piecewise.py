@@ -23,7 +23,7 @@ from nomogram.expression import (
     to_latex,
 )
 from nomogram.inversion import InversionError, NumericalInverse, dew_point, invert
-from nomogram.model import Formulation, Variable
+from nomogram.model import Formulation, RootWarning, Variable
 from nomogram.relations import signature, verify
 from nomogram.units import Q_
 
@@ -580,8 +580,10 @@ def test_step_back_accepts_a_step_by_its_width() -> None:
 
 def test_a_step_back_accepted_never_gives_a_wrong_value() -> None:
     # The value falls from 100 to 50 at t = 0: f(-20) = 80 lies above
-    # f(20) = 70, though both branches increase. The bisection follows the
-    # direction proven, and finds no bracket: NaN, never a wrong value.
+    # f(20) = 70, though both branches increase. Each side of the junction
+    # is searched apart: 90 and 60 have their solution, one side each, and
+    # 75, between the images of the two sides, none: NaN, never a wrong
+    # value.
     f = stepping("piecewise((t + 100, t < 0), (t + 50, t >= 0))")
     inverse = invert(
         f,
@@ -593,7 +595,13 @@ def test_a_step_back_accepted_never_gives_a_wrong_value() -> None:
     )
     assert isinstance(inverse, NumericalInverse)
     found = inverse.evaluate(e=Q_([75.0, 90.0, 60.0], "hPa")).magnitude
-    assert np.isnan(found).all()
+    assert np.isnan(found[0])
+    assert found[1:] == pytest.approx([-10.0, 10.0])
+    assert list(inverse.solutions(e=Q_([75.0, 90.0, 60.0], "hPa")).state) == [
+        "empty",
+        "point",
+        "point",
+    ]
 
 
 def test_a_constant_branch_makes_the_inverse_numerical() -> None:
@@ -607,10 +615,15 @@ def test_a_constant_branch_makes_the_inverse_numerical() -> None:
     assert isinstance(found, NumericalInverse)
     back = found.evaluate(y=Q_([0.25, 0.5], "")).magnitude
     assert back == pytest.approx(250.16 + 23 * np.sqrt([0.25, 0.5]))
-    # On a plateau, the end where the values below the target stop: T_0
-    # for 1; for 0, which no value lies below, the end of the search.
-    ends = found.evaluate(y=Q_([0.0, 1.0], "")).magnitude
-    assert ends == pytest.approx([230.0, 273.16], abs=1e-9)
+    # On a plateau, a whole interval of solutions: NaN, which solutions()
+    # gives, from the end of the search for 0, to it for 1.
+    with pytest.warns(RootWarning, match=r"solutions\(\) gives them"):
+        ends = found.evaluate(y=Q_([0.0, 1.0], "")).magnitude
+    assert np.isnan(ends).all()
+    sets = found.solutions(y=Q_([0.0, 1.0], ""))
+    assert list(sets.state) == ["interval", "interval"]
+    assert sets.low.magnitude == pytest.approx([230.0, 273.16], abs=1e-9)
+    assert sets.high.magnitude == pytest.approx([250.16, 290.0], abs=1e-9)
     with pytest.raises(InversionError, match="strictly monotonic"):
         invert(
             f, "T", output=output, input=given, method="symbolic", search=(230.0, 290.0)

@@ -192,8 +192,10 @@ the interval searched, and nomogram **proves** it before solving, by
 interval arithmetic (mpmath's `iv`, whose bounds are rigorous): the
 derivative, bounded on sub-intervals halved until its bounds exclude
 zero, keeps one sign, and the function stays finite there (no pole).
-Where no proof concludes (a derivative that vanishes at a point, as
-that of x³ at 0), it checks samples: the grid of the solver of implicit
+A derivative bounded at zero on one side counts with that sign, so that
+x³ is proven increasing over [−1, 1]. Where no proof concludes (bounds
+too wide within the budget of sub-intervals, or a pole), it checks
+samples: the grid of the solver of implicit
 equations, geometric near each end and around zero, and 2001 evenly
 spaced points. A derivative that changes sign, proven or on the
 samples, refuses the inverse; the verdict goes with the inverse
@@ -212,13 +214,19 @@ width on the input (`steps`, `widths`). The inverse accepts a step up to
 instead the width accepted on the solved variable, in its unit
 (`step_back=`: an altitude within 20 cm, say, accepts the 10.3 cm of the
 71 km junction, which 10 cm refuses). Within an accepted step, a target
-has two solutions, at most `widths` apart, and the inverse gives either.
+has two solutions, at most `widths` apart: `solutions()` gives both
+(below), and `evaluate` either.
 
 The same proof is open to the caller:
 `nomogram.monotonicity.monotonicity(formulation, input, over)` says
 whether a formulation is monotonic in one input over a box the caller
-chooses: proven, refuted (with a counterexample), or unproven, with its
-method. KEYPS, below, is proven increasing in ζ over −1000 ≤ ζ ≤ 0,
+chooses: proven (in the wide sense: never decreasing, or never
+increasing), refuted (with a counterexample), or unproven, with its
+method. `strict` says whether no branch is constant: a branch that
+varies is an analytic function, whose derivative, proven of one sign,
+vanishes at isolated points only. The constant branches (`plateaus`)
+and the junctions where the value jumps forward (`jumps`) are listed
+with the verdict, even when the proof does not conclude. KEYPS, below, is proven increasing in ζ over −1000 ≤ ζ ≤ 0,
 with Φ_M from 10⁻³ to 10³. It is a property nomogram computes, with its
 box, never a validity domain.
 SymPy's `is_monotonic` does not serve: read in SymPy 1.14, it answers
@@ -251,13 +259,26 @@ inverse numerical. Most formulas of the field meet the
 condition: saturation pressures, layers of a standard atmosphere. A
 constant branch does not: the 0 and 1 of a mixed-phase fraction are each
 reached on a whole interval of temperatures. The numerical inverse
-returns the end where
-the values below the target stop: 273.16 K for 1, the bottom of the
-interval of 1; and for 0, which no value lies below, the bottom of the
-interval searched (230 K when the search starts at 230 K), an answer
-that depends on that interval. Where a source jumps forward at a
-junction, the values in between have no solution: NaN, as for the
-symbolic inverse by branches, and a `RootWarning` that counts them.
+then gives the **set of solutions** of each target (`NumericalInverse.solutions()`, a
+`SolutionSet`): for 0, the interval of its branch, from 230 K when the
+search starts there to 250.16 K, closed at both ends as the conditions
+say, and marked as stopping at the end of the interval searched
+(`low_searched`), since the fraction stays 0 below; one point for a
+value between 0 and 1; two points within a step back it accepts at a
+junction; none beyond the image of the interval searched, or where the
+source jumps forward at a junction. A target is on a plateau when it
+equals its value within `PLATEAU_TOLERANCE` (10⁻¹², relative). The
+validity domains then cut each set (`outside="nan"`, by default): with
+a relative bound y ≤ x, the plateau y = 300 over [250, 300] keeps only
+its top, 300. `evaluate` gives a value where the set is one point, and
+one of the two within a step back; where the set is an interval, NaN
+with a `RootWarning` that points to `solutions()`, whatever the
+`outside` option. Where a source jumps forward at a junction, the values
+in between have no solution: NaN, as for the symbolic inverse by
+branches, and a `RootWarning` that counts them. A plateau whose value is
+reached again across a step back (a step next to a plateau, so wide that
+only `step_back=math.inf` accepts it) is not represented: `solutions()`
+raises an error for that target, and `evaluate` gives NaN.
 Every inverse is tested **both ways**, for every formulation over water
 (f(f⁻¹(e)) = e, below), and every formulation over ice through the
 frost point (f⁻¹(f(t)) = t):
@@ -375,8 +396,8 @@ They do not guarantee that:
 - a formulation is physically meaningful outside its domain;
 - a numerical inverse is unique where the monotonicity of its source was
   found on samples only: between two samples, a turn goes unseen; nor
-  within a step back it accepts at a junction, where a target has two
-  solutions, at most `widths` apart;
+  which of the two solutions within a step back it accepts at a junction
+  `evaluate` gives (`solutions()` gives both);
 - the solution of a system is its only one: Newton's method finds the
   one near its start;
 - every root of an implicit equation is seen: two roots closer than the

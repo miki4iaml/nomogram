@@ -265,6 +265,16 @@ inputs = [{ identifier = "t", kind = "CelsiusTemperature", unit = "DEG_C", descr
 [[formulations.cube.citations]]
 reference = "src"
 
+[formulations.dependency]
+label = "Increasing, (t - 1)^3 + 1 expanded: its derivative, bounded term by term, has both signs near 1"
+expression = "t ** 3 - 3 * t ** 2 + 3 * t"
+fixed_units = true
+output = { identifier = "p", kind = "VapourPressure", unit = "PA", description = "out" }
+inputs = [{ identifier = "t", kind = "CelsiusTemperature", unit = "DEG_C", description = "in" }]
+
+[[formulations.dependency.citations]]
+reference = "src"
+
 [formulations.pole]
 label = "Decreasing on either side of a pole"
 expression = "1 / t"
@@ -351,19 +361,20 @@ def test_a_numerical_inverse_records_the_proof_of_its_monotonicity() -> None:
 
 
 def test_without_a_proof_monotonicity_is_found_on_samples() -> None:
+    # The bounds of the derivative have both signs near 1: no proof.
     inverse = invert(
-        TESTS["cube"],
+        TESTS["dependency"],
         "t",
         output=TEMPERATURE,
         input=PRESSURE,
         method="numerical",
-        search=(-20.0, 20.0),
+        search=(-1.0, 4.0),
     )
     assert isinstance(inverse, NumericalInverse)
     assert inverse.monotonicity is not None
     assert inverse.monotonicity.status == "unproven"
     assert re.search(r"monotonic on \d+ samples", inverse.monotonicity.method)
-    assert inverse.evaluate(p=Q_(8.0, "Pa")).magnitude == pytest.approx(2.0, abs=1e-9)
+    assert inverse.evaluate(p=Q_(9.0, "Pa")).magnitude == pytest.approx(3.0, abs=1e-9)
 
 
 def test_no_numerical_inverse_where_samples_show_no_monotonicity() -> None:

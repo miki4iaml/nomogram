@@ -1,0 +1,540 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+
+"""Sets of solutions of numerical inverses: points, plateaus, steps back."""
+
+import math
+import warnings
+from typing import Any
+
+import numpy as np
+import pytest
+import sympy
+
+from nomogram.catalog import catalog, load_catalog
+from nomogram.expression import ExpressionError, _pieces
+from nomogram.inversion import (
+    PLATEAU_TOLERANCE,
+    InversionError,
+    NumericalInverse,
+    SolutionSet,
+    invert,
+)
+from nomogram.model import (
+    Derivation,
+    Formulation,
+    OutOfDomainError,
+    RootWarning,
+    ValidityWarning,
+)
+from nomogram.semantics import semantic_catalog
+from nomogram.units import Q_
+
+FORMULATIONS = catalog().formulations
+
+
+def inverse(source: Formulation, **options: Any) -> NumericalInverse:
+    """The numerical inverse of a formulation of one input, onto that input."""
+    (x,) = source.inputs
+    found = invert(source, x.identifier, output=x, input=source.output, **options)
+    assert isinstance(found, NumericalInverse)
+    return found
+
+
+def unit_of(found: NumericalInverse) -> Any:
+    """The pint unit of the source's output."""
+    return semantic_catalog().units[found.source.output.unit].pint
+
+
+def sets(found: NumericalInverse, *targets: float, **options: Any) -> SolutionSet:
+    """The sets of solutions of targets, in the unit of the source's output."""
+    arguments: dict[str, Any] = {
+        found.input.identifier: Q_(list(targets), unit_of(found)),
+        **options,
+    }
+    return found.solutions(**arguments)
+
+
+def numbers(source: Formulation) -> dict[Any, float]:
+    """The values of the coefficients and constants, by SymPy symbol."""
+    pairs = [(c.identifier, c.value) for c in source.coefficients]
+    pairs += [(k.identifier, k.value) for k in source.constants]
+    return {sympy.Symbol(name, real=True): value for name, value in pairs}
+
+
+def oracle(source: Formulation, target: float, search: tuple[float, float]) -> Any:
+    """The solutions of source = target over the search interval, by
+    ``solveset`` on each branch, within the interval its conditions give."""
+    node = next(
+        n
+        for n in sympy.preorder_traversal(source.sympy_expression)
+        if isinstance(n, sympy.Piecewise)
+    )
+    values = numbers(source)
+    (x,) = source.inputs
+    variable = sympy.Symbol(x.identifier, real=True)
+    found: Any = sympy.EmptySet
+    for piece in _pieces(node, [x.identifier]):
+        low, high = (float(e.xreplace(values)) for e in (piece.low, piece.high))
+        within = sympy.Interval(
+            low, high, not piece.low_closed, not piece.high_closed
+        ) & sympy.Interval(*search)
+        branch = piece.expression.xreplace(values) - target
+        found = found | sympy.solveset(branch, variable, within)
+    return found
+
+
+# --- Case 1: the mixed-phase fraction of the IFS -----------------------------
+
+FRACTION = FORMULATIONS["ecmwf_ifs_mixed_phase_fraction"]
+
+
+def test_the_plateaus_of_the_mixed_phase_fraction() -> None:
+    found = inverse(FRACTION, search=(230.0, 290.0))
+    t_ice, t_0 = FRACTION.coefficients[0].value, FRACTION.constants[0].value
+    solved = sets(found, 0.0, 1.0, 0.25)
+    assert list(solved.state) == ["interval", "interval", "point"]
+    # Ends read on the conditions, never bisected.
+    assert list(solved.low.magnitude[:2]) == [230.0, t_0]
+    assert list(solved.high.magnitude[:2]) == [t_ice, 290.0]
+    assert solved.low_closed.all()
+    assert solved.high_closed.all()
+    assert list(solved.low_searched) == [True, False, False]
+    assert list(solved.high_searched) == [False, True, False]
+    (point,) = oracle(FRACTION, 0.25, (230.0, 290.0))
+    assert solved.low.magnitude[2] == pytest.approx(float(point), rel=1e-12)
+    assert solved.high.magnitude[2] == solved.low.magnitude[2]
+    # The oracle gives the plateaus too.
+    assert oracle(FRACTION, 0.0, (230.0, 290.0)) == sympy.Interval(230.0, t_ice)
+
+
+def test_evaluate_gives_nan_on_a_plateau() -> None:
+    found = inverse(FRACTION, search=(230.0, 290.0))
+    with pytest.warns(RootWarning, match=r"not one point .* solutions\(\) gives"):
+        values = found.evaluate(alpha=Q_([0.0, 1.0, 0.25], "")).magnitude
+    assert np.isnan(values[:2]).all()
+    assert values[2] == pytest.approx(261.66, rel=1e-12)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert float(found.evaluate(alpha=Q_(0.25, "")).magnitude) == pytest.approx(
+            261.66, rel=1e-12
+        )
+
+
+def test_every_point_of_a_plateau_is_a_solution() -> None:
+    found = inverse(FRACTION, search=(230.0, 290.0))
+    solved = found.solutions(alpha=Q_(1.0, ""))
+    inside = np.linspace(solved.low.magnitude, solved.high.magnitude, 101)
+    values = FRACTION.evaluate(T=Q_(inside, "K")).magnitude
+    assert np.abs(values - 1.0).max() <= PLATEAU_TOLERANCE
+
+
+# --- Case 2: a decreasing copy -----------------------------------------------
+
+DECREASING = """
+[references.src]
+authors = "Author, A."
+title = "A title"
+status = "verified"
+
+[formulations.d]
+label = "One minus the mixed-phase fraction"
+fixed_units = true
+expression = "piecewise((1, T <= T_ice), (1 - ((T - T_ice) / (T_0 - T_ice)) ** 2, T_ice < T < T_0), (0, T >= T_0))"
+output = { identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "out" }
+inputs = [{ identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "in" }]
+coefficients = { T_ice = 250.16, T_0 = 273.16 }
+
+[[formulations.d.citations]]
+reference = "src"
+"""
+
+
+def test_a_decreasing_copy_has_the_same_sets() -> None:
+    copy = load_catalog([DECREASING]).formulations["d"]
+    found = inverse(copy, search=(230.0, 290.0))
+    assert found.monotonicity is not None
+    assert found.monotonicity.direction == "decreasing"
+    mirrored = sets(found, 1.0, 0.0, 0.75)
+    original = sets(inverse(FRACTION, search=(230.0, 290.0)), 0.0, 1.0, 0.25)
+    for name in (
+        "state",
+        "low_closed",
+        "high_closed",
+        "low_searched",
+        "high_searched",
+    ):
+        assert list(getattr(mirrored, name)) == list(getattr(original, name))
+    assert list(mirrored.low.magnitude[:2]) == list(original.low.magnitude[:2])
+    assert list(mirrored.high.magnitude[:2]) == list(original.high.magnitude[:2])
+    assert mirrored.low.magnitude[2] == pytest.approx(original.low.magnitude[2])
+
+
+# --- Case 3: the profile coefficient of Paulus (1989) -----------------------
+
+PAULUS = FORMULATIONS["paulus1989_profile_coefficient"]
+
+
+def test_a_plateau_a_gap_and_a_step_back() -> None:
+    found = inverse(PAULUS, search=(-5.0, 1.0), step_back=0.2)
+    solved = sets(found, 0.05, 0.0647, 0.16, 0.157)
+    assert list(solved.state) == ["interval", "empty", "pair", "point"]
+    assert (solved.low.magnitude[0], solved.high.magnitude[0]) == (-5.0, -3.75)
+    assert bool(solved.low_closed[0])
+    assert bool(solved.high_closed[0])
+    assert bool(solved.low_searched[0])
+    assert not solved.high_searched[0]
+    assert np.isnan([solved.low.magnitude[1], solved.high.magnitude[1]]).all()
+    for row, target in ((2, 0.16), (3, 0.157)):
+        points = sorted(float(p) for p in oracle(PAULUS, target, (-5.0, 1.0)))
+        ends = sorted({solved.low.magnitude[row], solved.high.magnitude[row]})
+        assert ends == pytest.approx(points, rel=1e-9)
+    assert solved.low.magnitude[2:] == pytest.approx([0.138965, 0.130790], rel=1e-5)
+    assert solved.high.magnitude[2] == pytest.approx(0.238095, rel=1e-5)
+
+
+def test_evaluate_within_a_step_back_gives_either_solution() -> None:
+    found = inverse(PAULUS, search=(-5.0, 1.0), step_back=0.2)
+    with pytest.warns(RootWarning) as caught:
+        values = found.evaluate(Gamma_e=Q_([0.05, 0.0647, 0.16, 0.157], "")).magnitude
+    messages = " ".join(str(w.message) for w in caught)
+    assert "solutions() gives them" in messages
+    assert "within a gap" in messages
+    assert np.isnan(values[:2]).all()
+    solved = sets(found, 0.16)
+    assert values[2] in (solved.low.magnitude[0], solved.high.magnitude[0])
+    assert values[3] == pytest.approx(0.130790, rel=1e-5)
+
+
+def test_both_points_of_a_step_back_solve_and_not_their_middle() -> None:
+    found = inverse(PAULUS, search=(-5.0, 1.0), step_back=0.2)
+    solved = sets(found, 0.16)
+    low, high = solved.low.magnitude[0], solved.high.magnitude[0]
+    values = PAULUS.evaluate(Ri_b=Q_([low, high, (low + high) / 2], "")).magnitude
+    assert values[:2] == pytest.approx([0.16, 0.16], rel=1e-12)
+    assert abs(values[2] - 0.16) > 1e-3
+
+
+# --- Case 4: the pressure of ITU-R P.835 and ISO 2533 ------------------------
+
+
+def test_the_pressure_steps_back_at_11_km() -> None:
+    p835 = FORMULATIONS["itu_r_p835_pressure"]
+    found = inverse(p835, method="numerical")
+    solved = sets(found, 226.321594)
+    assert solved.state[0] == "pair"
+    # Closed form of each layer: the troposphere, then the isothermal layer.
+    c = {k.identifier: k.value for k in p835.coefficients}
+    below = c["T_0"] * ((226.321594 / c["P_0"]) ** (-c["L_0"] / c["k"]) - 1) / c["L_0"]
+    above = 11 - c["T_1"] * math.log(226.321594 / c["P_1"]) / c["k"]
+    assert solved.low.magnitude[0] == pytest.approx(below, rel=1e-9)
+    assert solved.high.magnitude[0] == pytest.approx(above, rel=1e-9)
+    assert (below, above) == pytest.approx((10.9999718, 11.0000282), rel=1e-8)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        value = float(found.evaluate(P=Q_(226.321594, "hPa")).magnitude)
+    assert value == pytest.approx(below, rel=1e-9) or value == pytest.approx(
+        above, rel=1e-9
+    )
+
+
+def test_iso_2533_steps_back_at_20_km() -> None:
+    iso = FORMULATIONS["iso2533_pressure"]
+    found = inverse(iso, method="numerical")
+    assert found.monotonicity is not None
+    cut = 20000.0
+    assert cut in found.monotonicity.steps
+    near = iso.evaluate(H_p=Q_([np.nextafter(cut, 0), np.nextafter(cut, 1e9)], "m"))
+    target = float(np.mean(near.magnitude))
+    solved = sets(found, target)
+    assert solved.state[0] == "pair"
+    low, high = solved.low.magnitude[0], solved.high.magnitude[0]
+    assert low <= cut <= high
+    back = iso.evaluate(H_p=Q_([low, high], "m")).magnitude
+    assert back == pytest.approx([target, target], rel=1e-12)
+
+
+# --- Case 5: the Charnock coefficient of COARE 3.6 ---------------------------
+
+
+def test_a_plateau_closed_by_its_neighbour() -> None:
+    charnock = FORMULATIONS["coare36_charnock_coefficient"]
+    found = inverse(charnock, search=(3.0, 30.0))
+    u_max = next(c.value for c in charnock.coefficients if c.identifier == "U_max")
+    solved = sets(found, 0.0273, 0.0274)
+    assert list(solved.state) == ["interval", "empty"]
+    # The branch above U_max leaves it out; the branch below reaches its value.
+    assert (solved.low.magnitude[0], solved.high.magnitude[0]) == (u_max, 30.0)
+    assert bool(solved.low_closed[0])
+    assert bool(solved.high_closed[0])
+    assert bool(solved.high_searched[0])
+    assert not solved.low_searched[0]
+    with pytest.warns(RootWarning, match="solutions"):
+        value = found.evaluate(alpha=Q_(0.0273, "")).magnitude
+    assert math.isnan(value)
+
+
+# --- Case 6: a relative bound cuts a plateau ---------------------------------
+
+PROBE = """
+[references.src]
+authors = "Author, A."
+title = "A title"
+status = "verified"
+
+[formulations.d]
+label = "Probe"
+expression = "piecewise((c, x <= c), (2 * x - c, x > c))"
+fixed_units = true
+output = {{ identifier = "y", kind = "ThermodynamicTemperature", unit = "K", description = "out" }}
+inputs = [{{ identifier = "x", kind = "ThermodynamicTemperature", unit = "K", description = "in" }}]
+coefficients = {{ c = 300.0 }}
+
+[[formulations.d.citations]]
+reference = "src"
+{domains}"""
+
+
+def probe(
+    *domains: str, search: tuple[float, float] = (250.0, 400.0)
+) -> NumericalInverse:
+    """The inverse of the probe, with these domains in its citation."""
+    text = "".join(f"\n[[formulations.d.citations.domains]]\n{d}\n" for d in domains)
+    source = load_catalog([PROBE.format(domains=text)]).formulations["d"]
+    return inverse(source, search=search)
+
+
+RELATIVE = 'bounds = {}\nat_most = { y = "x" }\ncriterion = "y never exceeds x"'
+
+
+def test_a_relative_bound_cuts_a_plateau_to_a_point() -> None:
+    found = probe(RELATIVE)
+    solved = found.solutions(y=Q_(300.0, "K"))
+    assert (solved.state, solved.low.magnitude, solved.high.magnitude) == (
+        "point",
+        300.0,
+        300.0,
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert float(found.evaluate(y=Q_(300.0, "K")).magnitude) == 300.0
+    # Without the domains, the whole plateau.
+    whole = found.solutions(y=Q_(300.0, "K"), outside="ignore")
+    assert (whole.state, whole.low.magnitude, whole.high.magnitude) == (
+        "interval",
+        250.0,
+        300.0,
+    )
+
+
+def test_the_options_on_a_set_partly_outside() -> None:
+    found = probe("bounds = { x = [270.0, 400.0] }")
+    target = Q_(300.0, "K")
+    cut = found.solutions(y=target)
+    assert (cut.state, cut.low.magnitude, cut.high.magnitude) == (
+        "interval",
+        270.0,
+        300.0,
+    )
+    assert not cut.low_searched
+    with pytest.warns(ValidityWarning, match="partly or wholly outside"):
+        whole = found.solutions(y=target, outside="warn")
+    assert (whole.low.magnitude, whole.high.magnitude) == (250.0, 300.0)
+    with pytest.raises(OutOfDomainError, match="partly or wholly outside"):
+        found.solutions(y=target, outside="raise")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert found.solutions(y=target, outside="ignore").low.magnitude == 250.0
+    # evaluate: NaN on the plateau whatever the option, never an error.
+    for outside in ("nan", "warn", "raise", "ignore"):
+        with pytest.warns(RootWarning):
+            value = found.evaluate(y=target, outside=outside).magnitude
+        assert math.isnan(value)
+
+
+def test_sets_wholly_outside() -> None:
+    found = probe("bounds = { x = [350.0, 400.0] }", search=(250.0, 500.0))
+    solved = found.solutions(y=Q_([300.0, 450.0, 600.0, 900.0], "K"))
+    assert list(solved.state) == ["outside", "point", "outside", "empty"]
+    assert np.isnan(solved.low.magnitude[[0, 2, 3]]).all()
+    assert solved.low.magnitude[1] == 375.0
+
+
+def test_a_plateau_split_by_the_domains_is_not_represented() -> None:
+    first = "bounds = { x = [250.0, 260.0] }"
+    # Two citations, by union: the plateau falls in two parts.
+    text = PROBE.format(domains=f"\n[[formulations.d.citations.domains]]\n{first}\n")
+    text += '\n[references.other]\nauthors = "Other, O."\ntitle = "Another title"\n'
+    text += 'status = "verified"\n'
+    text += '\n[[formulations.d.citations]]\nreference = "other"\n'
+    text += "\n[[formulations.d.citations.domains]]\nbounds = { x = [290.0, 400.0] }\n"
+    found = inverse(load_catalog([text]).formulations["d"], search=(250.0, 400.0))
+    with pytest.raises(InversionError, match="several parts"):
+        found.solutions(y=Q_(300.0, "K"))
+    with pytest.warns(RootWarning, match="solutions"):
+        assert math.isnan(found.evaluate(y=Q_(300.0, "K")).magnitude)
+
+
+# --- What solutions() does not represent -------------------------------------
+
+STEPS = """
+[references.src]
+authors = "Author, A."
+title = "A title"
+status = "verified"
+
+[formulations.d]
+label = "Steps"
+expression = "{expression}"
+fixed_units = true
+output = {{ identifier = "y", kind = "ThermodynamicTemperature", unit = "K", description = "out" }}
+inputs = [{{ identifier = "x", kind = "ThermodynamicTemperature", unit = "K", description = "in" }}]
+
+[[formulations.d.citations]]
+reference = "src"
+"""
+
+
+def stepping(expression: str, search: tuple[float, float]) -> NumericalInverse:
+    """The inverse of a definition that steps back, every step accepted."""
+    source = load_catalog([STEPS.format(expression=expression)]).formulations["d"]
+    return inverse(source, search=search, step_back=math.inf)
+
+
+def test_a_plateau_with_a_point_across_a_step_back() -> None:
+    # Constant at 101 up to 100, then from 100.5 rising again: 101 is
+    # reached on the plateau and once more beyond the junction.
+    found = stepping("piecewise((101, x <= 100), (x + 0.5, x > 100))", (99.0, 102.0))
+    with pytest.raises(
+        InversionError, match=r"\[99\.0, 100\.0\].*step back at x = 100\.0"
+    ):
+        found.solutions(y=Q_(101.0, "K"))
+    with pytest.warns(RootWarning, match="solutions"):
+        assert math.isnan(found.evaluate(y=Q_(101.0, "K")).magnitude)
+    # Within the step but below the plateau: one solution, beyond it.
+    solved = found.solutions(y=Q_(100.75, "K"))
+    assert solved.state == "point"
+    assert solved.low.magnitude == pytest.approx(100.25)
+
+
+def test_more_than_two_solutions_across_steps_back() -> None:
+    found = stepping(
+        "piecewise((x, x <= 100), (x - 0.6, 100 < x <= 101), (x - 1.2, x > 101))",
+        (99.0, 102.0),
+    )
+    with pytest.raises(InversionError, match="more than two solutions"):
+        found.solutions(y=Q_(99.9, "K"))
+    solved = found.solutions(y=Q_(99.5, "K"))
+    assert solved.state == "pair"
+
+
+def around_the_junctions(source: Formulation) -> tuple[float, float] | None:
+    """The interval holding every junction of a source, widened on each side
+    by its width (or half the magnitude of a single junction, or 1)."""
+    node = next(
+        n
+        for n in sympy.preorder_traversal(source.sympy_expression)
+        if isinstance(n, sympy.Piecewise)
+    )
+    values = numbers(source)
+    try:
+        pieces = _pieces(node, [source.inputs[0].identifier])
+    except ExpressionError:
+        return None
+    ends = sorted(
+        {
+            float(end.xreplace(values))
+            for piece in pieces
+            for end in (piece.low, piece.high)
+        }
+        - {math.inf, -math.inf}
+    )
+    if not ends:
+        return None
+    low, high = ends[0], ends[-1]
+    margin = max(high - low, abs(high) / 2, 1.0)
+    return low - margin, high + margin
+
+
+def test_no_source_of_the_catalog_has_a_plateau_and_a_point() -> None:
+    # Around its junctions, every numerical inverse of a piecewise source
+    # of one input gives a set to each value of its plateaus: none is
+    # reached again across a step back of a finite width. A step back next
+    # to a plateau has an infinite width, which no finite step_back accepts.
+    examined = set()
+    for source in FORMULATIONS.values():
+        if source.implicit or len(source.inputs) != 1:
+            continue
+        if not source.sympy_expression.has(sympy.Piecewise):
+            continue
+        window = around_the_junctions(source)
+        if window is None:
+            continue
+        try:
+            found = inverse(source, search=window, step_back=1e300, method="numerical")
+        except InversionError:
+            continue  # not monotonic there: no inverse at all
+        assert found.monotonicity is not None
+        values = [p.value[0] for p in found.monotonicity.plateaus]
+        if values:
+            examined.add(source.key)
+            assert set(sets(found, *values, outside="ignore").state) == {"interval"}
+    assert examined >= {
+        "coare36_charnock_coefficient",
+        "ecmwf_ifs_mixed_phase_fraction",
+        "fairall2003_charnock_coefficient",
+        "paulus1989_profile_coefficient",
+    }
+
+
+def test_a_step_back_next_to_a_plateau_accepted_without_limit() -> None:
+    # The profile function of Paulus (1989) holds at 2 below -2.2, and
+    # steps back there to 2.0034 as it decreases: 2 is reached on the
+    # plateau, and once more beyond the junction.
+    source = FORMULATIONS["paulus1989_profile_function"]
+    found = inverse(source, search=(-6.0, 1.0), step_back=math.inf, method="numerical")
+    with pytest.raises(InversionError, match=r"an interval and a point"):
+        sets(found, 2.0)
+    with pytest.raises(InversionError, match="beyond step_back = 1e"):
+        inverse(source, search=(-6.0, 1.0), step_back=1e300, method="numerical")
+
+
+# --- Shapes, targets and inverses built directly -----------------------------
+
+
+def test_the_sets_take_the_shape_of_the_targets() -> None:
+    found = inverse(FRACTION, search=(230.0, 290.0))
+    scalar = found.solutions(alpha=Q_(0.25, ""))
+    assert isinstance(scalar.state, str)
+    assert isinstance(scalar.low_closed, bool)
+    assert isinstance(scalar.low.magnitude, float)
+    grid = found.solutions(alpha=Q_([[0.0, 0.25], [1.0, math.nan]], ""))
+    assert grid.state.shape == (2, 2)
+    assert grid.state.tolist() == [["interval", "point"], ["interval", "undefined"]]
+    assert np.isnan(grid.low.magnitude[1, 1])
+    assert not grid.low_closed[1, 1]
+
+
+def test_an_inverse_built_directly_finds_its_plateaus() -> None:
+    checked = inverse(FRACTION, search=(230.0, 290.0))
+    direct = NumericalInverse(
+        key="direct",
+        label="direct",
+        output=checked.output,
+        input=checked.input,
+        source=FRACTION,
+        search=checked.search,
+        derivation=Derivation(FRACTION.key, "numerical inversion", "T"),
+    )
+    assert direct.monotonicity is None
+    assert direct.solutions(alpha=Q_(0.0, "")).state == "interval"
+    with pytest.warns(RootWarning):
+        assert math.isnan(direct.evaluate(alpha=Q_(0.0, "")).magnitude)
+
+
+def test_solutions_checks_its_input() -> None:
+    found = inverse(FRACTION, search=(230.0, 290.0))
+    with pytest.raises(TypeError, match="expected the input alpha"):
+        found.solutions(beta=Q_(0.0, ""))
+    with pytest.raises(ValueError, match="outside"):
+        found.solutions(alpha=Q_(0.0, ""), outside="drop")  # type: ignore[arg-type]

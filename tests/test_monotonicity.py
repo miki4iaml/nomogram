@@ -19,6 +19,7 @@ from nomogram.monotonicity import (
     BOX_BUDGET,
     JUNCTION_TOLERANCE,
     Monotonicity,
+    Plateau,
     monotonicity,
 )
 
@@ -103,10 +104,6 @@ def test_a_derivative_that_changes_sign_refutes() -> None:
     [
         # The derivative is negative everywhere, but the function has a pole.
         ("1 / (t - 1)", (0.0, 2.0), "pole"),
-        # Strictly increasing, but the derivative vanishes at 0.
-        ("t ** 3", (-1.0, 1.0), "pole"),
-        # A constant has no sign.
-        ("piecewise((2, t < 5), (3, t >= 5))", (0.0, 1.0), "identically zero"),
     ],
 )
 def test_unproven_without_a_counterexample(
@@ -118,10 +115,143 @@ def test_unproven_without_a_counterexample(
 
 
 def test_the_budget_bounds_the_search() -> None:
-    found = monotonicity(one("t ** 3"), "t", (-1.0, 1.0), budget=3)
+    # A slope (t - 1)^2 + 1e-4, whose bounds need many sub-boxes near 1.
+    found = monotonicity(
+        one("t ** 3 / 3 - t ** 2 + 1.0001 * t"), "t", (0.0, 3.0), budget=3
+    )
     assert found.status == "unproven"
     assert "within 3 sub-boxes" in found.method
     assert BOX_BUDGET > 3
+
+
+#: The liquid fraction of the condensate in mixed phase (IFS), constant
+#: below 250.16 K and above 273.16 K.
+FRACTION = catalog().formulations["ecmwf_ifs_mixed_phase_fraction"]
+
+
+@pytest.mark.parametrize(
+    ("formulation", "interval"),
+    [
+        (FRACTION, (250.16, 273.16)),
+        (one("t ** 3"), (-1.0, 1.0)),
+    ],
+)
+def test_a_slope_that_vanishes_at_points_is_strict(
+    formulation: Formulation, interval: tuple[float, float]
+) -> None:
+    # The derivative is 0 at an end of the branch, or at 0: the bounds
+    # reach 0 there, which the proof takes in the wide sense, and a branch
+    # that varies is strictly monotonic.
+    (x,) = formulation.inputs
+    found = monotonicity(formulation, x.identifier, interval)
+    assert (found.status, found.direction, found.strict) == (
+        "proven",
+        "increasing",
+        True,
+    )
+    assert found.plateaus == ()
+
+
+def test_plateaus_are_listed() -> None:
+    found = monotonicity(FRACTION, "T", (230.0, 290.0))
+    assert (found.status, found.direction, found.strict) == (
+        "proven",
+        "increasing",
+        False,
+    )
+    assert found.plateaus == (
+        Plateau(230.0, 250.16, True, True, (0.0, 0.0)),
+        Plateau(273.16, 290.0, True, True, (1.0, 1.0)),
+    )
+    assert not found.jumps
+
+
+def test_a_plateau_and_a_jump_forward() -> None:
+    # Paulus (1989): G_0 up to -3.75, where the next branch joins it, then a
+    # jump forward at -0.12, from 0.06452 to 0.06496.
+    paulus = catalog().formulations["paulus1989_profile_coefficient"]
+    found = monotonicity(paulus, "Ri_b", (-5.0, 0.0))
+    assert (found.status, found.direction, found.strict) == (
+        "proven",
+        "increasing",
+        False,
+    )
+    assert found.plateaus == (Plateau(-5.0, -3.75, True, True, (0.05, 0.05)),)
+    assert list(found.jumps) == [-0.12]
+    assert found.jumps[-0.12] == pytest.approx(0.00044)
+
+
+@pytest.mark.parametrize(("low", "high"), [(0.0, 1.0), (6.0, 7.0)])
+def test_a_constant_has_no_direction(low: float, high: float) -> None:
+    found = monotonicity(one("piecewise((2, t < 5), (3, t >= 5))"), "t", (low, high))
+    assert (found.status, found.direction, found.strict) == ("proven", None, False)
+    value = 2.0 if high < 5 else 3.0
+    assert found.plateaus == (Plateau(low, high, True, True, (value, value)),)
+
+
+@pytest.mark.parametrize(
+    ("expression", "direction", "jump"),
+    [
+        ("piecewise((2, t < 5), (3, t >= 5))", "increasing", 1.0),
+        ("piecewise((3, t < 5), (2, t >= 5))", "decreasing", 1.0),
+        ("piecewise((2, t < 5), (2, t >= 5))", None, None),
+    ],
+)
+def test_a_staircase_goes_the_way_of_its_jumps(
+    expression: str, direction: str | None, jump: float | None
+) -> None:
+    found = monotonicity(one(expression), "t", (0.0, 10.0))
+    assert (found.status, found.direction, found.strict) == ("proven", direction, False)
+    if jump is None:
+        # Two branches of one value, joined at 5.
+        assert found.plateaus == (Plateau(0.0, 10.0, True, True, (2.0, 2.0)),)
+        assert not found.jumps
+    else:
+        assert [
+            (p.low, p.high, p.low_closed, p.high_closed) for p in found.plateaus
+        ] == [
+            (0.0, 5.0, True, False),
+            (5.0, 10.0, True, True),
+        ]
+        assert dict(found.jumps) == {5.0: jump}
+
+
+def test_a_staircase_that_steps_back_is_refuted() -> None:
+    found = monotonicity(
+        one("piecewise((2, t < 5), (3, 5 <= t < 7), (1, t >= 7))"), "t", (0.0, 10.0)
+    )
+    assert (found.status, found.direction) == ("refuted", "increasing")
+    assert set(found.steps) == {7.0}
+    assert len(found.plateaus) == 3
+
+
+def test_a_plateau_listed_for_each_cell_of_the_other_inputs() -> None:
+    # Constant in t below 0, at a value that depends on p.
+    f = one("piecewise((p, t < 0), (p + t, t >= 0))", inputs=f"{T}, {P}")
+    found = monotonicity(f, "t", {"t": (-1.0, 1.0), "p": (900.0, 1000.0)})
+    assert (found.status, found.direction, found.strict) == (
+        "proven",
+        "increasing",
+        False,
+    )
+    (plateau,) = found.plateaus
+    assert (plateau.low, plateau.high, plateau.low_closed, plateau.high_closed) == (
+        -1.0,
+        0.0,
+        True,
+        False,
+    )
+    assert dict(plateau.over) == {"p": (900.0, 1000.0)}
+    assert plateau.value[0] == pytest.approx(900.0)
+    assert plateau.value[1] == pytest.approx(1000.0)
+
+
+def test_plateaus_listed_when_the_proof_fails() -> None:
+    found = monotonicity(
+        one("piecewise((0, t < 0), (1 / (t - 1), t >= 0))"), "t", (-1.0, 2.0)
+    )
+    assert found.status == "unproven"
+    assert found.plateaus == (Plateau(-1.0, 0.0, True, False, (0.0, 0.0)),)
 
 
 def test_a_continuous_piecewise_definition_is_proven() -> None:

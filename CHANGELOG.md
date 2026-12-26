@@ -14,6 +14,18 @@ and this project adheres to
   versions in bugfix that the CI matrix does not cover yet (3.14 and
   3.15); the supported versions remain those of the matrix (3.12 and
   3.13).
+- `NumericalInverse.solutions()` gives the set of solutions of each
+  target, a `SolutionSet`: one point; the interval of a constant branch
+  of a piecewise definition, whose ends and their closedness come from
+  the conditions, flagged where an end is that of the interval searched;
+  two points within a step back accepted at a junction; or none, beyond
+  the image or within a gap. The validity domains cut each set, as the
+  `outside` option says. A target equal to the value of a constant
+  branch within `PLATEAU_TOLERANCE` (10⁻¹², relative) has that interval.
+- `monotonicity` says whether the monotonicity it proves is strict
+  (`strict`), and lists the constant branches (`plateaus`, of the new
+  class `Plateau`) and the jumps forward at junctions (`jumps`), even
+  when the proof does not conclude.
 
 ### Changed
 
@@ -29,6 +41,25 @@ and this project adheres to
   actions once a month; security updates still come as soon as an
   advisory concerns a dependency, outside that schedule and without the
   seven days of delay (security and compliance page).
+- **Incompatible**: `NumericalInverse.evaluate` gives NaN, with a
+  `RootWarning` that points to `solutions()`, for a target whose
+  solutions form an interval, whatever the `outside` option, instead of
+  one end of that interval; the validity domains may cut it to one point,
+  which it then gives. This concerns every source with a constant branch:
+  the mixed-phase fraction of the IFS, the profile coefficient of Paulus
+  (1989) at its value Γ₀, and the Charnock coefficients of Fairall et al.
+  (2003) and COARE 3.6. Within a step back accepted at a junction, it
+  still gives one of the two solutions; a target that only one side of
+  the junction reaches now has its solution, no longer NaN.
+- **Incompatible**: `monotonicity` says `"proven"` for monotonicity in
+  the wide sense, a constant branch included, and gives its direction;
+  a function constant over the whole box is proven, without a direction.
+  A derivative bounded at zero on one side counts with that sign, so
+  that x³ is proven increasing over [−1, 1], strictly. `invert` keeps
+  requiring a strictly monotonic source for a closed form, and refuses
+  a source constant over the interval searched; it now accepts the
+  profile coefficient of Paulus (1989) numerically, with a step back
+  accepted.
 
 ### Fixed
 
@@ -76,6 +107,10 @@ and this project adheres to
   up beyond the range of a float, such as 1e-200 to 1e-150 or 1e308 to
   1.7e308, no longer raises an error, and a point where it is refuted
   lies in the box.
+- `NumericalInverse.evaluate` gave NaN for a target on a constant branch
+  whose relative bound admits one end only (y no greater than x on the
+  plateau y = 300 over [250, 300]): the end the bisection returned lay
+  outside. It now gives 300, the solution the bound admits.
 
 ## [0.11.0] - 2026-12-01
 
