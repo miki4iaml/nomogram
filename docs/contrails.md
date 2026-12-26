@@ -228,10 +228,11 @@ the accuracy its source states:
 
 ## The kinds of the family
 
-Every quantity kind of the family specializes a kind of QUDT, or is a
-provisional kind while a pull request adds it to QUDT: the slope of the
-mixing line, `MixingLineSlope` (qudt/qudt-public-repo#1621), and the slope
-of a saturation vapour pressure, `SaturationVapourPressureSlope` (#1622).
+Every quantity kind of the family is a kind of QUDT or specializes one:
+the slope of the mixing line, `MixingLineSlope`, and the slope of a
+saturation vapour pressure, `SaturationVapourPressureSlope`, entered QUDT
+in its release 3.5.5, after pull requests from nomogram
+(qudt/qudt-public-repo#1621 and #1622).
 The lower heating value matches the Wikidata item "heat of combustion"
 (Q902126, broader), and the family the item "contrail" (Q207546); no CF
 standard name applies. Drawn by protee
@@ -239,7 +240,7 @@ standard name applies. Drawn by protee
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/kinds-contrail-dark.svg">
-  <img alt="The kinds of the family contrail: the threshold temperatures specializing Temperature, the two slopes of saturation specializing a provisional kind, the slope of the mixing line, provisional, the contrail factor and the moisture available per degree specializing Inverse Temperature, and the efficiency, the heating value and two ratios with their QUDT parents and Wikidata items" src="images/kinds-contrail.svg">
+  <img alt="The kinds of the family contrail: the threshold temperatures specializing Temperature, the two slopes of saturation specializing the slope of a saturation vapour pressure of QUDT, the slope of the mixing line of QUDT, the contrail factor and the moisture available per degree specializing Inverse Temperature, and the efficiency, the heating value and two ratios with their QUDT parents and Wikidata items" src="images/kinds-contrail.svg">
 </picture>
 
 The trade terms "contrail factor" (C in K⁻¹ for Schumann 2000, G in Pa/K
