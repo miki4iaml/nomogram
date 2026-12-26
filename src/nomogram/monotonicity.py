@@ -104,9 +104,10 @@ class Plateau:
         The interval of the input where the branch holds, within the box,
         in the input's unit.
     low_closed, high_closed : bool
-        Whether the branch holds at each end, as its condition says, an
-        end of the box included. Where it does not, another branch holds,
-        whose value may be the same.
+        Whether the branch holds at each end, as its condition says, or
+        another branch of the same expression, an end of the box included.
+        Where neither does, another branch holds, whose value may be the
+        same.
     value : (float, float)
         The constant value, in the unit of the output: its bounds over the
         intervals of the other inputs in ``over``, equal when it does not

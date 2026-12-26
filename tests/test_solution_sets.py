@@ -653,6 +653,93 @@ def test_an_end_of_the_search_is_searched_where_the_value_goes_on(
     assert (bool(solved.low_searched), bool(solved.high_searched)) == searched
 
 
+def test_an_end_whose_value_goes_on_only_at_the_end_is_not_searched() -> None:
+    # 201 on (10.5, 13), which the side after reaches at 13 and leaves at
+    # once: the solutions end at the stop of the search.
+    found = inverse(
+        defined(
+            "piecewise((-x + 210.5, x <= 10.5), (201.0, 10.5 < x < 13.0), "
+            "(-2 * x + 227.0, x >= 13.0))"
+        ),
+        search=(10.5, 13.0),
+        method="numerical",
+    )
+    solved = found.solutions(y=Q_(201.0, "K"))
+    assert solved.state == "interval"
+    assert (bool(solved.low_closed), bool(solved.high_closed)) == (False, True)
+    assert (bool(solved.low_searched), bool(solved.high_searched)) == (False, False)
+
+
+JUNCTIONS = (
+    # A branch that holds only at a junction that steps back, its value
+    # beyond the side after (12), between both sides (9.5), below both (288,
+    # decreasing), or that of the plateau before (200.5).
+    "piecewise((x, x < 10), (12, 10 <= x <= 10), (x + 1, x > 10))",
+    "piecewise((x, x < 10), (9.5, 10 <= x <= 10), (x - 1, x > 10))",
+    "piecewise((300 - x, x < 10), (288, 10 <= x <= 10), (299 - x, x > 10))",
+    (
+        "piecewise((200.5, 7.5 <= x <= 7.5), (-0.5 * x + 201.25, x <= 2.5), "
+        "(199.5, 2.5 < x < 7.5), (199.5, 7.5 < x <= 14.0), (200.5, x > 14.0))"
+    ),
+    # A junction that no branch holds.
+    "piecewise((x, x < 10), (x - 1, x > 10))",
+)
+
+
+@pytest.mark.parametrize(
+    ("expression", "search", "target"),
+    [
+        (JUNCTIONS[0], (5.0, 15.0), 11.5),
+        (JUNCTIONS[0], (5.0, 15.0), 12.0),
+        (JUNCTIONS[0], (5.0, 15.0), 10.5),
+        (JUNCTIONS[1], (5.0, 15.0), 9.75),
+        (JUNCTIONS[2], (5.0, 15.0), 288.5),
+        (JUNCTIONS[3], (0.0, 14.0), 200.25),
+        (JUNCTIONS[3], (0.0, 14.0), 200.0625),
+        (JUNCTIONS[4], (5.0, 15.0), 12.0),
+        (JUNCTIONS[4], (5.0, 15.0), 9.5),
+    ],
+)
+def test_a_junction_of_a_value_of_its_own_or_of_none(
+    expression: str, search: tuple[float, float], target: float
+) -> None:
+    found = stepping(expression, search)
+    truth = sorted(float(v) for v in oracle(found.source, target, search))
+    solved = sets(found, target)
+    state = {0: "empty", 1: "point", 2: "pair"}[len(truth)]
+    assert solved.state[0] == state
+    if not truth:
+        with pytest.warns(RootWarning, match="within a gap"):
+            assert math.isnan(found.evaluate(y=Q_(target, "K")).magnitude)
+        return
+    got = [solved.low.magnitude[0], solved.high.magnitude[0]]
+    assert got == pytest.approx([truth[0], truth[-1]], rel=1e-12)
+    # evaluate gives one of them.
+    value = float(found.evaluate(y=Q_(target, "K")).magnitude)
+    assert min(abs(value - t) for t in truth) <= 1e-12 * abs(value)
+
+
+def test_three_solutions_across_a_junction_of_a_value_of_its_own() -> None:
+    found = stepping(JUNCTIONS[1], (5.0, 15.0))
+    with pytest.raises(
+        InversionError,
+        match=r"9\.5 has more than two solutions, across the steps "
+        r"back at x = 10\.0",
+    ):
+        sets(found, 9.5)
+
+
+def test_an_end_of_the_search_where_the_source_is_not_finite() -> None:
+    # ln(x) searched from 0, where its image is infinite.
+    found = inverse(defined("ln(x)"), search=(1.0, 10.0), method="numerical")
+    replaced = dataclasses.replace(found, search=(0.0, 10.0))
+    solved = sets(replaced, 0.0, 1.0, 2.0)
+    assert list(solved.state) == ["point", "point", "point"]
+    assert list(solved.low.magnitude) == pytest.approx(
+        [1.0, math.e, math.exp(2.0)], rel=1e-12
+    )
+
+
 @pytest.mark.parametrize("method", ["auto", "numerical"])
 def test_a_source_constant_over_the_search_interval_has_no_inverse(method: str) -> None:
     source = defined("piecewise((0, x <= 250), (5, x > 250))")

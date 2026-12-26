@@ -963,8 +963,10 @@ class SolutionSet:
         - ``"point"``: one solution, ``low`` equal to ``high``;
         - ``"interval"``: every value from ``low`` to ``high``, where the
           source is constant (a plateau);
-        - ``"pair"``: two solutions, ``low`` and ``high``, on either side
-          of a junction where the source steps back, and none between them;
+        - ``"pair"``: two solutions, ``low`` and ``high``, across a
+          junction where the source steps back (one of them the junction
+          itself where it holds a value of its own), and none between
+          them;
         - ``"empty"``: no solution, the target lying beyond the image of
           the search interval, or within a gap where the source jumps
           forward at a junction;
@@ -980,8 +982,9 @@ class SolutionSet:
         constant branch leaves out being closed when the neighbouring
         branch takes the same value there.
     low_searched, high_searched : bool or numpy.ndarray of bool
-        Whether the end is that of the search interval: the source keeps
-        its value up to there, and the solutions may go on beyond it.
+        Whether the end is that of the search interval and the source
+        keeps its value beyond it, the branch that holds there being
+        constant: the solutions go on beyond the interval searched.
     """
 
     state: Any
@@ -1055,7 +1058,12 @@ def _bisect(
     highs = np.full(target.shape, high, dtype=float)
     for _ in range(100):
         middle = (lows + highs) / 2
-        below = forward(middle) < target
+        value = forward(middle)
+        # A junction that no branch holds has no value: the next float has.
+        missing = np.isnan(value)
+        if missing.any():
+            value = np.where(missing, forward(np.nextafter(middle, np.inf)), value)
+        below = value < target
         go_up = below if increasing else ~below
         lows = np.where(go_up, middle, lows)
         highs = np.where(go_up, highs, middle)
@@ -1075,13 +1083,28 @@ def _bounds_on(formulation: Formulation, identifier: str) -> set[float]:
     return found
 
 
-def _holds_after(forward: Callable[[Any], Any], cut: float) -> bool:
-    """Whether the branch after a junction that steps back holds the
-    junction itself: the value there is that of the side after."""
-    before, at, after = forward(
+def _margin(tolerance: float, values: Any) -> float:
+    """``tolerance`` relative to the largest finite magnitude of ``values``;
+    0 where none is finite."""
+    sizes = np.abs(np.asarray(values, dtype=float))
+    sizes = sizes[np.isfinite(sizes)]
+    return tolerance * float(sizes.max()) if sizes.size else 0.0
+
+
+def _junction_side(forward: Callable[[Any], Any], cut: float) -> str | None:
+    """The side of a junction that steps back whose value the junction
+    takes, within :data:`PLATEAU_TOLERANCE`:
+    ``"before"`` or ``"after"``, the closer where both are; None where it
+    takes neither, its value its own (a branch that holds only there) or
+    none (no branch holds there)."""
+    near = forward(
         np.array([np.nextafter(cut, -np.inf), cut, np.nextafter(cut, np.inf)])
     )
-    return bool(abs(at - after) < abs(at - before))
+    before, at, after = (float(v) for v in near)
+    margin = _margin(PLATEAU_TOLERANCE, near)
+    if not (abs(at - before) <= margin or abs(at - after) <= margin):
+        return None
+    return "after" if abs(at - after) < abs(at - before) else "before"
 
 
 @dataclass(frozen=True)
@@ -1271,14 +1294,18 @@ class NumericalInverse:
         # junctions that step back, over each of which the source is monotonic.
         cuts = sorted(verdict.steps)
         segments = list(pairwise([start, *cuts, stop]))
-        points = np.full((target.size, len(segments)), np.nan)
+        # A column by interval between junctions, then by junction, for a
+        # junction that holds a value of its own.
+        points = np.full((target.size, len(segments) + len(cuts)), np.nan)
         within = np.zeros(target.size, dtype=bool)
         for cut in cuts:
             near = forward(
                 np.array([np.nextafter(cut, -np.inf), cut, np.nextafter(cut, np.inf)])
             )
-            margin = PLATEAU_TOLERANCE * float(np.max(np.abs(near)))
-            within |= (target >= near.min() - margin) & (target <= near.max() + margin)
+            margin = _margin(PLATEAU_TOLERANCE, near)
+            within |= (target >= np.nanmin(near) - margin) & (
+                target <= np.nanmax(near) + margin
+            )
         rows = np.flatnonzero(known & within)
         if rows.size:
             self._across_steps(forward, target, rows, cuts, increasing, sets, points)
@@ -1305,7 +1332,10 @@ class NumericalInverse:
             for row in np.flatnonzero(rows & others):
                 other = int(np.flatnonzero(np.delete(reached[row], own))[0])
                 other += other >= own
-                cut = cuts[own] if other > own else cuts[own - 1]
+                if other >= len(segments):
+                    cut = cuts[other - len(segments)]
+                else:
+                    cut = cuts[own] if other > own else cuts[own - 1]
                 sets.why[int(row)] = (
                     f"{where}, and is reached across the step back at {x} = "
                     f"{cut!r}, at {x} = {float(points[row, other])!r}: an interval "
@@ -1323,8 +1353,14 @@ class NumericalInverse:
             # the value of the plateau beyond it.
             keeps = (beyond >= lowest - margin) & (beyond <= highest + margin)
             searched = (
-                plateau.low == start and closed[0] and bool(keeps[0]),
-                plateau.high == stop and closed[1] and bool(keeps[1]),
+                plateau.low == start
+                and closed[0]
+                and bool(keeps[0])
+                and self._constant_beyond(start, -np.inf),
+                plateau.high == stop
+                and closed[1]
+                and bool(keeps[1])
+                and self._constant_beyond(stop, np.inf),
             )
             sets.put(rows, "interval", plateau.low, plateau.high, closed, searched)
             sets.solved[rows] = np.nan
@@ -1346,24 +1382,33 @@ class NumericalInverse:
         x = self.source.inputs[0].identifier
         values = target[rows]
         bounds = [self.search[0], *cuts, self.search[1]]
+        sides = [_junction_side(forward, cut) for cut in cuts]
         for j, (low, high) in enumerate(pairwise(bounds)):
             # Each junction belongs to the branch that holds it: the side
-            # whose value it takes.
-            if j > 0 and not _holds_after(forward, low):
+            # whose value it takes, or neither.
+            if j > 0 and sides[j - 1] != "after":
                 low = float(np.nextafter(low, np.inf))
-            if j < len(cuts) and _holds_after(forward, high):
+            if j < len(cuts) and sides[j] != "before":
                 high = float(np.nextafter(high, -np.inf))
             solved, found, _ = self._segment(
                 forward, values, (low, high), increasing, PLATEAU_TOLERANCE
             )
             points[rows, j] = np.where(found, solved, np.nan)
+        # A junction whose value is its own: a solution where it is the target.
+        for i, (cut, side) in enumerate(zip(cuts, sides, strict=True)):
+            if side is None:
+                at = float(forward(np.array([cut]))[0])
+                hit = np.abs(values - at) <= PLATEAU_TOLERANCE * np.abs(values)
+                points[rows, len(cuts) + 1 + i] = np.where(hit, cut, np.nan)
         here = ~np.isnan(points[rows])
         count = here.sum(axis=1)
         lowest = np.where(here, points[rows], np.inf).min(axis=1)
         highest = np.where(here, points[rows], -np.inf).max(axis=1)
-        some = count > 0
-        # One solution: the bisection over the whole interval found it.
+        # One solution: the bisection over the whole interval found it, and
+        # a solution it found stays one.
         main = sets.solved[rows]
+        count = np.where((count == 0) & np.isfinite(main), 1, count)
+        some = count > 0
         lowest = np.where((count == 1) & np.isfinite(main), main, lowest)
         highest = np.where((count == 1) & np.isfinite(main), main, highest)
         sets.state[rows] = np.where(
@@ -1379,13 +1424,51 @@ class NumericalInverse:
         sets.solved[rows] = np.where(
             np.isfinite(main) & some, main, np.where(some, lowest, np.nan)
         )
-        for i in np.flatnonzero(count > 2):
-            found = np.flatnonzero(here[i])
-            between = ", ".join(repr(c) for c in cuts[found[0] : found[-1]])
-            sets.why[int(rows[i])] = (
-                f"{float(values[i])!r} has more than two solutions, across the "
+        for many in np.flatnonzero(count > 2):
+            between = ", ".join(
+                repr(c) for c in cuts if lowest[many] <= c <= highest[many]
+            )
+            sets.why[int(rows[many])] = (
+                f"{float(values[many])!r} has more than two solutions, across the "
                 f"steps back at {x} = {between}"
             )
+
+    def _constant_beyond(self, end: float, outward: float) -> bool:
+        """Whether the branch that holds just beyond an end of the search
+        interval, by its condition, is constant in the input: the value of
+        a plateau goes on beyond the end only then, though a side reaching
+        it continuously takes it at the end. True where the source has not
+        a single piecewise definition: the value beyond decides alone."""
+        import sympy
+
+        expression = self.source.sympy_expression
+        nodes = [
+            n
+            for n in sympy.preorder_traversal(expression)
+            if isinstance(n, sympy.Piecewise)
+        ]
+        identifier = self.source.inputs[0].identifier
+        try:
+            pieces = _pieces(nodes[0], [identifier]) if len(nodes) == 1 else None
+        except ExpressionError:
+            pieces = None
+        if pieces is None:
+            return True
+        pairs = [(c.identifier, c.value) for c in self.source.coefficients]
+        pairs += [(k.identifier, k.value) for k in self.source.constants]
+        values = {sympy.Symbol(name, real=True): value for name, value in pairs}
+        point = float(np.nextafter(end, outward))
+        for piece in pieces:
+            low = float(piece.low.xreplace(values))
+            high = float(piece.high.xreplace(values))
+            if (low < point or (piece.low_closed and low == point)) and (
+                point < high or (piece.high_closed and point == high)
+            ):
+                branch = expression.xreplace({nodes[0]: piece.expression})
+                return bool(
+                    sympy.diff(branch, sympy.Symbol(identifier, real=True)) == 0
+                )
+        return False
 
     def _segment(
         self,
@@ -1408,13 +1491,15 @@ class NumericalInverse:
         solved, below, above = _bisect(forward, target, low, high, increasing)
         images = forward(np.array(ends))
         first, last = images if increasing else images[::-1]
-        margin = tolerance * max(abs(float(first)), abs(float(last)))
+        margin = _margin(tolerance, images)
         reached = (target >= first - margin) & (target <= last + margin)
         whole = forward(np.array(self.search))
         scale = COLLAPSE * abs(float(whole[1] - whole[0]))
         with np.errstate(invalid="ignore"):
             at_below, at_above = forward(below), forward(above)
-            collapsed = np.abs(at_above - at_below) > scale
+            # Collapsed too where a side has no value (a junction that no
+            # branch holds): a solution only where the other side is the target.
+            collapsed = ~(np.abs(at_above - at_below) <= scale)
             close = PLATEAU_TOLERANCE * np.abs(target)
             on_above = collapsed & (np.abs(at_above - target) <= close)
             on_below = collapsed & ~on_above & (np.abs(at_below - target) <= close)

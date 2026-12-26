@@ -270,8 +270,10 @@ search starts there to 250.16 K, closed at both ends as the conditions
 say, and marked as stopping at the end of the interval searched
 (`low_searched`), since the fraction stays 0 below; one point for a
 value between 0 and 1; two points within a step back it accepts at a
-junction; none beyond the image of the interval searched, or where the
-source jumps forward at a junction. A target is on a plateau when it
+junction, the junction itself a solution only of its own value where
+it takes that of neither side (a branch that holds only there); none
+beyond the image of the interval searched, or where the source jumps
+forward at a junction. A target is on a plateau when it
 equals its value within `PLATEAU_TOLERANCE` (10⁻¹², relative). The
 validity domains then cut each set (`outside="nan"`, by default): with
 a relative bound y ≤ x, the plateau y = 300 over [250, 300] keeps only
