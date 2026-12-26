@@ -138,6 +138,16 @@ and this project adheres to
   complex interval (a fractional power of a negative number, such as
   the saturation vapour pressure of Ambaum (2020) below 0 K), taken as
   real. The first is now refuted, the second unproven.
+- `monotonicity` left unproven a piecewise definition nested in a
+  branch of another when the inner definition has no branch where that
+  branch does not hold (x below 5 and x + 1 from 5 to 10, inside x below
+  10 and 20 above): the inverse gave the point 10 for the target 20, now
+  the plateau from 10 to the end of the search.
+- `NumericalInverse.evaluate` halved the search interval in the order of
+  the reals: a solution far smaller than the interval came out inexact
+  without a warning (1/x searched from 1e-300 to 1: 18 % off for the
+  target 1e30) or within a false gap (searched from 1e-40 to 1e3). It
+  now halves in the order of floats, down to adjacent floats.
 
 ## [0.11.0] - 2026-12-01
 

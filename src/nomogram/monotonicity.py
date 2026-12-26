@@ -389,15 +389,19 @@ def _prove(
 
     def branch_of(cell: Box) -> Any:
         """The expression over a cell, each piecewise definition replaced by
-        its branch there; None where no branch holds."""
-        chosen = _branches(nodes, pieces, symbols, cell, values)
-        if chosen is None:
-            return None
+        its branch there, outer definition first: one nested in a branch
+        that does not hold needs none. None where a definition left has no
+        branch that holds."""
+        chosen: dict[Any, Any] = {}
+        for node, branches in zip(nodes, pieces, strict=True):
+            one = _branches([node], [branches], symbols, cell, values)
+            if one is not None:
+                chosen.update(one)
         branch = expression
         # A definition nested in a branch is replaced once its parent is.
         for _ in range(len(nodes)):
             branch = branch.xreplace(chosen)
-        return branch
+        return None if branch.has(sympy.Piecewise) else branch
 
     # The ends of the branches by variable: inside the box, where the branch
     # changes; at an end of the box, where the end may belong to a branch
