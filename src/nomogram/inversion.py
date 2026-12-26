@@ -18,7 +18,12 @@ origin. When there is none, or when the unknown appears more than
 result is a :class:`NumericalInverse`, solved by vectorised bisection
 over a search interval, once the formulation is proven monotonic there
 (:func:`nomogram.monotonicity.monotonicity`), or found so on samples when
-no proof concludes; it is refused where the formulation is not.
+no proof concludes; it is refused where the formulation is not. Its
+:meth:`~NumericalInverse.solutions` gives the set of solutions of each
+target (a :class:`SolutionSet`): one point, the interval where a
+piecewise definition is constant (a plateau), two points within a step
+back at a junction, or none; :meth:`~NumericalInverse.evaluate` gives a
+value where the set is one point, and one of the two within a step back.
 
 A closed form is kept only if the formulation is **strictly monotonic**
 over the smallest interval holding the values its validity domains admit
@@ -59,7 +64,11 @@ back from the scale of the source's input.
 
 from __future__ import annotations
 
+import math
+import warnings
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 from itertools import pairwise
 from types import MappingProxyType
 from typing import Any, Literal
@@ -75,6 +84,7 @@ from nomogram.expression import (
     parse_expression,
 )
 from nomogram.model import (
+    BOUND_TOLERANCE,
     Basis,
     Coefficient,
     Derivation,
@@ -90,6 +100,7 @@ from nomogram.model import (
     _beyond_kind,
     _check_given,
     _check_options,
+    _converted_bounds,
     _flag_beyond,
 )
 from nomogram.monotonicity import JUNCTION_TOLERANCE, Monotonicity, monotonicity
@@ -98,10 +109,12 @@ from nomogram.units import Q_, convert
 
 __all__ = [
     "DEW_POINT_SEARCH_CELSIUS",
+    "PLATEAU_TOLERANCE",
     "STEP_BACK_TOLERANCE",
     "SYMBOLIC_MAX_OCCURRENCES",
     "InversionError",
     "NumericalInverse",
+    "SolutionSet",
     "dew_point",
     "invert",
 ]
@@ -120,6 +133,17 @@ DEW_POINT_SEARCH_CELSIUS = (-100.0, 100.0)
 #: the junction, and the one found is either. The published coefficients
 #: of the standard atmospheres join their branches to about 1e-5.
 STEP_BACK_TOLERANCE = 1e-4
+
+#: Relative tolerance within which a target equals the value of a constant
+#: branch of the source of a numerical inverse (a plateau,
+#: ``monotonicity.plateaus``): its solutions are then the whole interval of
+#: the branch (:meth:`NumericalInverse.solutions`). The tolerance of the
+#: junctions of :func:`~nomogram.monotonicity.monotonicity`, and that within
+#: which a numerical inverse takes a target as reached at the end of an
+#: interval between junctions that step back, at a junction that holds a
+#: value of its own, or on a jump forward of the source; and
+#: that of the side of a junction the conditions do not decide.
+PLATEAU_TOLERANCE = 1e-12
 
 #: Points of the linear grid on which a numerical inverse is checked when
 #: no proof of its monotonicity concludes, besides the grid of the solver
@@ -373,23 +397,25 @@ def _branch_direction(
     why it is not.
 
     Proven by interval arithmetic over ``[low, high]``, or over the span
-    of the samples where an end is infinite. Where no proof concludes, a
-    proof over the parts next to the ends, which the samples leave out,
-    and over the part between them may still refute: a corner whose
-    bounds are not finite (values beyond the largest float) can spend the
-    budget of the whole proof. Otherwise the samples decide: strictly
-    monotonic on them, and, in the parts next to the ends of a finite
-    interval, sampled as many times, its ends included, never stepping
-    back where the branch is finite; equal values pass there, which a
-    slope vanishing at an end may round alike. A turn whose values all
-    exceed the largest float, or that lies between two samples, escapes.
+    of the samples where an end is infinite (``strict``: monotonic,
+    constant nowhere). Where no proof concludes, a proof over the parts
+    next to the ends, which the samples leave out, and over the part
+    between them may still refute, or find a part constant: a corner
+    whose bounds are not finite (values beyond the largest float) can
+    spend the budget of the whole proof. Otherwise the samples decide:
+    strictly monotonic on them, and, in the parts next to the ends of a
+    finite interval, sampled as many times, its ends included, never
+    stepping back where the branch is finite; equal values pass there,
+    which a slope vanishing at an end may round alike. A turn whose
+    values all exceed the largest float, or that lies between two
+    samples, escapes.
     """
     start = low if np.isfinite(low) else float(inside[0])
     stop = high if np.isfinite(high) else float(inside[-1])
     unproven = ""
     if start < stop:
         verdict = monotonicity(formulation, solve_for, (start, stop))
-        if verdict.status == "proven":
+        if verdict.status == "proven" and verdict.strict:
             return (1 if verdict.direction == "increasing" else -1), ""
         parts = [(start, stop)]
         if verdict.status == "unproven":
@@ -401,6 +427,12 @@ def _branch_direction(
                 continue
             if part != (start, stop):
                 verdict = monotonicity(formulation, solve_for, part)
+            if verdict.status == "proven" and not verdict.strict:
+                return None, (
+                    f"not strictly monotonic in {solve_for} over "
+                    f"[{part[0]!r}, {part[1]!r}] "
+                    f"(constant on {len(verdict.plateaus)} interval(s))"
+                )
             if verdict.status == "refuted":
                 at = ", ".join(f"{k} = {v!r}" for k, v in verdict.at.items())
                 return None, (
@@ -556,19 +588,38 @@ def _checked_monotonicity(
         if not beyond:
             return verdict
         junction = max(beyond, key=beyond.__getitem__)
+        # The width step_back must reach to accept every step back.
+        needed = max(verdict.widths.values())
+        flat = (
+            "only step_back=math.inf accepts them, a branch next to a junction "
+            "being possibly flat, where a target may have an interval of "
+            "solutions and a point"
+        )
         if step_back is None:
+            accepts = (
+                flat
+                if math.isinf(needed)
+                else f"step_back accepts it by its width on {solve_for}, {needed:.3g}"
+            )
             msg = (
                 f"{formulation.key} steps back by {beyond[junction]:.3g} of its "
                 f"value at {solve_for} = {junction!r}, beyond STEP_BACK_TOLERANCE; "
-                f"step_back accepts it by its width on {solve_for}, "
-                f"{verdict.widths[junction]:.3g}"
+                f"{accepts}"
+            )
+        elif math.isinf(beyond[junction]):
+            msg = (
+                f"{formulation.key} steps back at {solve_for} = {junction!r} "
+                f"beyond step_back = {step_back!r}: {flat}"
             )
         else:
             msg = (
                 f"{formulation.key} steps back at {solve_for} = {junction!r}: a "
-                f"target within the step has two solutions up to "
+                f"target within the step has two solutions about "
                 f"{beyond[junction]:.3g} apart, beyond step_back = {step_back!r}"
             )
+        raise InversionError(msg)
+    if verdict.status == "proven":
+        msg = f"{formulation.key} is constant in {solve_for} {where}: no inverse"
         raise InversionError(msg)
     if verdict.status == "refuted":
         at = ", ".join(f"{k} = {v!r}" for k, v in verdict.at.items())
@@ -899,6 +950,151 @@ def _carried_domains(
     return tuple(carried)
 
 
+@dataclass(frozen=True, eq=False)
+class SolutionSet:
+    """The solutions of a numerical inverse, target by target.
+
+    :meth:`NumericalInverse.solutions` builds it. Each attribute has the
+    shape of the targets given, a scalar for a scalar target; the ends are
+    in the output's unit, on the reference scale of its kind, as
+    :meth:`NumericalInverse.evaluate` gives its results.
+
+    Attributes
+    ----------
+    state : str or numpy.ndarray of str
+        For each target:
+
+        - ``"point"``: one solution, ``low`` equal to ``high``;
+        - ``"interval"``: every value from ``low`` to ``high``, where the
+          source is constant (a plateau);
+        - ``"pair"``: two solutions, ``low`` and ``high``, across a
+          junction where the source steps back (one of them the junction
+          itself where it holds a value of its own), and none between
+          them;
+        - ``"empty"``: no solution, the target lying beyond the image of
+          the search interval, or within a gap where the source jumps
+          forward at a junction;
+        - ``"outside"``: solutions, all outside the validity domains
+          retained (``outside="nan"``);
+        - ``"undefined"``: the target is NaN, or beyond a scale conversion.
+    low, high : pint.Quantity
+        The ends of the set, in the output's unit; NaN unless the state is
+        ``"point"``, ``"interval"`` or ``"pair"``.
+    low_closed, high_closed : bool or numpy.ndarray of bool
+        Whether each end belongs to the set: always for a point and a pair;
+        for an interval, as the conditions of the branches say, an end the
+        constant branch leaves out being closed when the neighbouring
+        branch takes the same value there.
+    low_searched, high_searched : bool or numpy.ndarray of bool
+        Whether the end is that of the search interval and the source
+        keeps its value beyond it, the branch that holds there being
+        constant: the solutions go on beyond the interval searched.
+    """
+
+    state: Any
+    low: Any
+    high: Any
+    low_closed: Any
+    high_closed: Any
+    low_searched: Any
+    high_searched: Any
+
+
+class _Sets:
+    """The solutions of a numerical inverse, target by target, flattened.
+
+    In the unit and on the scale of the source's input; built by
+    :class:`NumericalInverse` for one call.
+    """
+
+    def __init__(self, size: int) -> None:
+        self.state = np.full(size, "empty", dtype="<U9")
+        self.low = np.full(size, np.nan)
+        self.high = np.full(size, np.nan)
+        self.low_closed = np.zeros(size, dtype=bool)
+        self.high_closed = np.zeros(size, dtype=bool)
+        self.low_searched = np.zeros(size, dtype=bool)
+        self.high_searched = np.zeros(size, dtype=bool)
+        # The one point evaluate gives: either solution within a step back.
+        self.solved = np.full(size, np.nan)
+        # Targets within a gap where the source jumps forward.
+        self.gap = np.zeros(size, dtype=bool)
+        # Why the set of a target is not represented, by row.
+        self.why: dict[int, str] = {}
+
+    def copy(self) -> _Sets:
+        """An independent copy."""
+        other = _Sets(0)
+        for name, value in vars(self).items():
+            setattr(other, name, value.copy())
+        return other
+
+    def put(
+        self,
+        rows: Any,
+        state: str,
+        low: Any,
+        high: Any,
+        closed: tuple[Any, Any] = (True, True),
+        searched: tuple[Any, Any] = (False, False),
+    ) -> None:
+        """Give the rows a set."""
+        self.state[rows] = state
+        self.low[rows] = low
+        self.high[rows] = high
+        self.low_closed[rows], self.high_closed[rows] = closed
+        self.low_searched[rows], self.high_searched[rows] = searched
+
+
+def _bisect(
+    forward: Callable[[Any], Any],
+    target: Any,
+    low: float,
+    high: float,
+    increasing: bool,
+) -> tuple[Any, Any, Any]:
+    """Vectorised bisection of the source over ``[low, high]``.
+
+    Returns the solution and the last bracket; a target that is not
+    bracketed gives the end it lies beyond.
+    """
+    lows = np.full(target.shape, low, dtype=float)
+    highs = np.full(target.shape, high, dtype=float)
+    for _ in range(100):
+        middle = (lows + highs) / 2
+        value = forward(middle)
+        # A junction that no branch holds has no value: the next float has.
+        missing = np.isnan(value)
+        if missing.any():
+            value = np.where(missing, forward(np.nextafter(middle, np.inf)), value)
+        below = value < target
+        go_up = below if increasing else ~below
+        lows = np.where(go_up, middle, lows)
+        highs = np.where(go_up, highs, middle)
+    return (lows + highs) / 2, lows, highs
+
+
+def _bounds_on(formulation: Formulation, identifier: str) -> set[float]:
+    """The finite fixed bounds on an input in every domain, branches included."""
+    found = {
+        float(end)
+        for domain in formulation.domains
+        for end in domain.bounds.get(identifier, ())
+        if math.isfinite(end)
+    }
+    for branch in formulation.branches:
+        found |= _bounds_on(branch.formulation, identifier)
+    return found
+
+
+def _margin(tolerance: float, values: Any) -> float:
+    """``tolerance`` relative to the largest finite magnitude of ``values``;
+    0 where none is finite."""
+    sizes = np.abs(np.asarray(values, dtype=float))
+    sizes = sizes[np.isfinite(sizes)]
+    return tolerance * float(sizes.max()) if sizes.size else 0.0
+
+
 @dataclass(frozen=True)
 class NumericalInverse:
     """The inverse of a formulation, solved numerically.
@@ -906,22 +1102,30 @@ class NumericalInverse:
     Evaluable like a formulation (see :func:`nomogram.comparison.compare`
     and :func:`~nomogram.comparison.compose`). :func:`invert` builds it
     only for a source monotonic over the search interval: proven, or
-    found so on samples when no proof concludes (``monotonicity``). Values
-    outside its image give NaN: beyond the images of the ends of the
-    search interval, and within a gap where the source jumps forward at a
-    junction, which a :class:`~nomogram.model.RootWarning` reports. Results
-    outside the source's validity domains follow the ``outside`` option. Where a piecewise source steps back at a junction
-    (``monotonicity.steps``, as far as :func:`invert` accepts), a target
-    within the step has two solutions on either side of the junction, at
-    most ``monotonicity.widths`` apart, and the one found is either; the
-    bisection follows the direction proven. Where the source is constant
-    on part of the interval (a constant branch), a target equal to that
-    value has a whole interval of solutions, of which the bisection gives
-    the end where the values below the target stop: the lower end of the
-    plateau for an increasing source, the upper end for a decreasing one,
-    and, where no value lies below the target (the plateau holds the
-    minimum of the image), the end of the search interval on that side,
-    an answer that depends on the interval searched.
+    found so on samples when no proof concludes (``monotonicity``).
+
+    :meth:`solutions` gives the set of solutions of each target over the
+    search interval (a :class:`SolutionSet`): one point; the interval of a
+    constant branch of a piecewise definition (a plateau,
+    ``monotonicity.plateaus``), when the target equals its value within
+    :data:`PLATEAU_TOLERANCE`; two points, within a step back at a
+    junction (``monotonicity.steps``, as far as :func:`invert` accepts
+    it), one of them the junction itself where it holds a value of its
+    own, about ``monotonicity.widths`` apart (the step over the smaller
+    slope at the junction, which the slopes further away may widen); or
+    none, beyond the images
+    of the ends of the search interval and within a gap where the source
+    jumps forward. The validity domains then cut the set, as
+    the ``outside`` option says.
+
+    :meth:`evaluate` gives the solution where it is one point. Where the
+    solutions form an interval, it gives NaN, with a
+    :class:`~nomogram.model.RootWarning` pointing to :meth:`solutions`,
+    whatever the ``outside`` option, unless the domains cut the interval
+    down to one point; within a step back, one of the two solutions,
+    which the bisection finds by following the direction proven; NaN
+    beyond the image, and, with a :class:`~nomogram.model.RootWarning`,
+    within a gap.
 
     Attributes
     ----------
@@ -932,7 +1136,9 @@ class NumericalInverse:
     source : Formulation
         The formulation inverted.
     search : tuple of float
-        Interval of the source's input searched, in its unit.
+        Finite interval of the source's input searched, in its unit. An end
+        where the source has no value is moved, by bisection toward the
+        other end, to a value where it has one.
     derivation : Derivation
         Origin, with ``method="numerical inversion"``.
     references : tuple of str
@@ -940,7 +1146,11 @@ class NumericalInverse:
     monotonicity : Monotonicity or None
         The monotonicity of the source over the search interval, as
         :func:`invert` checked it; ``None`` for an inverse built directly,
-        whose monotonicity nobody checked.
+        whose monotonicity nobody checked: it is then examined at the first
+        evaluation, for its plateaus and steps back, when the source has a
+        piecewise definition (some seconds for the longest of the
+        catalog), and again when the search interval is not the one it
+        was examined over.
     """
 
     key: str
@@ -958,60 +1168,67 @@ class NumericalInverse:
         """The single input, as for a formulation."""
         return (self.input,)
 
-    def evaluate(
+    @cached_property
+    def _verdict(self) -> Monotonicity:
+        """The monotonicity of the source over the search interval: as
+        :func:`invert` checked it, or examined now (an inverse built
+        directly, or whose search interval was replaced)."""
+        import sympy
+
+        x = self.source.inputs[0].identifier
+        given = self.monotonicity
+        if given is not None and tuple(given.over.get(x, ())) == tuple(self.search):
+            return given
+        if not self.source.sympy_expression.has(sympy.Piecewise):
+            # Neither plateau nor step back without a piecewise definition.
+            reason = "not examined: no piecewise definition"
+        else:
+            try:
+                return monotonicity(self.source, x, self.search)
+            except ValueError as error:
+                reason = f"not examined: {error}"
+        return Monotonicity(
+            "unproven", None, x, MappingProxyType({x: self.search}), reason
+        )
+
+    @cached_property
+    def _valued(self) -> tuple[float, float]:
+        """The search interval where the source has a value: an end where
+        it has none (an interval wider than its domain) moved, by bisection
+        toward the other end, to a float where it has one, the nearest where
+        the values missing are next to that end. Left as it is where the
+        source has a value at neither end, or the interval is not finite."""
+        forward = _forward(self.source)
+        ends = list(self.search)
+        missing = np.isnan(forward(np.array(ends)))
+        if missing.all() or not missing.any() or not np.isfinite(ends).all():
+            return self.search
+        k = int(np.flatnonzero(missing)[0])
+        none, some = ends[k], ends[1 - k]
+        while True:
+            middle = none / 2 + some / 2
+            if middle in (none, some):
+                break
+            if np.isnan(forward(np.array([middle]))[0]):
+                none = middle
+            else:
+                some = middle
+        ends[k] = some
+        return ends[0], ends[1]
+
+    def _target(
         self,
-        *,
-        outside: Outside = "nan",
-        basis: Basis = "stated",
-        scale: ScaleConversion = "convert",
-        **inputs: Any,
+        inputs: Mapping[str, Any],
+        outside: Outside,
+        basis: Basis,
+        scale: ScaleConversion,
     ) -> Any:
-        """Solve for the output, by vectorised bisection.
-
-        Parameters
-        ----------
-        outside : {"nan", "warn", "raise", "ignore"}
-            Behaviour outside the validity domains of the source, and
-            beyond a scale conversion (NaN whatever the option), as for
-            :meth:`~nomogram.model.Formulation.evaluate`.
-        basis : {"stated", "physical", "all"}
-            Which domains of the source apply.
-        scale : {"convert", "ignore"}
-            With ``"convert"`` (default), the input is taken on the
-            reference scale of its kind and converted to the scale of the
-            source's output, and the result converted from the scale of
-            the source's input to the reference scale; ``"ignore"`` uses
-            values as they are.
-        **inputs : pint.Quantity
-            The one input, by identifier.
-
-        Returns
-        -------
-        pint.Quantity
-            The result, in the output unit; NaN where the input is beyond
-            the image of the search interval.
-
-        Raises
-        ------
-        TypeError
-            If the input is missing or unexpected.
-        ValueError
-            If ``outside``, ``basis`` or ``scale`` is not one of its values.
-        OutOfDomainError
-            With ``outside="raise"``, if a result is outside a domain, or
-            a value beyond a scale conversion.
-        ScaleConversionError
-            With ``scale="convert"``, if a scale cannot be converted; with
-            ``scale="ignore"``, if the input is not written as its scale
-            writes it: with a unit on a scale of numbers (Practical
-            Salinity), bare on a scale in per mille (Knudsen salinity).
-        """
+        """The targets, in the unit and on the scale of the source's output."""
         _check_options(outside, basis, scale)
         if set(inputs) != {self.input.identifier}:
             msg = f"{self.key}: expected the input {self.input.identifier}"
             raise TypeError(msg)
         units = semantic_catalog().units
-        source_input = self.source.inputs[0]
         given = inputs[self.input.identifier]
         if scale == "ignore":
             _check_given(self.key, self.input, given)
@@ -1032,67 +1249,21 @@ class NumericalInverse:
                 self.key, [(self.input.identifier, target_scale, failed)], outside
             )
             given = Q_(on_scale, table)
-        target = np.asarray(
-            convert(given, units[self.input.unit].pint).magnitude,
-            dtype=float,
+        return np.asarray(
+            convert(given, units[self.input.unit].pint).magnitude, dtype=float
         )
-        forward = _forward(self.source)
-        low = np.full(target.shape, self.search[0])
-        high = np.full(target.shape, self.search[1])
-        ends = forward(np.array(self.search))
-        # The direction proven, which steps back at junctions may hide from
-        # the ends alone.
-        direction = self.monotonicity.direction if self.monotonicity else None
-        increasing = (
-            direction == "increasing" if direction is not None else ends[1] > ends[0]
-        )
-        for _ in range(100):
-            middle = (low + high) / 2
-            below = forward(middle) < target
-            go_up = below if increasing else ~below
-            low = np.where(go_up, middle, low)
-            high = np.where(go_up, high, middle)
-        solved = (low + high) / 2
-        # Only between the images of the ends, in the order of the direction,
-        # is a solution bracketed; and not where the source jumps forward
-        # between the two last points, as large a change between adjacent
-        # floats as the solver of implicit equations takes for a jump.
-        first, last = ends if increasing else ends[::-1]
-        with np.errstate(invalid="ignore"):
-            jump = np.abs(forward(high) - forward(low))
-        gap = jump > COLLAPSE * abs(float(last - first))
-        beyond = (target < first) | (target > last) | ~np.isfinite(target)
-        within = gap & ~beyond
-        if within.any():
-            import warnings
 
-            message = (
-                f"{self.key}: NaN for {int(within.sum())} within a gap of the "
-                f"image of {self.source.key}, which jumps forward at a "
-                f"junction: no value of {source_input.identifier} gives them"
-            )
-            warnings.warn(message, RootWarning, stacklevel=2)
-        solved = np.where(beyond | gap, np.nan, solved)
-        given = {source_input.identifier: solved, self.source.output.identifier: target}
-        mask = self.source.outside_mask(given, basis)
-        # The bounds of the kinds of its own variables, which may be
-        # narrower than those of the source's: as a closed form would apply.
-        mask = (
-            mask
-            | _beyond_kind(self.input, target)
-            | _beyond_kind(self.output, solved, source_input.unit)
-        )
-        if mask.any() and outside != "ignore":
-            message = f"{self.key}: {int(mask.sum())} value(s) outside the {basis} domain of {self.source.key}"
-            if outside == "raise":
-                raise OutOfDomainError(message)
-            if outside == "warn":
-                import warnings
+    def _from_source(
+        self, values: Any, outside: Outside, scale: ScaleConversion
+    ) -> tuple[Any, Any]:
+        """Values of the source's input, in the output's unit, on the reference scale.
 
-                warnings.warn(message, ValidityWarning, stacklevel=2)
-            else:
-                solved = np.where(mask, np.nan, solved)
-        quantity = Q_(solved, units[source_input.unit].pint)
+        Returns them, NaN beyond a scale conversion, and where they are so.
+        """
+        units = semantic_catalog().units
+        source_input = self.source.inputs[0]
+        quantity = Q_(values, units[source_input.unit].pint)
+        failed = np.zeros(np.shape(values), dtype=bool)
         scale_of_source = source_input.scale
         if (
             scale == "convert"
@@ -1111,8 +1282,745 @@ class NumericalInverse:
         result = np.asarray(
             convert(quantity, units[self.output.unit].pint).magnitude, dtype=float
         )
+        return result, failed
+
+    def _sets(self, target: Any) -> _Sets:
+        """The solutions of each target over the search interval, before the domains."""
+        forward = _forward(self.source)
+        verdict = self._verdict
+        x = self.source.inputs[0].identifier
+        sets = _Sets(target.size)
+        start, stop = self.search
+        ends = forward(np.array(self._valued))
+        # The direction proven, which steps back at junctions may hide from
+        # the ends alone.
+        increasing = (
+            verdict.direction == "increasing"
+            if verdict.direction is not None
+            else bool(ends[1] > ends[0])
+        )
+        known = ~np.isnan(target)
+        sets.state[~known] = "undefined"
+        solved, found, gap = self._segment(forward, target, self._valued, increasing)
+        point = known & found
+        sets.gap = known & gap
+        sets.put(point, "point", solved[point], solved[point])
+        sets.solved = np.where(point, solved, np.nan)
+        # Within a step back, the solutions interval by interval between the
+        # junctions that step back, over each of which the source is monotonic.
+        cuts = sorted(verdict.steps)
+        segments = list(pairwise([self._valued[0], *cuts, self._valued[1]]))
+        # A column by interval between junctions, then by junction, for a
+        # junction that holds a value of its own.
+        points = np.full((target.size, len(segments) + len(cuts)), np.nan)
+        within = np.zeros(target.size, dtype=bool)
+        for cut in cuts:
+            near = forward(
+                np.array([np.nextafter(cut, -np.inf), cut, np.nextafter(cut, np.inf)])
+            )
+            margin = _margin(PLATEAU_TOLERANCE, near)
+            within |= (target >= np.nanmin(near) - margin) & (
+                target <= np.nanmax(near) + margin
+            )
+        rows = np.flatnonzero(known & within)
+        if rows.size:
+            self._across_steps(forward, target, rows, cuts, increasing, sets, points)
+        # On a plateau, the interval of its branch.
+        reached = ~np.isnan(points)
+        beyond = forward(
+            np.array([np.nextafter(start, -np.inf), np.nextafter(stop, np.inf)])
+        )
+        for plateau in verdict.plateaus:
+            lowest, highest = plateau.value
+            margin = PLATEAU_TOLERANCE * max(abs(lowest), abs(highest))
+            rows = known & (target >= lowest - margin) & (target <= highest + margin)
+            if not rows.any():
+                continue
+            value = lowest if lowest == highest else plateau.value
+            at_ends = forward(np.array([plateau.low, plateau.high]))
+            joined = (at_ends >= lowest - margin) & (at_ends <= highest + margin)
+            closed = (
+                plateau.low_closed or bool(joined[0]),
+                plateau.high_closed or bool(joined[1]),
+            )
+            where = (
+                f"{float(target[np.flatnonzero(rows)[0]])!r} is the value of "
+                f"{self.source.key} on {'[' if closed[0] else '('}{plateau.low!r}, "
+                f"{plateau.high!r}{']' if closed[1] else ')'}, {value!r}"
+            )
+            # The interval between junctions that holds the plateau, and the
+            # solutions in the others.
+            own = int(np.searchsorted(cuts, plateau.low, side="right"))
+            others = np.delete(reached, own, axis=1).any(axis=1)
+            for row in np.flatnonzero(rows & others):
+                other = int(np.flatnonzero(np.delete(reached[row], own))[0])
+                other += other >= own
+                at = float(points[row, other])
+                span = (plateau.high, at) if at > plateau.high else (at, plateau.low)
+                crossed = [repr(c) for c in cuts if span[0] <= c <= span[1]]
+                steps = "step back" if len(crossed) == 1 else "steps back"
+                sets.why[int(row)] = (
+                    f"{where}, and is reached across the {steps} at {x} = "
+                    f"{', '.join(crossed)}, at {x} = {at!r}: an interval and a "
+                    "point, not represented"
+                )
+            for row in np.flatnonzero(rows & (sets.state == "interval")):
+                sets.why[int(row)] = f"{where}, and on another plateau: not represented"
+            # An end of the search interval is searched where the source keeps
+            # the value of the plateau beyond it.
+            keeps = (beyond >= lowest - margin) & (beyond <= highest + margin)
+            searched = (
+                plateau.low == start
+                and closed[0]
+                and bool(keeps[0])
+                and self._constant_beyond(start, -np.inf),
+                plateau.high == stop
+                and closed[1]
+                and bool(keeps[1])
+                and self._constant_beyond(stop, np.inf),
+            )
+            sets.put(rows, "interval", plateau.low, plateau.high, closed, searched)
+            sets.solved[rows] = np.nan
+        return sets
+
+    def _across_steps(
+        self,
+        forward: Callable[[Any], Any],
+        target: Any,
+        rows: Any,
+        cuts: list[float],
+        increasing: bool,
+        sets: _Sets,
+        points: Any,
+    ) -> None:
+        """The sets of the rows within the amplitude of a step back: the
+        solution in each interval between junctions that step back, two at
+        most, in ``points`` by interval."""
+        x = self.source.inputs[0].identifier
+        values = target[rows]
+        bounds = [self._valued[0], *cuts, self._valued[1]]
+        sides = [self._junction_side(forward, cut) for cut in cuts]
+        for j, (low, high) in enumerate(pairwise(bounds)):
+            # Each junction belongs to the branch that holds it: the side
+            # whose value it takes, or neither.
+            if j > 0 and sides[j - 1] != "after":
+                low = float(np.nextafter(low, np.inf))
+            if j < len(cuts) and sides[j] != "before":
+                high = float(np.nextafter(high, -np.inf))
+            solved, found, _ = self._segment(
+                forward, values, (low, high), increasing, PLATEAU_TOLERANCE
+            )
+            points[rows, j] = np.where(found, solved, np.nan)
+        # A junction whose value is its own: a solution where it is the target.
+        for i, (cut, side) in enumerate(zip(cuts, sides, strict=True)):
+            if side is None:
+                at = float(forward(np.array([cut]))[0])
+                hit = np.abs(values - at) <= PLATEAU_TOLERANCE * np.abs(values)
+                points[rows, len(cuts) + 1 + i] = np.where(hit, cut, np.nan)
+        here = ~np.isnan(points[rows])
+        count = here.sum(axis=1)
+        lowest = np.where(here, points[rows], np.inf).min(axis=1)
+        highest = np.where(here, points[rows], -np.inf).max(axis=1)
+        # One solution: the bisection over the whole interval found it, and
+        # a solution it found stays one.
+        main = sets.solved[rows]
+        count = np.where((count == 0) & np.isfinite(main), 1, count)
+        some = count > 0
+        lowest = np.where((count == 1) & np.isfinite(main), main, lowest)
+        highest = np.where((count == 1) & np.isfinite(main), main, highest)
+        sets.state[rows] = np.where(
+            count >= 2, "pair", np.where(some, "point", "empty")
+        )
+        sets.low[rows] = np.where(some, lowest, np.nan)
+        sets.high[rows] = np.where(some, highest, np.nan)
+        sets.low_closed[rows] = sets.high_closed[rows] = some
+        sets.low_searched[rows] = sets.high_searched[rows] = False
+        sets.gap[rows] &= ~some
+        # What evaluate gives: the solution of the whole bisection if it found
+        # one, either side.
+        sets.solved[rows] = np.where(
+            np.isfinite(main) & some, main, np.where(some, lowest, np.nan)
+        )
+        for many in np.flatnonzero(count > 2):
+            between = ", ".join(
+                repr(c) for c in cuts if lowest[many] <= c <= highest[many]
+            )
+            sets.why[int(rows[many])] = (
+                f"{float(values[many])!r} has more than two solutions, across the "
+                f"steps back at {x} = {between}"
+            )
+
+    @cached_property
+    def _definitions(self) -> tuple[Any, ...] | None:
+        """The piecewise definitions of the source, outer first, with their
+        branches, the values of the coefficients and constants by symbol,
+        and the input's symbol; None where a condition cannot be split."""
+        import sympy
+
+        expression = self.source.sympy_expression
+        nodes = [
+            n
+            for n in sympy.preorder_traversal(expression)
+            if isinstance(n, sympy.Piecewise)
+        ]
+        identifier = self.source.inputs[0].identifier
+        try:
+            pieces = [_pieces(node, [identifier]) for node in nodes]
+        except ExpressionError:
+            return None
+        pairs = [(c.identifier, c.value) for c in self.source.coefficients]
+        pairs += [(k.identifier, k.value) for k in self.source.constants]
+        values = {sympy.Symbol(name, real=True): value for name, value in pairs}
+        return nodes, pieces, values, sympy.Symbol(identifier, real=True)
+
+    @cached_property
+    def _junctions(self) -> Any:
+        """The finite ends of the conditions of the branches, sorted; None
+        where a condition cannot be split."""
+        if self._definitions is None:
+            return None
+        _, pieces, values, _ = self._definitions
+        ends = {
+            float(end.xreplace(values))
+            for branches in pieces
+            for piece in branches
+            for end in (piece.low, piece.high)
+        }
+        return np.array(sorted(e for e in ends if math.isfinite(e)))
+
+    def _branch_at(self, point: float) -> Any:
+        """The source's expression at a value of its input, each piecewise
+        definition replaced by the branch whose condition holds there, by
+        the conditions as :func:`~nomogram.monotonicity.monotonicity` reads
+        them, outer definition first: one nested in a branch that does not
+        hold needs none. None where a definition left has no branch that
+        holds, or where a condition cannot be split."""
+        import sympy
+
+        from nomogram.monotonicity import _branches
+
+        if self._definitions is None:
+            return None
+        nodes, pieces, values, symbol = self._definitions
+        chosen = {}
+        for node, branches in zip(nodes, pieces, strict=True):
+            one = _branches([node], [branches], (symbol,), ((point, point),), values)
+            if one is not None:
+                chosen.update(one)
+        branch = self.source.sympy_expression
+        # A definition nested in a branch is replaced once its parent is.
+        for _ in range(len(nodes)):
+            branch = branch.xreplace(chosen)
+        return None if branch.has(sympy.Piecewise) else branch
+
+    def _junction_side(self, forward: Callable[[Any], Any], cut: float) -> str | None:
+        """The side of a junction that steps back that holds it:
+        ``"before"`` or ``"after"``, by the conditions of the branches; None
+        where neither does, the junction holding a value of its own (a
+        branch that holds only there, or definitions that change there, one
+        holding it before and another after) or none (no branch holds
+        there). A
+        branch that holds only there, of the value of a side within
+        :data:`PLATEAU_TOLERANCE` and the change over a float either side,
+        belongs to that side."""
+        points = [np.nextafter(cut, -np.inf), cut, np.nextafter(cut, np.inf)]
+        before, at, after = (self._branch_at(float(p)) for p in points)
+        if at is None:
+            return None
+        if at == before and at != after:
+            return "before"
+        if at == after and at != before:
+            return "after"
+        near = forward(
+            np.array(
+                [
+                    np.nextafter(points[0], -np.inf),
+                    *points,
+                    np.nextafter(points[2], np.inf),
+                ]
+            )
+        )
+        margin = max(
+            _margin(PLATEAU_TOLERANCE, near[1:4]),
+            4 * abs(float(near[1] - near[0])),
+            4 * abs(float(near[4] - near[3])),
+        )
+        gaps = abs(float(near[2] - near[1])), abs(float(near[2] - near[3]))
+        if not (gaps[0] <= margin or gaps[1] <= margin):
+            return None
+        return "after" if gaps[1] < gaps[0] else "before"
+
+    def _constant_beyond(self, end: float, outward: float) -> bool:
+        """Whether the branch that holds just beyond an end of the search
+        interval, by its condition, is constant in the input: the value of
+        a plateau goes on beyond the end only then, though a side reaching
+        it continuously takes it at the end."""
+        import sympy
+
+        branch = self._branch_at(float(np.nextafter(end, outward)))
+        if branch is None:
+            return False
+        symbol = sympy.Symbol(self.source.inputs[0].identifier, real=True)
+        return bool(sympy.diff(branch, symbol) == 0)
+
+    def _segment(
+        self,
+        forward: Callable[[Any], Any],
+        target: Any,
+        ends: tuple[float, float],
+        increasing: bool,
+        tolerance: float = 0.0,
+    ) -> tuple[Any, Any, Any]:
+        """The solution of each target over an interval where the source is
+        monotonic, where it is one, and where the target lies in a gap.
+
+        A target is reached between the images of the ends, within
+        ``tolerance`` of them, relative. Within a gap where the source jumps
+        forward, the bisection ends on the jump: the source changes over the
+        last bracket more than ``COLLAPSE`` times the range of its finite
+        values over the search interval, and the bracket holds an end of
+        the conditions of its branches, or a side without value, or the
+        change is more than four times that over either bracket of the same
+        width at least a float away, as a source steep but continuous does
+        not, but for the bracket next to an end without a finite image. A
+        solution there only where the source takes the target at a side,
+        within :data:`PLATEAU_TOLERANCE`.
+        """
+        low, high = ends
+        solved, below, above = _bisect(forward, target, low, high, increasing)
+        images = forward(np.array(ends))
+        first, last = images if increasing else images[::-1]
+        margin = _margin(tolerance, images)
+        reached = (target >= first - margin) & (target <= last + margin)
+        whole = forward(np.array(self._valued))
+        if not np.isfinite(whole).all():
+            grid = forward(np.linspace(*self._valued, 101))
+            grid = grid[np.isfinite(grid)]
+            whole = np.array([grid.min(), grid.max()] if grid.size else [0.0, 0.0])
+        scale = COLLAPSE * abs(float(whole[1] - whole[0]))
+        with np.errstate(invalid="ignore"):
+            at_below, at_above = forward(below), forward(above)
+            width = above - below
+            change = np.abs(at_above - at_below)
+            # Either side, over a bracket of the same width a width away, at
+            # least a float (past a junction that holds a value of its own,
+            # the floats twice as close below a power of two): a source steep
+            # but continuous (1/x next to 0) changes within a factor four as
+            # much there. A side without value is left out; two, a jump.
+            left = np.minimum(below - width, np.nextafter(below, -np.inf))
+            further_left = np.minimum(below - 2 * width, np.nextafter(left, -np.inf))
+            right = np.maximum(above + width, np.nextafter(above, np.inf))
+            further_right = np.maximum(above + 2 * width, np.nextafter(right, np.inf))
+            beside = np.fmax(
+                np.abs(forward(left) - forward(further_left)),
+                np.abs(forward(further_right) - forward(right)),
+            )
+            jump = ~(change <= 4 * beside)
+            # An end of the conditions in the bracket, a float either side: a
+            # jump there, though another jump or a pole may be as close.
+            if self._junctions is not None:
+                lows = np.searchsorted(self._junctions, np.nextafter(below, -np.inf))
+                highs = np.searchsorted(
+                    self._junctions, np.nextafter(above, np.inf), side="right"
+                )
+                jump |= highs > lows
+            # Collapsed too where a side has no value (a junction that no
+            # branch holds): a solution only where the other side is the target.
+            collapsed = ~(change <= scale) & jump
+            close = PLATEAU_TOLERANCE * np.abs(target)
+            on_above = collapsed & (np.abs(at_above - target) <= close)
+            on_below = collapsed & ~on_above & (np.abs(at_below - target) <= close)
+        solved = np.where(on_above, above, np.where(on_below, below, solved))
+        found = reached & (~collapsed | on_above | on_below)
+        return solved, found, reached & collapsed & ~found
+
+    def _outside_at(self, values: Any, target: Any, basis: Basis) -> Any:
+        """Where values of the solved variable, with their targets, are outside."""
+        source_input = self.source.inputs[0]
+        given = {source_input.identifier: values, self.source.output.identifier: target}
+        # The bounds of the kinds of its own variables, which may be
+        # narrower than those of the source's: as a closed form would apply.
+        return (
+            self.source.outside_mask(given, basis)
+            | _beyond_kind(self.input, target)
+            | _beyond_kind(self.output, values, source_input.unit)
+        )
+
+    def _cut(
+        self,
+        ends: tuple[float, float],
+        closed: tuple[bool, bool],
+        target: float,
+        basis: Basis,
+    ) -> tuple[str, float, float, bool, bool]:
+        """The part of an interval of solutions the domains admit, for one target.
+
+        Returns its state (``"interval"``, ``"point"``, ``"outside"``, or
+        ``"split"`` when it falls in several parts), its ends and whether
+        they are closed. The admitted values change at a bound: of a
+        domain on the solved variable, the target for a relative bound, a
+        bound of a kind; elsewhere (a bound widened by its tolerance, a
+        domain of a part, a bound on another scale), where samples show it,
+        from just beyond the rounding of each bound, found by bisection. Two
+        changes between adjacent samples are not seen.
+        """
+        source_input = self.source.inputs[0]
+        low, high = ends
+        candidates = {
+            low,
+            high,
+            target,
+            *_bounds_on(self.source, source_input.identifier),
+        }
+        for variable in (source_input, self.output):
+            bounds = variable.kind_bounds
+            if bounds is not None:
+                candidates.update(
+                    _converted_bounds(
+                        bounds.low, bounds.high, bounds.unit, source_input.unit
+                    )
+                )
+        points = np.array(
+            sorted(c for c in candidates if math.isfinite(c) and low <= c <= high)
+        )
+
+        def beyond(values: Any) -> Any:
+            return self._outside_at(values, np.full(np.shape(values), target), basis)
+
+        if points.size > 1:
+            # Between two points, samples from just beyond the rounding of a
+            # bound (BOUND_TOLERANCE) next to each: a change next to a point (a
+            # bound widened by its tolerance, that of a part) is seen, the
+            # rounding of a bound at the point itself is not.
+            offset = 10 * BOUND_TOLERANCE * max(float(np.max(np.abs(points))), 1.0)
+            samples = np.linspace(points[:-1], points[1:], 11)
+            samples[0] = np.minimum(points[:-1] + offset, samples[1])
+            samples[-1] = np.maximum(points[1:] - offset, samples[-2])
+            flags = beyond(samples)
+            changes = flags[1:] != flags[:-1]
+            if changes.any():
+                below, above = samples[:-1][changes], samples[1:][changes]
+                side = flags[:-1][changes]
+                for _ in range(64):
+                    middle = (below + above) / 2
+                    same = beyond(middle) == side
+                    below = np.where(same, middle, below)
+                    above = np.where(same, above, middle)
+                points = np.union1d(points, np.concatenate([below, above]))
+        # Each point, and each open interval between two that holds a float.
+        parts: list[tuple[float, float]] = []
+        for here, after in zip(points, [*points[1:], np.nan], strict=True):
+            parts.append((float(here), float(here)))
+            if np.nextafter(here, np.inf) < after:
+                parts.append((float(here), float(after)))
+        admitted = ~beyond(np.array([(a + b) / 2 for a, b in parts]))
+        admitted[0] &= closed[0]
+        admitted[-1] &= closed[1]
+        kept = np.flatnonzero(admitted)
+        if kept.size == 0:
+            return "outside", math.nan, math.nan, False, False
+        if kept[-1] - kept[0] + 1 != kept.size:
+            return "split", low, high, closed[0], closed[1]
+        (start, first_end), (last_start, stop) = parts[kept[0]], parts[kept[-1]]
+        state = "point" if start == stop else "interval"
+        return state, start, stop, start == first_end, last_start == stop
+
+    def _domains(self, sets: _Sets, target: Any, basis: Basis) -> tuple[_Sets, Any]:
+        """The sets cut by the domains of ``basis`` and the bounds of kinds.
+
+        Returns them, and where a part of a set was cut away.
+        """
+        cut = sets.copy()
+        point = sets.state == "point"
+        pair = sets.state == "pair"
+        some = point | pair
+        low_out = np.zeros(target.size, dtype=bool)
+        high_out = np.zeros(target.size, dtype=bool)
+        low_out[some] = self._outside_at(sets.low[some], target[some], basis)
+        high_out[pair] = self._outside_at(sets.high[pair], target[pair], basis)
+        gone = (point & low_out) | (pair & low_out & high_out)
+        cut.put(gone, "outside", np.nan, np.nan, (False, False))
+        for kept, out in (
+            (sets.high, low_out & ~high_out),
+            (sets.low, high_out & ~low_out),
+        ):
+            rows = pair & out
+            cut.put(rows, "point", kept[rows], kept[rows])
+            cut.solved[rows] = kept[rows]
+        leaving = low_out | high_out
+        interval = sets.state == "interval"
+        interval[list(sets.why)] = False
+        for value in np.unique(target[interval]):
+            rows = interval & (target == value)
+            row = int(np.flatnonzero(rows)[0])
+            ends = (float(sets.low[row]), float(sets.high[row]))
+            closed = (bool(sets.low_closed[row]), bool(sets.high_closed[row]))
+            state, low, high, low_closed, high_closed = self._cut(
+                ends, closed, float(value), basis
+            )
+            if state == "split":
+                for each in np.flatnonzero(rows):
+                    cut.why[int(each)] = (
+                        f"the solutions of {float(value)!r}, on [{ends[0]!r}, "
+                        f"{ends[1]!r}], fall in several parts of the {basis} "
+                        f"domains of {self.source.key}: not represented"
+                    )
+                leaving |= rows
+                continue
+            searched = (
+                bool(sets.low_searched[row]) and low == ends[0],
+                bool(sets.high_searched[row]) and high == ends[1],
+            )
+            cut.put(rows, state, low, high, (low_closed, high_closed), searched)
+            if (state, low, high, low_closed, high_closed) != (
+                "interval",
+                *ends,
+                *closed,
+            ):
+                leaving |= rows
+        return cut, leaving
+
+    def solutions(
+        self,
+        *,
+        outside: Outside = "nan",
+        basis: Basis = "stated",
+        scale: ScaleConversion = "convert",
+        **inputs: Any,
+    ) -> SolutionSet:
+        """The set of solutions of each target, over the search interval.
+
+        Parameters
+        ----------
+        outside : {"nan", "warn", "raise", "ignore"}
+            What the validity domains of the source, and the bounds of the
+            kinds, do to a set: with ``"nan"`` (default), they cut it, by
+            their fixed and relative bounds, a set wholly outside becoming
+            ``"outside"``; with ``"warn"``, a
+            :class:`~nomogram.model.ValidityWarning` when a part of a set
+            is outside, the sets left whole; with ``"raise"``, an
+            :class:`~nomogram.model.OutOfDomainError` then; with
+            ``"ignore"``, neither cut nor message.
+        basis : {"stated", "physical", "all"}
+            Which domains of the source apply.
+        scale : {"convert", "ignore"}
+            As for :meth:`evaluate`.
+        **inputs : pint.Quantity
+            The one input, by identifier.
+
+        Returns
+        -------
+        SolutionSet
+            The sets, of the shape of the input.
+
+        Raises
+        ------
+        TypeError
+            If the input is missing or unexpected.
+        ValueError
+            If ``outside``, ``basis`` or ``scale`` is not one of its values.
+        OutOfDomainError
+            With ``outside="raise"``, if a part of a set is outside a
+            domain, or a value beyond a scale conversion.
+        InversionError
+            If the solutions of a target are none of the sets represented:
+            the interval of a plateau with a point across a step back, more
+            than two points across steps back, or, with ``outside="nan"``,
+            an interval the domains split in several parts.
+        ScaleConversionError
+            As for :meth:`evaluate`.
+        """
+        target = self._target(inputs, outside, basis, scale)
+        flat = target.ravel()
+        sets = self._sets(flat)
+        if outside != "ignore":
+            cut, leaving = self._domains(sets, flat, basis)
+            if outside == "nan":
+                sets = cut
+            elif leaving.any():
+                message = (
+                    f"{self.key}: {int(leaving.sum())} set(s) of solutions partly "
+                    f"or wholly outside the {basis} domain of {self.source.key}"
+                )
+                if outside == "raise":
+                    raise OutOfDomainError(message)
+                warnings.warn(message, ValidityWarning, stacklevel=2)
+        if sets.why:
+            msg = f"{self.key}: {sets.why[min(sets.why)]}"
+            raise InversionError(msg)
+        ends, failed = self._from_source(
+            np.concatenate([sets.low, sets.high]), outside, scale
+        )
+        low, high = ends[: flat.size], ends[flat.size :]
+        failed_low, failed_high = failed[: flat.size], failed[flat.size :]
+        # An interval partly beyond the conversion keeps its part within,
+        # each end cut there closed and not searched.
+        for row in np.flatnonzero(
+            (sets.state == "interval") & (failed_low ^ failed_high)
+        ):
+            carried = self._carried(float(sets.low[row]), float(sets.high[row]))
+            if carried is None:
+                continue
+            for cut, side, flags in (
+                (failed_low[row], 0, (sets.low_closed, sets.low_searched)),
+                (failed_high[row], 1, (sets.high_closed, sets.high_searched)),
+            ):
+                if cut:
+                    (low, high)[side][row] = carried[side]
+                    flags[0][row], flags[1][row] = True, False
+            failed_low[row] = failed_high[row] = False
+        undefined = failed_low | failed_high
+        state = np.where(undefined, "undefined", sets.state)
+        low = np.where(undefined, np.nan, low)
+        high = np.where(undefined, np.nan, high)
+        unit = semantic_catalog().units[self.output.unit].pint
+
+        def shaped(values: Any) -> Any:
+            values = np.array(values).reshape(target.shape)
+            if values.ndim == 0:
+                return values.item()
+            values.flags.writeable = False
+            return values
+
+        return SolutionSet(
+            state=shaped(state),
+            low=Q_(shaped(low), unit),
+            high=Q_(shaped(high), unit),
+            low_closed=shaped(sets.low_closed & ~undefined),
+            high_closed=shaped(sets.high_closed & ~undefined),
+            low_searched=shaped(sets.low_searched & ~undefined),
+            high_searched=shaped(sets.high_searched & ~undefined),
+        )
+
+    def _carried(self, low: float, high: float) -> tuple[float, float] | None:
+        """An interval of the source's input carried to the reference scale,
+        in the output's unit, without its part beyond the conversion; None
+        when no value of it converts."""
+        units = semantic_catalog().units
+        source_input = self.source.inputs[0]
+        definition = source_input.scale
+        if definition is None:
+            return None
+        table = units[str(definition.unit)].pint
+        on_scale = convert(
+            Q_(np.array([low, high]), units[source_input.unit].pint), table
+        ).magnitude
+        carried = definition.interval_to_reference(*(float(v) for v in on_scale))
+        if carried is None:
+            return None
+        result = convert(Q_(np.array(carried), table), units[self.output.unit].pint)
+        return float(result.magnitude[0]), float(result.magnitude[1])
+
+    def evaluate(
+        self,
+        *,
+        outside: Outside = "nan",
+        basis: Basis = "stated",
+        scale: ScaleConversion = "convert",
+        **inputs: Any,
+    ) -> Any:
+        """Solve for the output, by vectorised bisection.
+
+        Parameters
+        ----------
+        outside : {"nan", "warn", "raise", "ignore"}
+            Behaviour outside the validity domains of the source, and
+            beyond a scale conversion (NaN whatever the option), as for
+            :meth:`~nomogram.model.Formulation.evaluate`. With ``"nan"``,
+            the domains cut the set of solutions before it is looked at, so
+            that an interval they cut down to one point gives that point.
+        basis : {"stated", "physical", "all"}
+            Which domains of the source apply.
+        scale : {"convert", "ignore"}
+            With ``"convert"`` (default), the input is taken on the
+            reference scale of its kind and converted to the scale of the
+            source's output, and the result converted from the scale of
+            the source's input to the reference scale; ``"ignore"`` uses
+            values as they are.
+        **inputs : pint.Quantity
+            The one input, by identifier.
+
+        Returns
+        -------
+        pint.Quantity
+            The result, in the output unit; NaN where the input is beyond
+            the image of the search interval, and where its solutions form
+            an interval, are none, or are none of the sets
+            :meth:`solutions` represents; within a step back, one of its
+            two solutions.
+
+        Raises
+        ------
+        TypeError
+            If the input is missing or unexpected.
+        ValueError
+            If ``outside``, ``basis`` or ``scale`` is not one of its values.
+        OutOfDomainError
+            With ``outside="raise"``, if a result is outside a domain, or
+            a value beyond a scale conversion; never for a target whose
+            solutions form an interval, which gives NaN.
+        ScaleConversionError
+            With ``scale="convert"``, if a scale cannot be converted; with
+            ``scale="ignore"``, if the input is not written as its scale
+            writes it: with a unit on a scale of numbers (Practical
+            Salinity), bare on a scale in per mille (Knudsen salinity).
+
+        Warns
+        -----
+        RootWarning
+            Where the solutions of a target form an interval (a plateau of
+            the source), or are none of the sets :meth:`solutions`
+            represents; and within a gap of the image where the source
+            jumps forward.
+        """
+        target = self._target(inputs, outside, basis, scale)
+        flat = target.ravel()
+        sets = self._sets(flat)
+        if outside == "nan":
+            sets = self._domains(sets, flat, basis)[0]
+        source_input = self.source.inputs[0]
+        gap = sets.gap & (sets.state == "empty")
+        if gap.any():
+            message = (
+                f"{self.key}: NaN for {int(gap.sum())} within a gap of the "
+                f"image of {self.source.key}, which jumps forward there: no "
+                f"value of {source_input.identifier} gives them"
+            )
+            warnings.warn(message, RootWarning, stacklevel=2)
+        unrepresented = np.zeros(flat.size, dtype=bool)
+        unrepresented[list(sets.why)] = True
+        several = (sets.state == "interval") & ~unrepresented
+        if several.any():
+            message = (
+                f"{self.key}: NaN for {int(several.sum())} target(s) whose "
+                f"solutions are not one point (a plateau of {self.source.key}): "
+                "solutions() gives them"
+            )
+            warnings.warn(message, RootWarning, stacklevel=2)
+        if unrepresented.any():
+            message = (
+                f"{self.key}: NaN for {int(unrepresented.sum())} target(s) whose "
+                f"solutions are none of the sets solutions() represents: "
+                f"{sets.why[min(sets.why)]}"
+            )
+            warnings.warn(message, RootWarning, stacklevel=2)
+        several |= unrepresented
+        solved = np.where(
+            sets.state == "point",
+            sets.low,
+            np.where(sets.state == "pair", sets.solved, np.nan),
+        )
+        solved[unrepresented] = np.nan
+        if outside in ("warn", "raise"):
+            mask = self._outside_at(solved, flat, basis) & ~several
+            if mask.any():
+                message = f"{self.key}: {int(mask.sum())} value(s) outside the {basis} domain of {self.source.key}"
+                if outside == "raise":
+                    raise OutOfDomainError(message)
+                warnings.warn(message, ValidityWarning, stacklevel=2)
+        result = self._from_source(solved, outside, scale)[0].reshape(target.shape)
         magnitude = result.item() if result.ndim == 0 else result
-        return Q_(magnitude, units[self.output.unit].pint)
+        return Q_(magnitude, semantic_catalog().units[self.output.unit].pint)
 
 
 def invert(
@@ -1173,7 +2081,9 @@ def invert(
     search : (float, float), optional
         Interval of x searched by numerical inversion, in x's unit;
         defaults to the source's stated validity domain. It must be
-        increasing, and the source monotonic over it.
+        increasing, and the source monotonic over it, in the wide sense,
+        and not constant: :meth:`NumericalInverse.solutions` gives the
+        interval of a constant branch.
     step_back : float, optional
         For a numerical inverse of a piecewise definition that steps back
         at a junction: the largest width accepted, in x's unit, of the
@@ -1195,7 +2105,8 @@ def invert(
         is not monotonic over the search interval (a derivative that
         changes sign there, proven or found on samples, or a piecewise
         definition that steps back at a junction beyond what is accepted),
-        or if ``step_back`` is negative.
+        or is constant over it (no inverse), or if ``step_back`` is
+        negative.
     """
     _check(formulation, solve_for, output, input)
     if search is not None and not float(search[0]) < float(search[1]):

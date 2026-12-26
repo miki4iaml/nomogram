@@ -226,7 +226,8 @@ expression = "piecewise((0, T <= T_ice), (((T - T_ice) / (T_0 - T_ice)) ** 2, T_
   piecewise too, its conditions being those images. A constant branch,
   such as the 0 and 1 of a mixed-phase fraction, has no inverse branch:
   its value has a whole interval of solutions. Otherwise the inverse is
-  numerical, and gives one end of such an interval (see
+  numerical: `solutions()` gives that interval, and `evaluate` NaN with
+  a warning there (see
   [the approach](approach.md#6-derived-formulations-are-checked-both-ways)).
 
 ### Implicit equations
