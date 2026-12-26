@@ -21,11 +21,14 @@ over a search interval, once the formulation is proven monotonic there
 no proof concludes; it is refused where the formulation is not.
 
 A closed form is kept only if the formulation is **strictly monotonic**
-where it would hold: over the validity domains its source states, or,
-without one, over the search interval or the values it is checked on
-(nomogram proves it by interval arithmetic, or checks it on samples when
-no proof concludes). Otherwise a single solution would stand for several,
-and the inverse is numerical. A piecewise definition is inverted branch
+where it would hold: over the values its validity domains admit (the
+domains its citations state, by union between citations, within its
+physical domains), an open end as far as the search interval or a few
+ordinary values; without a domain, over the search interval or those
+ordinary values. nomogram proves it by interval arithmetic, or checks it
+on samples when no proof concludes, and picks the solution on samples
+taken there. Otherwise a single solution would stand for several, and
+the inverse is numerical. A piecewise definition is inverted branch
 by branch, **provided each branch is strictly monotonic on its
 interval** (a constant branch is not): each branch then needs a closed
 form, and the images of the intervals, which become the conditions of
@@ -105,6 +108,11 @@ STEP_BACK_TOLERANCE = 1e-4
 #: no proof of its monotonicity concludes, besides the grid of the solver
 #: of implicit equations (geometric near each end and around 0).
 _SAMPLES = 2001
+
+#: Ordinary values of an input, on which a closed form is checked where
+#: neither the validity domains nor the search interval bound it: 5 to 35
+#: in the input's unit (degC for a temperature), 278.15 to 308.15 in K.
+_ORDINARY = (5.0, 35.0)
 
 #: Name of the offset coefficient, 273.15 K, added when the result changes
 #: from K to degC or back (t = T - T0, SI Brochure, section 2.3.1).
@@ -349,41 +357,76 @@ def _branch_direction(
     )
 
 
-def _check_samples(interval: tuple[float, float] | None, unit: str) -> Any:
-    """The values of the input a closed form is checked on: inside the
-    interval searched, or ordinary temperatures without a finite one, to
-    pick the right branch of a solution."""
-    if interval is not None and np.isfinite(interval).all():
-        return np.linspace(interval[0], interval[1], 7)[1:-1]
-    return np.array([5.0, 20.0, 35.0]) + (273.15 if unit == "K" else 0.0)
+def _admitted(formulation: Formulation, solve_for: str) -> tuple[float, float]:
+    """The smallest interval of the input holding every value its validity
+    domains admit, an end possibly infinite: the union of the domains its
+    citations state, each citation's applying together, within its
+    physical domains; ``(-inf, inf)`` without any."""
+    low, high = -np.inf, np.inf
+    stated = []
+    for citation in formulation.citations:
+        bounds = [
+            d.bounds[solve_for]
+            for d in citation.domains
+            if d.basis.value == "stated" and solve_for in d.bounds
+        ]
+        if bounds:
+            start = max(float(b[0]) for b in bounds)
+            stop = min(float(b[1]) for b in bounds)
+            if start <= stop:
+                stated.append((start, stop))
+    if stated:
+        low = min(start for start, _ in stated)
+        high = max(stop for _, stop in stated)
+    for d in formulation.domains:
+        if d.basis.value == "physical" and solve_for in d.bounds:
+            low = max(low, float(d.bounds[solve_for][0]))
+            high = min(high, float(d.bounds[solve_for][1]))
+    return low, high
+
+
+def _check_window(
+    formulation: Formulation,
+    solve_for: str,
+    search: tuple[float, float] | None,
+    unit: str,
+) -> tuple[float, float]:
+    """The finite interval of the input on which a closed form is checked:
+    where its validity domains admit values (:func:`_admitted`), an
+    infinite end replaced by the end of ``search`` on that side, or else by
+    ordinary values (:data:`_ORDINARY`), so that an infinite end is checked
+    only that far."""
+    low, high = _admitted(formulation, solve_for)
+    if search is not None:
+        if not np.isfinite(low) and np.isfinite(search[0]) and search[0] < high:
+            low = float(search[0])
+        if not np.isfinite(high) and np.isfinite(search[1]) and search[1] > low:
+            high = float(search[1])
+    first, last = (v + (273.15 if unit == "K" else 0.0) for v in _ORDINARY)
+    if np.isfinite(low) and np.isfinite(high):
+        return low, high
+    if np.isfinite(low):
+        return low, max(last, low + last - first)
+    if np.isfinite(high):
+        return min(first, high - last + first), high
+    return first, last
+
+
+def _check_samples(window: tuple[float, float]) -> Any:
+    """The values of the input a closed form is checked on, inside the
+    window of :func:`_check_window`, to pick the right branch of a
+    solution."""
+    return np.linspace(window[0], window[1], 7)[1:-1]
 
 
 def _not_monotonic(
-    formulation: Formulation,
-    solve_for: str,
-    samples: Any,
-    search: tuple[float, float] | None = None,
+    formulation: Formulation, solve_for: str, window: tuple[float, float]
 ) -> str:
     """Why a source without a piecewise definition is not strictly monotonic
-    where its closed-form inverse would hold, or an empty string
-    (:func:`_branch_direction`): over every stated validity domain on the
-    input, an end possibly infinite; without one, over ``search`` when it
-    is finite, or over the span of the samples."""
-    stated = [
-        d.bounds[solve_for]
-        for d in formulation.domains
-        if d.basis.value == "stated" and solve_for in d.bounds
-    ]
-    if stated:
-        # The closed form carries every domain: the smallest interval
-        # holding them all.
-        low = float(min(low for low, _ in stated))
-        high = float(max(high for _, high in stated))
-    elif search is not None and np.isfinite(search).all() and search[0] < search[1]:
-        low, high = float(search[0]), float(search[1])
-    else:
-        low, high = float(np.min(samples)), float(np.max(samples))
-    inside = _branch_samples(low, high, samples)
+    over the window of :func:`_check_window`, where its closed-form inverse
+    would hold, or an empty string (:func:`_branch_direction`)."""
+    low, high = window
+    inside = _branch_samples(low, high, _check_samples(window))
     direction, why = _branch_direction(
         formulation, solve_for, low, high, inside, _forward(formulation)
     )
@@ -566,19 +609,21 @@ def _symbolic(
     input: Variable,
     key: str,
     label: str,
-    samples: Any,
-    search: tuple[float, float] | None = None,
+    window: tuple[float, float],
 ) -> Formulation | str:
     """The closed-form inverse, or why there is none.
 
-    Without a piecewise definition, a closed form found is kept only if the
-    source is strictly monotonic where it would hold, as each branch of a
-    piecewise definition must be (:func:`_not_monotonic`); otherwise a
-    single solution of ``sympy.solve`` would stand for all of them.
+    The solution is picked on samples inside ``window``
+    (:func:`_check_window`). Without a piecewise definition, a closed form
+    found is kept only if the source is strictly monotonic over the window,
+    as each branch of a piecewise definition must be on its interval
+    (:func:`_not_monotonic`); otherwise a single solution of
+    ``sympy.solve`` would stand for all of them.
     """
     import sympy
 
     none = f"no closed form found for {solve_for}"
+    samples = _check_samples(window)
     if formulation.sympy_expression.has(sympy.Piecewise):
         found = _closed_form_of_pieces(formulation, solve_for, output, input, samples)
     else:
@@ -590,11 +635,7 @@ def _symbolic(
             input,
             samples,
         )
-        why = (
-            ""
-            if found is None
-            else _not_monotonic(formulation, solve_for, samples, search)
-        )
+        why = "" if found is None else _not_monotonic(formulation, solve_for, window)
         if why:
             return (
                 f"the closed form found for {solve_for} is refused, "
@@ -973,17 +1014,21 @@ def invert(
         inversion; the others force one method. A closed form is kept
         only if the source is strictly monotonic (proven, or checked on
         samples where no proof concludes) over the smallest interval
-        holding its stated validity domains, an end possibly infinite;
-        without one, over ``search``, or over the span of the values the
-        closed form is checked on (5 to 35 in the unit of the input,
-        278.15 to 308.15 in K). A piecewise definition
+        holding the values its validity domains admit: the domains its
+        citations state, by union between citations (those of one
+        citation apply together), within its physical domains; an
+        infinite end is replaced by the end of ``search`` on that side,
+        or else by ordinary values (5 to 35 in the unit of the input,
+        278.15 to 308.15 in K), and without a domain the interval is
+        ``search`` or those values. The solution is picked on samples
+        inside that interval. A piecewise definition
         has a closed form only if each branch is strictly monotonic on
         its interval, has a closed form itself, and the images of the
         intervals do not overlap.
     search : (float, float), optional
         Interval of x searched by numerical inversion, in x's unit;
-        defaults to the source's stated validity domain. The source must
-        be monotonic over it.
+        defaults to the source's stated validity domain. It must be
+        increasing, and the source monotonic over it.
     step_back : float, optional
         For a numerical inverse of a piecewise definition that steps back
         at a junction: the largest width accepted, in x's unit, of the
@@ -1008,6 +1053,9 @@ def invert(
         or if ``step_back`` is negative.
     """
     _check(formulation, solve_for, output, input)
+    if search is not None and not float(search[0]) < float(search[1]):
+        msg = f"the search interval must be increasing, not {search}"
+        raise InversionError(msg)
     if step_back is not None and not step_back >= 0:
         msg = f"step_back must be positive or zero, not {step_back!r}"
         raise InversionError(msg)
@@ -1039,10 +1087,8 @@ def invert(
     label = label or f"Inverse of: {formulation.label}"
     interval = search or _bounds(formulation, solve_for)
     if method != "numerical":
-        samples = _check_samples(interval, source_input.unit)
-        closed = _symbolic(
-            formulation, solve_for, output, input, key, label, samples, search
-        )
+        window = _check_window(formulation, solve_for, search, source_input.unit)
+        closed = _symbolic(formulation, solve_for, output, input, key, label, window)
         if isinstance(closed, Formulation):
             return closed
         if method == "symbolic":

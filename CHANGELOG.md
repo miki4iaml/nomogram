@@ -36,18 +36,24 @@ and this project adheres to
   as a quadratic dome (the density of fresh water around 4 °C): one
   solution of SymPy stood for both, and values with two solutions came
   out as NaN without a warning. A closed form is now kept only if the
-  source is strictly monotonic over its stated domains, or, without one,
-  over the search interval or the values the closed form is checked on,
-  as each branch of a piecewise definition already had to be; otherwise
-  `"auto"` falls back to the numerical inverse, and `"symbolic"` raises
-  an error that names the verdict. No closed form of the catalog changes.
+  source is strictly monotonic where the closed form holds: over the
+  values its validity domains admit (by union between citations, within
+  the physical domains), an open end as far as the search interval or a
+  few ordinary values; without a domain, over the search interval or
+  those values. Its solution is picked on samples taken there, and no
+  longer on ordinary values outside a domain. Each branch of a piecewise
+  definition already had to be so; otherwise `"auto"` falls back to the
+  numerical inverse, and `"symbolic"` raises an error that names the
+  verdict. No closed form of the catalog changes. An empty or reversed
+  search interval is now refused before any method is tried.
 - `monotonicity` could fail to prove a monotonic function because of
   the unit of its variables: the boxes it halves stopped at a width
   fixed in the unit, so that the same Köhler curve was proven with the
-  diameter in micrometres and not in metres. The widths are now taken
-  relative to the box the proof starts from, on a logarithmic scale
-  where it spans decades, and the verdict no longer depends on the
-  unit.
+  diameter in micrometres and not in metres. Each width is now taken
+  relative to the magnitude of its box (near 0, to a millionth of the box
+  searched), and the verdict no longer depends on the unit. A box whose
+  ends multiply beyond the range of a float, such as 1e-200 to 1e-150,
+  no longer raises an error.
 
 ## [0.11.0] - 2026-12-01
 

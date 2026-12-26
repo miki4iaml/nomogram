@@ -63,6 +63,10 @@ JUNCTION_TOLERANCE = 1e-12
 #: Relative width below which a sub-box is not halved again.
 _RESOLUTION = 1e-9
 
+#: Fraction of the width of a box searched across 0 below which the magnitude of a
+#: sub-box no longer scales its width: the resolution near 0.
+_FLOOR = 1e-6
+
 #: Relative precision of the largest step back at a junction over other inputs.
 _PRECISION = 1e-3
 
@@ -673,10 +677,10 @@ def _largest(
 
 
 def _widest(box: Box, initial: Box) -> int | None:
-    """The variable along which a box is widest, relative to the box the
-    search started from (``initial``), so that the proof does not depend on
-    the unit; None when every relative width is below :data:`_RESOLUTION`,
-    or for a point."""
+    """The variable along which a box is widest, each width relative to its
+    magnitude (:func:`_relative_width`), so that the proof does not depend
+    on the unit; None when every relative width is below
+    :data:`_RESOLUTION`, or for a point."""
     widths = [
         _relative_width(span, start) for span, start in zip(box, initial, strict=True)
     ]
@@ -686,27 +690,30 @@ def _widest(box: Box, initial: Box) -> int | None:
 
 
 def _relative_width(span: tuple[float, float], start: tuple[float, float]) -> float:
-    """The width of an interval as a fraction of the one it was cut from:
-    on a logarithmic scale where that one spans decades of one sign, as
-    :func:`_halves` halves it, on a linear scale otherwise; 0 for a point."""
+    """The width of an interval relative to the larger magnitude of its
+    ends: a ratio of lengths, independent of the unit; 0 for a point. Where
+    the interval the search started from (``start``) holds 0, near which
+    magnitudes vanish, the magnitude is taken no smaller than
+    :data:`_FLOOR` of its width."""
     low, high = span
     first, last = start
     if not last > first:
         return 0.0
-    if first > 0 and last / first > 10:
-        return math.log(high / low) / math.log(last / first)
-    if last < 0 and first / last > 10:
-        return math.log(low / high) / math.log(first / last)
-    return (high - low) / (last - first)
+    magnitude = max(abs(low), abs(high))
+    if first <= 0 <= last:
+        magnitude = max(magnitude, _FLOOR * (last - first))
+    return (high - low) / magnitude
 
 
 def _halves(box: Box, k: int) -> tuple[Box, Box]:
     """Halve dimension k: geometrically where the interval spans decades of one sign."""
     low, high = box[k]
+    # Square roots taken apart: their product neither overflows nor
+    # underflows where that of the ends would.
     if low > 0 and high / low > 10:
-        middle = math.sqrt(low * high)
+        middle = math.sqrt(low) * math.sqrt(high)
     elif high < 0 and low / high > 10:
-        middle = -math.sqrt(low * high)
+        middle = -(math.sqrt(-low) * math.sqrt(-high))
     else:
         middle = (low + high) / 2
     left, right = list(box), list(box)

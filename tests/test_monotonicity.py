@@ -458,12 +458,33 @@ def test_the_proof_does_not_depend_on_the_unit(
 
 
 @pytest.mark.parametrize("scale", [1.0, 1e-3, 1e3])
-def test_a_box_over_decades_is_proven(scale: float) -> None:
-    # A slope (x - 1)^2 + 1e-4 that nears 0 at the bottom of six decades:
-    # halved geometrically there, the box is measured on the same
-    # logarithmic scale, whatever the unit.
-    expression = (
-        f"(t / {scale!r}) ** 3 / 3 - (t / {scale!r}) ** 2 + 1.0001 * t / {scale!r}"
-    )
-    verdict = monotonicity(one(expression), "t", (scale, 1e6 * scale))
+@pytest.mark.parametrize(
+    ("low", "high", "sign"),
+    [(1.0, 1e6, 1.0), (0.0, 1e6, 1.0), (-1.0, 1e6, 1.0), (-1e6, -1.0, -1.0)],
+)
+def test_a_box_over_decades_is_proven(
+    scale: float, low: float, high: float, sign: float
+) -> None:
+    # A slope (x - 1)^2 + 1e-4 that nears 0 near the bottom of six decades,
+    # from 1, from 0 or across it, or mirrored below 0: each width measured
+    # against the magnitude of its box, the proof is the same in any unit.
+    x = f"({sign!r} * t / {scale!r})"
+    expression = f"{x} ** 3 / 3 - {x} ** 2 + 1.0001 * {x}"
+    verdict = monotonicity(one(expression), "t", (low * scale, high * scale))
+    direction = "increasing" if sign > 0 else "decreasing"
+    assert (verdict.status, verdict.direction) == ("proven", direction)
+
+
+@pytest.mark.parametrize(
+    ("low", "high", "shift"), [(1e-200, 1e-150, 461.0), (1e150, 1e200, -345.0)]
+)
+def test_a_box_of_extreme_values_is_proven(
+    low: float, high: float, shift: float
+) -> None:
+    # Halved geometrically where the product of its ends would underflow or
+    # overflow: a polynomial in u = ln t + shift whose slope, (u - 1)^2 +
+    # 0.01 over t, nears 0 inside the box.
+    u = f"(ln(t) + {shift!r})"
+    expression = f"{u} ** 3 / 3 - {u} ** 2 + 1.01 * {u}"
+    verdict = monotonicity(one(expression), "t", (low, high))
     assert (verdict.status, verdict.direction) == ("proven", "increasing")

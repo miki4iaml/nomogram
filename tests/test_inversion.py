@@ -5,7 +5,7 @@
 
 import math
 import re
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pytest
@@ -409,7 +409,8 @@ def test_no_numerical_inverse_where_its_source_is_undefined_or_steps_back(
 def test_a_search_interval_is_finite_and_increasing(
     search: tuple[float, float],
 ) -> None:
-    with pytest.raises(InversionError, match="finite and increasing"):
+    # An empty or reversed interval is refused before any method is tried.
+    with pytest.raises(InversionError, match="must be (finite and )?increasing"):
         invert(
             TESTS["down"],
             "t",
@@ -827,6 +828,11 @@ authors = "Author, A."
 title = "A title"
 status = "verified"
 
+[references.other]
+authors = "Other, O."
+title = "Another title"
+status = "verified"
+
 [formulations.d]
 label = "Quadratic dome"
 expression = "r0 * (1 - a / 2 * (t - tm) ** 2)"
@@ -834,19 +840,28 @@ fixed_units = true
 output = {{ identifier = "p", kind = "VapourPressure", unit = "PA", description = "out" }}
 inputs = [{{ identifier = "t", kind = "CelsiusTemperature", unit = "DEG_C", description = "in" }}]
 coefficients = {{ r0 = 999.98, a = 1.6509e-5, tm = {top!r} }}
-
-[[formulations.d.citations]]
-reference = "src"
 {domains}"""
 
 
-def dome(top: float, *bounds: str) -> Formulation:
+def dome(
+    top: float,
+    *bounds: str,
+    other: tuple[str, ...] = (),
+    physical: tuple[str, ...] = (),
+) -> Formulation:
     """A quadratic dome highest at ``top`` degC (at 3.98, the density of
-    fresh water, Mironov 2008, equation 20), with these stated domains."""
-    domains = "".join(
-        f"\n[[formulations.d.citations.domains]]\nbounds = {{ t = {b} }}\n"
-        for b in bounds
-    )
+    fresh water, Mironov 2008, equation 20): with these stated domains in a
+    first citation, those of ``other`` in a second, and these physical
+    domains."""
+
+    def tables(name: str, items: tuple[str, ...]) -> str:
+        return "".join(f"\n[[{name}]]\nbounds = {{ t = {b} }}\n" for b in items)
+
+    domains = tables("formulations.d.domains", physical)
+    for reference, items in (("src", bounds), ("other", other)):
+        if reference == "src" or items:
+            domains += f'\n[[formulations.d.citations]]\nreference = "{reference}"\n'
+            domains += tables("formulations.d.citations.domains", items)
     return load_catalog([DOME.format(top=top, domains=domains)]).formulations["d"]
 
 
@@ -875,20 +890,31 @@ def test_a_closed_form_needs_a_monotonic_source() -> None:
 
 
 @pytest.mark.parametrize(
-    ("bounds", "search", "interval"),
+    ("top", "bounds", "other", "physical", "search", "interval"),
     [
-        # A domain open on one side: proven up to the samples beyond its end.
-        (("[0.0, inf]",), None, "[0.0, 34.3]"),
-        # Several domains: the closed form carries each, checked over all.
-        (("[0.0, 30.0]", "[5.0, 30.0]"), None, "[0.0, 30.0]"),
-        # No domain: over the search interval given.
-        ((), (0.0, 30.0), "[0.0, 30.0]"),
+        # A domain open on one side: checked as far as the ordinary values
+        # beyond its end, or as the search interval.
+        (3.98, ("[0.0, inf]",), (), (), None, "[0.0, 35.0]"),
+        (900.0, ("[0.0, inf]",), (), (), (0.0, 1000.0), "[0.0, 1000.0]"),
+        # Two citations: the closed form carries both, checked over their union.
+        (3.98, ("[5.0, 30.0]",), ("[0.0, 30.0]",), (), None, "[0.0, 30.0]"),
+        # A physical domain alone.
+        (3.98, (), (), ("[0.0, 30.0]",), None, "[0.0, 30.0]"),
+        # No domain: over the search interval given, an open end as far as
+        # the ordinary values.
+        (3.98, (), (), (), (0.0, 30.0), "[0.0, 30.0]"),
+        (3.98, (), (), (), (0.0, math.inf), "[0.0, 35.0]"),
     ],
 )
 def test_where_a_closed_form_is_checked(
-    bounds: tuple[str, ...], search: tuple[float, float] | None, interval: str
+    top: float,
+    bounds: tuple[str, ...],
+    other: tuple[str, ...],
+    physical: tuple[str, ...],
+    search: tuple[float, float] | None,
+    interval: str,
 ) -> None:
-    source = dome(3.98, *bounds)
+    source = dome(top, *bounds, other=other, physical=physical)
     with pytest.raises(InversionError, match=refused_over(interval)):
         invert(
             source,
@@ -900,10 +926,9 @@ def test_where_a_closed_form_is_checked(
         )
 
 
-def test_a_closed_form_checked_on_its_samples() -> None:
-    # No domain and no search: over the values the closed form is checked
-    # on, from 5 to 35 degC, all above the top; and so with a search
-    # interval open on one side, which has no samples of its own.
+def test_a_closed_form_checked_where_it_holds() -> None:
+    # No domain and no search: over the ordinary values, from 5 to 35
+    # degC, all above the top; and so with a search interval open above.
     for search in (None, (0.0, math.inf)):
         found = invert(
             dome(-10.0), "t", output=TEMPERATURE, input=PRESSURE, search=search
@@ -912,6 +937,34 @@ def test_a_closed_form_checked_on_its_samples() -> None:
     assert isinstance(
         invert(dome(3.98), "t", output=TEMPERATURE, input=PRESSURE), Formulation
     )
+    # The domains of one citation apply together: from 5 degC, above the top.
+    warm = dome(3.98, "[0.0, 30.0]", "[5.0, 30.0]")
+    assert isinstance(
+        invert(warm, "t", output=TEMPERATURE, input=PRESSURE), Formulation
+    )
+    # Above 100 degC, far from the ordinary values: the solution is picked
+    # there, the branch above the top.
+    hot = dome(50.0, "[100.0, inf]")
+    found = invert(hot, "t", output=TEMPERATURE, input=PRESSURE)
+    assert isinstance(found, Formulation)
+    target = hot.evaluate(t=Q_(120.0, "degC"))
+    assert float(found.evaluate(p=target).magnitude) == pytest.approx(120.0)
+
+
+@pytest.mark.parametrize("search", [(30.0, 0.0), (5.0, 5.0), (math.nan, 30.0)])
+@pytest.mark.parametrize("method", ["auto", "symbolic"])
+def test_a_search_interval_must_increase(
+    search: tuple[float, float], method: Literal["auto", "symbolic"]
+) -> None:
+    with pytest.raises(InversionError, match="must be increasing"):
+        invert(
+            dome(3.98),
+            "t",
+            output=TEMPERATURE,
+            input=PRESSURE,
+            method=method,
+            search=search,
+        )
 
 
 POLE = """
@@ -1048,7 +1101,7 @@ def test_the_closed_forms_of_the_catalog_stay() -> None:
     # all; that invert still gives each was checked once (26 December
     # 2026), the search of a closed form being unchanged. A piecewise
     # definition was already held to the rule, branch by branch.
-    from nomogram.inversion import _bounds, _check_samples, _not_monotonic
+    from nomogram.inversion import _check_window, _not_monotonic
 
     refused = {}
     for key in CLOSED_FORMS:
@@ -1056,8 +1109,8 @@ def test_the_closed_forms_of_the_catalog_stay() -> None:
         if source.sympy_expression.has(sympy.Piecewise):
             continue
         (x,) = source.inputs
-        samples = _check_samples(_bounds(source, x.identifier), x.unit)
-        why = _not_monotonic(source, x.identifier, samples)
+        window = _check_window(source, x.identifier, None, x.unit)
+        why = _not_monotonic(source, x.identifier, window)
         if why:
             refused[key] = why
     assert refused == {}
