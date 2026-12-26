@@ -28,8 +28,12 @@ as ordinary values (5 to 35 in the unit of the input, 278.15 to 308.15
 in K) and at least as far beyond the other end as they are wide, and
 further where the search interval reaches; without a domain, over those
 values and the search interval. nomogram proves it by interval
-arithmetic, or checks it on samples, its ends included, when no proof
-concludes, and picks the solution on samples taken there. Otherwise a
+arithmetic; when no proof concludes, a proof over the parts next to the
+ends of that interval, which the samples leave out, and over the part
+between them may still refute it, and otherwise it is checked on
+samples, the ends included where the formulation is finite (an end equal
+to the sample next to it passes). nomogram picks the solution on samples
+taken there. Otherwise a
 single solution would stand for several, and the inverse is numerical.
 Where the domains admit no value, or a single one, there is no closed
 form, and ``"auto"`` without a search interval gives no numerical
@@ -351,6 +355,12 @@ def _inside(start: float, stop: float) -> Any:
     return np.linspace(start, stop, 51)[1:-1]
 
 
+def _steps_at_ends_only(verdict: Monotonicity, ends: tuple[float, float]) -> bool:
+    """Whether a verdict gives a direction, refuted, if at all, only by
+    steps back at junctions at the ends of the interval."""
+    return verdict.direction is not None and set(verdict.steps) <= set(ends)
+
+
 def _branch_direction(
     formulation: Formulation,
     solve_for: str,
@@ -363,19 +373,23 @@ def _branch_direction(
     why it is not.
 
     Proven by interval arithmetic over ``[low, high]``, or over the span
-    of the samples where an end is infinite. Where no proof concludes, a
-    proof over the parts next to the ends, which the samples leave out,
-    and over the part between them may still refute: a corner whose
-    bounds are not finite (values beyond the largest float) can spend the
-    budget of the whole proof. Otherwise the samples decide, with the
-    ends where the branch is finite.
+    of the samples where an end is infinite. A step at a junction at an
+    end of that interval, where the branch meets the next one, does not
+    count: the images of the branches are compared apart. Where no proof
+    concludes, a proof over the parts next to the ends, which the samples
+    leave out, and over the part between them may still refute: a corner
+    whose bounds are not finite (values beyond the largest float) can
+    spend the budget of the whole proof. Otherwise the samples decide,
+    and the ends of a finite interval where the branch is finite: a step
+    back there refutes, not a value equal to that of the sample next to
+    it, which a slope vanishing at the end may round to.
     """
     start = low if np.isfinite(low) else float(inside[0])
     stop = high if np.isfinite(high) else float(inside[-1])
     unproven = ""
     if start < stop:
         verdict = monotonicity(formulation, solve_for, (start, stop))
-        if verdict.status == "proven":
+        if _steps_at_ends_only(verdict, (start, stop)):
             return (1 if verdict.direction == "increasing" else -1), ""
         parts = [(start, stop)]
         if verdict.status == "unproven":
@@ -387,7 +401,7 @@ def _branch_direction(
                 continue
             if part != (start, stop):
                 verdict = monotonicity(formulation, solve_for, part)
-            if verdict.status == "refuted":
+            if verdict.status == "refuted" and not _steps_at_ends_only(verdict, part):
                 at = ", ".join(f"{k} = {v!r}" for k, v in verdict.at.items())
                 return None, (
                     f"not monotonic in {solve_for} over [{part[0]!r}, {part[1]!r}] "
@@ -396,17 +410,23 @@ def _branch_direction(
     # The ends of a finite interval, which a proof that does not conclude
     # leaves unchecked: a top or a pole next to one lies beyond the samples.
     ends = forward(np.array([low, high], dtype=float))
-    before = [low] if low < inside[0] and np.isfinite(ends[0]) else []
-    after = [high] if high > inside[-1] and np.isfinite(ends[1]) else []
-    inside = np.concatenate([before, inside, after])
-    steps = np.diff(forward(inside))
-    if np.all(steps > 0):
-        return 1, ""
-    if np.all(steps < 0):
-        return -1, ""
+    before = bool(np.isfinite(low) and low < inside[0] and np.isfinite(ends[0]))
+    after = bool(np.isfinite(high) and high > inside[-1] and np.isfinite(ends[1]))
+    values = forward(inside)
+    steps = np.diff(values)
+    first = values[0] - ends[0] if before else np.nan
+    last = ends[1] - values[-1] if after else np.nan
+    for direction in (1, -1):
+        if (
+            np.all(direction * steps > 0)
+            and not direction * first < 0
+            and not direction * last < 0
+        ):
+            return direction, ""
+    checked = np.concatenate([[low] if before else [], inside, [high] if after else []])
     return None, (
-        f"not strictly monotonic in {solve_for} on {len(inside)} samples over "
-        f"[{float(inside[0])!r}, {float(inside[-1])!r}]{unproven}"
+        f"not strictly monotonic in {solve_for} on {len(checked)} samples over "
+        f"[{float(checked[0])!r}, {float(checked[-1])!r}]{unproven}"
     )
 
 
@@ -1117,7 +1137,9 @@ def invert(
         ``"auto"`` tries a closed form, then falls back to numerical
         inversion; the others force one method. A closed form is kept
         only if the source is strictly monotonic (proven, or checked on
-        samples where no proof concludes) over the smallest interval
+        samples, the ends included where it is finite, when no proof
+        concludes and none refutes over the parts of the interval) over
+        the smallest interval
         holding the values its validity domains admit on x: the domains
         its citations state (those of one citation apply together),
         within its physical domains. An infinite end is checked as far

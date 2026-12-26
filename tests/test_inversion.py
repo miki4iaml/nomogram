@@ -1131,7 +1131,7 @@ def test_a_pole_next_to_the_values_admitted_refuses_the_closed_form() -> None:
 
 def test_a_corner_beyond_the_largest_float_does_not_hide_a_dip() -> None:
     # Above 0 degC, a dip at 0.05 degC, and values beyond the largest float
-    # from 9.87 degC to 10, where the domain ends: the proof over the whole
+    # from 9.82 degC to 10, where the domain ends: the proof over the whole
     # branch spends its sub-boxes there; over the part next to the
     # junction, which the samples leave out, it refutes.
     c0, a, m = 41.4, 7.0, 0.05
@@ -1143,6 +1143,33 @@ def test_a_corner_beyond_the_largest_float_does_not_hide_a_dip() -> None:
     )
     with pytest.raises(InversionError, match="no closed form found for t"):
         invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+
+
+@pytest.mark.parametrize("middle", ["3 - t / k", "2 + (t - k) ** 2 / (k * k)"])
+def test_a_step_at_a_junction_leaves_a_branch_monotonic(middle: str) -> None:
+    # Branches in opposite directions, their images apart: one to one. The
+    # value steps at the ends of the middle branch, which the proof over
+    # it sees; the comparison of the images settles the junctions. The
+    # second middle branch is flat at its end: no proof concludes over it.
+    source = celsius(
+        f"piecewise((t / k, t <= 0), ({middle}, 0 < t <= k), (4 + t, t > k))",
+        "k = 10.0",
+        "[-10.0, 30.0]",
+    )
+    inverse = invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+    # A vapour pressure is not negative: from 0 degC.
+    values = [0.0, 5.0, 20.0]
+    p = source.evaluate(t=Q_(values, "degC"))
+    assert inverse.evaluate(p=p).magnitude == pytest.approx(values, rel=1e-12)
+
+
+def test_an_end_that_rounds_to_the_sample_next_to_it_passes() -> None:
+    # The slope of c + t^12 vanishes at 0, where its value rounds to that
+    # at the last sample, -0.2 degC.
+    source = celsius("c + t ** 12", "c = 1e8", "[-10.0, 0.0]")
+    inverse = invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
+    p = source.evaluate(t=Q_(-5.0, "degC"))
+    assert inverse.evaluate(p=p).magnitude == pytest.approx(-5.0, rel=1e-9)
 
 
 def test_no_closed_form_of_pieces_where_the_domains_admit_no_value() -> None:
