@@ -140,8 +140,9 @@ STEP_BACK_TOLERANCE = 1e-4
 #: the branch (:meth:`NumericalInverse.solutions`). The tolerance of the
 #: junctions of :func:`~nomogram.monotonicity.monotonicity`, and that within
 #: which a numerical inverse takes a target as reached at the end of an
-#: interval between junctions that step back, or at a junction that holds
-#: a value of its own.
+#: interval between junctions that step back, at a junction that holds a
+#: value of its own, or at a junction where the source jumps forward; and
+#: that of the side of a junction the conditions do not decide.
 PLATEAU_TOLERANCE = 1e-12
 
 #: Points of the linear grid on which a numerical inverse is checked when
@@ -1135,9 +1136,9 @@ class NumericalInverse:
     source : Formulation
         The formulation inverted.
     search : tuple of float
-        Interval of the source's input searched, in its unit; from an end
-        where the source has no value, from the nearest value where it has
-        one.
+        Finite interval of the source's input searched, in its unit. An end
+        where the source has no value is moved, by bisection toward the
+        other end, to a value where it has one.
     derivation : Derivation
         Origin, with ``method="numerical inversion"``.
     references : tuple of str
@@ -1193,12 +1194,14 @@ class NumericalInverse:
     @cached_property
     def _valued(self) -> tuple[float, float]:
         """The search interval where the source has a value: an end where
-        it has none (an interval wider than its domain) moved, by bisection,
-        to the nearest float where it has one."""
+        it has none (an interval wider than its domain) moved, by bisection
+        toward the other end, to a float where it has one, the nearest where
+        the values missing are next to that end. Left as it is where the
+        source has a value at neither end, or the interval is not finite."""
         forward = _forward(self.source)
         ends = list(self.search)
         missing = np.isnan(forward(np.array(ends)))
-        if missing.all() or not missing.any():
+        if missing.all() or not missing.any() or not np.isfinite(ends).all():
             return self.search
         k = int(np.flatnonzero(missing)[0])
         none, some = ends[k], ends[1 - k]
@@ -1447,14 +1450,12 @@ class NumericalInverse:
                 f"steps back at {x} = {between}"
             )
 
-    def _branch_at(self, point: float) -> Any:
-        """The source's expression at a value of its input, each piecewise
-        definition replaced by the branch whose condition holds there, as
-        :func:`~nomogram.monotonicity.monotonicity` finds it; None where no
-        branch holds, or where a condition cannot be split."""
+    @cached_property
+    def _definitions(self) -> tuple[Any, ...] | None:
+        """The piecewise definitions of the source, outer first, with their
+        branches, the values of the coefficients and constants by symbol,
+        and the input's symbol; None where a condition cannot be split."""
         import sympy
-
-        from nomogram.monotonicity import _branches
 
         expression = self.source.sympy_expression
         nodes = [
@@ -1470,21 +1471,54 @@ class NumericalInverse:
         pairs = [(c.identifier, c.value) for c in self.source.coefficients]
         pairs += [(k.identifier, k.value) for k in self.source.constants]
         values = {sympy.Symbol(name, real=True): value for name, value in pairs}
-        symbol = sympy.Symbol(identifier, real=True)
-        chosen = _branches(nodes, pieces, (symbol,), ((point, point),), values)
-        if chosen is None:
+        return nodes, pieces, values, sympy.Symbol(identifier, real=True)
+
+    @cached_property
+    def _junctions(self) -> Any:
+        """The finite ends of the conditions of the branches, sorted; None
+        where a condition cannot be split."""
+        if self._definitions is None:
             return None
-        branch = expression
+        _, pieces, values, _ = self._definitions
+        ends = {
+            float(end.xreplace(values))
+            for branches in pieces
+            for piece in branches
+            for end in (piece.low, piece.high)
+        }
+        return np.array(sorted(e for e in ends if math.isfinite(e)))
+
+    def _branch_at(self, point: float) -> Any:
+        """The source's expression at a value of its input, each piecewise
+        definition replaced by the branch whose condition holds there, as
+        :func:`~nomogram.monotonicity.monotonicity` finds it, outer first:
+        a definition nested in a branch that does not hold needs none. None
+        where a definition left has no branch that holds, or where a
+        condition cannot be split."""
+        import sympy
+
+        from nomogram.monotonicity import _branches
+
+        if self._definitions is None:
+            return None
+        nodes, pieces, values, symbol = self._definitions
+        chosen = {}
+        for node, branches in zip(nodes, pieces, strict=True):
+            one = _branches([node], [branches], (symbol,), ((point, point),), values)
+            if one is not None:
+                chosen.update(one)
+        branch = self.source.sympy_expression
         # A definition nested in a branch is replaced once its parent is.
         for _ in range(len(nodes)):
             branch = branch.xreplace(chosen)
-        return branch
+        return None if branch.has(sympy.Piecewise) else branch
 
     def _junction_side(self, forward: Callable[[Any], Any], cut: float) -> str | None:
         """The side of a junction that steps back that holds it:
         ``"before"`` or ``"after"``, by the conditions of the branches; None
         where neither does, the junction holding a value of its own (a
-        branch that holds only there) or none (no branch holds there). A
+        branch that holds only there, or definitions that change there
+        together) or none (no branch holds there). A
         branch that holds only there, of the value of a side within
         :data:`PLATEAU_TOLERANCE` and the change over a float either side,
         belongs to that side."""
@@ -1542,9 +1576,10 @@ class NumericalInverse:
         A target is reached between the images of the ends, within
         ``tolerance`` of them, relative. Within a gap where the source jumps
         forward, by the test of collapse over the finite values of the
-        source over the search interval, the bisection ends on the
-        junction: a solution only where the source takes the target there,
-        within :data:`PLATEAU_TOLERANCE`.
+        source over the search interval, the bisection ends on a junction
+        of the conditions, or next to a value where the source has none: a
+        solution only where the source takes the target there, within
+        :data:`PLATEAU_TOLERANCE`.
         """
         low, high = ends
         solved, below, above = _bisect(forward, target, low, high, increasing)
@@ -1563,6 +1598,15 @@ class NumericalInverse:
             # Collapsed too where a side has no value (a junction that no
             # branch holds): a solution only where the other side is the target.
             collapsed = ~(np.abs(at_above - at_below) <= scale)
+            # A continuous source steep next to an end without a finite image
+            # changes more than the scale over the last bracket: a jump only
+            # across a junction, a float either side.
+            if self._junctions is not None:
+                lows = np.searchsorted(self._junctions, np.nextafter(below, -np.inf))
+                highs = np.searchsorted(
+                    self._junctions, np.nextafter(above, np.inf), side="right"
+                )
+                collapsed &= (highs > lows) | np.isnan(at_below) | np.isnan(at_above)
             close = PLATEAU_TOLERANCE * np.abs(target)
             on_above = collapsed & (np.abs(at_above - target) <= close)
             on_below = collapsed & ~on_above & (np.abs(at_below - target) <= close)

@@ -652,6 +652,17 @@ def test_a_target_within_the_rounding_of_a_plateau_across_a_step_back() -> None:
             (True, True),
             (False, False),
         ),
+        # A nested definition, which has no branch beyond the stop: the
+        # outer one keeps the value there.
+        (
+            (
+                "piecewise((piecewise((x - 245, x < 255), (10, 255 <= x <= 260)), "
+                "x <= 260), (10, x > 260))"
+            ),
+            10.0,
+            (True, True),
+            (False, True),
+        ),
     ],
 )
 def test_an_end_of_the_search_is_searched_where_the_value_goes_on(
@@ -746,6 +757,22 @@ def test_a_junction_of_a_value_of_its_own_or_of_none(
     assert min(abs(value - t) for t in truth) <= 1e-12 * abs(value)
 
 
+def test_a_side_holds_a_junction_where_a_nested_definition_has_none() -> None:
+    # At 10 the outer definition takes x - 1; the inner one, which holds
+    # at neither side of 10 there, is not used.
+    found = stepping(
+        "piecewise((piecewise((x, x < 10), (x + 1, x > 10)), x < 10), "
+        "(x - 1, x >= 10))",
+        (5.0, 15.0),
+    )
+    solved = sets(found, 9.0)
+    assert solved.state[0] == "pair"
+    got = [solved.low.magnitude[0], solved.high.magnitude[0]]
+    assert got == pytest.approx([9.0, 10.0], rel=1e-12)
+    value = float(found.evaluate(y=Q_(9.0, "K")).magnitude)
+    assert min(abs(value - 9.0), abs(value - 10.0)) <= 1e-11
+
+
 def test_three_solutions_across_a_junction_of_a_value_of_its_own() -> None:
     found = stepping(JUNCTIONS[1], (5.0, 15.0))
     with pytest.raises(
@@ -779,6 +806,35 @@ def test_a_gap_next_to_an_end_of_the_search_where_the_source_is_not_finite() -> 
     )
     replaced = dataclasses.replace(found, search=(0.0, 10.0))
     assert list(sets(replaced, 1.0, 1.2, 1.6).state) == ["empty"] * 3
+
+
+@pytest.mark.parametrize(
+    ("expression", "target"),
+    [
+        ("1 / x", 1e18),
+        ("piecewise((1 / x, x < 2), (1 / x - 1, x >= 2))", 1e20),
+    ],
+)
+def test_no_gap_where_the_source_is_steep_next_to_an_end_not_finite(
+    expression: str, target: float
+) -> None:
+    # Steep next to 0, where the image is infinite: the image changes more
+    # over the last bracket than over the scale of the source, and no
+    # junction lies there.
+    found = inverse(defined(expression), search=(1.0, 10.0), method="numerical")
+    replaced = dataclasses.replace(found, search=(0.0, 10.0))
+    solved = sets(replaced, target)
+    assert solved.state[0] == "point"
+    assert solved.low.magnitude[0] == pytest.approx(1 / target, rel=1e-9)
+
+
+def test_a_search_interval_not_finite_is_left_as_it_is() -> None:
+    # The end without a value is not moved: the bisection would never end.
+    found = inverse(defined("ln(x)"), search=(1.0, 10.0), method="numerical")
+    replaced = dataclasses.replace(found, search=(-math.inf, math.inf))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        assert sets(replaced, 1.0).state.shape == (1,)
 
 
 @pytest.mark.parametrize("method", ["auto", "numerical"])
