@@ -153,15 +153,32 @@ nomogram derives new formulations by symbolic computation. Inverting
 each saturation vapour pressure formulation e_s = f(T) gives the dew
 point t_d = f⁻¹(e):
 
-- **when SymPy finds a closed form**, it becomes a formulation of its
+- **when SymPy finds a closed form** and the source is strictly
+  monotonic, it becomes a formulation of its
   own, with an expression, its LaTeX, the validity domains carried over,
   and a record of its origin: the interval of the temperature becomes
   that of the dew point, the inverse's output, and its image through
   the function that of the vapour pressure, its input. The Magnus form
   gives back the classical dew point formula,
-  t_d = B ln(e/C) / (A − ln(e/C)), with no hand-written formula;
-- **when there is none** (the IAPWS equation, Goff-Gratch...), the
-  inverse is solved numerically, and says so. It searches the validity
+  t_d = B ln(e/C) / (A − ln(e/C)), with no hand-written formula. The
+  monotonicity is proven over the smallest interval holding the values
+  the validity domains admit on the unknown (the domains of one citation
+  together, within the physical domains); an open end is checked as far
+  as the ordinary values of the input (5 to 35 in its unit, 278.15 to
+  308.15 K) and at least as far beyond the other end as they are wide,
+  and as far as the interval searched; without a domain, over those
+  values and the interval searched. Domains that admit no value, or a
+  single one, give no closed form, nor, in `"auto"` without an interval
+  searched, a numerical inverse. The solution is picked on samples taken there, and
+  the monotonicity checked on samples where no proof concludes, as for
+  each branch of a piecewise definition (below); a closed form whose
+  domains leave an end open is checked that far only.
+  A source that rises
+  then falls, such as the density of fresh water around 4 °C, has two
+  solutions for most values, which a single closed form would not give;
+- **when there is none** (the IAPWS equation, Goff-Gratch...), or the
+  source is not strictly monotonic, the inverse is solved numerically,
+  and says so. It searches the validity
   domain a source states; when none does, or the domain is open on one
   side, nomogram does not choose the interval, the caller gives it
   (`search=`). This is not meant for production: it makes the
@@ -209,16 +226,32 @@ no for x³ over [−1, 1], and yes for a function that jumps down.
 
 A piecewise definition (over ice below 0 degC, over water above) is
 inverted branch by branch, with a clear limit: **each branch must be
-strictly monotonic on its interval**. nomogram proves it, or checks it
-on samples where no proof concludes, solves each branch, and takes the image of each interval as the
-condition of its inverse branch (e < 6.112 hPa, then e ≥ 6.112 hPa); a
-gap between two images, where no temperature gives the vapour pressure,
-has no inverse (NaN). A branch that is not strictly monotonic, has no
-closed form, or whose image overlaps another's makes the whole inverse
-numerical. Most formulas of the field meet the condition: saturation
-pressures, layers of a standard atmosphere. A constant branch does not:
-the 0 and 1 of a mixed-phase fraction are each reached on a whole
-interval of temperatures. The numerical inverse returns the end where
+strictly monotonic on its interval**. nomogram proves it, an infinite
+end at least as far beyond the other as the interval checked is wide,
+or to its end, and no further than the values the domains admit where
+the branch holds an interval of them. Where no proof concludes, a proof
+over the parts next to the ends, which the samples leave out, and over
+the part between them may still refute it: a corner whose values exceed
+the largest float can spend the budget of the whole proof. Otherwise
+samples decide: strictly monotonic on them, and never stepping back in
+the parts next to the ends, sampled as many times, the ends included
+where the branch is finite; equal values pass there, which a slope
+vanishing at an end may round alike. A turn whose values all exceed the
+largest float, or that lies between two samples, escapes the check. The
+branches must all go in one direction, their images in the order of
+their intervals, so that the formulation is monotonic as a whole.
+nomogram solves each branch, and takes the image of each interval as
+the condition of its inverse branch (e < 6.112 hPa, then
+e ≥ 6.112 hPa); a gap between two images, where no temperature gives
+the vapour pressure, has no inverse (NaN). A branch that is not
+strictly monotonic, goes the other way, has no closed form, or whose
+image lies out of order or overlaps another's by more than the rounding
+by which the two sides of a continuous junction differ, makes the whole
+inverse numerical. Most formulas of the field meet the
+condition: saturation pressures, layers of a standard atmosphere. A
+constant branch does not: the 0 and 1 of a mixed-phase fraction are each
+reached on a whole interval of temperatures. The numerical inverse
+returns the end where
 the values below the target stop: 273.16 K for 1, the bottom of the
 interval of 1; and for 0, which no value lies below, the bottom of the
 interval searched (230 K when the search starts at 230 K), an answer

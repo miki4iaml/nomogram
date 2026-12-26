@@ -63,6 +63,13 @@ JUNCTION_TOLERANCE = 1e-12
 #: Relative width below which a sub-box is not halved again.
 _RESOLUTION = 1e-9
 
+#: Fraction of the width of a box searched, where it holds 0, below which the
+#: magnitude of a sub-box no longer scales its width: the resolution near 0.
+#: Smaller, another input starting at 0 is halved there over decades, each
+#: sub-box halved again in the input examined (Weiss and Price 1980,
+#: salinity from 0, ran out of sub-boxes at 1e-6).
+_FLOOR = 1e-3
+
 #: Relative precision of the largest step back at a junction over other inputs.
 _PRECISION = 1e-3
 
@@ -359,9 +366,16 @@ def _prove(
     return "proven", sign, _METHOD, None, {}, {}
 
 
+def _centre(low: float, high: float) -> float:
+    """The middle of an interval, also where its ends add up beyond the
+    largest float."""
+    middle = (low + high) / 2
+    return middle if math.isfinite(middle) else low / 2 + high / 2
+
+
 def _middle(cell: Box) -> tuple[float, ...]:
     """The centre of a box."""
-    return tuple((low + high) / 2 for low, high in cell)
+    return tuple(_centre(low, high) for low, high in cell)
 
 
 def _branches(
@@ -385,7 +399,7 @@ def _branches(
                     start < high or (piece.high_closed and start == high)
                 )
             else:
-                holds = low < (start + end) / 2 < high
+                holds = low < _centre(start, end) < high
             if holds:
                 chosen[node] = piece.expression
                 break
@@ -622,7 +636,7 @@ def _search(
             point_low, point_high = _enclosure(function, tuple((m, m) for m in middle))
             if point_low > 0 or point_high < 0:
                 seen.setdefault(1 if point_low > 0 else -1, middle)
-            k = _widest(current)
+            k = _widest(current, box)
             if k is None:
                 where = ", ".join(f"{m:.6g}" for m in middle)
                 stuck = f"bounds too wide, or a pole, near {where}"
@@ -659,7 +673,7 @@ def _largest(
         value = _enclosure(function, tuple((m, m) for m in middle))[0]
         if value > best:
             best, where = value, middle
-        k = _widest(current)
+        k = _widest(current, box)
         if k is None:
             unsplit = max(unsplit, upper)
             continue
@@ -672,24 +686,47 @@ def _largest(
     return (bound, where) if math.isfinite(bound) else None
 
 
-def _widest(box: Box) -> int | None:
-    """The variable along which a box is widest, relative to its values;
-    None when every width is below :data:`_RESOLUTION`, or for a point."""
-    widths = [(h - lo) / max(abs(lo), abs(h), 1.0) for lo, h in box]
+def _widest(box: Box, initial: Box) -> int | None:
+    """The variable along which a box is widest, each width relative to its
+    magnitude (:func:`_relative_width`), so that the proof does not depend
+    on the unit; None when every relative width is below
+    :data:`_RESOLUTION`, or for a point."""
+    widths = [
+        _relative_width(span, start) for span, start in zip(box, initial, strict=True)
+    ]
     if not widths or max(widths) < _RESOLUTION:
         return None
     return max(range(len(box)), key=widths.__getitem__)
 
 
+def _relative_width(span: tuple[float, float], start: tuple[float, float]) -> float:
+    """The width of an interval relative to the larger magnitude of its
+    ends: a ratio of lengths, independent of the unit; 0 for a point. Where
+    the interval the search started from (``start``) holds 0, near which
+    magnitudes vanish, the magnitude is taken no smaller than
+    :data:`_FLOOR` of its width."""
+    low, high = span
+    first, last = start
+    if not last > first:
+        return 0.0
+    magnitude = max(abs(low), abs(high))
+    if first <= 0 <= last:
+        # Each end scaled first: the width of a box may exceed the largest float.
+        magnitude = max(magnitude, _FLOOR * last - _FLOOR * first)
+    return (high - low) / magnitude
+
+
 def _halves(box: Box, k: int) -> tuple[Box, Box]:
     """Halve dimension k: geometrically where the interval spans decades of one sign."""
     low, high = box[k]
+    # Square roots taken apart: their product neither overflows nor
+    # underflows where that of the ends would.
     if low > 0 and high / low > 10:
-        middle = math.sqrt(low * high)
+        middle = math.sqrt(low) * math.sqrt(high)
     elif high < 0 and low / high > 10:
-        middle = -math.sqrt(low * high)
+        middle = -(math.sqrt(-low) * math.sqrt(-high))
     else:
-        middle = (low + high) / 2
+        middle = _centre(low, high)
     left, right = list(box), list(box)
     left[k], right[k] = (low, middle), (middle, high)
     return tuple(left), tuple(right)

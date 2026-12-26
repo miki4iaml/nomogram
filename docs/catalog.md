@@ -220,8 +220,9 @@ expression = "piecewise((0, T <= T_ice), (((T - T_ice) / (T_0 - T_ice)) ** 2, T_
   formulation: a condition on a value an inner part computes is refused.
 - **Inversion has a limit:** a piecewise definition is inverted branch by
   branch **only if each branch is strictly monotonic on its interval**
-  (nomogram proves it, or checks it on samples), has a closed form, and
-  the images of the intervals do not overlap; the inverse is then
+  (nomogram proves it, or checks it on samples), all in one direction,
+  has a closed form, and the images of the intervals follow one another
+  in their order without overlapping; the inverse is then
   piecewise too, its conditions being those images. A constant branch,
   such as the 0 and 1 of a mixed-phase fraction, has no inverse branch:
   its value has a whole interval of solutions. Otherwise the inverse is

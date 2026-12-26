@@ -414,3 +414,112 @@ def test_the_interval_search_at_its_limits() -> None:
     low, high = engine._halves(((-1000.0, -1.0),), 0)
     assert low == ((-1000.0, -math.sqrt(1000.0)),)
     assert high == ((-math.sqrt(1000.0), -1.0),)
+
+
+KOHLER = (
+    SOURCE
+    + """
+[formulations.kohler]
+label = "Koehler curve, the wet diameter written once"
+expression = "S == (1 - kappa * D_d**3 / (D**3 - (1 - kappa) * D_d**3)) * exp(A / D)"
+fixed_units = true
+output = {{ identifier = "D", kind = "{kind}", unit = "{unit}", description = "D" }}
+inputs = [{{ identifier = "S", kind = "DimensionlessRatio", unit = "UNITLESS", description = "S" }}]
+coefficients = {{ D_d = {dry!r}, kappa = 0.6, A = {kelvin!r} }}
+
+[[formulations.kohler.citations]]
+reference = "src"
+"""
+)
+
+
+@pytest.mark.parametrize(
+    ("kind", "unit", "scale"),
+    [
+        ("Length", "M", 1.0),
+        # The diameter in micrometres, as a ratio to 1 um.
+        ("DimensionlessRatio", "UNITLESS", 1e-6),
+        ("Length", "KiloM", 1e3),
+    ],
+)
+def test_the_proof_does_not_depend_on_the_unit(
+    kind: str, unit: str, scale: float
+) -> None:
+    # The Koehler curve of a dry particle of 100 nm (kappa = 0.6, A = 2.1 nm)
+    # up to 0.9 um, just below its critical diameter (0.93 um), where the
+    # slope nears 0: the same proof in metres, micrometres and kilometres,
+    # the boxes being halved down to a width relative to the box examined.
+    dry, kelvin = 100e-9 / scale, 2.1e-9 / scale
+    document = KOHLER.format(kind=kind, unit=unit, dry=dry, kelvin=kelvin)
+    formulation = load_catalog([document]).formulations["kohler"]
+    box = {"S": (0.9, 1.0015), "D": (dry * (1 + 1e-6), 0.9e-6 / scale)}
+    verdict = monotonicity(formulation, "S", box)
+    assert (verdict.status, verdict.direction) == ("proven", "increasing")
+
+
+@pytest.mark.parametrize("scale", [1.0, 1e-3, 1e3])
+@pytest.mark.parametrize(
+    ("low", "high", "sign"),
+    [(1.0, 1e6, 1.0), (0.0, 1e6, 1.0), (-1.0, 1e6, 1.0), (-1e6, -1.0, -1.0)],
+)
+def test_a_box_over_decades_is_proven(
+    scale: float, low: float, high: float, sign: float
+) -> None:
+    # A slope (x - 1)^2 + 1e-4 that nears 0 near the bottom of six decades,
+    # from 1, from 0 or across it, or mirrored below 0: each width measured
+    # against the magnitude of its box, the proof is the same in any unit.
+    x = f"({sign!r} * t / {scale!r})"
+    expression = f"{x} ** 3 / 3 - {x} ** 2 + 1.0001 * {x}"
+    verdict = monotonicity(one(expression), "t", (low * scale, high * scale))
+    direction = "increasing" if sign > 0 else "decreasing"
+    assert (verdict.status, verdict.direction) == ("proven", direction)
+
+
+@pytest.mark.parametrize(
+    ("low", "high", "shift"), [(1e-200, 1e-150, 461.0), (1e150, 1e200, -345.0)]
+)
+def test_a_box_of_extreme_values_is_proven(
+    low: float, high: float, shift: float
+) -> None:
+    # Halved geometrically where the product of its ends would underflow or
+    # overflow: a polynomial in u = ln t + shift whose slope, (u - 1)^2 +
+    # 0.01 over t, nears 0 inside the box.
+    u = f"(ln(t) + {shift!r})"
+    expression = f"{u} ** 3 / 3 - {u} ** 2 + 1.01 * {u}"
+    verdict = monotonicity(one(expression), "t", (low, high))
+    assert (verdict.status, verdict.direction) == ("proven", "increasing")
+
+
+def test_a_box_whose_ends_add_up_beyond_a_float_gets_a_verdict() -> None:
+    # Halved linearly, whose middle would overflow as the sum of its ends:
+    # a slope of (u - 1.35)^2 + 0.0775 over the box.
+    ((low, middle),), ((same, high),) = engine._halves(((1e308, 1.7e308),), 0)
+    assert low < middle == same < high
+    assert middle == pytest.approx(1.35e308)
+    u = "(t / 1e308)"
+    expression = f"{u} ** 3 / 3 - 1.35 * {u} ** 2 + 1.9 * {u}"
+    verdict = monotonicity(one(expression), "t", (1e308, 1.7e308))
+    assert (verdict.status, verdict.direction) == ("proven", "increasing")
+    # A slope of (u - 1.35)^2 - 0.0225, negative from 1.2e308 to 1.5e308:
+    # refuted at a point of the box.
+    expression = f"{u} ** 3 / 3 - 1.35 * {u} ** 2 + 1.8 * {u}"
+    verdict = monotonicity(one(expression), "t", (1e308, 1.7e308))
+    assert verdict.status == "refuted"
+    assert 1e308 <= verdict.at["t"] <= 1.7e308
+    # A junction in the box: each cell finds the branch that holds it.
+    expression = "piecewise((t / 1e300, t <= 1.2e308), (t / 1e300 + 1.0, t > 1.2e308))"
+    verdict = monotonicity(one(expression), "t", (1e308, 1.7e308))
+    assert (verdict.status, verdict.direction) == ("proven", "increasing")
+    expression = (
+        "piecewise((t / 1e300, t <= -1.2e308), (t / 1e300 + 1.0, t > -1.2e308))"
+    )
+    verdict = monotonicity(one(expression), "t", (-1.7e308, -1e308))
+    assert (verdict.status, verdict.direction) == ("proven", "increasing")
+
+
+def test_another_input_from_0_does_not_exhaust_the_budget() -> None:
+    # The salinity from 0 is no longer halved over decades near 0, each
+    # sub-box halved again in temperature: proven within the budget.
+    weiss = catalog().formulations["weiss_price1980_vapour_pressure"]
+    verdict = monotonicity(weiss, "T", {"T": (273.0, 313.0), "S": (0.0, 40.0)})
+    assert (verdict.status, verdict.direction) == ("proven", "increasing")
