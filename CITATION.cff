@@ -20,7 +20,7 @@ references:
     authors:
       - name: "QUDT.org"
         website: "https://qudt.org"
-    version: "3.5.4"
+    version: "3.5.5"
     url: "https://qudt.org"
     repository-code: "https://github.com/qudt/qudt-public-repo"
     license: CC-BY-4.0
@@ -29,8 +29,8 @@ references:
     authors:
       - name: "CF Conventions"
         website: "https://cfconventions.org"
-    version: "95"
-    url: "https://cfconventions.org/Data/cf-standard-names/95/build/cf-standard-name-table.html"
+    version: "96"
+    url: "https://cfconventions.org/Data/cf-standard-names/96/build/cf-standard-name-table.html"
     license: CC0-1.0
 keywords:
   - scientific computing

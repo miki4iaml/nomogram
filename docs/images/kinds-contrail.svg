@@ -122,18 +122,18 @@
 <!-- kinds.MixingLineSlope -->
 <g id="node6" class="node">
 <title>kinds.MixingLineSlope</title>
-<g id="a_node6"><a xlink:title="Mixing Line Slope">
-<ellipse fill="#009e73" stroke="#1f2937" stroke-dasharray="1,5" cx="231.59" cy="-382" rx="62.81" ry="18"/>
-<text xml:space="preserve" text-anchor="middle" x="231.59" y="-378.3" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#000000">Mixing Line Slope</text>
+<g id="a_node6"><a xlink:title="Mixing Line Slope&#10;http://qudt.org/vocab/quantitykind/MixingLineSlope">
+<ellipse fill="#e69f00" stroke="#1f2937" cx="231.59" cy="-382" rx="62.81" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="231.59" y="-378.3" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#1f2937">Mixing Line Slope</text>
 </a>
 </g>
 </g>
 <!-- kinds.SaturationVapourPressureSlope -->
 <g id="node7" class="node">
 <title>kinds.SaturationVapourPressureSlope</title>
-<g id="a_node7"><a xlink:title="Saturation Vapour Pressure Slope">
-<ellipse fill="#009e73" stroke="#1f2937" stroke-dasharray="1,5" cx="611.54" cy="-463" rx="112.36" ry="18"/>
-<text xml:space="preserve" text-anchor="middle" x="611.54" y="-459.3" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#000000">Saturation Vapour Pressure Slope</text>
+<g id="a_node7"><a xlink:title="Saturation Vapour Pressure Slope&#10;http://qudt.org/vocab/quantitykind/SaturationVapourPressureSlope">
+<ellipse fill="#e69f00" stroke="#1f2937" cx="611.54" cy="-463" rx="112.36" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="611.54" y="-459.3" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#1f2937">Saturation Vapour Pressure Slope</text>
 </a>
 </g>
 </g>
@@ -512,25 +512,18 @@
 <text xml:space="preserve" text-anchor="middle" x="262.29" y="-136.45" font-family="Helvetica,Arial,sans-serif" font-size="14.00" fill="#e69f00"> specializes </text>
 </g>
 <!-- protee:legend:7 -->
-<g id="protee-legend-node14" class="node">
+<g id="protee-legend-node13" class="node">
 <title>protee:legend:7</title>
 <ellipse fill="#e69f00" stroke="#1f2937" cx="397.77" cy="-134" rx="43.64" ry="18"/>
 <text xml:space="preserve" text-anchor="middle" x="397.77" y="-130.3" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#1f2937">QUDT kind</text>
 </g>
 <!-- protee:legend:3:b&#45;&gt;protee:legend:7 -->
-<!-- protee:legend:9 -->
-<g id="protee-legend-node12" class="node">
-<title>protee:legend:9</title>
-<ellipse fill="#009e73" stroke="#1f2937" stroke-dasharray="1,5" cx="397.77" cy="-34" rx="55.79" ry="18"/>
-<text xml:space="preserve" text-anchor="middle" x="397.77" y="-30.3" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#000000">provisional kind</text>
-</g>
 <!-- protee:legend:8 -->
-<g id="protee-legend-node13" class="node">
+<g id="protee-legend-node12" class="node">
 <title>protee:legend:8</title>
 <ellipse fill="#56b4e9" stroke="#1f2937" stroke-width="2" cx="397.77" cy="-84" rx="56.26" ry="18"/>
 <text xml:space="preserve" text-anchor="middle" x="397.77" y="-80.3" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#1f2937">nomogram kind</text>
 </g>
-<!-- protee:legend:9&#45;&gt;protee:legend:8 -->
 <!-- protee:legend:8&#45;&gt;protee:legend:7 -->
 </g>
 </svg>

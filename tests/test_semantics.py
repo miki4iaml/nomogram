@@ -41,9 +41,9 @@ def expected_dimensions(dimensions: dict[str, int]) -> dict[str, int]:
 
 
 def test_sources_are_recorded() -> None:
-    assert CATALOG.qudt_version == "3.5.4"
-    assert CATALOG.cf_version == "95"
-    assert CATALOG.extracted == datetime.date(2026, 11, 25)
+    assert CATALOG.qudt_version == "3.5.5"
+    assert CATALOG.cf_version == "96"
+    assert CATALOG.extracted == datetime.date(2026, 12, 26)
 
 
 def test_catalog_is_read_once() -> None:
@@ -231,7 +231,7 @@ def test_links_of_qudt_to_the_si_and_to_wikidata() -> None:
 
 def test_external_links_carry_their_relation_and_verification_date() -> None:
     kind = CATALOG.quantity_kinds["MassConcentrationOfWaterVapour"]
-    checked = datetime.date(2026, 11, 25)
+    checked = datetime.date(2026, 12, 26)
     assert kind.matches == (
         ExternalMatch(
             "http://www.wikidata.org/entity/Q76378808", MatchRelation.CLOSE, checked
@@ -288,22 +288,20 @@ def test_a_provisional_kind_waits_for_its_pull_request_in_qudt() -> None:
     assert kinematic.iri == "http://qudt.org/vocab/quantitykind/KinematicHeatFlux"
     assert kinematic.applicable_units == ("K-M-PER-SEC",)
     assert Q_(1.0, CATALOG.units["K-M-PER-SEC"].pint).to("K*m/s").magnitude == 1.0
-    # The provisional kinds of the criterion of contrail formation, each
-    # with the pull request adding it to QUDT.
-    pending = {
-        name: k.pending.pull_request
-        for name, k in CATALOG.quantity_kinds.items()
-        if k.pending is not None
-    }
-    assert pending == {
-        "MixingLineSlope": "https://github.com/qudt/qudt-public-repo/pull/1621",
-        "SaturationVapourPressureSlope": "https://github.com/qudt/qudt-public-repo/pull/1622",
-    }
+    # So are the two slopes of the criterion of contrail formation since
+    # QUDT 3.5.5 (qudt/qudt-public-repo#1621 and #1622), with the units
+    # nomogram gave them: none is left pending.
+    assert all(k.pending is None for k in CATALOG.quantity_kinds.values())
     slope = CATALOG.quantity_kinds["MixingLineSlope"]
     assert (slope.origin, slope.iri, slope.applicable_units) == (
-        "provisional",
-        None,
+        "qudt",
+        "http://qudt.org/vocab/quantitykind/MixingLineSlope",
         ("HectoPA-PER-K", "PA-PER-K"),
+    )
+    assert CATALOG.quantity_kinds["SaturationVapourPressureSlope"].applicable_units == (
+        "HectoPA-PER-K",
+        "KiloPA-PER-K",
+        "PA-PER-K",
     )
     assert Q_(1.0, CATALOG.units["HectoPA-PER-K"].pint).to("Pa/K").magnitude == 100.0
     # A provisional kind as the extraction writes one.

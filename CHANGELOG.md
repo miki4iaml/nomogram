@@ -17,6 +17,14 @@ and this project adheres to
 
 ### Changed
 
+- **QUDT 3.5.5** (14 December 2026) replaces 3.5.4 in the bundled
+  subset, and the CF standard name table 96 (9 December 2026) replaces
+  95; no CF name nomogram uses changes. The QUDT release holds the last
+  two pull requests from nomogram: `MixingLineSlope` and
+  `SaturationVapourPressureSlope`, the slopes of the criterion of
+  contrail formation, provisional until now, are QUDT's, under the same
+  names and with the same units; no provisional kind is left. The links
+  imported from QUDT take the date of the new extraction.
 - Dependabot proposes the version updates of the dependencies and of the
   actions once a month; security updates still come as soon as an
   advisory concerns a dependency, outside that schedule and without the

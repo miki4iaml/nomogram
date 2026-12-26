@@ -83,7 +83,8 @@ Some examples:
 - **Missing notions**: the geopotential, the geopotential height, the
   pressure altitude, the lapse rate, the specific latent heat, the
   densities of dry and of moist air. All entered QUDT at nomogram's
-  request, and are in its release 3.5.4.
+  request, and are in its release 3.5.4; the two slopes of the criterion
+  of contrail formation followed in 3.5.5.
 - **Errors**: in QUDT, the per mille pointed to the Wikidata item of the
   percent; in Wikidata, the pressure altitude and the QNH were both
   labelled "QNE" in French; in the CF table, a typo mars the definition
@@ -220,13 +221,13 @@ A violation fails the CI; a warning is counted in the report.
 
 - nomogram does not read QUDT online: it works offline. A development
   script, `scripts/extract_semantics.py`, reads a frozen release of QUDT
-  (3.5.4) and of the CF table (95), and writes
+  (3.5.5) and of the CF table (96), and writes
   `src/nomogram/data/semantics.json`: the kinds, units and CF standard
   names the catalog needs, and nothing more.
 - Each minor version of nomogram re-extracts it from the latest official
   releases of QUDT and CF; a kind or a unit that QUDT comes to define,
   often after a contribution of nomogram, then replaces the local one:
-  nine kinds and a unit with QUDT 3.5.4.
+  nine kinds and a unit with QUDT 3.5.4, two kinds with 3.5.5.
 - What nomogram adds to the sources (scale typing, added units, pint
   expressions, bounds of kinds, units and provisional kinds QUDT does not
   define yet) is declared in that script, never hidden in the data, and
@@ -237,11 +238,10 @@ A violation fails the CI; a warning is counted in the report.
   adding it to QUDT is open, or merged and awaiting a QUDT release: the
   kind records that pull request (`QuantityKind.pending`, origin
   `provisional`), and each minor version checks its state. The kinematic
-  heat flux in K m/s was one until QUDT 3.5.4 added it; two now, the slope
-  of the mixing line of contrail formation, `MixingLineSlope`
-  (qudt/qudt-public-repo#1621, merged, awaiting a release), and the slope
-  of a saturation vapour pressure, `SaturationVapourPressureSlope`
-  (#1622, open).
+  heat flux in K m/s was one until QUDT 3.5.4 added it; the slope of the
+  mixing line of contrail formation, `MixingLineSlope`, and the slope of
+  a saturation vapour pressure, `SaturationVapourPressureSlope`, were the
+  last two, until QUDT 3.5.5 (qudt/qudt-public-repo#1621 and #1622).
 - **For the authors of personal catalogs**: QUDT may adopt a provisional
   kind under another name or definition, as its reviewers improve the
   proposal. nomogram then takes QUDT's kind, and the changelog of that
@@ -294,8 +294,8 @@ Several tools help to browse it:
   and the date it was checked.
 - **Offline and consistent.** The same principle lets nomogram work
   offline: each of its versions embeds a frozen extract of an official,
-  dated and declared release of each ontology (QUDT 3.5.4 and the CF
-  table 95 today), and stays consistent with it.
+  dated and declared release of each ontology (QUDT 3.5.5 and the CF
+  table 96 today), and stays consistent with it.
 
 ## Useful links
 

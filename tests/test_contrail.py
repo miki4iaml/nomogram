@@ -296,8 +296,8 @@ def test_the_alternatives_of_the_maximum_threshold_temperature_are_found_togethe
     assert (
         "formulations.schumann1996_mixing_line_slope" in CATALOG.search("contrail").refs
     )
-    # A provisional kind, found by the pull request adding it to QUDT.
-    assert "kinds.MixingLineSlope" in CATALOG.search("1621").refs
+    # A provisional kind until QUDT 3.5.5, now QUDT's: found by its name.
+    assert "kinds.MixingLineSlope" in CATALOG.search("MixingLineSlope").refs
     # "Contrail factor": C for Schumann (2000), G for Gierens (2021).
     meanings = CATALOG.trade_terms["contrail_factor"].meanings
     assert [m.kind for m in meanings] == ["ContrailFactor", "MixingLineSlope"]

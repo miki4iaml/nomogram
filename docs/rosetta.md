@@ -10,12 +10,12 @@ Wikidata), and the vocabularies of plans, provenance and process
 diagrams its graphs meet (P-Plan, PROV, SSSOM, CiTO, XDSM and the N²
 diagram). Where nomogram departs from QUDT, the reason is given.
 
-Versions read: QUDT 3.5.4, CF standard name table 95, SI Brochure 9th
+Versions read: QUDT 3.5.5, CF standard name table 96, SI Brochure 9th
 edition, VIM3 (JCGM 200:2012), pint 0.26, SymPy 1.14, mpmath 1.3,
 MathModDB 2.0.0 (OWL export of the MaRDI portal), Wikidata properties as
-of 21 November 2026; CF 95 and MathModDB 2.0.0 were still their latest
-releases on that day, and QUDT 3.5.4 was read on 25 November 2026, two
-days after its release. The MathModDB / Wikidata column gives
+of 21 November 2026; MathModDB 2.0.0 was still its latest release on that
+day, and QUDT 3.5.5 and CF 96, the latest releases, were read on
+26 December 2026. The MathModDB / Wikidata column gives
 only correspondences checked in those versions. P-Plan (revision 1.3),
 PROV-O (W3C Recommendation of 30 April 2013), the SSSOM specification,
 CiTO and the page of OpenMDAO on the N² diagram were read on 24 November
@@ -27,14 +27,14 @@ CiTO and the page of OpenMDAO on the N² diagram were read on 24 November
 |---|---|---|---|---|---|---|---|
 | quantity kind | `qudt:QuantityKind` | kind of quantity (VIM 1.2) | none | none (`Basic.kind`, such as `NumberKind`, is another concept) | CF standard name (narrower); OM `Quantity` subclasses | MathModDB class *quantity kind*; `QUDT quantity kind ID` (P1654, a string). Wikidata P8393 *QUDT quantity kind ID* | `nomogram.semantics.QuantityKind`, with nomogram's scale type, point/difference typing and the bounds its definition admits (`KindBounds`). Two quantities of the same dimension need not be of the same kind (VIM 1.2): pint cannot tell a Celsius temperature from a temperature difference, hence QUDT kinds. |
 | specialization | `qudt:specializationOf` | — | none | none | — | — (MathModDB's `specialized by` relates models and formulas, not kinds) | How nomogram defines kinds QUDT lacks, e.g. the saturation vapour pressure as a specialization of `VapourPressure`, and the one over water as a specialization of it. Such kinds have `origin = "nomogram"` and no IRI yet; their local names are stable, to become the end of persistent IRIs (w3id.org) once nomogram has documentation online. |
-| provisional kind | none yet: a pull request adding the kind to QUDT | — | none | none | — | — | A kind with no QUDT kind to specialize, admitted only while a pull request adding it to QUDT is open, or merged and awaiting a QUDT release (`QuantityKind.pending`, origin `provisional`): `MixingLineSlope` and `SaturationVapourPressureSlope`, the slopes of the criterion of contrail formation ([qudt/qudt-public-repo#1621](https://github.com/qudt/qudt-public-repo/pull/1621), merged on 25 November 2026, awaiting a release; [#1622](https://github.com/qudt/qudt-public-repo/pull/1622), open); QUDT 3.5.4 added the one before, `KinematicHeatFlux` ([qudt/qudt-public-repo#1612](https://github.com/qudt/qudt-public-repo/pull/1612)). QUDT may adopt such a kind under another name or definition: nomogram then takes QUDT's kind, and a personal catalog that names the provisional kind needs the new name, which the changelog gives. |
+| provisional kind | none yet: a pull request adding the kind to QUDT | — | none | none | — | — | A kind with no QUDT kind to specialize, admitted only while a pull request adding it to QUDT is open, or merged and awaiting a QUDT release (`QuantityKind.pending`, origin `provisional`): none since QUDT 3.5.5, which added the last two, `MixingLineSlope` and `SaturationVapourPressureSlope`, the slopes of the criterion of contrail formation ([qudt/qudt-public-repo#1621](https://github.com/qudt/qudt-public-repo/pull/1621), [#1622](https://github.com/qudt/qudt-public-repo/pull/1622)), as QUDT 3.5.4 added `KinematicHeatFlux` ([qudt/qudt-public-repo#1612](https://github.com/qudt/qudt-public-repo/pull/1612)). QUDT may adopt such a kind under another name or definition: nomogram then takes QUDT's kind, and a personal catalog that names the provisional kind needs the new name, which the changelog gives. |
 | quantity | `qudt:Quantity` | quantity (VIM 1.1): a property of a phenomenon, body or substance | none | `sympy.physics.units.Quantity` (not used; a unit, a constant or a generic quantity) | OM `Quantity` | MathModDB class *quantity*; Wikidata *physical quantity* (Q107715) and its items | The property itself ("the temperature of this air"), not a number. Never a class name in nomogram, to avoid the clash with pint's `Quantity`. |
 | quantity value | `qudt:QuantityValue` (`numericValue` + `unit`) | quantity value (VIM 1.19) | `pint.Quantity` (`magnitude` + `units`) | `sympy.physics.units.Quantity` (not used) | OM `Measure` | MathModDB `numeric value` (rare); Wikidata P1181 *numeric value* | nomogram keeps pint's name `quantity` for parameters holding a pint object, and says "quantity value" in prose when the distinction matters. |
 | unit | `qudt:Unit` | measurement unit (VIM 1.9) | `pint.Unit` | `sympy.physics.units` (not used) | CF canonical units (UDUNITS strings) | MathModDB `recommended unit of measurement` (used once); Wikidata P8111 *recommended unit of measurement*, P2968 *QUDT unit ID* | pint is the only unit engine; QUDT units are mapped to pint strings and checked by dimension. |
 | dimension | `qudt:QuantityKindDimensionVector` (`hasDimensionVector`) | quantity dimension (VIM 1.7) | `dimensionality` | `sympy.physics.units.Dimension` (not used) | — | MathModDB `ISQ dimension` (P1212, MathML); Wikidata P4020 *ISQ dimension* | Same notion; QUDT adds dimension `D` (dimensionless ratio) to tell ratios apart. |
 | unit registry | `qudt:SystemOfUnits` (partly) | system of units (VIM 1.13) | `pint.UnitRegistry` | — | — | — | nomogram owns one private registry, `nomogram.units.ureg`, created once and never modified. |
 | offset unit | unit with `qudt:conversionOffset` ≠ 0 (`unit:DEG_C`: multiplier 1, offset 273.15) | none: the SI says the degree Celsius equals the kelvin in magnitude; the *quantity* Celsius temperature is offset (SI Brochure 2.3.1) | non-multiplicative unit (`degC`, `degF`) | — | OM: a scale defined by an offset from another | — | QUDT and pint put the offset in the unit, the SI puts it in the quantity. nomogram follows pint for computation and the SI for meaning: `is_offset_unit` tells which units express points of an interval scale. |
-| conventional scale | `qudt:Scale` (class only: no instance in the QUDT 3.5.4 vocabularies used) | conventional reference scale (VIM 1.29), for example the International Temperature Scale (ITS-90), formerly IPTS-68, IPTS-48, ITS-27 | none | — | CF names salinity by scale (`sea_water_practical_salinity`, `sea_water_knudsen_salinity`...) | — | `nomogram.model.ConventionalScale`: a quantity-value scale defined by formal agreement, for given quantity kinds, with one reference scale per kind (ITS-90 for temperatures, Reference Salinity for salinity) and a conversion to it: a table, or an expression of the value, possibly through another scale (IPTS-48 by a table to IPTS-68, then ITS-90; Knudsen salinity, then Cox salinity, then Reference Salinity); a scale may hold no conversion (Absolute Salinity, whose anomaly depends on the location). Not QUDT's `ScaleType` (ratio, interval), which is the level of measurement. The scale a formulation was fitted on is stated by the source, inferred from the publication date only (weak: ITS-90 itself took years to be applied) or inferred from numerical evidence. Inputs are taken on ITS-90 and converted before evaluation (table of t90 − t68 from the ITS-90 text); a formulation fitted to formulas on several scales gets none. Neither QUDT nor pint models it, though it shifts saturation vapour pressure by up to 0.09 % between 0 and 100 °C. |
+| conventional scale | `qudt:Scale` (class only: no instance in the QUDT 3.5.5 vocabularies used) | conventional reference scale (VIM 1.29), for example the International Temperature Scale (ITS-90), formerly IPTS-68, IPTS-48, ITS-27 | none | — | CF names salinity by scale (`sea_water_practical_salinity`, `sea_water_knudsen_salinity`...) | — | `nomogram.model.ConventionalScale`: a quantity-value scale defined by formal agreement, for given quantity kinds, with one reference scale per kind (ITS-90 for temperatures, Reference Salinity for salinity) and a conversion to it: a table, or an expression of the value, possibly through another scale (IPTS-48 by a table to IPTS-68, then ITS-90; Knudsen salinity, then Cox salinity, then Reference Salinity); a scale may hold no conversion (Absolute Salinity, whose anomaly depends on the location). Not QUDT's `ScaleType` (ratio, interval), which is the level of measurement. The scale a formulation was fitted on is stated by the source, inferred from the publication date only (weak: ITS-90 itself took years to be applied) or inferred from numerical evidence. Inputs are taken on ITS-90 and converted before evaluation (table of t90 − t68 from the ITS-90 text); a formulation fitted to formulas on several scales gets none. Neither QUDT nor pint models it, though it shifts saturation vapour pressure by up to 0.09 % between 0 and 100 °C. |
 | scale type | `qudt:ScaleType`: `RatioScale`, `IntervalScale`, `OrdinalScale`, `NominalScale` | quantity-value scale (VIM 1.27); ordinal scale (VIM 1.28) | none | — | OM `Scale` | — | `nomogram.units.ScaleType` keeps only ratio and interval, the two the formulas need. The four types come from Stevens (1946). |
 | point / difference | `qudt:isDeltaQuantity`, a boolean of `qudt:Quantity` (the quantity in its context), not of the kind; the unit stays the same | — | `degC` versus `delta_degC` | — | OM `Point` versus `Measure` | — | A Celsius temperature is a point; the difference of two points is a difference, expressed in `delta_degC` or `K`. pint refuses to add two points. In a formula each input or output is a point or a difference by definition, so nomogram types it on the variable's kind (`TemperatureDifference`); a nomogram variable plays the role of a `qudt:Quantity`. |
 | identifier | none (`qudt:QuantityKind` IRIs identify kinds, not variables) | — | — | name of a `sympy.Symbol`, with `real=True`: a SymPy symbol is its name and its assumptions; the LaTeX printer reads `_`, `__` and a trailing number as subscripts and superscripts | — | MathModDB `in defining formula` (P983) with `symbol represents` (P984): a symbol of a formula tied to a quantity. Wikidata P7235 *in defining formula* with P9758 *symbol represents* | The semantic name of a variable in a formula (`t`, `RH`, `e_s`), stable across notations. |
@@ -239,7 +239,7 @@ defines one, a sibling of the look-alikes
 | gradient function for heat (φ_h, φ_T) | dimensionless gradient of temperature, 1 in neutral conditions; the neutral ratio of eddy diffusivities, if any, sits in the profile equation (α_T = 1.35) or in the definition (the neutral Prandtl number b) | numerical weather prediction (IFS, GUST of the NMC), evaporation duct models (Fairall et al., Frederickson et al.), micrometeorology (Dyer and Hicks) | `GradientFunctionForHeat` (local) | 1 | IFS CY49R1, Part IV, 3.21; NPS61-78-005, equation 8 and appendix B; Dyer and Hicks (1970); Long (1984), equation 1.1b |
 | gradient function for heat (φ_h, φ_T) | (z/θ_*) ∂θ/∂z with θ_* = −w′θ′/(k u_*): about 0.74 in neutral conditions, the inverse of that ratio | micrometeorology (Kansas experiment) | not entered: it would be a sibling kind | 1 | Businger et al. (1971), equations 3 and 14 |
 | contrail factor | C = c_p Δq/Δh_p = G ε/p = EI c_p/[Q(1 − η)], the water vapour mass fraction the exhaust adds per kelvin of plume temperature excess | contrail formation (Schumann 2000) | `ContrailFactor` (catalog, under `InverseTemperature`) | g kg⁻¹ K⁻¹, here K⁻¹ | Schumann (2000), equation 14 |
-| contrail factor | G = c_p p EI/[ε Q (1 − η)], the slope of the mixing line, which Gierens calls 'contrail factor or G-factor' | contrail formation (Gierens 2021) | `MixingLineSlope` (provisional) | Pa/K | Gierens (2021), equation 1 |
+| contrail factor | G = c_p p EI/[ε Q (1 − η)], the slope of the mixing line, which Gierens calls 'contrail factor or G-factor' | contrail formation (Gierens 2021) | `MixingLineSlope` | Pa/K | Gierens (2021), equation 1 |
 | critical temperature | T_c, the highest ambient temperature at which the exhaust, mixed with the ambient air in a given ratio N, saturates the mixture with respect to water | contrail formation (Appleman 1953) | `ContrailCriticalTemperatureAtFixedMixing` (catalog; trade term `critical_temperature`) | K | Appleman (1953), section 5 |
 | critical temperature | the highest of these over the mixing ratios, the threshold temperature T_LC; not the temperature of a critical point | contrail formation (Appleman 1953, Figure 4; Schumann 1996) | `ContrailThresholdTemperature` (catalog; trade term `critical_temperature`) | K | Schumann (1996), equation 11 and p. 11 |
 | threshold temperature | T_LC, at the relative humidity U of the ambient air; T_LM is its maximum | contrail formation (Schumann 1996) | `ContrailThresholdTemperature` (catalog; trade term `threshold_temperature`) | K | Schumann (1996), equation 11 |
@@ -505,15 +505,21 @@ their fix.
     takes them. QUDT links the two densities to no Wikidata item: nomogram
     keeps the broad link of each to the density of the atmosphere
     (Q1511415), declared in the extraction script.
+27. QUDT 3.5.5 adds the two slopes nomogram had declared as provisional
+    kinds, from its pull requests: `MixingLineSlope`, the slope of the
+    mixing line of contrail formation (#1621), and
+    `SaturationVapourPressureSlope` (#1622), both under no parent kind,
+    with the units nomogram had given them. nomogram takes them, and has
+    no provisional kind left.
 
-CF table 95 names salinities by their scale: `sea_water_knudsen_salinity`,
+CF table 96 names salinities by their scale: `sea_water_knudsen_salinity`,
 `sea_water_cox_salinity`, `sea_water_practical_salinity`,
 `sea_water_reference_salinity`, `sea_water_absolute_salinity` and
 `sea_water_preformed_salinity`, with `sea_water_salinity` for the
 unqualified quantity. nomogram keeps one kind, `SeaWaterSalinity`, and
 puts these names on its conventional scales.
 
-CF table 95 has no standard name for the saturation vapour pressure
+CF table 96 has no standard name for the saturation vapour pressure
 either, and its `relative_humidity` entry has an empty description (it
 does not say whether saturation is over water or over ice).
 
@@ -557,7 +563,7 @@ qualifier P9758 *symbol represents*).
 
 ## Sources
 
-- QUDT 3.5.4, <https://github.com/qudt/qudt-public-repo/releases> (CC BY 4.0).
+- QUDT 3.5.5, <https://github.com/qudt/qudt-public-repo/releases> (CC BY 4.0).
 - BIPM, *The International System of Units*, 9th edition, section 2.3.1,
   doi:10.59161/AUEZ1291.
 - JCGM 200:2012, *International vocabulary of metrology* (VIM3),
@@ -582,8 +588,8 @@ qualifier P9758 *symbol represents*).
   <https://docs.sympy.org/latest/explanation/glossary.html>.
 - SymPy 1.14, *Solve an Equation Algebraically*,
   <https://docs.sympy.org/latest/guides/solving/solve-equation-algebraically.html>.
-- CF standard name table, version 95,
-  <https://cfconventions.org/Data/cf-standard-names/95/build/cf-standard-name-table.html>.
+- CF standard name table, version 96,
+  <https://cfconventions.org/Data/cf-standard-names/96/build/cf-standard-name-table.html>.
 - Shehu, A., Schembera, B., Schmidt, B., Biedinger, C., Fiedler, J.,
   Reidelbach, M., Koprucki, T. (2025). *MathModDB Ontology and Knowledge
   Graph for Mathematical Models*, version 2.0.0,
