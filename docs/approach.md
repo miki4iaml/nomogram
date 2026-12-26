@@ -264,8 +264,9 @@ inverse numerical. Most formulas of the field meet the
 condition: saturation pressures, layers of a standard atmosphere. A
 constant branch does not: the 0 and 1 of a mixed-phase fraction are each
 reached on a whole interval of temperatures. The numerical inverse
-then gives the **set of solutions** of each target (`NumericalInverse.solutions()`, a
-`SolutionSet`): for 0, the interval of its branch, from 230 K when the
+then gives the **set of solutions** of each target
+(`NumericalInverse.solutions()`, a `SolutionSet`): for 0, the interval
+of its branch, from 230 K when the
 search starts there to 250.16 K, closed at both ends as the conditions
 say, and marked as stopping at the end of the interval searched
 (`low_searched`), since the fraction stays 0 below; one point for a

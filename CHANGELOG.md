@@ -17,9 +17,11 @@ and this project adheres to
 - `NumericalInverse.solutions()` gives the set of solutions of each
   target, a `SolutionSet`: one point; the interval of a constant branch
   of a piecewise definition, whose ends and their closedness come from
-  the conditions, flagged where an end is that of the interval searched;
-  two points within a step back accepted at a junction; or none, beyond
-  the image or within a gap. The validity domains cut each set, as the
+  the conditions, flagged where an end is that of the interval searched
+  and a constant branch keeps the value beyond it; two points within a
+  step back accepted at a junction, one of them the junction itself
+  where it holds a value of its own; or none, beyond the image or within
+  a gap. The validity domains cut each set, as the
   `outside` option says. A target equal to the value of a constant
   branch within `PLATEAU_TOLERANCE` (10⁻¹², relative) has that interval.
 - `monotonicity` says whether the monotonicity it proves is strict
@@ -120,6 +122,10 @@ and this project adheres to
   definition takes at a junction where it jumps forward, when the branch
   holding the junction takes it there (x + 10 from 100 included, after
   x below 100: the target 110). It now gives the junction.
+- `NumericalInverse.evaluate` gave a junction that no branch holds,
+  within a step back accepted there, for a target beyond the step (x
+  below 10, x − 1 above: 10 for the target 12), when the bisection fell
+  on it. It now gives 13.
 - `monotonicity` proved monotonic a piecewise definition with a branch
   that holds at one point only (5 at t = 1, between two branches t),
   which it never examined, and one whose derivative mpmath bounds by a
