@@ -224,6 +224,7 @@ def test_the_points_of_table_3() -> None:
 
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason="the equation gives -57.93 degC, 0.07 K above the -58.0 of Table 3",
 )
 def test_l2_of_table_3() -> None:
@@ -314,6 +315,77 @@ criterion = "Above the point of the line."
         warnings.simplefilter("error")
         other = f.evaluate(x=Q_(x - 0.5, ""), G=Q_(g, "")).magnitude
     assert (other > x).all()
+
+
+@pytest.mark.parametrize(
+    ("expression", "other"),
+    [
+        # A kink inside the step over which the curvature is taken, 2^-20.
+        (
+            "piecewise((y, y < 5e-7), (5e-7 - 1e9 * (y - 5e-7), y >= 5e-7)) + 1 == 1 + x",
+            5e-7,
+        ),
+        # A pole just beyond it: roots 0 and half the pole.
+        (f"y + y**2 / (y - {2.0**-20 * (1 + 1e-9)!r}) + 1 == 1 + x", 2.0**-21),
+    ],
+)
+def test_an_end_where_the_curvature_does_not_hold_is_a_simple_root(
+    expression: str, other: float
+) -> None:
+    f = load_catalog([cubic("root = { rank = 2 }", expression)]).formulations["f"]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        found = f.evaluate(x=Q_(0.0, "")).magnitude
+    assert found == pytest.approx(other, rel=1e-6)
+
+
+def test_an_end_where_the_residual_varies_faster_is_a_simple_root() -> None:
+    # The exponential of the test above on a scale of 1e-9, off the tangent:
+    # the curvature at the end changes over the step, and the second root is
+    # the other crossing.
+    text = (
+        SOURCE
+        + """
+[formulations.f]
+label = "f"
+expression = "exp(y / 1e-9) - exp(x / 1e-9) == G * (y - x) / 1e-9"
+fixed_units = true
+root = { rank = 2 }
+citations = [{ reference = "src" }]
+output = { identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }
+inputs = [
+  { identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", description = "x" },
+  { identifier = "G", kind = "DimensionlessRatio", unit = "UNITLESS", description = "G" },
+]
+
+[[formulations.f.domains]]
+at_least = { y = "x" }
+bounds = { y = [-1e-7, 1e-7] }
+criterion = "Above the point of the line."
+"""
+    )
+    f = load_catalog([text]).formulations["f"]
+    g = np.array([0.8, 1.49, 3.0])
+    x = 1e-9 * (np.log(g) - 0.5)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        other = f.evaluate(x=Q_(x, ""), G=Q_(g, "")).magnitude
+    assert (other > x).all()
+
+
+def test_beside_a_double_root_on_the_end_the_pair_counts_for_two_ranks() -> None:
+    # U = 1 and T_E just below T_LM: T_E and the other root, some 2d above,
+    # lie in the band where h stays within rounding of 0, one double root on
+    # the end; rounding may list the other root or the critical point apart.
+    t_lm_of = F["schumann1996_maximum_threshold_temperature_liquid"]
+    g = np.round(np.geomspace(0.5, 8.0, 24), 4)
+    d = np.geomspace(1e-9, 5e-6, 40)
+    t_lm = t_lm_of.evaluate(G=Q_(g, "Pa/K")).to("K").magnitude
+    slope = np.repeat(g, d.size)
+    t_e = np.repeat(t_lm, d.size) - np.tile(d, g.size)
+    found = L1._every_root({"T_E": t_e, "U": np.ones(t_e.size), "G": slope}, None)
+    ranks = np.where(np.isnan(found.every), 0, np.where(found.double, 2, 1)).sum(-1)
+    assert ranks.tolist() == [2] * t_e.size
 
 
 def test_saturated_ambient_air_at_the_threshold_gives_both_points_there() -> None:

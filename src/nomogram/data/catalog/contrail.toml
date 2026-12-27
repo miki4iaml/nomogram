@@ -727,7 +727,7 @@ assumptions = [
 
 [[formulations.appleman1953_critical_temperature_fixed_mixing.domains]]
 bounds = { T_c = [0.0, 273.16] }
-criterion = "The exhaust saturates the mixture only where the saturation mixing ratio rises by less than C_A = 0.0336 g/kg per degree, a necessary condition of the equation, the saturation mixing ratio being convex; below about 8000 hPa, this happens only below the triple point of water. The bound leaves out the other roots of the equation, above it and without physical meaning (from just above the boiling point of water at p up to about 650 K, except in dry air, and beyond 10^9 K); the pole of the saturation mixing ratio, where water boils, may lie below it and is no root."
+criterion = "The exhaust saturates the mixture only where the saturation mixing ratio rises by less than C_A = 0.0336 g/kg per degree, a necessary condition of the equation, the saturation mixing ratio being convex; below about 8000 hPa, this happens only below the triple point of water. The bound leaves out the other roots of the equation, above it and without physical meaning (from just above the boiling point of water at p up to about 650 K, not always where f_w is below 10 %, and, below saturation, beyond 10^9 K); the pole of the saturation mixing ratio, where water boils, may lie below it and is no root."
 
 [[formulations.appleman1953_critical_temperature_fixed_mixing.citations]]
 reference = "appleman1953"

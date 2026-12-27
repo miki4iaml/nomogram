@@ -289,10 +289,13 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   the same way: two roots lie on either side where h changes sign
   there. A point where h is zero to the precision of its data,
   |left − right| ≤ 8 ε size, is a root without a change of sign: at a
-  finite end, a root; at a critical point, a double root; two roots
-  whose middle is such a point, one root, double where it holds a
-  critical point or two changes of sign (an end beside one crossing is
-  a simple root, the other lying beyond the end). A residual zero to
+  finite end, a root, double where the critical point beside it, inside
+  or beyond the end, extrapolated from the slope there, is such a point
+  too, every root in the band around it then being that one; at a
+  critical point, a double root; two roots whose middle is such a
+  point, one root, double where it holds a critical point or two
+  changes of sign (an end beside one crossing is otherwise a simple
+  root, the other lying beyond the end). A residual zero to
   that precision over a whole stretch (identically 0, or over the whole
   interval searched, as when the search is narrower than the band where
   a double root holds to that precision) is no root. The size sums
@@ -316,13 +319,14 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
 - **A rank selects one of several roots**: `root = { rank = n }` gives
   the n-th root from the bottom of the interval searched (after the
   physical domains, the relative bounds, the bounds of the kind and
-  `search=`, which moves that bottom), a double root counting for two
-  ranks, on an end of the interval too; fewer than n roots, a residual
-  zero over a stretch, which is not counted, or a residual undefined
-  inside a bracket give NaN and a `RootWarning`. A rank needs a bottom:
-  the loader refuses it where the output has none (a physical domain, a
-  relative bound `at_least` or the bounds of its kind). A triple root
-  counts once, or twice where it falls on a sample of the grid.
+  `search=`, whose low end may raise that bottom), a double root
+  counting for two ranks, on an end of the interval too; fewer than n
+  roots, a residual zero over a stretch, which is not counted, or a
+  residual undefined inside a bracket give NaN and a `RootWarning`. A
+  rank needs a bottom: the loader refuses it where the output has none,
+  in a physical domain (`bounds` or `at_least`) or in the bounds of its
+  kind; a domain stated by a source does not bound the search. A triple
+  root counts once, or twice where it falls on a sample of the grid.
   Equation 13 of Schumann (1996) gives the two points
   where the mixing line of a contrail, through the ambient air, crosses
   the saturation curve over liquid water: L2, where the plume leaves

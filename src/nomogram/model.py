@@ -2717,8 +2717,9 @@ class Formulation:
             ``low < high``, in its unit and on its scale: it narrows the
             interval its physical domains and the bounds of its kind allow,
             or widens the sweep of an open end (beyond 10^12 times its
-            scale). With :attr:`root_rank`, the roots are counted from its
-            low end. Not a validity domain; refused for an explicit
+            scale). With :attr:`root_rank`, the roots are counted from the
+            bottom of the interval searched, which its low end may raise.
+            Not a validity domain; refused for an explicit
             formulation. Where its inputs lie outside the domains selected,
             the root is not sought with ``outside="nan"`` (the value is NaN
             anyway), and ``outside="raise"`` raises before any search.

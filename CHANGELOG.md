@@ -123,7 +123,8 @@ and this project adheres to
   100 hPa and a temperature rise of 60 K: the search tells the pole from
   a root, and the root, near 178.5 K, lies below the domain of Goff and
   Gratch (1946); the bound of 273.16 K leaves out the other roots, from
-  just above the boiling point up to about 650 K, and beyond 10^9 K.
+  just above the boiling point up to about 650 K (not always below
+  10 % of relative humidity) and, below saturation, beyond 10^9 K.
 - `invert` gave a closed form for a source that is not monotonic, such
   as a quadratic dome (the density of fresh water around 4 °C): one
   solution of SymPy stood for both, and values with two solutions came

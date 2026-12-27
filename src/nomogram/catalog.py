@@ -3619,8 +3619,9 @@ class _Builder:
             if low == -math.inf and not above:
                 msg = (
                     f"{where}.root: a rank counts from the bottom of the interval "
-                    "searched, and the output has none: give it a lower bound (a "
-                    "physical domain, a relative bound at_least or its kind's)"
+                    "searched, and the output has none: give it a lower bound, in "
+                    "a physical domain (bounds or at_least) or in its kind; a "
+                    "domain stated by a source does not bound the search"
                 )
                 raise CatalogError(msg)
         names = formulation.names

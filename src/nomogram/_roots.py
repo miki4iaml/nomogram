@@ -41,39 +41,49 @@ of h times the values of the inputs, coefficients and constants, plus the
 terms of both members; |left| + |right| by default), ``eps`` the machine
 epsilon (2.2e-16): an error of a few roundings in each term, data and
 evaluation alike; a residual exactly 0 is zero whatever the size. The
-criterion is applied at each finite end, where it gives a root, and at
-each critical point, where it gives a double root; two roots whose middle
-satisfies it are one, valued at the end or the critical point among them,
-else at their middle, and double where it holds a critical point or two
-changes of sign (an exact zero of the grid counting one): an end beside
-one crossing is a simple root, the other root lying beyond the end. A run
-of roots that holds both ends of the interval searched, or two exact zeros
-of the grid where the slope is 0 too, is no root but a stretch where the
-equation holds to the precision of the data. One root, double or not,
-gives the value; none, several, such a stretch, or a residual undefined
-inside a bracket give NaN, with the reason.
+criterion is applied at each critical point, where it gives a double root,
+and at each finite end, where it gives a root, double where the critical
+point beside it, inside or beyond the end, satisfies it too: that point is
+extrapolated from the slope at the end and its change over a step of 2^-20
+of the end's scale max(|y|, 1), where the curvatures over the step and
+over half of it agree within a sixteenth, and every root in the band
+around it where the residual stays that small is then that double root.
+Two roots whose middle satisfies the criterion are one, valued at the end
+or the critical point among them, else at their middle, and double where
+it holds a critical point or two changes of sign (an exact zero of the
+grid counting one): an end beside one crossing is otherwise a simple root,
+the other root lying beyond the end. A run of roots that holds both ends
+of the interval searched, or two exact zeros of the grid where the slope
+is 0 too, is no root but a stretch where the equation holds to the
+precision of the data. One root, double or not, gives the value; none,
+several, such a stretch, or a residual undefined inside a bracket give
+NaN, with the reason.
 
 Limits, by construction: two critical points in one cell of the grid (a
 factor of 10^(1/16) on a geometric grid, a 63rd of a finite interval on
 the linear one; its ends count, where the slope is exactly 0 at both),
-and, without the slope, two roots in one cell and a double root,
-escape; on an open interval, roots beyond 10^12 times the
-scale of the finite end are not sought, nor, at the edge of a region
-where the residual is undefined that is no bound of the caller's, a root
-closer to that edge than the grids' resolution (10^-12 times the scale
-max(|x|, 1)); a root closer than about 10^-9 of its value to a finite end
-of the interval, where the criterion does not hold, may be lost, its
-bracket too narrow there for the test of a jump below. A jump smaller
-than a millionth of the residual's change across its bracket is taken
-for a root; a crossing with an infinite slope, as steep as a cube root,
-may be taken for a jump where no float gives an exact zero. Two roots on
-either side of a pole in one cell, or a root beside a pole in its cell,
-escape (the critical point there is the pole, rejected); so do a cell
-where the search of a critical point meets an undefined slope, a minimum
-of |h| at a kink between pieces where h is not exactly 0, and a root
-between two bounds of a row's own that fall in one cell. The size of the
-terms does not see a compensation buried under a function, such as the
-terms of an exponent, nor a constant deep inside an expression.
+and, without the slope, two roots in one cell and a double root, escape;
+on an open interval, roots beyond 10^12 times the scale of the finite end
+are not sought, nor, at the edge of a region where the residual is
+undefined that is no bound of the caller's, a root closer to that edge
+than the grids' resolution (10^-12 times the scale max(|x|, 1)); a root
+closer than about 10^-9 of its value to a finite end of the interval,
+where the criterion does not hold, may be lost, its bracket too narrow
+there for the test of a jump below. A double root on a finite end counts
+once where the curvatures over the step and over half of it differ by more
+than a sixteenth (a kink, a pole, a residual that varies over less than
+the step, as in a unit much larger than its scale), or where its critical
+point or its band outgrows the step. A jump smaller than a millionth of
+the residual's change across its bracket is taken for a root; a crossing
+with an infinite slope, as steep as a cube root, may be taken for a jump
+where no float gives an exact zero. Two roots on either side of a pole in
+one cell, or a root beside a pole in its cell, escape (the critical point
+there is the pole, rejected); so do a cell where the search of a critical
+point meets an undefined slope, a minimum of |h| at a kink between pieces
+where h is not exactly 0, and a root between two bounds of a row's own
+that fall in one cell. The size of the terms does not see a compensation
+buried under a function, such as the terms of an exponent, nor a constant
+deep inside an expression.
 
 No dependency beyond numpy, no global state.
 """
@@ -582,8 +592,11 @@ def _block(
         found.add(rows[accepted], root[accepted], 1)
         undetermined[rows[undefined]] = True
     # An end where the residual is zero to the precision of the data:
-    # double where the critical point beside it is zero there too.
-    for end, inward in ((args[-2], 1.0), (args[-1], -1.0)):
+    # double where the critical point beside it is zero there too, and then
+    # one root with every candidate where the residual stays that small
+    # around that point (the other root of the pair, the point itself).
+    reach = (np.full(n, -np.inf), np.full(n, np.inf))
+    for side, (end, inward) in enumerate(((args[-2], 1.0), (args[-1], -1.0))):
         r = np.flatnonzero(np.isfinite(end))
         h_end, tolerance = equation.tolerance(end[r], [a[r] for a in args])
         with np.errstate(invalid="ignore"):
@@ -591,11 +604,12 @@ def _block(
         r, y = r[zero], end[r][zero]
         tangent: Any = False
         if equation.slope is not None and r.size:
-            tangent = _tangent_at_end(
+            tangent, extent = _tangent_at_end(
                 equation, [a[r] for a in args], y, inward, h_end[zero], tolerance[zero]
             )
+            reach[side][r[tangent]] = y[tangent] + inward * extent[tangent]
         found.add(r, y, 0, end=True, critical=tangent)
-    rows, values, double, stretches = _merge(equation, args, found)
+    rows, values, double, stretches = _merge(equation, args, found, reach)
     continuum = np.zeros(n, dtype=bool)
     continuum[stretches] = True
     return rows, values, double, undetermined, continuum
@@ -608,27 +622,45 @@ def _tangent_at_end(
     inward: float,
     h_end: np.ndarray,
     tolerance: np.ndarray,
-) -> np.ndarray:
+) -> tuple[np.ndarray, np.ndarray]:
     """Where a root on an end of the interval is double: the critical point
     beside it, inside or beyond the end, is zero to the precision of the
     data. Rounding alone may put it on either side of the end, so that the
     search of the cells sees it or not (a mixing line tangent to a curve at
     the ambient point): it is extrapolated from the slope at the end and its
     change over a short step inside, h being h_end - h_y^2 / (2 h_yy)
-    there."""
+    there. The curvature is trusted only where it holds over that step: the
+    same over half of it (no kink, no pole, a scale of variation longer than
+    the step), the critical point and the band around it where the residual
+    is within the tolerance inside the step. Also how far inside that band
+    reaches, 0 where the root is not double."""
     low, high = args[-2], args[-1]
     width = np.where(np.isfinite(high - low), 0.5 * (high - low), np.inf)
     step = np.minimum(2.0**-20 * np.maximum(np.abs(y), 1.0), width)
     slope = _residual(equation.bounded_slope, y, args)
+    halfway = _residual(equation.bounded_slope, y + inward * (0.5 * step), args)
     further = _residual(equation.bounded_slope, y + inward * step, args)
     with np.errstate(all="ignore"):
-        curvature = (further - slope) * inward / step
+        over_step = (further - slope) * inward / step
+        over_half = (halfway - slope) * inward / (0.5 * step)
+        # Richardson: the curvature at the end, to the second order.
+        curvature = 2.0 * over_half - over_step
         extreme = h_end - slope * slope / (2.0 * curvature)
-        return np.asarray(
+        # The critical point, inward of the end, and the half-width of the
+        # band around it where |h| stays within the tolerance, twice over.
+        critical = -slope * inward / curvature
+        allowed = np.fmax(tolerance, 0.0) + np.abs(extreme)
+        band = np.sqrt(2.0 * allowed / np.abs(curvature))
+        extent = np.maximum(critical, 0.0) + 2.0 * band
+        tangent = np.asarray(
             (step > 0)
             & np.isfinite(extreme)
             & ((extreme == 0) | (np.abs(extreme) <= tolerance))
+            & (np.abs(over_step - over_half) <= np.abs(curvature) / 16.0)
+            & (np.abs(critical) <= step)
+            & (extent <= step)
         )
+    return tangent, np.where(tangent, extent, 0.0)
 
 
 def _edge_cells(
@@ -752,15 +784,19 @@ def _critical(
 
 
 def _merge(
-    equation: _Equation, args: list[Any], found: _Found
+    equation: _Equation,
+    args: list[Any],
+    found: _Found,
+    reach: tuple[np.ndarray, np.ndarray],
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """One root of each run of candidates whose middles are zero to the
-    precision of the data. Its value is the end, else the critical point,
-    among them, else their middle; it is double where it holds a critical
-    point or two changes of sign. A run that holds both ends of a row's
-    interval (not a point), or two exact zeros where the slope is 0 too
-    (h identically 0 on a stretch), is no root: the rows of such runs come
-    last."""
+    precision of the data, or that lie within the reach of a double root on
+    an end of their row (below ``reach[0]``, above ``reach[1]``). Its value
+    is the end, else the critical point, among them, else their middle; it
+    is double where it holds a critical point or two changes of sign. A run
+    that holds both ends of a row's interval (not a point), or two exact
+    zeros where the slope is 0 too (h identically 0 on a stretch), is no
+    root: the rows of such runs come last."""
     rows = np.concatenate(found.rows)
     if not rows.size:
         empty = np.array([], dtype=float)
@@ -782,6 +818,11 @@ def _merge(
         middle = 0.5 * values[k] + 0.5 * values[k + 1]
         _, close = equation.criterion(middle, [a[rows[k]] for a in args])
         merge[k] = close
+    # The middle of two candidates of one double root may fail the
+    # criterion by rounding alone; on an end, its band is known.
+    merge |= same & (
+        (values[1:] < reach[0][rows[1:]]) | (values[:-1] > reach[1][rows[:-1]])
+    )
     starts = np.flatnonzero(np.concatenate(([True], ~merge)))
     with np.errstate(invalid="ignore"):
         at_end = np.fmax.reduceat(np.where(end, values, np.nan), starts)
