@@ -437,6 +437,392 @@ inputs = [{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", de
         f.evaluate(x=Q_(1e-3, ""), search=(0.0, 10.0))
 
 
+@pytest.mark.parametrize(
+    ("written", "low", "x", "roots", "double"),
+    [
+        # One side reaches 0 at the junction, the other jumps there: h
+        # changes sign across it, a simple root.
+        ("x == piecewise((4 - y, y < 5), (y - 5, y >= 5))", 0, 0, [4, 5], [0, 0]),
+        ("x == piecewise((y - 5, y <= 5), (6 - y, y > 5))", 0, 0, [5, 6], [0, 0]),
+        # ... where h is zero to the precision of the data at the floats
+        # beside the junction too (10 + x rounds), or on the root a few
+        # floats off it.
+        (
+            "x + 10 == piecewise((y + 4.9, y <= 5.1), (16.1 - y, y > 5.1))",
+            0,
+            0,
+            [5.1, 6.1],
+            [0, 0],
+        ),
+        (
+            "x + 10 == piecewise((y + 4.9, y <= 5.1), (16.1 - y, y > 5.1))",
+            0,
+            -1e-14,
+            [5.1 - 1e-14, 6.1 + 1e-14],
+            [0, 0],
+        ),
+        # ... or at 0, where the floats beside it are denormal and the band
+        # where h is zero to the precision of the data spans several cells
+        # of the grid.
+        (
+            "x + 1e3 == piecewise((y + 1e3, y <= 0), (1001 - y, y > 0))",
+            -5,
+            0,
+            [0, 1],
+            [0, 0],
+        ),
+        # ... or at the bottom of the interval searched: the root of that
+        # end.
+        ("x == piecewise((y - 5, y <= 5), (6 - y, y > 5))", 5, 0, [5, 6], [0, 0]),
+        # Both sides reach 0 there: a V, a double root; also where the
+        # bottom of the interval lies just past the band where h is zero to
+        # the precision of the data, h not zero there.
+        ("x == piecewise((5 - y, y < 5), (y - 5, y >= 5))", 0, 0, [5], [1]),
+        (
+            "x + 10 == piecewise((15 - y, y <= 5), (y + 5, y > 5))",
+            float(5 - 50 * np.spacing(5.0)),
+            0,
+            [5],
+            [1],
+        ),
+        ("x + 10 == piecewise((10 - y, y < 0), (y + 10, y >= 0))", -5, 0, [0], [1]),
+    ],
+)
+def test_a_kink_at_a_junction_kept_in_the_grid(
+    written: str, low: float, x: float, roots: list[float], double: list[int]
+) -> None:
+    # The junction, a number of the expression, is a sample of the grid:
+    # the sign of h beyond it, in the next cell, tells a simple root from a
+    # double one.
+    def formulation(extra: str = "") -> Formulation:
+        entry = (
+            SOURCE
+            + f"""
+[formulations.f]
+label = "f"
+expression = "{written}"
+{extra}
+fixed_units = true
+citations = [{{ reference = "src" }}]
+output = {{ identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }}
+inputs = [{{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", description = "x" }}]
+
+[[formulations.f.domains]]
+bounds = {{ y = [{low}, 10.0] }}
+criterion = "c"
+"""
+        )
+        return load_catalog([entry]).formulations["f"]
+
+    found = formulation()._every_root({"x": np.array(x)}, None)
+    assert roots_of(found) == [pytest.approx(roots, abs=1e-14)]
+    assert found.double.tolist() == [bool(twice) for twice in double]
+    ranks = []
+    for rank in (1, 2, 3):
+        ranked = formulation(f"root = {{ rank = {rank} }}")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RootWarning)
+            value = ranked.evaluate(x=Q_(x, ""))
+        ranks.append(float(value.magnitude))
+    expected = [
+        root
+        for root, twice in zip(roots, double, strict=True)
+        for _ in range(1 + twice)
+    ]
+    assert ranks[: len(expected)] == pytest.approx(expected, abs=1e-14)
+    assert all(math.isnan(value) for value in ranks[len(expected) :])
+
+
+@pytest.mark.parametrize("kink", [1e-300, 1e-200])
+def test_a_v_on_a_tiny_junction_next_to_the_bottom(kink: float) -> None:
+    # h = |y - kink| at a junction of the grid next to 0, the bottom of the
+    # interval: the steps past the kink, from the spacing of the floats at
+    # the larger end of its cell, overshoot 0 and are brought back to it,
+    # where h is not zero.
+    def members(y: np.ndarray, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        return np.where(y <= kink, kink - y, y - kink), x + 0.0 * y
+
+    def slope(y: np.ndarray, x: np.ndarray) -> np.ndarray:
+        return np.where(y <= kink, -1.0, 1.0) + 0.0 * y
+
+    found = _roots.solve(
+        members,
+        [np.array([0.0])],
+        0.0,
+        10.0,
+        slope=slope,
+        junctions=(kink,),
+    )
+    assert roots_of(found) == [[kink]]
+    assert found.double.tolist() == [[True]]
+
+
+#: A V of slopes -1 and 2, called with its kink at y = m, an input: the
+#: junction moves with it and is no sample of the grid.
+VEE = """
+[formulations.vee]
+label = "vee"
+expression = "piecewise((-z, z < 0), (2 * z, z >= 0))"
+fixed_units = true
+citations = [{ reference = "src" }]
+output = { identifier = "t", kind = "DimensionlessRatio", unit = "UNITLESS", description = "t" }
+inputs = [{ identifier = "z", kind = "DimensionlessRatio", unit = "UNITLESS", description = "z" }]
+"""
+M = 7.1
+
+
+def around_m(written: str, extra: str = "", called: str = VEE) -> Formulation:
+    """An equation in y, m and d, with y between 0 and 10."""
+    entry = (
+        SOURCE
+        + called
+        + f"""
+[formulations.f]
+label = "f"
+expression = "{written}"
+{extra}
+fixed_units = true
+citations = [{{ reference = "src" }}]
+output = {{ identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }}
+inputs = [
+  {{ identifier = "m", kind = "DimensionlessRatio", unit = "UNITLESS", description = "m" }},
+  {{ identifier = "d", kind = "DimensionlessRatio", unit = "UNITLESS", description = "d" }},
+]
+
+[[formulations.f.domains]]
+bounds = {{ y = [0.0, 10.0] }}
+criterion = "c"
+"""
+    )
+    return load_catalog([entry]).formulations["f"]
+
+
+def test_m_lies_inside_a_cell_of_the_grid() -> None:
+    samples = _roots.grid(0.0, 10.0)
+    i = np.searchsorted(samples, M)
+    assert samples[i - 1] < M - 0.01 < M + 0.01 < samples[i]
+
+
+@pytest.mark.parametrize("d", [1e-2, 1e-4, 1e-8])
+def test_two_roots_either_side_of_a_moving_kink_in_one_cell(d: float) -> None:
+    # The slope jumps at the kink, where the residual is -d: the cell's
+    # critical point, taken there all the same, splits its two roots.
+    f = around_m("vee(z = y - m) == d", 'calls = { vee = "vee" }')
+    values = {"m": np.array(M), "d": np.array(d)}
+    found = f._every_root(values, None)
+    assert found.status == _roots.SEVERAL
+    assert roots_of(found) == [pytest.approx([M - d, M + d / 2], abs=1e-12)]
+    first = around_m(
+        "vee(z = y - m) == d", 'calls = { vee = "vee" }\nroot = { rank = 1 }'
+    )
+    assert first.evaluate(m=Q_(M, ""), d=Q_(d, "")).magnitude == pytest.approx(
+        M - d, abs=1e-12
+    )
+
+
+@pytest.mark.parametrize(
+    ("d", "status", "roots"),
+    [
+        (0.0, _roots.ONE, [M]),
+        (1e-16, _roots.ONE, [M]),
+        (-1e-8, _roots.NONE, []),
+        (-1e-2, _roots.NONE, []),
+    ],
+)
+def test_a_moving_kink_at_or_above_zero(
+    d: float, status: int, roots: list[float]
+) -> None:
+    # At the kink, a residual zero to its precision makes one double root;
+    # above zero, none.
+    f = around_m("vee(z = y - m) == d", 'calls = { vee = "vee" }')
+    found = f._every_root({"m": np.array(M), "d": np.array(d)}, None)
+    assert found.status == status
+    assert roots_of(found) == [pytest.approx(roots, abs=1e-12)]
+    if d == 0:
+        # At the float of the three around the kink where h is exactly 0.
+        assert roots_of(found) == [[M]]
+
+
+@pytest.mark.parametrize(
+    ("written", "d", "status"),
+    [
+        ("1 / (y - m) ** 2 == d", 1e6, _roots.SEVERAL),
+        ("1 / (y - m) ** 2 == d", 1e12, _roots.SEVERAL),
+        ("1 / (y - m) ** 2 == d", -1e6, _roots.NONE),
+        ("-1 / (y - m) ** 2 == d", -1e6, _roots.SEVERAL),
+        ("-1 / (y - m) ** 2 == d", 1e6, _roots.NONE),
+    ],
+)
+def test_two_roots_either_side_of_a_pole_in_one_cell(
+    written: str, d: float, status: int
+) -> None:
+    # The slope changes sign across the pole without the residual changing
+    # its own: the pole, the cell's critical point, splits the two roots
+    # and is no root itself.
+    f = around_m(written)
+    found = f._every_root({"m": np.array(M), "d": np.array(d)}, None)
+    assert found.status == status
+    gap = abs(d) ** -0.5
+    expected = [M - gap, M + gap] if status == _roots.SEVERAL else []
+    assert roots_of(found) == [pytest.approx(expected, rel=1e-12)]
+
+
+@pytest.mark.parametrize("order", [2, 20, 30])
+def test_two_roots_either_side_of_a_pole_that_overflows(order: int) -> None:
+    # h is infinite at the float of the pole, the cell's critical point: it
+    # still has a sign, and each side has its bracket.
+    def members(y: np.ndarray, m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        return 1.0 / (y - m) ** order, 0.01**-order + 0 * y
+
+    def slope(y: np.ndarray, m: np.ndarray) -> np.ndarray:
+        return np.asarray(-order / (y - m) ** (order + 1))
+
+    with np.errstate(all="ignore"):
+        found = every(members, 0.0, 10.0, np.array([M]), slope=slope)
+    assert found.status == _roots.SEVERAL
+    assert roots_of(found) == [pytest.approx([M - 0.01, M + 0.01], rel=1e-12)]
+
+
+@pytest.mark.parametrize(("left", "right"), [(1.0, 2.0), (2.0, 1.0), (1.0, 1.0000001)])
+def test_a_root_beside_a_kink_where_the_residual_jumps(
+    left: float, right: float
+) -> None:
+    # Left of m, h = left (m - y) + 0.1 > 0; right of it, h = right (y - m)
+    # - 0.02, one root: whichever side the point of the kink lies, each side
+    # is read at its own float.
+    def members(y: np.ndarray, m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        z = y - m
+        return np.where(z < 0, -left * z + 0.1, right * z - 0.02), 0 * y
+
+    def slope(y: np.ndarray, m: np.ndarray) -> np.ndarray:
+        return np.where(y - m < 0, -left, right) + 0.0 * y
+
+    found = every(members, 0.0, 10.0, np.array([M]), slope=slope)
+    assert found.status == _roots.ONE
+    assert roots_of(found) == [pytest.approx([M + 0.02 / right], rel=1e-12)]
+
+
+@pytest.mark.parametrize(
+    ("piece", "roots"),
+    [
+        ("piecewise((-z - 0.05, z <= 0), (2 * z, z > 0))", [M - 0.05, M]),
+        ("piecewise((-z - 0.05, z < 0), (2 * z, z >= 0))", [M - 0.05, M]),
+        ("piecewise((-z, z < 0), (2 * z - 0.05, z >= 0))", [M, M + 0.025]),
+        ("piecewise((-z, z <= 0), (2 * z - 0.05, z > 0))", [M, M + 0.025]),
+    ],
+)
+def test_a_root_on_each_side_of_a_kink_where_one_side_reaches_zero(
+    piece: str, roots: list[float]
+) -> None:
+    # One side reaches 0 at the kink, the other jumps from -0.05 there and
+    # crosses 0 further: the root at the float beside the kink does not
+    # close the bracket of the other side. h changes sign across the kink:
+    # two simple roots, so no third rank.
+    called = VEE.replace("piecewise((-z, z < 0), (2 * z, z >= 0))", piece)
+    f = around_m("vee(z = y - m) == d", 'calls = { vee = "vee" }', called)
+    found = f._every_root({"m": np.array(M), "d": np.array(0.0)}, None)
+    assert found.status == _roots.SEVERAL
+    assert roots_of(found) == [pytest.approx(roots, abs=1e-12)]
+    assert found.double.tolist() == [False, False]
+    for rank, root in ((1, roots[0]), (2, roots[1])):
+        ranked = around_m(
+            "vee(z = y - m) == d",
+            f'calls = {{ vee = "vee" }}\nroot = {{ rank = {rank} }}',
+            called,
+        )
+        value = ranked.evaluate(m=Q_(M, ""), d=Q_(0.0, ""))
+        assert value.magnitude == pytest.approx(root, abs=1e-12)
+    third = around_m(
+        "vee(z = y - m) == d", 'calls = { vee = "vee" }\nroot = { rank = 3 }', called
+    )
+    with pytest.warns(RootWarning, match="fewer than 3 roots"):
+        assert math.isnan(third.evaluate(m=Q_(M, ""), d=Q_(0.0, "")).magnitude)
+
+
+def ranks_around_m(piece: str, d: float) -> list[float]:
+    """The roots of ranks 1 to 4 of vee(z = y - m) == d, vee the piece."""
+    called = VEE.replace("piecewise((-z, z < 0), (2 * z, z >= 0))", piece)
+    found = []
+    for rank in (1, 2, 3, 4):
+        ranked = around_m(
+            "vee(z = y - m) == d",
+            f'calls = {{ vee = "vee" }}\nroot = {{ rank = {rank} }}',
+            called,
+        )
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RootWarning)
+            value = ranked.evaluate(m=Q_(M, ""), d=Q_(d, ""))
+        found.append(float(value.magnitude))
+    return found
+
+
+@pytest.mark.parametrize(
+    ("piece", "ulps", "near"),
+    [
+        # A V that dips below 0 by a few floats about m: a double root, at
+        # the precision of the data, then the root beyond.
+        ("piecewise((-z, z < 0), (z, 0 <= z < 1), (2 - z, z >= 1))", 1, M),
+        ("piecewise((-2 * z, z < 0), (z, 0 <= z < 1), (2 - z, z >= 1))", 1, M),
+        # A jump where one side reaches 0 within a float: a simple root.
+        (
+            "piecewise((-z - 0.05, z < 0), (2 * z, 0 <= z < 1), (4 - 2 * z, z >= 1))",
+            0.5,
+            M - 0.05,
+        ),
+        (
+            "piecewise((-2 * z - 0.05, z < 0), (z, 0 <= z < 1), (2 - z, z >= 1))",
+            1.5,
+            M - 0.025,
+        ),
+    ],
+)
+def test_the_ranks_about_a_kink_within_a_few_floats(
+    piece: str, ulps: float, near: float
+) -> None:
+    # Every float around the kink where the residual is zero to the
+    # precision of the data is a root; a run of them is one, simple where
+    # the residual has opposite signs on either side of it, double where it
+    # has the same; the root beyond, at m + 2, is never lost.
+    first, second, third, fourth = ranks_around_m(piece, ulps * np.spacing(M))
+    if near == M:
+        assert first == pytest.approx(M, abs=4 * np.spacing(M))
+        assert second == first
+    else:
+        assert first == pytest.approx(near, abs=1e-12)
+        assert second == pytest.approx(M, abs=4 * np.spacing(M))
+    assert third == pytest.approx(M + 2, abs=1e-12)
+    assert math.isnan(fourth)
+
+
+@pytest.mark.parametrize(("left", "right"), [(1.0, 2.0), (2.0, 1.0), (1.0, 1.0)])
+@pytest.mark.parametrize("dip", [1e-20, 4e-16, 1e-15])
+def test_a_kink_that_dips_below_zero_within_a_float(
+    left: float, right: float, dip: float
+) -> None:
+    # h = left (m - y) or right (y - m), less dip: two roots, m - dip / left
+    # and m + dip / right, which round to m, a double root, but for a dip
+    # of more than a float about m.
+    def members(y: np.ndarray, m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        z = y - m
+        return np.where(z < 0, -left * z, right * z), dip + 0 * y
+
+    def slope(y: np.ndarray, m: np.ndarray) -> np.ndarray:
+        return np.where(y - m < 0, -left, right) + 0.0 * y
+
+    found = every(members, 0.0, 10.0, np.array([M]), slope=slope)
+    if dip < np.spacing(M):
+        assert found.status == _roots.ONE
+        assert roots_of(found) == [[M]]
+        assert found.double.tolist() == [[True]]
+    else:
+        assert found.status == _roots.SEVERAL
+        ((low, high),) = roots_of(found)
+        assert low < M < high
+        assert (low, high) == pytest.approx(
+            (M - dip / left, M + dip / right), abs=np.spacing(M)
+        )
+
+
 # --- Schumann (1996), equation 11, at liquid saturation ----------------------
 
 G = Q_(1.49, "Pa/K")
@@ -571,6 +957,18 @@ def test_the_threshold_at_liquid_saturation_is_t_lm(written: str) -> None:
     middle, said = threshold(f, 0.42)
     assert middle - T_LM == pytest.approx(-7.731, abs=1e-3)
     assert middle == pytest.approx(schumann_oracle(0.42), abs=1e-9)
+
+
+@pytest.mark.parametrize("below", [1e-14, 2e-14, 5e-14, 8e-14])
+def test_near_liquid_saturation_the_threshold_is_t_lm_within_its_limit(
+    below: float,
+) -> None:
+    # Just below U = 1 the residual at T_LM is still zero to the precision
+    # of its members: the threshold is the end of its interval, T_LM, some
+    # 4e-6 K at most above the exact root, as the documentation states.
+    f = F["schumann1996_threshold_temperature_liquid"]
+    assert threshold(f, 1 - below) == (T_LM, [])
+    assert 0 < T_LM - schumann_oracle(1 - below) <= 4e-6
 
 
 def test_the_two_roots_under_a_bound_above_the_tangent_point() -> None:
@@ -782,6 +1180,8 @@ def test_the_pole_of_appleman_is_no_root_and_the_bound_stays() -> None:
     found = f.evaluate(
         basis="physical", f_w=Q_(0.0, "percent"), p=Q_(100.0, "hPa"), dT=Q_(60.0, "K")
     )
+    # On ITS-90: the root lies at 178.45 K on the IPTS-48 scale of the
+    # equation, its output converted.
     assert found.to("K").magnitude == pytest.approx(178.49, abs=0.01)
     p = np.array(
         [10.0, 20.0, 30.0, 50.0, 70.0, 100.0, 150.0, 200.0, 300.0, 500.0, 1000.0]

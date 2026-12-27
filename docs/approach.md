@@ -309,14 +309,19 @@ of Businger et al. (1971), φm⁴ − γ₁ ζ φm³ = 1, is written as printed,
 nomogram does not choose between roots: it seeks the root where the
 physical domains on the output and the bounds of its kind allow (φm ≥ 0,
 the shear of a wind increasing with height, rules out the negative
-root), and returns it only if it is the one root there. Otherwise, no
-root, several, a residual undefined around one, or one zero to the
-precision of the data over a whole stretch, the value is NaN and a
-warning says which. Every root is sought: between the samples of the
-residual, where it keeps its sign and its derivative changes it, the
-critical point tells whether two roots lie on either side of it, and a
-point where the residual is zero to the precision of the data (within
-8 machine epsilons of the size of its terms) is a root without a
+root), and returns it only if it is the one root there, unless the
+formulation states the rank of its root (`root = { rank = n }`, as for
+the two points where the plume of a contrail reaches and leaves water
+saturation): the n-th from the bottom of the interval searched, a double
+root counting for two. Otherwise, no root, several, fewer than the rank,
+a residual undefined around one, or one zero to the precision of the
+data over a whole stretch, the value is NaN and a warning says which.
+Every root is sought: between the samples of the residual, where it
+keeps its sign and its derivative changes it, the critical point (or
+the kink where the derivative jumps, as at a junction that moves with
+an input) tells whether two roots lie on either side of it, and a point
+where the residual is zero to the precision of the data (within 8
+machine epsilons of the size of its terms) is a root without a
 change of sign, double at a critical point, as the threshold of contrail
 formation at liquid saturation, where the mixing line touches the
 saturation curve. Each bracket of a root is narrowed to adjacent
@@ -400,8 +405,14 @@ They guarantee that:
   monotonic, proven or found so on samples, or steps back only at
   junctions, by no more than `STEP_BACK_TOLERANCE` of its value (or
   `step_back` on the input);
+- a numerical inverse gives NaN, with a warning, for a target whose
+  solutions are a whole interval (a constant branch of a piecewise
+  definition, unless the validity domains cut it down to one point) or
+  that falls within a gap where its source jumps forward, `solutions()`
+  giving the set; within a step back, one of its two solutions;
 - the root of an implicit equation is the one root in the interval
-  searched, or NaN with a warning;
+  searched, or the root of the rank its formulation states, or NaN with
+  a warning;
 - the solution of a system by Newton's method satisfies each of its
   equations to 10⁻¹², relative to the size of its terms (10⁻⁸ where the
   rounding of terms that nearly cancel stops it), or is NaN with a
@@ -433,11 +444,12 @@ They do not guarantee that:
   curvature of the residual changes within 2⁻²⁰ of the end's scale (a
   kink, a pole); and a double root is known only to about the square
   root of that precision (some 4 × 10⁻⁶ K for the threshold of contrail
-  formation at liquid saturation);
-- a numerical inverse gives the only solution where its source is
-  constant on part of the interval searched: a target equal to that
-  value has a whole interval of solutions, and the inverse gives one end
-  of it, or an end of the interval searched.
+  formation at and near liquid saturation, where it gives the end of its
+  interval, T_LM, as long as the residual there is zero to the precision
+  of the data);
+- a numerical inverse sees a plateau of its source only as a constant
+  branch of a piecewise definition: one hidden in a function, as in
+  x + sqrt(x²) below 0, gives one of its ends, as one solution.
 
 ## Contributing to this effort
 

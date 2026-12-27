@@ -10,14 +10,21 @@ mpmath (``mpmath.iv``), whose bounds are rigorous, rounded outwards to
 floats: on each sub-box where the bounds of the derivative do not reach
 the other sign (a bound of 0 counts with its side), and those of the
 function are finite and real (no pole), the sign is proven, in the wide
-sense. The box is halved where the bounds are too wide (geometrically
-where an interval spans decades), up to :data:`BOX_BUDGET` sub-boxes. A
-point where the derivative has the opposite sign refutes the claim. The
-monotonicity is strict for one input when no branch is constant (an
-analytic function whose derivative, of one sign, vanishes at isolated
-points only); for several inputs, or an implicit equation, when the
-bounds of the derivative exclude zero on every sub-box. The constant
-branches (plateaus) and the jumps forward at junctions are listed.
+sense; where those of the derivative are not finite, only if every part of
+the function is finite there, inside the box (a function bounded across a
+pole of its argument, as atan(1/x) at 0, jumps). A part infinite at an end
+of the box, as 1/T at 0 K in exp(a/T), takes the function to its limit
+there; its value in floats at that end, which may not be that limit
+(atan(1/x) at 0 of [-1, 0]), is not checked here, but by
+:func:`~nomogram.inversion.invert`. The box is halved where the bounds are
+too wide (geometrically where an interval spans decades), up to
+:data:`BOX_BUDGET` sub-boxes. A point where the derivative has the
+opposite sign refutes the claim. The monotonicity is strict for one input
+when no branch is constant (an analytic function whose derivative, of one
+sign, vanishes at isolated points only); for several inputs, or an
+implicit equation, when the bounds of the derivative exclude zero on every
+sub-box. The constant branches (plateaus) and the jumps forward at
+junctions are listed.
 
 The result is a property computed by nomogram, with its method and its
 box: never a validity domain, which only a source or the physics states.
@@ -704,6 +711,8 @@ def _jump(
     point = {symbols[k]: sympy.Float(cut)}
     step = (sign * (after - before)).xreplace(point)
     size = abs(before.xreplace(point))
+    if _without_value(step, size):
+        return None
     others = tuple(c for j, c in enumerate(cell) if j != k)
     rest = tuple(s for j, s in enumerate(symbols) if j != k)
     if not others:
@@ -783,6 +792,15 @@ def _inner(cell: Box, spans: list[list[tuple[float, float]]]) -> Box:
     return tuple(inner)
 
 
+def _without_value(*expressions: Any) -> bool:
+    """Whether an expression at a junction has no value to bound: a range
+    of values, as atan(1/x) at 0 for SymPy, an infinity of no sign or an
+    undefined value."""
+    import sympy
+
+    return any(e.has(sympy.AccumBounds, sympy.zoo, sympy.nan) for e in expressions)
+
+
 def _junction(
     before: Any,
     after: Any,
@@ -807,9 +825,11 @@ def _junction(
     point = {symbols[k]: sympy.Float(cut)}
     # Positive where the value goes the way of the branches.
     step = (sign * (after - before)).xreplace(point)
+    size = abs(before.xreplace(point))
+    if _without_value(step, size):
+        return None
     if step.xreplace(dict(constants)) == 0:
         return 0.0, (), 0.0
-    size = abs(before.xreplace(point))
     margin = step + JUNCTION_TOLERANCE * size
     others = tuple(c for j, c in enumerate(cell) if j != k)
     rest = tuple(s for j, s in enumerate(symbols) if j != k)
@@ -891,7 +911,70 @@ def _sign_of(
         function = _interval_function(symbols, (expression, derivative), constants)
     except (TypeError, ValueError, NameError, SyntaxError):
         return None, None, "a function it cannot bound"
-    return _search(function, box, budget)
+    return _search(
+        function, box, budget, _parts_function(symbols, expression, constants)
+    )
+
+
+@lru_cache(maxsize=512)
+def _parts_function(
+    symbols: tuple[Any, ...], expression: Any, constants: Constants = ()
+) -> Callable[..., Any] | None:
+    """Every part of the expression, the expression included, as one
+    function of intervals; None where they cannot be bounded.
+
+    Each function of the expression syntax is continuous where its argument
+    is finite and real: the function is continuous over a box where every
+    part is finite there, which a bounded call can hide otherwise (atan(1/x)
+    jumps at 0, its value bounded).
+    """
+    import sympy
+
+    parts = tuple(
+        sorted(
+            {
+                part
+                for part in sympy.preorder_traversal(expression)
+                if isinstance(part, sympy.Expr) and not part.is_Atom
+            },
+            key=sympy.default_sort_key,
+        )
+    )
+    try:
+        return _interval_function(symbols, parts, constants)
+    except (TypeError, ValueError, NameError, SyntaxError):
+        return None
+
+
+def _continuous(parts: Callable[..., Any] | None, box: Box, outer: Box) -> bool:
+    """Whether every part of the function is finite and real over the box,
+    each end it shares with the ``outer`` box moved one float inside: the
+    function is then continuous inside the outer box (a part infinite at
+    an end of it, as 1/T at 0 K in exp(a/T), only bounds the function
+    there by its limit)."""
+    import mpmath
+    from mpmath import iv
+
+    if parts is None:
+        return False
+    inner = []
+    for (low, high), (first, last) in zip(box, outer, strict=True):
+        if low == first and low < high:
+            low = math.nextafter(low, math.inf)
+        if high == last and low < high:
+            high = math.nextafter(high, -math.inf)
+        inner.append((low, high))
+    try:
+        values = parts(*[iv.mpf([low, high]) for low, high in inner])
+        for value in values:
+            real = _real(value)
+            if real is None or not all(
+                mpmath.isfinite(mpmath.mp.make_mpf(end)) for end in real._mpi_
+            ):
+                return False
+    except (ValueError, ZeroDivisionError, OverflowError, TypeError, ArithmeticError):
+        return False
+    return True
 
 
 @lru_cache(maxsize=512)
@@ -1111,12 +1194,22 @@ def _float(value: Any, direction: int) -> float:
 
 
 def _search(
-    function: Callable[..., Any], box: Box, budget: int
+    function: Callable[..., Any],
+    box: Box,
+    budget: int,
+    parts: Callable[..., Any] | None = None,
 ) -> tuple[int | None, tuple[float, ...] | None, str]:
     """+1 or -1 when the last value keeps that sign over the box in the
     wide sense (a bound may be 0, and why is then :data:`_WIDE`), 0 when it
     takes both strictly (with a point of the sign found second), None when
-    undecided, with why."""
+    undecided, with why.
+
+    With ``parts`` (:func:`_parts_function`), a sub-box whose bounds are
+    not both finite counts with a sign only where the function is
+    continuous over it, inside the box (:func:`_continuous`): an infinite
+    slope may come from a jump of the function, as across a pole of its
+    argument.
+    """
     pending = [box]
     seen: dict[int, tuple[float, ...]] = {}
     weak: set[int] = set()
@@ -1128,6 +1221,13 @@ def _search(
             return None, None, f"bounds too wide within {budget} sub-boxes"
         low, high = _enclosure(function, current)
         middle = _middle(current)
+        if (
+            parts is not None
+            and not (math.isfinite(low) and math.isfinite(high))
+            and (low >= 0 or high <= 0)
+            and not _continuous(parts, current, box)
+        ):
+            low, high = -math.inf, math.inf
         if low > 0 or high < 0:
             seen.setdefault(1 if low > 0 else -1, middle)
             if len(seen) == 2:

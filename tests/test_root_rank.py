@@ -8,6 +8,7 @@ equation 13 of Schumann (1996), the points L1 and L2 where the diluting
 plume of a contrail reaches and leaves water saturation.
 """
 
+import dataclasses
 import math
 import warnings
 from typing import Any
@@ -124,6 +125,22 @@ def test_a_rank_is_a_whole_number_of_one_or_more(rank: str, message: str) -> Non
         load_catalog([cubic(rank)])
 
 
+@pytest.mark.parametrize("rank", [0, -1, 1.5, 2.0, True, "1"])
+def test_a_rank_set_without_the_loader_is_checked_at_evaluation(rank: Any) -> None:
+    f = load_catalog([cubic("root = { rank = 1 }")]).formulations["f"]
+    wrong = dataclasses.replace(f, root_rank=rank)
+    with pytest.raises(ValueError, match="whole number of 1 or more"):
+        wrong.evaluate(x=Q_(0.0, ""))
+
+
+@pytest.mark.parametrize("rank", [np.int64(2), np.int32(1)])
+def test_a_rank_of_numpy_is_a_whole_number(rank: Any) -> None:
+    written = load_catalog([cubic(f"root = {{ rank = {int(rank)} }}")])
+    f = written.formulations["f"]
+    given = dataclasses.replace(f, root_rank=rank)
+    assert given.evaluate(x=Q_(0.0, "")) == f.evaluate(x=Q_(0.0, ""))
+
+
 def test_an_explicit_formulation_has_no_root_to_choose() -> None:
     entry = cubic("root = { rank = 1 }", "x + 1")
     with pytest.raises(CatalogError, match="explicit formulation has one value"):
@@ -141,12 +158,63 @@ def test_a_residual_undefined_in_a_bracket_gives_no_root_of_any_rank() -> None:
         assert math.isnan(found.magnitude)
 
 
-def test_a_rank_needs_a_bottom_to_count_from() -> None:
-    entry = cubic("root = { rank = 1 }").replace(
-        "bounds = { y = [0.0, 10.0] }", "bounds = { x = [-1.0, 1.0] }"
+def ranked(kind: str, unit: str, domains: str, cited: str) -> str:
+    """An entry of rank 1, with physical ``domains`` and domains stated by
+    its source (``cited``)."""
+    return (
+        SOURCE
+        + f"""
+[formulations.f]
+label = "f"
+expression = "(y - 1) * (y - 2) * (y - 3) == x"
+fixed_units = true
+root = {{ rank = 1 }}
+output = {{ identifier = "y", kind = "{kind}", unit = "{unit}", description = "y" }}
+inputs = [{{ identifier = "x", kind = "{kind}", unit = "{unit}", description = "x" }}]
+{domains}
+[[formulations.f.citations]]
+reference = "src"
+{cited}
+"""
     )
+
+
+ONE = ("DimensionlessRatio", "UNITLESS")
+PHYSICAL = '[[formulations.f.domains]]\n{} = {{ y = {} }}\ncriterion = "c"\n'
+STATED = '[[formulations.f.citations.domains]]\nbounds = { y = [0.0, 10.0] }\ncriterion = "c"\n'
+
+
+@pytest.mark.parametrize(
+    ("kind", "domains", "cited"),
+    [
+        (ONE, PHYSICAL.format("bounds", "[-1.0, 1.0]").replace("y =", "x ="), ""),
+        # A domain its source states does not bound the search.
+        (ONE, "", STATED),
+        # Below the input only: no bottom.
+        (ONE, PHYSICAL.format("at_most", '"x"'), ""),
+    ],
+)
+def test_a_rank_needs_a_bottom_to_count_from(
+    kind: tuple[str, str], domains: str, cited: str
+) -> None:
     with pytest.raises(CatalogError, match="a rank counts from the bottom"):
-        load_catalog([entry])
+        load_catalog([ranked(*kind, domains, cited)])
+
+
+@pytest.mark.parametrize(
+    ("kind", "domains"),
+    [
+        # The bounds of its kind: a thermodynamic temperature is positive.
+        (("ThermodynamicTemperature", "K"), ""),
+        (ONE, PHYSICAL.format("at_least", '"x"')),
+        (ONE, PHYSICAL.format("bounds", "[0.0, 10.0]")),
+    ],
+)
+def test_a_bottom_comes_from_a_physical_domain_or_the_kind(
+    kind: tuple[str, str], domains: str
+) -> None:
+    f = load_catalog([ranked(*kind, domains, "")]).formulations["f"]
+    assert f.root_rank == 1
 
 
 def test_ranks_of_one_equation_load_together_and_a_rank_twice_does_not() -> None:
@@ -232,28 +300,33 @@ def test_l2_of_table_3() -> None:
     assert end == pytest.approx(-58.0, abs=0.05)
 
 
-P_LIQ = F["schumann2012_saturation_vapour_pressure_liquid"]
+#: The saturation vapour pressure over liquid water of Sonntag (1994), in
+#: hPa, as A1 of Schumann (2012) prints it: ln e = a0 / T + a1 + a2 T +
+#: a3 T^2 + a4 ln T, typed here so that the oracle does not read the catalog.
+SONNTAG = ("-6096.9385", "16.635794", "-2.711193e-2", "1.673952e-5", "2.433502")
 
 
-def _oracle(u: float, g: float) -> tuple[mpmath.mpf, mpmath.mpf]:
+def _sonntag(ctx: Any) -> tuple[Any, Any]:
+    """The pressure in Pa and its derivative in T, in the context ctx."""
+    a0, a1, a2, a3, a4 = (ctx.mpf(c) for c in SONNTAG)
+
+    def p(x: Any) -> Any:
+        return 100 * ctx.exp(a0 / x + a1 + a2 * x + a3 * x**2 + a4 * ctx.log(x))
+
+    def dp(x: Any) -> Any:
+        return p(x) * (-a0 / x**2 + a2 + 2 * a3 * x + a4 / x)
+
+    return p, dp
+
+
+def _oracle(u: float, g: float) -> tuple[Any, Any]:
     """T_LM and the ambient temperature that makes the two points one, T_LC,
     from the formula of A1 of Schumann (2012), at 40 digits."""
-    mpmath.mp.dps = 40
-    coefficients = {c.identifier: mpmath.mpf(c.value) for c in P_LIQ.coefficients}
-    expression = P_LIQ.sympy_expression
-    t = sympy.Symbol(P_LIQ.inputs[0].identifier, real=True)
-    names = [sympy.Symbol(n, real=True) for n in P_LIQ.names]
-    e = sympy.lambdify(names, expression, "mpmath")
-    de = sympy.lambdify(names, sympy.diff(expression, t), "mpmath")
-
-    def p(x: mpmath.mpf) -> mpmath.mpf:
-        return e(x, *(coefficients[n] for n in P_LIQ.names[1:]))
-
-    def dp(x: mpmath.mpf) -> mpmath.mpf:
-        return de(x, *(coefficients[n] for n in P_LIQ.names[1:]))
-
-    t_lm = mpmath.findroot(lambda x: dp(x) - g, (200, 260), solver="bisect")
-    t_lc = mpmath.findroot(
+    ctx = mpmath.MPContext()
+    ctx.dps = 40
+    p, dp = _sonntag(ctx)
+    t_lm = ctx.findroot(lambda x: dp(x) - g, (200, 260), solver="bisect")
+    t_lc = ctx.findroot(
         lambda x: t_lm - (p(t_lm) - u * p(x)) / g - x, (150, t_lm), solver="bisect"
     )
     return t_lm, t_lc
@@ -523,20 +596,146 @@ def test_a_system_keeps_the_rank_of_its_root(start: float) -> None:
     found = float(solution["T_L1"].to("K").magnitude)
 
     # The loop by mpmath: equation 13 at T_E(T_L1), the root above 235 K.
-    mpmath.mp.dps = 40
-    coefficients = {c.identifier: mpmath.mpf(c.value) for c in P_LIQ.coefficients}
-    names = [sympy.Symbol(n, real=True) for n in P_LIQ.names]
-    e = sympy.lambdify(names, P_LIQ.sympy_expression, "mpmath")
-
-    def p(x: Any) -> Any:
-        return e(x, *(coefficients[n] for n in P_LIQ.names[1:]))
+    ctx = mpmath.MPContext()
+    ctx.dps = 40
+    p, _ = _sonntag(ctx)
 
     def loop(x: Any) -> Any:
-        t_e = mpmath.mpf(t_0) + mpmath.mpf("0.05") * (x - 240)
-        return p(x) - mpmath.mpf("0.42") * p(t_e) - mpmath.mpf("1.49") * (x - t_e)
+        t_e = ctx.mpf(t_0) + ctx.mpf("0.05") * (x - 240)
+        return p(x) - ctx.mpf("0.42") * p(t_e) - ctx.mpf("1.49") * (x - t_e)
 
-    oracle = mpmath.findroot(loop, (235, 260), solver="bisect")
+    oracle = ctx.findroot(loop, (235, 260), solver="bisect")
     assert found == pytest.approx(float(oracle), abs=1e-8)
     assert found > 235.0  # L1, not L2 near 214 K
     # Exact derivatives: Newton's method converges in a few steps.
     assert int(solution.iterations) <= 6
+
+
+FOLD = (
+    SOURCE
+    + """
+[formulations.p3]
+label = "p3"
+expression = "y**3 - 3*y == x"
+fixed_units = true
+root = { rank = RANK }
+citations = [{ reference = "src" }]
+output = { identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }
+inputs = [{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", description = "x" }]
+
+[[formulations.p3.domains]]
+bounds = { y = [-5.0, 5.0] }
+criterion = "Where the roots are."
+
+[formulations.line]
+label = "line"
+expression = "c + k * y"
+fixed_units = true
+citations = [{ reference = "src" }]
+output = { identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", description = "x" }
+inputs = [
+  { identifier = "c", kind = "DimensionlessRatio", unit = "UNITLESS", description = "c" },
+  { identifier = "k", kind = "DimensionlessRatio", unit = "UNITLESS", description = "k" },
+  { identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" },
+]
+"""
+)
+
+
+def around_the_fold(
+    rank: int, start: float, lines: list[tuple[float, float]]
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The status of the loop of x = c + k y and y^3 - 3 y = x, the root of
+    that rank, for each line (c, k), from that start, with the oracle: the
+    root of that rank by numpy, a double root twice."""
+    formulations = load_catalog([FOLD.replace("RANK", str(rank))]).formulations
+    system = System(
+        "fold",
+        "A loop through the fold of a rank",
+        (Equation(formulations["line"]), Equation(formulations["p3"])),
+        start={"y": "0"},
+    )
+    c, k = (np.array(v) for v in zip(*lines, strict=True))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        solution = system.evaluate(
+            c=Q_(c, ""), k=Q_(k, ""), start={"y": Q_(np.full(c.size, start), "")}
+        )
+    y = np.asarray(solution["y"].magnitude, dtype=float)
+    oracle = np.full(c.size, np.nan)
+    for i in np.flatnonzero(np.isfinite(y)):
+        roots = np.roots([1.0, 0.0, -3.0, -(c[i] + k[i] * y[i])])
+        oracle[i] = np.sort(roots[np.abs(roots.imag) <= 1e-6].real)[rank - 1]
+    return np.asarray(solution.status), y, oracle
+
+
+@pytest.mark.parametrize(
+    ("rank", "start", "lines"),
+    [
+        (
+            1,
+            1.5,
+            [
+                (2.0172700340411955, -0.4515999208772078),
+                (1.8753680037806308, -0.3589893960872631),
+                (1.8500033938582607, -0.5250891978419494),
+            ],
+        ),
+        (2, -1.5, [(2.3785852338582467, 0.3572940949341591)]),
+        (
+            2,
+            1.5,
+            [
+                (-1.1463867262039973, -0.5523090267473234),
+                (-1.3790218485611716, -0.4094784613344963),
+            ],
+        ),
+        (
+            3,
+            -1.5,
+            [
+                (-2.035705331169736, -0.45885576855874455),
+                (-1.9165139960952726, -0.39966904239514955),
+            ],
+        ),
+        (
+            3,
+            0.0,
+            [
+                (-1.762602849344737, -0.287357885970184),
+                (-1.8042627142696077, -0.5642477002293984),
+            ],
+        ),
+    ],
+)
+def test_a_loop_through_the_fold_of_a_rank_converges_only_on_a_solution(
+    rank: int, start: float, lines: list[tuple[float, float]]
+) -> None:
+    """Near x = -2 or 2, the root of a rank of y^3 - 3 y = x turns double
+    and its derivative grows without bound: it must not hide a residual
+    of order 1 (these lines once converged where no solution is)."""
+    status, y, oracle = around_the_fold(rank, start, lines)
+    converged = status == CONVERGED
+    assert y[converged] == pytest.approx(oracle[converged], abs=1e-6)
+    assert np.isnan(y[status != CONVERGED]).all()
+
+
+@pytest.mark.parametrize(
+    ("rank", "start", "lines"),
+    [
+        (
+            1,
+            -1.5,
+            [(2.517375, 0.5), (1.677375, -0.3), (2.504699, 0.5), (1.699697, -0.3)],
+        ),
+        (2, -0.5, [(1.707625, -0.3)]),
+    ],
+)
+def test_a_loop_near_the_fold_of_a_rank_still_converges(
+    rank: int, start: float, lines: list[tuple[float, float]]
+) -> None:
+    # Solutions within 0.001 to 0.15 of the fold at y = -1: the residual of
+    # the rank is measured on its values, which converge all the same.
+    status, y, oracle = around_the_fold(rank, start, lines)
+    assert (status == CONVERGED).all()
+    assert y == pytest.approx(oracle, abs=1e-6)

@@ -3,6 +3,7 @@
 
 """Monotonicity proven, refuted or left unproven by interval arithmetic."""
 
+import itertools
 import math
 import sys
 import threading
@@ -14,7 +15,8 @@ import sympy
 
 import nomogram.monotonicity as engine
 from nomogram.catalog import catalog, load_catalog
-from nomogram.model import Formulation
+from nomogram.inversion import InversionError, invert
+from nomogram.model import Formulation, Variable
 from nomogram.monotonicity import (
     BOX_BUDGET,
     JUNCTION_TOLERANCE,
@@ -22,6 +24,7 @@ from nomogram.monotonicity import (
     Plateau,
     monotonicity,
 )
+from nomogram.units import Q_
 
 SOURCE = """
 [references.src]
@@ -33,6 +36,9 @@ status = "verified"
 T = '{ identifier = "t", kind = "CelsiusTemperature", unit = "DEG_C", description = "t" }'
 P = '{ identifier = "p", kind = "Pressure", unit = "HectoPA", description = "p" }'
 E = '{ identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "e" }'
+#: The output and input of an inverse of a formulation of one().
+OUTPUT = Variable("t", "CelsiusTemperature", "DEG_C", "t")
+INPUT = Variable("y", "VapourPressure", "HectoPA", "y")
 
 
 def one(expression: str, inputs: str = T, extra: str = "") -> Formulation:
@@ -198,6 +204,196 @@ def test_unproven_without_a_counterexample(
     assert reason in found.method
 
 
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "atan(1 / t)",
+        "-atan(2 / t)",
+        "atan(1 / t ** 3)",
+        "atan(1 / (t - 0.3))",
+        "1 / (1 + exp(1 / t))",
+        "atan(1 / t) - t / 2",
+    ],
+)
+def test_a_jump_across_a_pole_proves_nothing(expression: str) -> None:
+    # Each is monotonic on either side of its pole, where it jumps back
+    # by a finite step: its derivative keeps its sign, and its bounds stay
+    # finite, but a part of it has none there.
+    f = one(expression)
+    found = monotonicity(f, "t", (-1.0, 1.0))
+    assert (found.status, found.direction) == ("unproven", None)
+    with pytest.raises(InversionError, match="not monotonic"):
+        invert(f, "t", output=OUTPUT, input=INPUT, method="numerical", search=(-1, 1))
+
+
+@pytest.mark.parametrize(
+    ("expression", "interval"),
+    [
+        ("t ** 3", (-1.0, 1.0)),
+        ("atan(t)", (-1.0, 1.0)),
+        ("sqrt(t)", (0.0, 1.0)),
+        ("t ** (1 / 3)", (0.0, 1.0)),
+        ("exp(-1 / t)", (0.0, 1.0)),
+        ("1 / (1 + 1 / t)", (0.0, 1.0)),
+    ],
+)
+def test_a_function_continuous_on_the_box_is_still_proven(
+    expression: str, interval: tuple[float, float]
+) -> None:
+    # A derivative unbounded at an end (sqrt, the cube root), or a part
+    # infinite there (1 / t at 0), leaves the proof as it was: the function
+    # is continuous inside the box.
+    found = monotonicity(one(expression), "t", interval)
+    assert (found.status, found.direction, found.strict) == (
+        "proven",
+        "increasing",
+        True,
+    )
+
+
+@pytest.mark.parametrize("key", ["sonntag1990", "murphy_koop2005_ice"])
+def test_a_saturation_vapour_pressure_is_proven_from_0_k(key: str) -> None:
+    # exp(a / T), a < 0, tends to 0 at 0 K, where a / T is infinite.
+    found = monotonicity(catalog().formulations[key], "T", (0.0, 400.0))
+    assert (found.status, found.direction, found.strict) == (
+        "proven",
+        "increasing",
+        True,
+    )
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "atan(1 / t) - t / 2 + 3",
+        "1 / (1 + exp(1 / t))",
+    ],
+)
+def test_an_end_where_the_value_is_not_the_limit_is_refused(expression: str) -> None:
+    # Proven on [-1, 0] from the limit at 0 of 1 / t, whose value there in
+    # floats is that of the other side (atan(1 / 0) = pi / 2): the inverse
+    # would miss every target. From 0 upward, the value at 0 is the limit.
+    f = one(expression)
+    assert monotonicity(f, "t", (-1.0, 0.0)).status == "proven"
+    with pytest.raises(InversionError, match=r"steps back at t = 0\.0, an end"):
+        invert(f, "t", output=OUTPUT, input=INPUT, method="numerical", search=(-1, 0))
+    inverse = invert(
+        f, "t", output=OUTPUT, input=INPUT, method="numerical", search=(0, 1)
+    )
+    found = inverse.evaluate(y=f.evaluate(t=Q_(0.5, "degC")))
+    assert found.to("degC").magnitude == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        # The step back at 0, pi, is small beside the values at -1, 1e5.
+        "atan(1 / t) + 2 + 1e5 * t ** 2",
+        # ... or beside the values at both ends, about 1e5, but not beside
+        # the range of the values at the ends and beside them (pi, 10.8).
+        "atan(1 / t) + 1e5",
+        "atan(1 / t) + 1e5 - 10 * t",
+    ],
+)
+def test_a_step_back_at_an_end_is_measured_on_the_values_there(
+    expression: str,
+) -> None:
+    f = one(expression)
+    assert monotonicity(f, "t", (-1.0, 0.0)).status == "proven"
+    with pytest.raises(InversionError, match=r"steps back at t = 0\.0, an end"):
+        invert(f, "t", output=OUTPUT, input=INPUT, method="numerical", search=(-1, 0))
+
+
+def test_an_end_where_the_value_is_the_limit_is_kept() -> None:
+    # exp(-1 / t) is 0 at 0 in floats, its limit: as exp(a / T) at 0 K.
+    f = one("exp(-1 / t)")
+    inverse = invert(
+        f, "t", output=OUTPUT, input=INPUT, method="numerical", search=(0, 1)
+    )
+    found = inverse.evaluate(y=f.evaluate(t=Q_(0.5, "degC")))
+    assert found.to("degC").magnitude == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize(
+    ("expression", "step_back"),
+    [
+        ("piecewise((t + 1, t < 1), (t + 1 - 1e-3, t >= 1))", 0.01),
+        ("piecewise((t + 1 + 1e-3, t <= 0), (t + 1, t > 0))", 0.01),
+        ("piecewise((3 - t, t < 1), (3 - t + 1e-3, t >= 1))", 0.01),
+        ("piecewise((t, t < 1), (1 - 1e-3, t >= 1))", math.inf),
+    ],
+)
+def test_a_junction_at_an_end_is_measured_as_any_other(
+    expression: str, step_back: float
+) -> None:
+    # The value steps back at an end of the search, where a junction lies:
+    # step_back accepts it, as it would inside.
+    f = one(expression)
+    inverse = invert(
+        f,
+        "t",
+        output=OUTPUT,
+        input=INPUT,
+        method="numerical",
+        search=(0, 1),
+        step_back=step_back,
+    )
+    found = inverse.evaluate(y=f.evaluate(t=Q_(0.5, "degC")))
+    assert found.to("degC").magnitude == pytest.approx(0.5)
+
+
+def test_a_value_rounded_to_zero_at_an_end_is_kept() -> None:
+    # exp(t) - (1 + t) is 0 in floats at the end, and -1.1e-16 at the float
+    # beside it: rounding, not a step back.
+    f = one("exp(t) - (1 + t)")
+    end = 5.551115123125783e-17
+    inverse = invert(
+        f, "t", output=OUTPUT, input=INPUT, method="numerical", search=(end, 1)
+    )
+    found = inverse.evaluate(y=f.evaluate(t=Q_(0.5, "degC")))
+    assert found.to("degC").magnitude == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize(
+    ("expression", "inputs", "over"),
+    [
+        (
+            "piecewise((atan(1 / t) - t / 2, t < 0), (-t / 2 - 1, t >= 0))",
+            T,
+            (-1.0, 1.0),
+        ),
+        (
+            "piecewise((-t / 2 - 1, t <= 0), (atan(1 / t) - t / 2, t > 0))",
+            T,
+            (-1.0, 1.0),
+        ),
+        (
+            (
+                "piecewise((atan(1 / t) - t / 2 + p / 100, t < 0), "
+                "(-t / 2 - 1 + p / 100, t >= 0))"
+            ),
+            f"{T}, {P}",
+            {"t": (-1.0, 1.0), "p": (0.0, 1.0)},
+        ),
+    ],
+)
+def test_a_junction_without_a_value_cannot_be_bounded(
+    expression: str,
+    inputs: str,
+    over: dict[str, tuple[float, float]] | tuple[float, float],
+) -> None:
+    # atan(1 / t) at the junction t = 0 is a range of values for SymPy.
+    f = one(expression, inputs)
+    found = monotonicity(f, "t", over)
+    assert (found.status, found.direction) == ("unproven", None)
+    assert "the junction t = 0.0 cannot be bounded" in found.method
+    if inputs == T:
+        with pytest.raises(InversionError, match="not monotonic"):
+            invert(
+                f, "t", output=OUTPUT, input=INPUT, method="numerical", search=(-1, 1)
+            )
+
+
 def test_the_budget_bounds_the_search() -> None:
     # A slope (t - 1)^2 + 1e-4, whose bounds need many sub-boxes near 1.
     found = monotonicity(
@@ -263,6 +459,89 @@ def test_a_plateau_and_a_jump_forward() -> None:
     assert found.plateaus == (Plateau(-5.0, -3.75, True, True, (0.05, 0.05)),)
     assert list(found.jumps) == [-0.12]
     assert found.jumps[-0.12] == pytest.approx(0.00044)
+
+
+#: Branches typed from their sources, as (expression, start, end), apart
+#: from the catalog: the liquid fraction of the IFS, in kelvin, and the
+#: profile coefficient of Paulus (1989).
+ICE, ZERO = sympy.Rational(25016, 100), sympy.Rational(27316, 100)
+X = sympy.Symbol("x", real=True)
+TYPED = {
+    "ecmwf_ifs_mixed_phase_fraction": [
+        (sympy.Integer(0), -sympy.oo, ICE),
+        (((X - ICE) / (ZERO - ICE)) ** 2, ICE, ZERO),
+        (sympy.Integer(1), ZERO, sympy.oo),
+    ],
+    "paulus1989_profile_coefficient": [
+        (sympy.Rational(5, 100), -sympy.oo, sympy.Rational(-375, 100)),
+        (
+            sympy.Rational(65, 1000) + sympy.Rational(4, 1000) * X,
+            sympy.Rational(-375, 100),
+            sympy.Rational(-12, 100),
+        ),
+        (
+            sympy.Rational(109, 1000) + sympy.Rational(367, 1000) * X,
+            sympy.Rational(-12, 100),
+            sympy.Rational(14, 100),
+        ),
+        (
+            sympy.Rational(155, 1000) + sympy.Rational(21, 1000) * X,
+            sympy.Rational(14, 100),
+            sympy.oo,
+        ),
+    ],
+}
+
+
+@pytest.mark.parametrize(
+    ("key", "interval"),
+    [
+        ("ecmwf_ifs_mixed_phase_fraction", (250.16, 273.16)),
+        ("ecmwf_ifs_mixed_phase_fraction", (230.0, 290.0)),
+        ("paulus1989_profile_coefficient", (-5.0, 0.0)),
+    ],
+)
+def test_the_verdict_on_pieces_agrees_with_sympy(
+    key: str, interval: tuple[float, float]
+) -> None:
+    # Oracles on each branch of the typed definition, over the part of the
+    # interval its conditions give: is_increasing and is_decreasing for the
+    # wide sense, solveset of the derivative for the strict sense and the
+    # plateaus; the step between two branches at a junction within.
+    formulation = catalog().formulations[key]
+    (x,) = formulation.inputs
+    low, high = (sympy.nsimplify(bound) for bound in interval)
+    increasing = decreasing = strict = True
+    plateaus: list[sympy.Expr] = []
+    jumps: dict[float, float] = {}
+    branches = TYPED[key]
+    for expression, start, end in branches:
+        within = sympy.Interval(sympy.Max(start, low), sympy.Min(end, high))
+        if within.measure == 0:
+            continue
+        increasing &= bool(sympy.is_increasing(expression, within, X))
+        decreasing &= bool(sympy.is_decreasing(expression, within, X))
+        zeros = sympy.solveset(sympy.diff(expression, X), X, within)
+        if not zeros.is_finite_set:
+            strict = False
+            plateaus += [within.start, within.end, expression.subs(X, within.start)]
+    for (left, _, junction), (right, _, _) in itertools.pairwise(branches):
+        if low < junction < high:
+            step = (right - left).subs(X, junction)
+            if step != 0:
+                jumps[float(junction)] = float(step)
+                increasing &= bool(step > 0)
+                decreasing &= bool(step < 0)
+    assert increasing != decreasing
+    found = monotonicity(formulation, x.identifier, interval)
+    assert (found.status, found.direction, found.strict) == (
+        "proven",
+        "increasing" if increasing else "decreasing",
+        strict,
+    )
+    listed = [b for p in found.plateaus for b in (p.low, p.high, p.value[0])]
+    assert listed == pytest.approx([float(b) for b in plateaus])
+    assert dict(found.jumps) == pytest.approx(jumps)
 
 
 @pytest.mark.parametrize(("low", "high"), [(0.0, 1.0), (6.0, 7.0)])
@@ -801,9 +1080,10 @@ def test_the_proof_does_not_depend_on_the_unit(
 def test_a_box_over_decades_is_proven(
     scale: float, low: float, high: float, sign: float
 ) -> None:
-    # A slope (x - 1)^2 + 1e-4 that nears 0 near the bottom of six decades,
-    # from 1, from 0 or across it, or mirrored below 0: each width measured
-    # against the magnitude of its box, the proof is the same in any unit.
+    # Non-regression: a slope (x - 1)^2 + 1e-4 that nears 0 near the bottom
+    # of six decades, from 1, from 0 or across it, or mirrored below 0, is
+    # proven in any unit, each width measured against the magnitude of its
+    # box.
     x = f"({sign!r} * t / {scale!r})"
     expression = f"{x} ** 3 / 3 - {x} ** 2 + 1.0001 * {x}"
     verdict = monotonicity(one(expression), "t", (low * scale, high * scale))

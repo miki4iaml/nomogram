@@ -28,9 +28,10 @@ no equation gives are the **inputs** of the system.
   of units; the slope of a conversion between conventional scales, a
   table or a polynomial, is a central difference. A set of values
   converges when every residual, relative to the size of its terms (the
-  values on each side, and the first-order contribution of each variable),
-  is below :data:`TOLERANCE`, or below :data:`FLOOR` where no step lowers
-  it further, at the rounding of its terms. The unknown of an implicit
+  values on each side, and the first-order contribution of each variable,
+  but for the root of a rank), is below :data:`TOLERANCE`, or below
+  :data:`FLOOR` where no step lowers it further, at the rounding of its
+  terms. The unknown of an implicit
   equation stays where :meth:`~nomogram.model.Formulation.evaluate` seeks
   its root (the physical domains on its output, the bounds of its kind,
   and its relative bounds, such as T_LC <= T_LM). Where a residual is
@@ -843,7 +844,12 @@ class _Run:
                 terms[:, k] = np.maximum(np.abs(x[:, k]), np.abs(given))
                 row = None
                 if gradient is not None:
-                    terms[:, k] = np.maximum(terms[:, k], size)
+                    # The root of a rank counts the values on each side
+                    # only: its derivatives, -h_x / h_y, grow without bound
+                    # near a fold, where its root turns double, and would
+                    # hide any residual there.
+                    if not self.system.equations[i].formulation.implicit:
+                        terms[:, k] = np.maximum(terms[:, k], size)
                     row = -gradient
                     row[:, k] += 1.0
             if matrix is not None:
