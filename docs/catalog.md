@@ -315,7 +315,8 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
 - **A rank selects one of several roots**: `root = { rank = n }` gives
   the n-th root from the bottom of the interval searched (after the
   physical domains, the relative bounds and the bounds of the kind), a
-  double root counting for two ranks; fewer than n roots give NaN and a
+  double root counting for two ranks; fewer than n roots, or a residual
+  zero over a stretch, which is not counted, give NaN and a
   `RootWarning`. Equation 13 of Schumann (1996) gives the two points
   where the mixing line of a contrail, through the ambient air, crosses
   the saturation curve over liquid water: L2, where the plume leaves

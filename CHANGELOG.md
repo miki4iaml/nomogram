@@ -32,7 +32,8 @@ and this project adheres to
 - An implicit equation with several roots may give one by its rank,
   `root = { rank = n }` in the catalog (`Formulation.root_rank`): the
   n-th from the bottom of the interval searched, a double root counting
-  for two, NaN and a `RootWarning` where there are fewer. The rank enters
+  for two, NaN and a `RootWarning` where there are fewer, or where the
+  residual is zero over a stretch, which is not counted. The rank enters
   the signature of the formulation only where it is written. In a system,
   such an equation is solved for that root, its derivatives -h_x / h_y
   there. The version of the catalog format stays 2, and the catalog page

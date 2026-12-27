@@ -79,6 +79,17 @@ def test_fewer_roots_than_the_rank_give_nan_and_say_so() -> None:
     assert np.isnan(found.magnitude).all()
 
 
+def test_a_stretch_gives_no_root_of_any_rank() -> None:
+    # At x = 0 the residual is 0 over [1, 2]: the stretch is not listed, so
+    # no root counted from the bottom is known there.
+    expression = "piecewise((y - 1, y < 1), (0, 1 <= y <= 2), (y - 2, y > 2)) == x"
+    f = load_catalog([cubic("root = { rank = 1 }", expression)]).formulations["f"]
+    with pytest.warns(RootWarning, match="1 with a residual zero .* over a whole"):
+        found = f.evaluate(x=Q_(np.array([-0.5, 0.0, 0.5]), ""))
+    assert found.magnitude[[0, 2]].tolist() == pytest.approx([0.5, 2.5])
+    assert np.isnan(found.magnitude[1])
+
+
 @pytest.mark.parametrize(("rank", "root"), [(1, 1.0), (2, 1.0), (3, 3.0)])
 def test_a_double_root_counts_for_two_ranks(rank: int, root: float) -> None:
     entry = cubic(f"root = {{ rank = {rank} }}", "(y - 1)**2 * (y - 3) == x")
