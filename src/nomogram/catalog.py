@@ -375,6 +375,18 @@ class Catalog:
         return self._in_order(used_by(self, entry))
 
 
+def _root_rank(where: str, table: Any) -> int | None:
+    """The rank of the root an implicit equation gives, ``root = { rank = n }``
+    (:attr:`~nomogram.model.Formulation.root_rank`)."""
+    if table is None:
+        return None
+    rank = _fields(where, table, ("rank",))["rank"]
+    if isinstance(rank, bool) or not isinstance(rank, int) or rank < 1:
+        msg = f"{where}.rank: expected a whole number of 1 or more, not {rank!r}"
+        raise CatalogError(msg)
+    return rank
+
+
 def _fields(
     where: str, table: Any, required: Iterable[str], optional: Iterable[str] = ()
 ) -> dict[str, Any]:
@@ -2143,6 +2155,7 @@ class _Builder:
                 "nature",
                 "conditions",
                 "assumptions",
+                "root",
             ),
         )
         output = self.variable(f"{where}.output", f["output"])
@@ -2205,6 +2218,7 @@ class _Builder:
             noted_assumptions=self.assumptions(
                 f"{where}.assumptions", f["assumptions"]
             ),
+            root_rank=_root_rank(f"{where}.root", f["root"]),
         )
         self.check(where, formulation)
         return formulation
@@ -2627,6 +2641,7 @@ class _Builder:
                 "keywords",
                 "conditions",
                 "assumptions",
+                "root",
             ),
         )
         if f["conditions"] is not None and not isinstance(f["conditions"], str):
@@ -2849,6 +2864,7 @@ class _Builder:
             noted_assumptions=self.assumptions(
                 f"{where}.assumptions", f["assumptions"]
             ),
+            root_rank=_root_rank(f"{where}.root", f["root"]),
         )
         _check_passed_units(where, formulation)
         self.check(where, formulation)
@@ -3592,6 +3608,9 @@ class _Builder:
     @staticmethod
     def check(where: str, formulation: Formulation) -> None:
         _check_relative_bounds(where, formulation)
+        if formulation.root_rank is not None and not formulation.implicit:
+            msg = f"{where}.root: an explicit formulation has one value, no root to choose"
+            raise CatalogError(msg)
         names = formulation.names
         duplicates = sorted({n for n in names if names.count(n) > 1})
         if formulation.output.identifier in names:

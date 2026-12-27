@@ -98,6 +98,13 @@ Checked when loading:
   exact list;
 - the format is the current one.
 
+The version of the format (`format`) changes when a document it accepts
+would be refused, or read with another meaning: a key removed or
+renamed, a value read otherwise. A key added, optional, leaves it as it
+is, documents written before staying valid and meaning the same: the
+rank of a root (`root`, [Implicit equations](#implicit-equations)) came
+in version 2.
+
 `python -m nomogram.catalog describe FILE` prints the header a file
 needs, its requires computed from its entries.
 
@@ -305,6 +312,32 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   validity domain: it narrows what the domains and the kind allow, never
   widens it, except the sweep of an open end. An explicit formulation
   refuses it.
+- **A rank selects one of several roots**: `root = { rank = n }` gives
+  the n-th root from the bottom of the interval searched (after the
+  physical domains, the relative bounds and the bounds of the kind), a
+  double root counting for two ranks; fewer than n roots give NaN and a
+  `RootWarning`. Equation 13 of Schumann (1996) gives the two points
+  where the mixing line of a contrail, through the ambient air, crosses
+  the saturation curve over liquid water: L2, where the plume leaves
+  water saturation, the first root above the ambient temperature, and
+  L1, where it reaches it, the second
+  (`schumann1996_plume_water_saturation_onset_temperature`):
+
+  ```toml
+  root = { rank = 2 }
+  ```
+
+  The rank enters the identity of the formulation (its signature): two
+  entries of one equation with different ranks are no duplicates, and
+  the signature of an entry without a rank stays as it was. It is a
+  table, so that another way of selecting a root may join it. A rank
+  counts from the bottom: where the lower root disappears, as L2 in air
+  supersaturated over liquid water, the next root takes its rank, which
+  a domain must leave out; the domains stated by sources apply under the
+  default evaluation, the physical ones with `basis="physical"`. In a
+  system, an equation with a rank is solved for that root as a function
+  of its inputs, its derivatives −h_x/h_y there, so that Newton's method
+  cannot reach another root ([Systems of equations](#systems-of-equations)).
 - **Calls**: an implicit equation may call explicit formulations
   (`calls`, see [Formulations calling others](#formulations-calling-others))
   and pass its unknown in their arguments. Fairall et al. (1978) write
@@ -349,7 +382,8 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   input, coefficient and constant (one to two seconds for IFS 3.25).
 - `Formulation.implicit` tells an implicit equation, `equation_members`
   gives its two members, `written_members` the same with each call kept
-  as written; `search(implicit=True)` finds them, and the
+  as written, `root_rank` the rank of its root;
+  `search(implicit=True)` finds them, and the
   indicators count those whose unknown a physical domain, a relative
   bound or its kind bounds.
 

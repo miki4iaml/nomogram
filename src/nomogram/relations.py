@@ -197,7 +197,9 @@ def _canonical(formulation: Formulation, *, keep_coefficients: bool) -> str:
 
     Inputs are renamed by quantity kind and unit; when several share both,
     every order is tried and the smallest text kept, so that the result
-    does not depend on the identifiers chosen by the source.
+    does not depend on the identifiers chosen by the source. The rank of
+    the root an implicit equation gives enters the text only where it is
+    written, so that the other texts stay as they were.
     """
     expr = _numbers(formulation, keep_coefficients=keep_coefficients)
     # The residual of an implicit equation, of either sign: a == b and
@@ -216,7 +218,10 @@ def _canonical(formulation: Formulation, *, keep_coefficients: bool) -> str:
         for index, name in enumerate(n for order in orders for n in order):
             renaming[sympy.Symbol(name, real=True)] = sympy.Symbol(f"x{index}")
         texts += [str(sympy.srepr(w.xreplace(renaming))) for w in writings]
-    return _head(formulation, keep_coefficients=keep_coefficients) + "|" + min(texts)
+    head = _head(formulation, keep_coefficients=keep_coefficients)
+    if formulation.root_rank is not None:
+        head += f"|root rank {formulation.root_rank}"
+    return head + "|" + min(texts)
 
 
 def _expression(formulation: Formulation) -> Any:

@@ -29,6 +29,20 @@ and this project adheres to
   class `Plateau`) and the jumps forward at junctions (`jumps`, in the
   direction of the branches proven), even when the proof does not
   conclude.
+- An implicit equation with several roots may give one by its rank,
+  `root = { rank = n }` in the catalog (`Formulation.root_rank`): the
+  n-th from the bottom of the interval searched, a double root counting
+  for two, NaN and a `RootWarning` where there are fewer. The rank enters
+  the signature of the formulation only where it is written. In a system,
+  such an equation is solved for that root, its derivatives -h_x / h_y
+  there. The version of the catalog format stays 2, and the catalog page
+  states when it changes.
+- Equation 13 of Schumann (1996): the temperatures at which the plume of
+  a contrail reaches water saturation, L1, and leaves it, L2, the second
+  and first roots above the ambient temperature
+  (`schumann1996_plume_water_saturation_onset_temperature`,
+  `schumann1996_plume_water_saturation_end_temperature`), each of its own
+  kind of the catalog; the page on contrails takes them from the catalog.
 
 ### Changed
 
@@ -98,6 +112,13 @@ and this project adheres to
   kind"; no count of the catalog changes.
 
 ### Fixed
+
+- The note and the criterion of the critical temperature of Appleman
+  (1953) blamed the pole of the saturation mixing ratio for a NaN at
+  100 hPa and a temperature rise of 60 K: the search tells the pole from
+  a root, and the root, near 178.5 K, lies below the domain of Goff and
+  Gratch (1946); the bound of 273.16 K leaves out the other roots, near
+  600 K and beyond 10^9 K.
 
 - `invert` gave a closed form for a source that is not monotonic, such
   as a quadratic dome (the density of fresh water around 4 °C): one

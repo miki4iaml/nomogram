@@ -90,12 +90,16 @@ line of the same slope G, parallel to the tangent and shifted towards
 colder temperatures: it crosses the curves twice. The
 diluting plume reaches ice saturation at I1, water saturation at L1, and
 stays saturated until its mixing reaches L2 and I2 (Schumann 1996, p. 11).
-These crossings, solutions
-of equations 13 and 14 with two physical roots each, are not in the
-catalog: the script of this page finds them by bisection, at −32.42,
-−57.93, −27.88 and −58.77 °C, where Table 3 prints −32.4, −58.0, −27.9
-and −58.8 °C. An equation with several physical roots awaits the
-solution sets of a later version.
+These crossings solve
+equations 13 and 14, with two physical roots each. The catalog gives
+those of equation 13 by their rank above the ambient temperature: L2,
+the first (`schumann1996_plume_water_saturation_end_temperature`), at
+−57.93 °C, and L1, the second
+(`schumann1996_plume_water_saturation_onset_temperature`), at
+−32.42 °C. Equation 14 is not in it: in air supersaturated over ice, I2
+does not exist and I1 would take the first rank. The script of this page
+finds I1 and I2 by bisection on either side of T_IM, at −27.88 and
+−58.77 °C. Table 3 prints −32.4, −58.0, −27.9 and −58.8 °C.
 
 ## Along the standard atmosphere
 
@@ -163,8 +167,7 @@ forms persists, while air supersaturated over ice but drier than the
 threshold gets none; colder, contrails also form in air subsaturated over
 ice, and vanish quickly; below −52.3 °C, even dry air gives contrails.
 Above T_LM, no humidity gives contrails. The persistence is a margin here,
-read on the figure: a predicate of the catalog, an inequality, awaits the
-solution sets of a later version.
+read on the figure: the catalog holds equations, not inequalities.
 
 ## Appleman's criterion, 1953
 

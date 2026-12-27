@@ -99,10 +99,10 @@ def bibliography(called: Iterable[str]) -> list[str]:
 def crossings(
     saturation: Any, e_e: float, slope: float, t_e: float, t_max: float
 ) -> tuple[float, float]:
-    """Where the mixing line through the ambient point meets a saturation
-    curve, above and below its point of tangency t_max (Schumann 1996,
-    equations 13 and 14; not in the catalog, which solves for one root of
-    an implicit equation only): by bisection, in kelvins."""
+    """Where the mixing line through the ambient point meets the saturation
+    curve over ice, above and below its point of tangency t_max (Schumann
+    1996, equation 14, not in the catalog; see the page): by bisection, in
+    kelvins."""
 
     def residual(t: float) -> float:
         return float(saturation(t) - e_e - slope * (t - t_e))
@@ -140,7 +140,15 @@ def compute() -> dict[str, Any]:
     t_im = float(ice["T_IM"].to("K").magnitude)
     t_e = T_E + 273.15
     e_e = U_TABLE_2 * float(pascals(p_liq, t_e))
-    l1, l2 = crossings(lambda t: pascals(p_liq, t), e_e, G_TABLE_3, t_e, t_lm)
+    # Equation 13: L2 and L1, the first and second roots above T_E.
+    ambient = {"T_E": Q_(t_e, "K"), "U": Q_(U_TABLE_2, ""), "G": Q_(G_TABLE_3, "Pa/K")}
+    l1, l2 = (
+        float(f[key].evaluate(**ambient).to("K").magnitude)
+        for key in (
+            "schumann1996_plume_water_saturation_onset_temperature",
+            "schumann1996_plume_water_saturation_end_temperature",
+        )
+    )
     i1, i2 = crossings(lambda t: pascals(p_ice, t), e_e, G_TABLE_3, t_e, t_im)
     t = np.linspace(-70.0, -20.0, 501) + 273.15
     diagram = {
