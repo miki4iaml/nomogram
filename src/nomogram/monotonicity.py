@@ -986,7 +986,9 @@ def _unknown_interval(
     its root is sought, within its relative bounds over the box of their
     inputs (T_LC <= T_LM, the box of T_LM); a low end of 0 becomes the
     smallest positive normal float where the residual is undefined at 0
-    (no root there), so that the bounds of the box stay finite.
+    (no root there), so that the bounds of the box stay finite. Where it is
+    defined there, 0 stays, a root perhaps: the proof may then not
+    conclude, or not to strictness (an infinite slope at 0, sqrt(y)).
 
     Raises
     ------
@@ -1022,14 +1024,20 @@ def _unknown_interval(
 
 def _undefined_at_zero(formulation: Formulation) -> bool:
     """Whether the residual of an implicit equation is undefined where its
-    unknown is 0, whatever the other values (exp(a/T) at T = 0)."""
+    unknown is 0, whatever the other values: infinite or undetermined
+    (exp(a/T) at T = 0), without a limit (atan(1/T), a range of values for
+    SymPy) or not real (sqrt(T - 1))."""
     import sympy
 
     left, right = formulation.equation_members
     output = formulation.output.identifier
     symbols = [s for s in (left - right).free_symbols if s.name == output]
     at_zero = (left - right).subs(dict.fromkeys(symbols, 0))
-    return bool(at_zero.has(sympy.zoo, sympy.nan, sympy.oo, -sympy.oo))
+    return bool(
+        at_zero.has(
+            sympy.zoo, sympy.nan, sympy.oo, -sympy.oo, sympy.AccumBounds, sympy.I
+        )
+    )
 
 
 def _enclosure(function: Callable[..., Any], box: Box) -> tuple[float, float]:

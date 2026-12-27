@@ -18,9 +18,12 @@ doi:10.1016/S0965-9978(96)00051-8): inverse quadratic interpolation where
 it is safe, halving otherwise, in the order of floats rather than at the
 arithmetic middle. A candidate is kept as a root only where the residual
 has collapsed there, to a millionth of its largest finite value at the
-ends of the bracket, or of the cell of the grid a bracket from a critical
-point is cut from: it stays as large across a jump between pieces, and
-grows at a pole, which any bracketing method otherwise converges to.
+ends of the bracket: it stays as large across a jump between pieces, and
+grows at a pole, which any bracketing method otherwise converges to. A
+bracket cut from a cell at its critical point may start from residuals
+already tiny (two roots near a sample of the grid): its candidate is
+kept too where the residual has collapsed from its value at the ends of
+the cell, if it is zero there to the precision of the data.
 
 Where the caller gives the slope h_y, each cell of the grid where h keeps
 its sign and h_y changes it, the last before an end or an edge included,
@@ -189,12 +192,14 @@ def _narrow(
     h_high: np.ndarray,
     args: list[Any],
     scale: np.ndarray | None = None,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Narrow brackets [low, high] down to adjacent floats (Chandrupatla, 1997).
 
     ``h_low`` and ``h_high``, the residuals at the ends, have opposite signs
-    (or the bracket is one point, a zero); the residual must fall to a
-    millionth of ``scale`` there, by default the larger of them. Each step tries an inverse
+    (or the bracket is one point, a zero); the residual must fall there to
+    a millionth of the larger of them, or of ``scale`` where it is larger,
+    a candidate kept by ``scale`` alone being flagged for the caller to
+    check. Each step tries an inverse
     quadratic interpolation through the last three points, where
     Chandrupatla's criterion holds it safe, and halves the bracket in the
     order of floats otherwise (:func:`_midpoint`): halving is forced after
@@ -202,23 +207,27 @@ def _narrow(
     floats are reached within about three times 64 steps. Only the brackets
     still open are evaluated at each step.
 
-    A bracket with an end where the residual is exactly 0 closes at once,
-    on that end.
+    A bracket with an end where the residual is exactly 0 closes on that
+    end, unless the residual changes sign again at the next float towards
+    the other end (:func:`_off_zero_ends`).
 
     Returns the point found in each, whether it is kept as a root (the
-    residual collapsed there, or exactly 0: not a pole nor a jump), and
-    whether the residual was undefined inside.
+    residual collapsed there, or exactly 0: not a pole nor a jump), whether
+    the residual was undefined inside, and whether the point is kept by
+    ``scale`` alone.
     """
+    low, high, h_low, h_high, at_end = _off_zero_ends(
+        members, low, high, h_low, h_high, args
+    )
     # The largest finite residual at the ends: a pole sampled exactly
     # gives no scale.
-    start = np.maximum(_finite_size(h_low), _finite_size(h_high))
-    if scale is not None:
-        start = np.maximum(start, scale)
+    ends = np.maximum(_finite_size(h_low), _finite_size(h_high))
+    start = ends if scale is None else np.maximum(ends, scale)
     # The ends of each bracket once closed, and why it closed.
     end_a, end_b = high.copy(), low.copy()
     end_fa, end_fb = h_high.copy(), h_low.copy()
     undefined = np.zeros(low.shape, dtype=bool)
-    exact = np.zeros(low.shape, dtype=bool)
+    exact = at_end.copy()
     # The brackets still open: Chandrupatla's points, a the newest, b the
     # other end of the bracket, c the previous a.
     index = np.arange(low.size)
@@ -229,11 +238,6 @@ def _narrow(
     slow = np.zeros(low.shape, dtype=np.int64)
     lower, upper = np.minimum(a, b), np.maximum(a, b)
     middle = _midpoint(lower, upper)
-    # An end exactly 0 is the root: no interpolation lands on an end, and
-    # halving towards it would take some 60 steps (a slope exactly 0 at an
-    # end of a cell, where a critical point is sought).
-    at_end = (h_low == 0) | (h_high == 0)
-    exact |= at_end
     open_ = (middle != lower) & (middle != upper) & ~at_end
     for _ in range(4 * 66):  # pragma: no branch
         if not open_.all():
@@ -285,8 +289,49 @@ def _narrow(
     root = np.where(np.abs(end_fa) <= np.abs(end_fb), end_a, end_b)
     with np.errstate(invalid="ignore"):
         end = np.maximum(np.abs(end_fa), np.abs(end_fb))
-    kept = exact | (end <= COLLAPSE * start)
-    return root, kept, undefined
+    collapsed = exact | (end <= COLLAPSE * ends)
+    kept = collapsed | (end <= COLLAPSE * start)
+    return root, kept, undefined, kept & ~collapsed
+
+
+def _off_zero_ends(
+    members: Members,
+    low: np.ndarray,
+    high: np.ndarray,
+    h_low: np.ndarray,
+    h_high: np.ndarray,
+    args: list[Any],
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """The brackets with an end where the residual is exactly 0, and where
+    the root is that end.
+
+    No interpolation lands on an end, and halving towards it would take
+    some 60 steps (a slope exactly 0 at an end of a cell, where a critical
+    point is sought). The end is the root unless the residual changes sign
+    again at the next float towards the other end: the bracket then starts
+    from that float (a slope 0 at a sample, and a critical point inside
+    the cell).
+    """
+    at_end = (h_low == 0) | (h_high == 0)
+    one = at_end & (h_low != h_high)
+    if not one.any():
+        return low, high, h_low, h_high, at_end
+    low, high, h_low, h_high = (v.copy() for v in (low, high, h_low, h_high))
+    rows = np.flatnonzero(one)
+    from_low = h_low[rows] == 0
+    end = np.where(from_low, low[rows], high[rows])
+    other = np.where(from_low, high[rows], low[rows])
+    h_other = np.where(from_low, h_high[rows], h_low[rows])
+    probe = np.nextafter(end, other)
+    h_probe = _residual(members, probe, [v[rows] for v in args])
+    with np.errstate(invalid="ignore"):
+        again = np.sign(h_probe) * np.sign(h_other) < 0
+    for side, ends, residuals in ((from_low, low, h_low), (~from_low, high, h_high)):
+        moved = again & side
+        ends[rows[moved]] = probe[moved]
+        residuals[rows[moved]] = h_probe[moved]
+    at_end[rows[again]] = False
+    return low, high, h_low, h_high, at_end
 
 
 def _edges(
@@ -496,7 +541,7 @@ def _block(
     undetermined = np.zeros(n, dtype=bool)
     rows = np.concatenate([b[0] for b in brackets])
     if rows.size:
-        root, kept, undefined = _narrow(
+        root, kept, undefined, by_scale = _narrow(
             equation.bounded,
             np.concatenate([b[1] for b in brackets]),
             np.concatenate([b[2] for b in brackets]),
@@ -505,6 +550,12 @@ def _block(
             [a[rows] for a in args],
             np.concatenate([np.broadcast_to(b[5], b[0].shape) for b in brackets]),
         )
+        # Kept from the scale of its cell alone: a jump may have collapsed
+        # that far, a root is zero to the precision of the data too.
+        check = np.flatnonzero(by_scale & ~undefined)
+        if check.size:
+            _, zero = equation.criterion(root[check], [a[rows[check]] for a in args])
+            kept[check[~zero]] = False
         accepted = kept & ~undefined
         found.add(rows[accepted], root[accepted], 1)
         undetermined[rows[undefined]] = True
@@ -615,7 +666,7 @@ def _critical(
     )
     if not rows.size:
         return
-    point, kept, undefined = _narrow(
+    point, kept, undefined, _ = _narrow(
         equation.bounded_slope, a, b, slope_a, slope_b, [v[rows] for v in args]
     )
     good = kept & ~undefined & ~np.isnan(point)
@@ -625,9 +676,10 @@ def _critical(
     with np.errstate(invalid="ignore"):
         before = ~zero & (np.sign(h_a) * np.sign(h_point) < 0)
         after = ~zero & (np.sign(h_b) * np.sign(h_point) < 0)
-    # The residual must fall from the scale of the cell: where a root lies
-    # near a sample, both ends of its bracket are already small (a pair a
-    # few hundred ulps apart).
+    # The residual may fall from the scale of the cell, where it is zero
+    # to the precision of the data: where a root lies near a sample, both
+    # ends of its bracket are already small (a pair a few hundred ulps
+    # apart).
     scale = np.maximum(_finite_size(h_a), _finite_size(h_b))
     for side, low, high, h_low, h_high in (
         (before, a, point, h_a, h_point),

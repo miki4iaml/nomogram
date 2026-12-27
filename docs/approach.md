@@ -322,9 +322,11 @@ formation at liquid saturation, where the mixing line touches the
 saturation curve. Each bracket of a root is narrowed to adjacent
 floats by Chandrupatla's method (1997: inverse quadratic interpolation
 where it is safe, halving otherwise). A root is kept where the residual
-falls, from the ends of its bracket (or of the cell of the grid it is
-cut from), to a millionth of its size there: across a jump between
-pieces it does not fall, at a pole it grows. Solved this way, KEYPS is
+falls, from the ends of its bracket, to a millionth of its size there:
+across a jump between pieces it does not fall, at a pole it grows; cut
+from a cell of the grid at its critical point, it may fall from the
+ends of that cell instead, where it is zero to the precision of the
+data (two roots near a sample of the grid). Solved this way, KEYPS is
 tested against its form explicit in ζ, ζ = (φm⁴ − 1)/(γ₁ φm³), to
 10⁻¹², against the slope γ₁/4 = 2.25 at neutral the source gives
 (p. 184), and against the explicit formula it compares with

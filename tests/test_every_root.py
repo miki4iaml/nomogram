@@ -16,6 +16,7 @@ and a system whose loop holds one.
 """
 
 import math
+import sys
 import warnings
 from collections.abc import Callable
 from typing import Any
@@ -116,6 +117,50 @@ def test_a_slope_zero_at_an_end_of_a_cell_closes_its_search_at_once() -> None:
     found = every(members, 0.0, 10.0, np.array([0.25, 4.0]), slope=slope)
     assert roots_of(found) == [[0.5], [2.0]]
     assert len(calls) <= 4
+
+
+def test_a_jump_beside_a_critical_point_is_no_root() -> None:
+    # One root, m - 1e-5, and a jump across 0 at m + 5e-6, in the cell of
+    # the grid that holds the minimum m: the residual falls from the ends of
+    # that cell to below a millionth there, but is far from zero to the
+    # precision of the data, so the jump is no root.
+    cell = 6.031746031746032
+    assert cell in _roots.grid(0.0, 10.0)
+    m = cell - 4e-5
+    j = m + 5e-6
+
+    def members(y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        return np.where(y < j, (y - m) ** 2 - 1e-10, (y - m) ** 2 + 1e-10), 0 * y
+
+    def slope(y: np.ndarray) -> np.ndarray:
+        return np.asarray(2 * (y - m))
+
+    found = every(members, 0.0, 10.0, slope=slope)
+    assert roots_of(found) == [[pytest.approx(m - 1e-5, abs=1e-12)]]
+    assert int(found.status) == _roots.ONE
+
+
+def test_a_slope_zero_at_a_sample_with_a_critical_point_inside_its_cell() -> None:
+    # The slope is exactly 0 at the sample 1.0 and changes sign again just
+    # beside it: the minimum inside the cell [1, 1.111], and the two roots
+    # on either side of it, are found.
+    assert 1.0 in _roots.grid(0.0, 10.0)
+    k = 0.002
+
+    def members(y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        d = y - 1.0
+        return np.where(d < 0, k + d**2, k - d**2 + 102 * d**4), 0 * y
+
+    def slope(y: np.ndarray) -> np.ndarray:
+        d = y - 1.0
+        return np.asarray(np.where(d < 0, 2 * d, -2 * d + 408 * d**3))
+
+    # k - d**2 + 102 d**4 = 0: d**2 = (1 -+ sqrt(1 - 408 k)) / 204.
+    low, high = (
+        1.0 + math.sqrt((1 + s * math.sqrt(1 - 408 * k)) / 204) for s in (-1, 1)
+    )
+    found = every(members, 0.0, 10.0, slope=slope)
+    assert roots_of(found)[0] == pytest.approx([low, high], rel=1e-12)
 
 
 def test_two_roots_in_one_cell_lie_either_side_of_its_critical_point() -> None:
@@ -811,6 +856,48 @@ criterion = "y at most x."
     found = monotonicity(f, "x", {"x": (0.0, 0.5)})
     assert found.over["y"] == (0.0, 0.5)
     assert not found.strict
+
+
+@pytest.mark.parametrize(
+    ("expression", "moved"),
+    [
+        ("y + 0.1 * atan(2 / y) == x", True),
+        ("y + sqrt(y - 11) == x", True),
+        ("y + 0.1 * ln(y) == x", True),
+        ("sqrt(y) + y == x", False),
+    ],
+)
+def test_zero_leaves_the_unknown_s_interval_where_the_residual_is_undefined(
+    expression: str, moved: bool
+) -> None:
+    # Undefined at 0 for SymPy: infinite, a range of values (atan of an
+    # infinite argument) or not real. Defined there, 0 stays, and the slope
+    # infinite at 0 leaves strictness unproven.
+    entry = (
+        SOURCE
+        + f"""
+[formulations.w]
+label = "w"
+expression = "{expression}"
+fixed_units = true
+citations = [{{ reference = "src" }}]
+output = {{ identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }}
+inputs = [{{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", description = "x" }}]
+
+[[formulations.w.domains]]
+bounds = {{ y = [0, 10] }}
+criterion = "y within 0 and 10."
+"""
+    )
+    from nomogram.monotonicity import _undefined_at_zero
+
+    f = load_catalog([entry]).formulations["w"]
+    assert _undefined_at_zero(f) is moved
+    if expression.startswith(("y + 0.1", "sqrt")):
+        found = monotonicity(f, "x", {"x": (1.0, 5.0)})
+        assert found.over["y"][0] == (sys.float_info.min if moved else 0.0)
+        assert found.direction == "increasing"
+        assert found.strict is moved
 
 
 @pytest.mark.parametrize("value", ["1e-400", "3e-324", "2.5e-324", "4.9e-324"])

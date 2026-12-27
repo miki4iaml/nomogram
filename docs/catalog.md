@@ -283,7 +283,8 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   root, double where it holds a critical point or two changes of sign
   (an end beside one crossing is a simple root, the other lying beyond
   the end). A residual zero to that precision over a whole stretch
-  (identically 0, or over the whole interval searched) is no root. The
+  (identically 0, or over the whole interval searched, which a search
+  narrower than the band of a double root makes it) is no root. The
   size sums |p ∂h/∂p| over the inputs, coefficients and constants (0
   where p is 0), and the magnitudes of the terms of both members. One
   root, double or not, gives the value; none, several, such a stretch,
