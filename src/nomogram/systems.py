@@ -17,7 +17,11 @@ no equation gives are the **inputs** of the system.
 - ``method="newton"`` (default): Newton's method on the residuals of the
   unknowns, x - g(x) for an explicit equation, h for an implicit one (an
   implicit equation joins the unknowns of Newton's method even where it
-  gives an intermediate variable), damped by a backtracking line search
+  gives an intermediate variable; one that gives the root of a rank,
+  :attr:`~nomogram.model.Formulation.root_rank`, is solved for that root
+  instead, like an explicit equation, its derivatives -h_x / h_y there,
+  so that Newton's method cannot reach another root), damped by a
+  backtracking line search
   (Armijo) and vectorised over the values given. The chain rule assembles
   the Jacobian from the exact partial derivatives of each formulation,
   which SymPy derives and which are compiled once, and of each conversion
@@ -602,11 +606,12 @@ class _Run:
         }
         # The unknowns of Newton's method: those of the system, then the
         # outputs of implicit equations, solved with them rather than for
-        # their roots at every step.
+        # their roots at every step, unless the equation gives the root of
+        # a rank, which only a search for every root knows.
         self.unknowns = system.unknowns + tuple(
             e.output
             for e in system.equations
-            if e.formulation.implicit and e.output not in system.unknowns
+            if _joins(e.formulation) and e.output not in system.unknowns
         )
         self.computed = tuple(n for n in system.intermediates if n not in self.unknowns)
         self.links = {
@@ -700,10 +705,14 @@ class _Run:
         result, back = self.backs[i](raw)
         gradient = size = None
         if gradients is not None:
-            # An implicit equation never reaches here: it is an unknown.
+            # An implicit equation reaches here only with the rank of its
+            # root; the others are unknowns.
             n = len(self.unknowns)
             gradient = np.zeros((rows.size, n))
-            partial = self._partials(formulation, taken, rows.size)
+            if formulation.implicit:
+                partial = self._root_partials(formulation, raw, taken, rows.size)
+            else:
+                partial = self._partials(formulation, taken, rows.size)
             size = np.zeros(rows.size)
             with np.errstate(all="ignore"):
                 for v in formulation.inputs:
@@ -763,6 +772,15 @@ class _Run:
                 for identifier, function in zip(identifiers, functions, strict=True)
             }
 
+    def _root_partials(
+        self, formulation: Formulation, y: Any, taken: Mapping[str, Any], size: int
+    ) -> dict[str, Any]:
+        """The partial derivatives of the root y of an implicit formulation,
+        -h_x / h_y at that root, in its units."""
+        h_y, h_x = self._members_derivatives(formulation, y, taken, size)
+        with np.errstate(all="ignore"):
+            return {name: -value / h_y for name, value in h_x.items()}
+
     def _members_derivatives(
         self, formulation: Formulation, y: Any, taken: Mapping[str, Any], size: int
     ) -> tuple[Any, dict[str, Any]]:
@@ -813,7 +831,7 @@ class _Run:
         matrix = np.zeros((rows.size, n, n)) if jacobian else None
         for k, name in enumerate(self.unknowns):
             i = giver[name]
-            if self.system.equations[i].formulation.implicit:
+            if _joins(self.system.equations[i].formulation):
                 h, size, row, seen[i], here = self._implicit(
                     i, k, x[:, k], known, gradients, rows, relative_bounds
                 )
@@ -1199,6 +1217,12 @@ def _link(
         return converted, _slope(convert_to, value, converted)
 
     return on_scale
+
+
+def _joins(formulation: Formulation) -> bool:
+    """Whether an equation joins the unknowns of Newton's method through its
+    residual: an implicit one, unless it gives the root of a rank."""
+    return formulation.implicit and formulation.root_rank is None
 
 
 def _back(output: Variable, scale: ScaleConversion) -> Callable[[Any], Any]:

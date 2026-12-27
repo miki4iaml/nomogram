@@ -466,6 +466,12 @@ class Rendering:
             lines += ["", f"The coefficients hold for {', '.join(held)} only."]
         if formulation.nature is not None:
             lines += ["", _NATURES[formulation.nature]]
+        if formulation.root_rank is not None:
+            rank = (
+                f"The root of rank {formulation.root_rank}, counted from the "
+                "bottom of the interval searched, a double root counting for two."
+            )
+            lines += ["", rank]
         if formulation.conditions:
             lines += ["", f"Conditions: {formulation.conditions}"]
         if formulation.assumptions:

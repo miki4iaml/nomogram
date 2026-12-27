@@ -283,11 +283,13 @@ class OutOfDomainError(ValueError):
 
 
 class RootWarning(UserWarning):
-    """An implicit equation has no root, or several, where it is solved.
+    """An implicit equation has no root, or several, where it is solved, or
+    fewer roots than the rank it gives.
 
     The value is NaN there: no root in the interval searched (the domains
     of the output and the bounds of its kind, or ``search=``), several
-    roots (a domain to narrow), a residual undefined inside the bracket
+    roots (a domain to narrow), fewer roots than the rank of the root it
+    gives (:attr:`Formulation.root_rank`), a residual undefined inside the bracket
     of a root, or a residual zero to the precision of the data over a
     whole stretch (the whole interval searched, or where it is identically
     0). A numerical inverse warns the same way for a target within
@@ -1052,6 +1054,32 @@ def _beyond(
     return (value < below) | (value > above)
 
 
+def _ranked(found: Any, rank: int) -> tuple[Any, Any]:
+    """The root of a rank among those found, a double root counting for two,
+    with a status: ONE where it is taken, NONE where there are fewer roots,
+    UNDETERMINED, CONTINUUM or not sought (-1) as found."""
+    from nomogram._roots import CONTINUUM, NONE, ONE, UNDETERMINED
+
+    every, double = found.every, found.double
+    shape = found.value.shape
+    value = np.full(shape, np.nan)
+    status = np.where(found.status < 0, found.status, NONE)
+    if every.shape[-1]:
+        weight = np.where(np.isfinite(every), np.where(double, 2, 1), 0)
+        reached = np.cumsum(weight, axis=-1) >= rank
+        has = reached.any(axis=-1)
+        index = np.argmax(reached, axis=-1)
+        taken = np.take_along_axis(every, index[..., None], axis=-1)[..., 0]
+        value = np.where(has, taken, np.nan)
+        status = np.where(has & (found.status >= 0), ONE, status)
+    # Roots counted from the bottom are not known where the residual is
+    # undefined in a bracket, nor along a stretch, which is not listed.
+    unknown = (found.status == UNDETERMINED) | (found.status == CONTINUUM)
+    value = np.where(unknown, np.nan, value)
+    status = np.where(unknown, found.status, status)
+    return value, status
+
+
 def _junctions_in(expression: Any, symbol: Any) -> tuple[float, ...]:
     """The values of ``symbol`` where pieces of ``expression`` meet: the
     finite real solutions of each condition that bears on it alone, its
@@ -1713,6 +1741,12 @@ class Formulation:
         Assumptions its sources do not state, noted with their status
         (stated by another source, deduced, suspected); see
         :attr:`assumptions`.
+    root_rank : int or None
+        For an implicit equation with several roots, the one it gives: the
+        n-th from the bottom of the interval searched, a double root
+        counting for two (the catalog key ``root = { rank = n }``); ``None``
+        for an equation that gives its root only where it has exactly one, a
+        double root counting once.
     """
 
     key: str
@@ -1737,6 +1771,7 @@ class Formulation:
     nature: FormulationNature | None = None
     conditions: str | None = None
     noted_assumptions: tuple[Assumption, ...] = ()
+    root_rank: int | None = None
 
     @property
     def references(self) -> tuple[str, ...]:
@@ -2154,25 +2189,44 @@ class Formulation:
     ) -> Any:
         """The root of an implicit equation for each set of inputs, NaN without one.
 
-        Neither sought nor reported where an input is NaN, or where
-        ``skip`` holds (inputs outside a domain, their result NaN anyway).
-        With ``quiet``, a NaN is not reported (a caller that reports it
-        itself, a system at its trial points): no warning filter changed,
-        which would act on every thread.
+        With :attr:`root_rank`, the root of that rank, NaN where there are
+        fewer roots. Neither sought nor reported where an input is NaN, or
+        where ``skip`` holds (inputs outside a domain, their result NaN
+        anyway). With ``quiet``, a NaN is not reported (a caller that
+        reports it itself, a system at its trial points): no warning filter
+        changed, which would act on every thread.
         """
         from nomogram._roots import CONTINUUM, NONE, SEVERAL, UNDETERMINED
 
         found = self._every_root(values, search, skip)
-        roots, status = found.value, found.status
-        reasons = (
-            (NONE, "no root in the interval searched"),
-            (SEVERAL, "several roots: narrow the interval (a domain, or search=)"),
-            (UNDETERMINED, "a residual undefined inside the bracket of a root"),
-            (
-                CONTINUUM,
-                "a residual zero to the precision of the data over a whole stretch",
-            ),
+        undetermined = (
+            UNDETERMINED,
+            "a residual undefined inside the bracket of a root",
         )
+        stretch = (
+            CONTINUUM,
+            "a residual zero to the precision of the data over a whole stretch",
+        )
+        if self.root_rank is None:
+            roots, status = found.value, found.status
+            reasons: tuple[tuple[int, str], ...] = (
+                (NONE, "no root in the interval searched"),
+                (SEVERAL, "several roots: narrow the interval (a domain, or search=)"),
+                undetermined,
+                stretch,
+            )
+        else:
+            roots, status = _ranked(found, self.root_rank)
+            reasons = (
+                (
+                    NONE,
+                    "no root in the interval searched"
+                    if self.root_rank == 1
+                    else f"fewer than {self.root_rank} roots in the interval searched",
+                ),
+                undetermined,
+                stretch,
+            )
         counted = [
             f"{int(np.sum(status == code))} with {text}"
             for code, text in reasons
@@ -2636,8 +2690,9 @@ class Formulation:
         equation is solved for its output: the root is sought where its
         physical domains on the output and the bounds of the output's kind
         allow, narrowed by ``search``; its stated domains then apply to
-        the root as to any result. Without exactly one root, the value is
-        NaN and a :class:`RootWarning` says why.
+        the root as to any result. Without exactly one root, or, with
+        :attr:`root_rank`, with fewer roots than that rank, the value is NaN
+        and a :class:`RootWarning` says why.
 
         Parameters
         ----------
@@ -2662,7 +2717,9 @@ class Formulation:
             ``low < high``, in its unit and on its scale: it narrows the
             interval its physical domains and the bounds of its kind allow,
             or widens the sweep of an open end (beyond 10^12 times its
-            scale). Not a validity domain; refused for an explicit
+            scale). With :attr:`root_rank`, the roots are counted from the
+            bottom of the interval searched, which its low end may raise.
+            Not a validity domain; refused for an explicit
             formulation. Where its inputs lie outside the domains selected,
             the root is not sought with ``outside="nan"`` (the value is NaN
             anyway), and ``outside="raise"`` raises before any search.

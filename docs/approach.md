@@ -429,7 +429,9 @@ They do not guarantee that:
   about 10⁻⁹ of its value to a finite end of the interval searched where
   the residual is not zero to the precision of the data; a jump between
   pieces smaller than a millionth of the residual's change around it is
-  taken for a root; and a double root is known only to about the square
+  taken for a root; a double root on a finite end counts once where the
+  curvature of the residual changes within 2⁻²⁰ of the end's scale (a
+  kink, a pole); and a double root is known only to about the square
   root of that precision (some 4 × 10⁻⁶ K for the threshold of contrail
   formation at liquid saturation);
 - a numerical inverse gives the only solution where its source is

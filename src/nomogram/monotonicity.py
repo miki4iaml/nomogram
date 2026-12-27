@@ -35,7 +35,9 @@ whose branch is proven, on another input. For an implicit
 equation h(y, x) = 0, the derivative of the output is -h_x / h_y,
 bounded over the whole box of the unknown and the inputs: that box holds
 more than the solutions, so a change of sign there does not refute, and
-the result is then unproven; a piecewise implicit equation is not tried.
+the result is then unproven; a piecewise implicit equation is not tried,
+nor one that gives the root of a rank, which passes from one branch of
+the solutions to another where a lower root appears or disappears.
 """
 
 from __future__ import annotations
@@ -362,6 +364,11 @@ def _prove(
         residual = _numeric_exponents(left - formulation._member_factor * right, values)
         if residual.has(sympy.Piecewise):
             return _unproven("a piecewise implicit equation is not tried")
+        if formulation.root_rank is not None:
+            return _unproven(
+                "the root of a rank passes from one branch to another, "
+                "which bounds of -h_x / h_y do not see"
+            )
         sign, _, reason = _sign_of(
             residual, symbols, variable, symbols[0], box, budget, constants
         )
