@@ -291,6 +291,46 @@ def test_an_end_where_the_value_is_the_limit_is_kept() -> None:
 
 
 @pytest.mark.parametrize(
+    ("expression", "step_back"),
+    [
+        ("piecewise((t + 1, t < 1), (t + 1 - 1e-3, t >= 1))", 0.01),
+        ("piecewise((t + 1 + 1e-3, t <= 0), (t + 1, t > 0))", 0.01),
+        ("piecewise((3 - t, t < 1), (3 - t + 1e-3, t >= 1))", 0.01),
+        ("piecewise((t, t < 1), (1 - 1e-3, t >= 1))", math.inf),
+    ],
+)
+def test_a_junction_at_an_end_is_measured_as_any_other(
+    expression: str, step_back: float
+) -> None:
+    # The value steps back at an end of the search, where a junction lies:
+    # step_back accepts it, as it would inside.
+    f = one(expression)
+    inverse = invert(
+        f,
+        "t",
+        output=OUTPUT,
+        input=INPUT,
+        method="numerical",
+        search=(0, 1),
+        step_back=step_back,
+    )
+    found = inverse.evaluate(y=f.evaluate(t=Q_(0.5, "degC")))
+    assert found.to("degC").magnitude == pytest.approx(0.5)
+
+
+def test_a_value_rounded_to_zero_at_an_end_is_kept() -> None:
+    # exp(t) - (1 + t) is 0 in floats at the end, and -1.1e-16 at the float
+    # beside it: rounding, not a step back.
+    f = one("exp(t) - (1 + t)")
+    end = 5.551115123125783e-17
+    inverse = invert(
+        f, "t", output=OUTPUT, input=INPUT, method="numerical", search=(end, 1)
+    )
+    found = inverse.evaluate(y=f.evaluate(t=Q_(0.5, "degC")))
+    assert found.to("degC").magnitude == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize(
     ("expression", "inputs", "over"),
     [
         (

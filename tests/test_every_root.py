@@ -586,7 +586,9 @@ def test_a_root_beside_a_kink_where_the_residual_jumps(
     ("piece", "roots"),
     [
         ("piecewise((-z - 0.05, z <= 0), (2 * z, z > 0))", [M - 0.05, M]),
+        ("piecewise((-z - 0.05, z < 0), (2 * z, z >= 0))", [M - 0.05, M]),
         ("piecewise((-z, z < 0), (2 * z - 0.05, z >= 0))", [M, M + 0.025]),
+        ("piecewise((-z, z <= 0), (2 * z - 0.05, z > 0))", [M, M + 0.025]),
     ],
 )
 def test_a_root_on_each_side_of_a_kink_where_one_side_reaches_zero(
@@ -594,15 +596,27 @@ def test_a_root_on_each_side_of_a_kink_where_one_side_reaches_zero(
 ) -> None:
     # One side reaches 0 at the kink, the other jumps from -0.05 there and
     # crosses 0 further: the root at the float beside the kink does not
-    # close the bracket of the other side.
-    f = around_m(
-        "vee(z = y - m) == d",
-        'calls = { vee = "vee" }',
-        VEE.replace("piecewise((-z, z < 0), (2 * z, z >= 0))", piece),
-    )
+    # close the bracket of the other side. h changes sign across the kink:
+    # two simple roots, so no third rank.
+    called = VEE.replace("piecewise((-z, z < 0), (2 * z, z >= 0))", piece)
+    f = around_m("vee(z = y - m) == d", 'calls = { vee = "vee" }', called)
     found = f._every_root({"m": np.array(M), "d": np.array(0.0)}, None)
     assert found.status == _roots.SEVERAL
     assert roots_of(found) == [pytest.approx(roots, abs=1e-12)]
+    assert found.double.tolist() == [False, False]
+    for rank, root in ((1, roots[0]), (2, roots[1])):
+        ranked = around_m(
+            "vee(z = y - m) == d",
+            f'calls = {{ vee = "vee" }}\nroot = {{ rank = {rank} }}',
+            called,
+        )
+        value = ranked.evaluate(m=Q_(M, ""), d=Q_(0.0, ""))
+        assert value.magnitude == pytest.approx(root, abs=1e-12)
+    third = around_m(
+        "vee(z = y - m) == d", 'calls = { vee = "vee" }\nroot = { rank = 3 }', called
+    )
+    with pytest.warns(RootWarning, match="fewer than 3 roots"):
+        assert math.isnan(third.evaluate(m=Q_(M, ""), d=Q_(0.0, "")).magnitude)
 
 
 @pytest.mark.parametrize(("left", "right"), [(1.0, 2.0), (2.0, 1.0), (1.0, 1.0)])

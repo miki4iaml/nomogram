@@ -36,9 +36,10 @@ collapsing (a kink of h, as at a junction that moves with an input, or a
 pole of h, where h_y has one too), the point is taken all the same, each
 side read at the float next to it, where h may jump too: a root is sought
 at the float of the three where |h| is least, a root only where h has
-collapsed there from the scale of the cell, and a bracket opens wherever h
-changes sign between the ends of the cell, the point and those floats,
-beside such a root too. A root without a change of sign is a point where
+collapsed there from the scale of the cell, simple where h changes sign
+between the floats beside it, double otherwise; a bracket opens
+wherever h changes sign between the ends of the cell, the point and those
+floats, beside a double root too. A root without a change of sign is a point where
 the residual is zero to the precision of the data,
 
     |left - right| <= 8 eps size,
@@ -760,7 +761,8 @@ def _critical(
 ) -> None:
     """The critical point of each cell where h keeps its sign and h_y
     changes it (Rolle): a double root where the criterion holds there, two
-    brackets where h changes sign there."""
+    brackets where h changes sign there; where the slope jumps, the floats
+    beside the point read too, up to four brackets."""
     rows, a, b, h_a, h_b, slope_a, slope_b = (
         np.concatenate([c[k] for c in cells]) for k in range(7)
     )
@@ -808,20 +810,39 @@ def _critical(
     with np.errstate(invalid="ignore"):
         fallen = np.abs(h_point) <= COLLAPSE * scale
     zero &= kept | fallen
-    found.add(rows[zero], point[zero], 2, critical=True)
+    # Across a jump, a root where h changes sign between the floats beside
+    # it is simple, the crossing of h from one side to the other; one where
+    # it keeps its sign there is double (a V that touches 0, or dips below
+    # it within a float).
+    simple = np.zeros_like(zero)
+    crossing = np.flatnonzero(zero & ~kept)
+    if crossing.size:
+        sub = [v[crossing] for v in inputs]
+        before = np.maximum(np.nextafter(point[crossing], -np.inf), a[crossing])
+        after = np.minimum(np.nextafter(point[crossing], np.inf), b[crossing])
+        h_before, _ = equation.criterion(before, sub)
+        h_after, _ = equation.criterion(after, sub)
+        with np.errstate(invalid="ignore"):
+            simple[crossing] = np.sign(h_before) * np.sign(h_after) < 0
+    double = zero & ~simple
+    found.add(rows[double], point[double], 2, critical=True)
+    found.add(rows[simple], point[simple], 1)
     # A bracket wherever h changes sign between the ends of the cell, the
     # point and the floats beside it: an infinite residual has a sign (a
     # pole), NaN has none. Across a jump, a zero on one side says nothing
-    # of the other: there, brackets open even beside a root.
+    # of the other: there, brackets open even beside a root, but for those
+    # between the floats beside a simple one, which would find it again.
     open_ = ~zero | ~kept
-    for low, high, h_low, h_high in (
-        (a, left, h_a, h_left),
-        (left, middle, h_left, h_middle),
-        (middle, right, h_middle, h_right),
-        (right, b, h_right, h_b),
+    for low, high, h_low, h_high, inner in (
+        (a, left, h_a, h_left, False),
+        (left, middle, h_left, h_middle, True),
+        (middle, right, h_middle, h_right, True),
+        (right, b, h_right, h_b, False),
     ):
         with np.errstate(invalid="ignore"):
             side = open_ & (low < high) & (np.sign(h_low) * np.sign(h_high) < 0)
+        if inner:
+            side &= ~simple
         brackets.append(
             (rows[side], low[side], high[side], h_low[side], h_high[side], scale[side])
         )

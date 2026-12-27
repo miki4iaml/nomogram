@@ -66,7 +66,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 from itertools import pairwise
@@ -552,11 +552,17 @@ def _not_monotonic(
 
 
 def _end_stepping_back(
-    formulation: Formulation, interval: tuple[float, float], direction: str
+    formulation: Formulation,
+    interval: tuple[float, float],
+    direction: str,
+    junctions: Iterable[float] = (),
 ) -> float | None:
     """The end of the search interval where the value of the source steps
-    back, beyond :data:`STEP_BACK_TOLERANCE` of it, from its value at the
-    float next to it inside, against the direction proven; None for none.
+    back from its value at the float next to it inside, against the
+    direction of the verdict, by more than :data:`STEP_BACK_TOLERANCE` of
+    the values at the ends and beside them (rounding passes, even where
+    the value at the end is 0); None for none. An end among ``junctions``,
+    whose step back the verdict measured, is left to it.
 
     The proof of monotonicity takes a part infinite at an end of the
     interval to its limit there, but the value of the source in floats at
@@ -566,16 +572,21 @@ def _end_stepping_back(
     low, high = interval
     points = np.array([low, np.nextafter(low, high), np.nextafter(high, low), high])
     values = np.asarray(_forward(formulation)(points), dtype=float)
+    finite = values[np.isfinite(values)]
+    if not finite.size:
+        return None
+    scale = float(np.max(np.abs(finite)) + np.ptp(finite))
     sign = 1.0 if direction == "increasing" else -1.0
+    skip = set(junctions)
     for end, outer, inner in (
         (low, values[0], values[1]),
         (high, values[3], values[2]),
     ):
-        if not (np.isfinite(outer) and np.isfinite(inner)):
+        if end in skip or not (np.isfinite(outer) and np.isfinite(inner)):
             continue
-        # Positive where the value goes the way of the direction proven.
+        # Positive where the value goes the way of the verdict.
         step = sign * (inner - outer) if end == low else sign * (outer - inner)
-        if step < -STEP_BACK_TOLERANCE * max(abs(outer), abs(inner)):
+        if step < -STEP_BACK_TOLERANCE * scale:
             return end
     return None
 
@@ -590,11 +601,11 @@ def _checked_monotonicity(
 
     Proven, or refuted by steps back at junctions only, none beyond
     :data:`STEP_BACK_TOLERANCE` of the value, or none wider than
-    ``step_back`` on the input, and at each end of the interval a value
-    that does not step back, beyond :data:`STEP_BACK_TOLERANCE`, from that
-    at the float next to it inside; otherwise checked on samples, which a
-    step back beyond the rounding refutes, as does a sample where the
-    source is undefined.
+    ``step_back`` on the input, and at each end of the interval that is no
+    such junction a value that does not step back, beyond
+    :data:`STEP_BACK_TOLERANCE`, from that at the float next to it inside;
+    otherwise checked on samples, which a step back beyond the rounding
+    refutes, as does a sample where the source is undefined.
 
     Raises
     ------
@@ -617,15 +628,17 @@ def _checked_monotonicity(
         measure = verdict.steps if step_back is None else verdict.widths
         beyond = {cut: value for cut, value in measure.items() if value > limit}
         if not beyond:
-            end = _end_stepping_back(formulation, interval, verdict.direction)
+            end = _end_stepping_back(
+                formulation, interval, verdict.direction, verdict.steps
+            )
             if end is None:
                 return verdict
             msg = (
                 f"{formulation.key} steps back at {solve_for} = {end!r}, an end "
-                f"of the search interval [{low!r}, {high!r}], beyond "
-                "STEP_BACK_TOLERANCE of its value at the float next to it, "
-                "inside: a part infinite there takes it to a limit that its "
-                "value there is not; give a search interval that stops short "
+                f"of the search interval [{low!r}, {high!r}], from its value "
+                "at the float next to it, inside, beyond STEP_BACK_TOLERANCE "
+                "(as where a part infinite there takes it to a limit that its "
+                "value there is not): give a search interval that stops short "
                 "of it"
             )
             raise InversionError(msg)
@@ -2192,9 +2205,10 @@ def invert(
         If the formulation cannot be inverted as asked, or, numerically,
         is not monotonic over the search interval (a derivative that
         changes sign there, proven or found on samples, or a piecewise
-        definition that steps back at a junction beyond what is accepted),
-        or is constant over it (no inverse), or if ``step_back`` is
-        negative.
+        definition that steps back at a junction beyond what is accepted,
+        or a value at an end of the interval that steps back from that at
+        the float next to it, beyond :data:`STEP_BACK_TOLERANCE`), or is
+        constant over it (no inverse), or if ``step_back`` is negative.
     """
     _check(formulation, solve_for, output, input)
     if search is not None and not float(search[0]) < float(search[1]):

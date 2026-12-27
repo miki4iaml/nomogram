@@ -96,8 +96,10 @@ and this project adheres to
   residual too, at its critical points: two roots within one step of the
   grid give NaN and a `RootWarning`, "several roots", instead of
   "no root" (a pair of close roots of κ-Köhler, or on either side of a
-  kink of the residual that moves with an input, or of a pole); a root
-  on a relative bound counts with the others, so that the threshold of
+  kink of the residual that moves with an input, or of a pole); where
+  the residual jumps at such a kink and reaches 0 on one side only, that
+  root is simple, and one beyond it, on the other side, is found too; a
+  root on a relative bound counts with the others, so that the threshold of
   Schumann (1996) at liquid saturation, with a T_LM above the point
   where the mixing line touches the saturation curve, gives NaN and
   "several roots" instead of the lower root. A residual zero to the
@@ -242,9 +244,11 @@ and this project adheres to
   the function is finite inside the box examined, the function then
   continuous there (a part infinite at an end of the box, as 1/T at 0 K
   in exp(a/T), still leaves it proven). `invert` then refuses a search
-  interval at an end of which the value of the source in floats is not
-  that limit and steps back from the float next to it (atan(1/t) at 0
-  of [−1, 0]), where the inverse gave NaN for every target.
+  interval at an end of which the value of the source steps back from
+  that at the float next to it, inside, beyond `STEP_BACK_TOLERANCE` (as
+  where the value in floats is not that limit: atan(1/t) at 0 of
+  [−1, 0]), where the inverse gave NaN for every target; a junction at
+  an end is still measured as any other.
 - `monotonicity` raised an error from SymPy's printer at a junction
   where a branch has no value, a range of values for SymPy (atan(1/t) at
   0); the junction is now one that cannot be bounded, and the
