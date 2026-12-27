@@ -56,6 +56,27 @@ Ces règles engagent tout contributeur, quel que soit l'outil employé :
   cite, une citation reste brève et dans ce que la mention permet, le
   document n'est pas reproduit.
 
+## Comparaisons dans la documentation
+
+Quand une page, une figure ou un tableau compare des formulations, la
+référence de la comparaison est celle qu'une institution désigne,
+choisie après une revue de la littérature. La page recense les
+formulations en usage et les institutions qui les désignent, et dit où
+elles diffèrent ou se contredisent, comme la
+[pierre de Rosette du vocabulaire](../docs/rosetta.md) le fait pour les
+termes. La référence d'un métier (l'OMM pour les mesures
+météorologiques) n'est pas prise par défaut : elle est d'abord
+confrontée aux normes de portée plus générale (ISO, IAPWS…), et la page
+dit où elles divergent. On vérifie que la référence est dans son domaine
+de validité aux points comparés. La formulation qu'un fabricant
+d'instruments emploie n'est pas la référence ; quand elle est montrée,
+le texte nomme d'abord la référence de l'institution.
+
+Chaque formulation se donne ensuite par son écart signé à la référence
+(« s'écarte de la référence de +2,1 % »), jamais par un jugement comme
+« trop forte » : la référence n'est que le point de comparaison, et une
+simplification qu'une source assume n'est pas une erreur.
+
 ## Prérequis
 
 - Python 3.12 ou plus récent.

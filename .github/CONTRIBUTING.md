@@ -49,6 +49,26 @@ These rules bind every contributor, whatever the tool used:
   stays short and within what the notice allows, the document is not
   reproduced.
 
+## Comparisons in the documentation
+
+When a page, a figure or a table compares formulations, the reference of
+the comparison is one that an institution designates, chosen after a
+review of the literature. The page lists the formulations in use and the
+institutions that designate them, and says where they differ or
+contradict one another, as the
+[rosetta stone of the vocabulary](../docs/rosetta.md) does for terms.
+The reference of a trade (WMO for meteorological measurements) is not
+taken by default: it is first compared with standards of wider scope
+(ISO, IAPWS...), and the page states where they disagree. The reference
+is checked to be within its validity domain at the points compared. A
+formulation an instrument maker uses is not the reference; when one is
+shown, the text names the institution's reference first.
+
+Each formulation is then given by its signed deviation from the
+reference ("deviates from the reference by +2.1 %"), never by a
+judgement such as "too strong": the reference is only the point of
+comparison, and a simplification a source assumes is not an error.
+
 ## Prerequisites
 
 - Python 3.12 or later.
