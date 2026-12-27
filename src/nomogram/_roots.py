@@ -38,8 +38,10 @@ side read at the float next to it, where h may jump too. The signs of h at
 the ends of the cell, the point and those floats decide: each of the three
 floats where h is zero to the precision of the data, and has collapsed
 from the scale of the cell, is a root; roots next to each other are one,
-simple where h has opposite signs on either side of them, double where it
-has the same; a bracket opens between two of those five floats next to
+simple where h has opposite signs on either side of them, double
+otherwise, the sign beyond an end of the cell read at the float past it
+(a simple root whose change of sign lies at that end is the grid's or the
+next cell's); a bracket opens between two of those five floats next to
 each other, neither a root, where h changes sign. A root without a change
 of sign is a point where the residual is zero to the precision of the
 data,
@@ -833,11 +835,17 @@ def _across_a_jump(
     to the precision of the data, and has collapsed from the scale of the
     cell (at a pole of h, the size of the terms grows with h), is a root;
     roots next to each other are one, at the float where |h| is least,
-    simple where h has opposite signs on either side of them, double where
-    it has the same (a V that touches 0). A bracket opens between two
-    floats next to each other in that order, neither a root, where h
-    changes sign (a V that dips below 0 within a float gives two roots,
-    a float apart, which the merge makes one double root).
+    simple where h has opposite signs on either side of them, double
+    otherwise (a V that touches 0, or a side without a value). A bracket
+    opens between two floats next to each other in that order, neither a
+    root, where h changes sign (a V that dips below 0 within a float gives
+    two roots, a float apart, which the merge makes one double root where
+    their middle is zero to the precision of the data).
+
+    Roots that reach an end of the cell, a sample of the grid, take the
+    sign of h at the float beyond it; a simple one whose change of sign
+    lies at that end or beyond, which the grid or the next cell counts
+    already, is left to them.
     """
     rows, a, b, h_a, h_b, point = cell
     left = np.maximum(np.nextafter(point, -np.inf), a)
@@ -854,10 +862,18 @@ def _across_a_jump(
         )
         sign = np.where(root, 0.0, np.sign(h))
     # A float beside the point that is an end of the cell carries its root
-    # there, with no side beyond it.
+    # there; the side beyond is read at the float beyond that end.
     same = x[:, 1:] == x[:, :-1]
     root[:, 0] |= root[:, 1] & same[:, 0]
     root[:, 4] |= root[:, 3] & same[:, 3]
+    outside = np.full(h.shape[:1] + (2,), np.nan)
+    for column, end, toward in ((0, a, -np.inf), (1, b, np.inf)):
+        reach = np.flatnonzero(root[:, 4 * column])
+        if reach.size:
+            beyond = np.nextafter(end[reach], toward)
+            outside[reach, column] = np.sign(
+                equation.criterion(beyond, [v[reach] for v in inputs])[0]
+            )
     for k in range(4):
         with np.errstate(invalid="ignore"):
             side = (
@@ -890,11 +906,19 @@ def _across_a_jump(
                 continue
             least = first + np.argmin(np.abs(h[where, first : last + 1]), axis=1)
             value = x[where, least]
-            before = sign[where, first - 1] if first else np.full(where.size, np.nan)
-            after = sign[where, last + 1] if last < 4 else np.full(where.size, np.nan)
+            before = sign[where, first - 1] if first else outside[where, 0]
+            after = sign[where, last + 1] if last < 4 else outside[where, 1]
             with np.errstate(invalid="ignore"):
                 simple = before * after < 0
-            found.add(rows[where[simple]], value[simple], 1)
+            # A simple root at an end, or whose change of sign lies beyond
+            # it: the exact zero of the grid there, or the next cell.
+            counted = np.zeros(where.size, dtype=bool)
+            if not first:
+                counted |= np.sign(h[where, 0]) != before
+            if last == 4:
+                counted |= np.sign(h[where, 4]) != after
+            add = simple & ~counted
+            found.add(rows[where[add]], value[add], 1)
             found.add(rows[where[~simple]], value[~simple], 2, critical=True)
 
 

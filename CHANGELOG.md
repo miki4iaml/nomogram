@@ -246,9 +246,11 @@ and this project adheres to
   in exp(a/T), still leaves it proven). `invert` then refuses a search
   interval at an end of which the value of the source steps back from
   that at the float next to it, inside, beyond `STEP_BACK_TOLERANCE` of
-  those values and the rounding (as where the value in floats is not
-  that limit: atan(1/t) at 0 of [−1, 0]), where the inverse gave NaN for
-  every target; a junction at an end is still measured as any other.
+  those values, or of the range of the values at the ends where it is
+  smaller, and the rounding (as where the value in floats is not that
+  limit: atan(1/t) at 0 of [−1, 0], and atan(1/t) + 1e5), where the
+  inverse gave NaN for every target; a junction at an end is still
+  measured as any other.
 - `monotonicity` raised an error from SymPy's printer at a junction
   where a branch has no value, a range of values for SymPy (atan(1/t) at
   0); the junction is now one that cannot be bounded, and the

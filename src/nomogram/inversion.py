@@ -560,8 +560,9 @@ def _end_stepping_back(
     """The end of the search interval where the value of the source steps
     back from its value at the float next to it inside, against the
     direction of the verdict, by more than :data:`STEP_BACK_TOLERANCE` of
-    those two values and the rounding, 1e-9 of the largest value at the
-    ends and beside them, as on samples (a value rounded to 0 at the end
+    those two values, or of the range of the values at the ends and
+    beside them where it is smaller, and the rounding, 1e-9 of the largest
+    of those values, as on samples (a value rounded to 0 at the end
     passes); None for none. An end among ``junctions``, whose step back
     the verdict measured, is left to it.
 
@@ -577,6 +578,7 @@ def _end_stepping_back(
     if not finite.size:
         return None
     noise = 1e-9 * float(np.max(np.abs(finite)))
+    spread = float(np.ptp(finite))
     sign = 1.0 if direction == "increasing" else -1.0
     skip = set(junctions)
     for end, outer, inner in (
@@ -587,7 +589,8 @@ def _end_stepping_back(
             continue
         # Positive where the value goes the way of the verdict.
         step = sign * (inner - outer) if end == low else sign * (outer - inner)
-        if step < -(STEP_BACK_TOLERANCE * max(abs(outer), abs(inner)) + noise):
+        reference = min(max(abs(outer), abs(inner)), spread)
+        if step < -(STEP_BACK_TOLERANCE * reference + noise):
             return end
     return None
 

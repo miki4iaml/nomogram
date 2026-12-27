@@ -437,6 +437,62 @@ inputs = [{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", de
         f.evaluate(x=Q_(1e-3, ""), search=(0.0, 10.0))
 
 
+@pytest.mark.parametrize(
+    ("piece", "roots", "double"),
+    [
+        # One side reaches 0 at the junction, the other jumps there: h
+        # changes sign across it, a simple root.
+        ("piecewise((4 - y, y < 5), (y - 5, y >= 5))", [4.0, 5.0], [False, False]),
+        ("piecewise((y - 5, y <= 5), (6 - y, y > 5))", [5.0, 6.0], [False, False]),
+        # Both sides reach 0 there: a V, a double root.
+        ("piecewise((5 - y, y < 5), (y - 5, y >= 5))", [5.0], [True]),
+    ],
+)
+def test_a_kink_at_a_junction_kept_in_the_grid(
+    piece: str, roots: list[float], double: list[bool]
+) -> None:
+    # The junction, a number of the expression, is a sample of the grid:
+    # the sign of h beyond it, in the next cell, tells a simple root from a
+    # double one.
+    def formulation(extra: str = "") -> Formulation:
+        entry = (
+            SOURCE
+            + f"""
+[formulations.f]
+label = "f"
+expression = "x == {piece}"
+{extra}
+fixed_units = true
+citations = [{{ reference = "src" }}]
+output = {{ identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }}
+inputs = [{{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", description = "x" }}]
+
+[[formulations.f.domains]]
+bounds = {{ y = [0.0, 10.0] }}
+criterion = "c"
+"""
+        )
+        return load_catalog([entry]).formulations["f"]
+
+    found = formulation()._every_root({"x": np.array(0.0)}, None)
+    assert roots_of(found) == [roots]
+    assert found.double.tolist() == double
+    ranks = []
+    for rank in (1, 2, 3):
+        ranked = formulation(f"root = {{ rank = {rank} }}")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RootWarning)
+            value = ranked.evaluate(x=Q_(0.0, ""))
+        ranks.append(float(value.magnitude))
+    expected = [
+        root
+        for root, twice in zip(roots, double, strict=True)
+        for _ in range(1 + twice)
+    ]
+    assert ranks[: len(expected)] == expected
+    assert all(math.isnan(value) for value in ranks[len(expected) :])
+
+
 #: A V of slopes -1 and 2, called with its kink at y = m, an input: the
 #: junction moves with it and is no sample of the grid.
 VEE = """

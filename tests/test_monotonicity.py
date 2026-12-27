@@ -284,9 +284,21 @@ def test_an_end_where_the_value_is_not_the_limit_is_refused(expression: str) -> 
     assert found.to("degC").magnitude == pytest.approx(0.5)
 
 
-def test_a_step_back_at_an_end_is_measured_on_the_values_there() -> None:
-    # The step back at 0, pi, is small beside the values at -1, 1e5.
-    f = one("atan(1 / t) + 2 + 1e5 * t ** 2")
+@pytest.mark.parametrize(
+    "expression",
+    [
+        # The step back at 0, pi, is small beside the values at -1, 1e5.
+        "atan(1 / t) + 2 + 1e5 * t ** 2",
+        # ... or beside the values at both ends, about 1e5, but not beside
+        # the range of the values at the ends and beside them (pi, 10.8).
+        "atan(1 / t) + 1e5",
+        "atan(1 / t) + 1e5 - 10 * t",
+    ],
+)
+def test_a_step_back_at_an_end_is_measured_on_the_values_there(
+    expression: str,
+) -> None:
+    f = one(expression)
     assert monotonicity(f, "t", (-1.0, 0.0)).status == "proven"
     with pytest.raises(InversionError, match=r"steps back at t = 0\.0, an end"):
         invert(f, "t", output=OUTPUT, input=INPUT, method="numerical", search=(-1, 0))
