@@ -283,11 +283,13 @@ class OutOfDomainError(ValueError):
 
 
 class RootWarning(UserWarning):
-    """An implicit equation has no root, or several, where it is solved.
+    """An implicit equation has no root, or several, where it is solved, or
+    fewer roots than the rank it gives.
 
     The value is NaN there: no root in the interval searched (the domains
     of the output and the bounds of its kind, or ``search=``), several
-    roots (a domain to narrow), a residual undefined inside the bracket
+    roots (a domain to narrow), fewer roots than the rank of the root it
+    gives (:attr:`Formulation.root_rank`), a residual undefined inside the bracket
     of a root, or a residual zero to the precision of the data over a
     whole stretch (the whole interval searched, or where it is identically
     0). A numerical inverse warns the same way for a target within
@@ -1743,7 +1745,8 @@ class Formulation:
         For an implicit equation with several roots, the one it gives: the
         n-th from the bottom of the interval searched, a double root
         counting for two (the catalog key ``root = { rank = n }``); ``None``
-        for an equation that gives its root only where it has one.
+        for an equation that gives its root only where it has exactly one, a
+        double root counting once.
     """
 
     key: str
@@ -2215,7 +2218,12 @@ class Formulation:
         else:
             roots, status = _ranked(found, self.root_rank)
             reasons = (
-                (NONE, f"fewer than {self.root_rank} roots in the interval searched"),
+                (
+                    NONE,
+                    "no root in the interval searched"
+                    if self.root_rank == 1
+                    else f"fewer than {self.root_rank} roots in the interval searched",
+                ),
                 undetermined,
                 stretch,
             )
@@ -2682,8 +2690,9 @@ class Formulation:
         equation is solved for its output: the root is sought where its
         physical domains on the output and the bounds of the output's kind
         allow, narrowed by ``search``; its stated domains then apply to
-        the root as to any result. Without exactly one root, the value is
-        NaN and a :class:`RootWarning` says why.
+        the root as to any result. Without exactly one root, or, with
+        :attr:`root_rank`, with fewer roots than that rank, the value is NaN
+        and a :class:`RootWarning` says why.
 
         Parameters
         ----------
@@ -2708,7 +2717,8 @@ class Formulation:
             ``low < high``, in its unit and on its scale: it narrows the
             interval its physical domains and the bounds of its kind allow,
             or widens the sweep of an open end (beyond 10^12 times its
-            scale). Not a validity domain; refused for an explicit
+            scale). With :attr:`root_rank`, the roots are counted from its
+            low end. Not a validity domain; refused for an explicit
             formulation. Where its inputs lie outside the domains selected,
             the root is not sought with ``outside="nan"`` (the value is NaN
             anyway), and ``outside="raise"`` raises before any search.

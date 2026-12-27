@@ -3611,6 +3611,18 @@ class _Builder:
         if formulation.root_rank is not None and not formulation.implicit:
             msg = f"{where}.root: an explicit formulation has one value, no root to choose"
             raise CatalogError(msg)
+        if formulation.root_rank is not None:
+            # Below an open end, the sweep stops at 10^12 times the scale: a
+            # rank counted from there would depend on it.
+            low, _ = formulation._search_interval(None)
+            above = any(side != "most" for _, side in formulation._relative_ends)
+            if low == -math.inf and not above:
+                msg = (
+                    f"{where}.root: a rank counts from the bottom of the interval "
+                    "searched, and the output has none: give it a lower bound (a "
+                    "physical domain, a relative bound at_least or its kind's)"
+                )
+                raise CatalogError(msg)
         names = formulation.names
         duplicates = sorted({n for n in names if names.count(n) > 1})
         if formulation.output.identifier in names:
@@ -3728,10 +3740,11 @@ class _Builder:
             fingerprint = signature(formulation)
             if fingerprint in seen:
                 first = seen[fingerprint]
+                ranked = ", and rank of the root" if formulation.root_rank else ""
                 msg = (
                     f"formulations.{key}: identical to formulations.{first} (same "
-                    "expression, coefficients, quantity kinds and units); add a "
-                    f"citation to {first} instead"
+                    f"expression, coefficients, quantity kinds and units{ranked}); "
+                    f"add a citation to {first} instead"
                 )
                 raise CatalogError(msg)
             seen[fingerprint] = key

@@ -416,6 +416,16 @@ class _Equation:
         """The residual at x, and where it is zero to the precision of the
         data: exactly 0, or within 8 machine epsilons of the size of its
         terms, both finite."""
+        residual, tolerance = self.tolerance(x, args)
+        with np.errstate(invalid="ignore"):
+            zero = (residual == 0) | (np.abs(residual) <= tolerance)
+        return residual, zero
+
+    def tolerance(self, x: np.ndarray, args: list[Any]) -> tuple[Any, Any]:
+        """The residual at x, and the bound of its magnitude within which it
+        is zero to the precision of the data: 8 machine epsilons of the size
+        of its terms, NaN where they are not finite (only an exact 0 is then
+        zero)."""
         with np.errstate(all="ignore"):
             left, right = self.bounded(x, *args)
             left = np.broadcast_to(np.asarray(left, dtype=float), x.shape)
@@ -429,10 +439,8 @@ class _Equation:
                 )
             # An infinite member or size proves nothing, but an exact zero
             # needs no scale (a size of 0 times an infinite partial).
-            zero = (residual == 0) | (
-                np.isfinite(size) & (np.abs(residual) <= CRITERION * _EPSILON * size)
-            )
-        return residual, zero
+            tolerance = np.where(np.isfinite(size), CRITERION * _EPSILON * size, np.nan)
+        return residual, tolerance
 
 
 @dataclass
@@ -454,7 +462,7 @@ class _Found:
         weight: Any,
         *,
         end: bool = False,
-        critical: bool = False,
+        critical: Any = False,
         zero: bool = False,
         flat: Any = False,
     ) -> None:
@@ -472,7 +480,7 @@ class _Found:
             (self.critical, critical),
             (self.zero, zero),
         ):
-            store.append(np.full(rows.shape, flag))
+            store.append(np.broadcast_to(np.asarray(flag, dtype=bool), rows.shape))
         self.flat.append(np.broadcast_to(np.asarray(flat, dtype=bool), rows.shape))
 
 
@@ -573,15 +581,54 @@ def _block(
         accepted = kept & ~undefined
         found.add(rows[accepted], root[accepted], 1)
         undetermined[rows[undefined]] = True
-    # An end where the residual is zero to the precision of the data.
-    for end in (args[-2], args[-1]):
+    # An end where the residual is zero to the precision of the data:
+    # double where the critical point beside it is zero there too.
+    for end, inward in ((args[-2], 1.0), (args[-1], -1.0)):
         r = np.flatnonzero(np.isfinite(end))
-        _, zero = equation.criterion(end[r], [a[r] for a in args])
-        found.add(r[zero], end[r][zero], 0, end=True)
+        h_end, tolerance = equation.tolerance(end[r], [a[r] for a in args])
+        with np.errstate(invalid="ignore"):
+            zero = (h_end == 0) | (np.abs(h_end) <= tolerance)
+        r, y = r[zero], end[r][zero]
+        tangent: Any = False
+        if equation.slope is not None and r.size:
+            tangent = _tangent_at_end(
+                equation, [a[r] for a in args], y, inward, h_end[zero], tolerance[zero]
+            )
+        found.add(r, y, 0, end=True, critical=tangent)
     rows, values, double, stretches = _merge(equation, args, found)
     continuum = np.zeros(n, dtype=bool)
     continuum[stretches] = True
     return rows, values, double, undetermined, continuum
+
+
+def _tangent_at_end(
+    equation: _Equation,
+    args: list[Any],
+    y: np.ndarray,
+    inward: float,
+    h_end: np.ndarray,
+    tolerance: np.ndarray,
+) -> np.ndarray:
+    """Where a root on an end of the interval is double: the critical point
+    beside it, inside or beyond the end, is zero to the precision of the
+    data. Rounding alone may put it on either side of the end, so that the
+    search of the cells sees it or not (a mixing line tangent to a curve at
+    the ambient point): it is extrapolated from the slope at the end and its
+    change over a short step inside, h being h_end - h_y^2 / (2 h_yy)
+    there."""
+    low, high = args[-2], args[-1]
+    width = np.where(np.isfinite(high - low), 0.5 * (high - low), np.inf)
+    step = np.minimum(2.0**-20 * np.maximum(np.abs(y), 1.0), width)
+    slope = _residual(equation.bounded_slope, y, args)
+    further = _residual(equation.bounded_slope, y + inward * step, args)
+    with np.errstate(all="ignore"):
+        curvature = (further - slope) * inward / step
+        extreme = h_end - slope * slope / (2.0 * curvature)
+        return np.asarray(
+            (step > 0)
+            & np.isfinite(extreme)
+            & ((extreme == 0) | (np.abs(extreme) <= tolerance))
+        )
 
 
 def _edge_cells(

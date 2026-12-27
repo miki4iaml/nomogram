@@ -101,9 +101,10 @@ Checked when loading:
 The version of the format (`format`) changes when a document it accepts
 would be refused, or read with another meaning: a key removed or
 renamed, a value read otherwise. A key added, optional, leaves it as it
-is, documents written before staying valid and meaning the same: the
-rank of a root (`root`, [Implicit equations](#implicit-equations)) came
-in version 2.
+is, documents written before staying valid and meaning the same; a
+document that uses it needs a release of nomogram that reads it (the
+CHANGELOG says which): the rank of a root (`root`, [Implicit
+equations](#implicit-equations)) came in version 2.
 
 `python -m nomogram.catalog describe FILE` prints the header a file
 needs, its requires computed from its entries.
@@ -126,9 +127,9 @@ All sections are optional; a key may be defined in one file only.
 |---|---|---|
 | `[catalog]` (one per file) | `name`, `format` | `label`, `requires`, `matches`, `keywords` |
 | `[references.<key>]` | `authors`, `title`, `status` (`verified`, `to-confirm`) | `year`, `container`, `doi`, `url`, `note`, `matches` |
-| `[formulations.<key>]` | `label`, `expression`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `nature`, `conditions`, `assumptions` |
+| `[formulations.<key>]` | `label`, `expression`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `nature`, `conditions`, `assumptions`, `root` (an implicit equation) |
 | `[formulations.<key>]`, composed | `label`, `composition` (`outer`, `inner`, optional `bind`) | `output`, `citations`, `note`, `matches`, `keywords` |
-| `[formulations.<key>]`, calling others | `label`, `expression`, `calls`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `conditions`, `assumptions` |
+| `[formulations.<key>]`, calling others | `label`, `expression`, `calls`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `conditions`, `assumptions`, `root` (an implicit equation) |
 | `[formulations.<key>]`, a derivative | `label`, `derivative` (`of`, `with_respect_to`, optional `order`), `output` | `citations`, `note`, `matches`, `keywords` |
 | `[constants.<key>]` | `identifier`, `value`, `unit`, `description`, `reference` | `nature`, `uncertainty`, `conditions`, `definition`, `constants`, `tolerance`, `note`, `matches` |
 | `[kinds.<Name>]` | `label`, `specialization_of` (a QUDT kind, or a kind of the catalog in any family loaded) | `description`, `matches`, `scale_type` (`ratio`, `interval`), `cf_standard_names` (from the frozen CF subset, with a canonical unit of the kind's dimension), `units` (units of the parent's dimension it takes besides the parent's), `bounds` (`{ low, high, unit, criterion }`, the values its definition admits) |
@@ -314,10 +315,15 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   refuses it.
 - **A rank selects one of several roots**: `root = { rank = n }` gives
   the n-th root from the bottom of the interval searched (after the
-  physical domains, the relative bounds and the bounds of the kind), a
-  double root counting for two ranks; fewer than n roots, or a residual
-  zero over a stretch, which is not counted, give NaN and a
-  `RootWarning`. Equation 13 of Schumann (1996) gives the two points
+  physical domains, the relative bounds, the bounds of the kind and
+  `search=`, which moves that bottom), a double root counting for two
+  ranks, on an end of the interval too; fewer than n roots, a residual
+  zero over a stretch, which is not counted, or a residual undefined
+  inside a bracket give NaN and a `RootWarning`. A rank needs a bottom:
+  the loader refuses it where the output has none (a physical domain, a
+  relative bound `at_least` or the bounds of its kind). A triple root
+  counts once, or twice where it falls on a sample of the grid.
+  Equation 13 of Schumann (1996) gives the two points
   where the mixing line of a contrail, through the ambient air, crosses
   the saturation curve over liquid water: L2, where the plume leaves
   water saturation, the first root above the ambient temperature, and
@@ -339,6 +345,9 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   system, an equation with a rank is solved for that root as a function
   of its inputs, its derivatives −h_x/h_y there, so that Newton's method
   cannot reach another root ([Systems of equations](#systems-of-equations)).
+  `monotonicity` does not try it: its root passes from one branch of the
+  solutions to another where a lower root appears or disappears. Its
+  rendering (`render`) says which root it gives.
 - **Calls**: an implicit equation may call explicit formulations
   (`calls`, see [Formulations calling others](#formulations-calling-others))
   and pass its unknown in their arguments. Fairall et al. (1978) write
@@ -366,8 +375,8 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   a composition, a call or a branch, and takes no part in a relation of
   equivalence or proportionality.
   `compare`, `partial` and `compose` pass no `search=`: an implicit
-  equation compared there needs its root selected by a physical domain
-  or its kind. Two critical points in one cell of the grid (a factor of
+  equation compared there needs its root selected by a physical domain,
+  its kind or its rank. Two critical points in one cell of the grid (a factor of
   10^(1/16) on the geometric grids, a 63rd of a finite interval on the
   linear one; its ends count, where the slope is exactly 0 at both)
   escape the search, as do two roots on either side of a pole in one
@@ -1272,7 +1281,7 @@ source (`method="fixed-point"`); see `nomogram.systems`.
 A chain without a loop, in which no equation reads a variable before the
 equation giving it, is a system too, with no unknown and no `start`: its
 equations are solved in order, an implicit one by the search of its root,
-its relative bounds included. The threshold temperature of contrail
+its relative bounds included, and its rank where it has one. The threshold temperature of contrail
 formation from the slope of the mixing line and the humidity is one, its
 maximum first (Schumann 1996, equations 10 and 11).
 

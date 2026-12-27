@@ -46,6 +46,8 @@ CALLED = (
     "schumann1996_maximum_threshold_temperature_ice",
     "schumann1996_threshold_temperature_liquid",
     "schumann1996_threshold_temperature_ice",
+    "schumann1996_plume_water_saturation_end_temperature",
+    "schumann1996_plume_water_saturation_onset_temperature",
     "schumann2012_critical_relative_humidity",
     "schumann1996_maximum_threshold_temperature_fit",
     "schumann1996_maximum_threshold_temperature_ice_fit",
@@ -141,9 +143,13 @@ def compute() -> dict[str, Any]:
     t_e = T_E + 273.15
     e_e = U_TABLE_2 * float(pascals(p_liq, t_e))
     # Equation 13: L2 and L1, the first and second roots above T_E.
-    ambient = {"T_E": Q_(t_e, "K"), "U": Q_(U_TABLE_2, ""), "G": Q_(G_TABLE_3, "Pa/K")}
+    table_3: dict[str, Any] = {
+        "T_E": Q_(t_e, "K"),
+        "U": Q_(U_TABLE_2, ""),
+        "G": Q_(G_TABLE_3, "Pa/K"),
+    }
     l1, l2 = (
-        float(f[key].evaluate(**ambient).to("K").magnitude)
+        float(f[key].evaluate(**table_3).to("K").magnitude)
         for key in (
             "schumann1996_plume_water_saturation_onset_temperature",
             "schumann1996_plume_water_saturation_end_temperature",

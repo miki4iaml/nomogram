@@ -193,6 +193,20 @@
    "family": "contrail"
   },
   {
+   "id": "kinds.ContrailPlumeWaterSaturationOnsetTemperature",
+   "label": "Temperature at which a Contrail Plume Reaches Water Saturation",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
+   "id": "kinds.ContrailPlumeWaterSaturationEndTemperature",
+   "label": "Temperature at which a Contrail Plume Leaves Water Saturation",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
    "id": "kinds.ContrailCriticalRelativeHumidity",
    "label": "Critical Relative Humidity of Contrail Formation",
    "type": "qudt:QuantityKind",
@@ -370,6 +384,18 @@
   },
   {
    "source": "kinds.ContrailThresholdTemperatureWithRespectToIce",
+   "target": "kinds.Temperature",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.ContrailPlumeWaterSaturationOnsetTemperature",
+   "target": "kinds.Temperature",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.ContrailPlumeWaterSaturationEndTemperature",
    "target": "kinds.Temperature",
    "key": 0,
    "type": "qudt:specializationOf"

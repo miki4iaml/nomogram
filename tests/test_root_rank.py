@@ -1,11 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Miki
 # SPDX-License-Identifier: BSD-3-Clause
-"""The root of a rank: ``root = { rank = n }`` (plan decision D5).
+"""The root of a rank: ``root = { rank = n }``.
 
 An implicit equation with several roots gives the n-th from the bottom of
 the interval searched, a double root counting for two. Its first client:
 equation 13 of Schumann (1996), the points L1 and L2 where the diluting
-plume of a contrail reaches and leaves water saturation (case 14).
+plume of a contrail reaches and leaves water saturation.
 """
 
 import math
@@ -130,6 +130,66 @@ def test_an_explicit_formulation_has_no_root_to_choose() -> None:
         load_catalog([entry])
 
 
+def test_a_residual_undefined_in_a_bracket_gives_no_root_of_any_rank() -> None:
+    # A root at 2, then a bracket where the square root is undefined, near 6:
+    # the roots above are not known, nor the ranks counted from the bottom.
+    expression = "(y - 2) * (y - 6) + 1e-30 * sqrt((y - 6)**2 - 1e-12) == x"
+    for rank in (1, 2):
+        f = load_catalog([cubic(f"root = {{ rank = {rank} }}", expression)])
+        with pytest.warns(RootWarning, match="residual undefined inside the bracket"):
+            found = f.formulations["f"].evaluate(x=Q_(0.0, ""))
+        assert math.isnan(found.magnitude)
+
+
+def test_a_rank_needs_a_bottom_to_count_from() -> None:
+    entry = cubic("root = { rank = 1 }").replace(
+        "bounds = { y = [0.0, 10.0] }", "bounds = { x = [-1.0, 1.0] }"
+    )
+    with pytest.raises(CatalogError, match="a rank counts from the bottom"):
+        load_catalog([entry])
+
+
+def test_ranks_of_one_equation_load_together_and_a_rank_twice_does_not() -> None:
+    first = cubic("root = { rank = 1 }")
+    second = cubic("root = { rank = 2 }").replace("[formulations.f", "[formulations.g")
+    pair = load_catalog([first, second.replace(SOURCE, "")])
+    assert (pair.formulations["f"].root_rank, pair.formulations["g"].root_rank) == (
+        1,
+        2,
+    )
+    again = cubic("root = { rank = 1 }").replace("[formulations.f", "[formulations.g")
+    with pytest.raises(CatalogError, match="units, and rank of the root"):
+        load_catalog([first, again.replace(SOURCE, "")])
+
+
+def test_the_monotonicity_of_a_rank_is_not_tried() -> None:
+    # The root of rank 1 jumps from x + 3 down to x where x enters [0, 10].
+    from nomogram.monotonicity import monotonicity
+
+    expression = "(y - x) * (y - x - 3) == 0"
+    f = load_catalog([cubic("root = { rank = 1 }", expression)]).formulations["f"]
+    found = monotonicity(f, "x", {"x": (-1.0, 1.0), "y": (0.0, 10.0)})
+    assert (found.status, found.direction) == ("unproven", None)
+    assert "the root of a rank" in found.method
+
+
+def test_the_rendering_says_which_root() -> None:
+    assert "The root of rank 2, counted from the bottom" in L1.render().markdown
+    assert "The root of rank 1, counted from the bottom" in L2.render().markdown
+    assert (
+        "root of rank"
+        not in F["schumann1996_threshold_temperature_liquid"].render().markdown
+    )
+
+
+def test_both_points_are_found_by_their_kind_by_implicit_and_by_name() -> None:
+    for f in (L1, L2):
+        assert f in CATALOG.search(kind=f.output.kind).formulations
+        assert f in CATALOG.search(implicit=True).formulations
+    assert L1 in CATALOG.search("L1").formulations
+    assert L2 in CATALOG.search("L2").formulations
+
+
 def test_the_rank_enters_the_signature_only_where_written() -> None:
     plain = load_catalog([cubic("")]).formulations["f"]
     first = load_catalog([cubic("root = { rank = 1 }")]).formulations["f"]
@@ -141,7 +201,7 @@ def test_the_rank_enters_the_signature_only_where_written() -> None:
     assert ranked == f"{head}|root rank 1|{body}"
 
 
-# --- Equation 13 of Schumann (1996): L1 and L2 (case 14) --------------------
+# --- Equation 13 of Schumann (1996): L1 and L2 ------------------------------
 
 TABLE_3: dict[str, Any] = {"T_E": Q_(-59.0, "degC"), "U": Q_(0.42, ""), "G": KEROSENE}
 
@@ -156,11 +216,19 @@ def test_the_points_of_table_3() -> None:
         warnings.simplefilter("error")
         onset = L1.evaluate(**TABLE_3).to("degC").magnitude
         end = L2.evaluate(**TABLE_3).to("degC").magnitude
-    # docs/contrails.md, by bisection; Table 3 prints -32.4 and -58.0 degC.
+    # The values docs/contrails.md gives; Table 3 prints -32.4 degC for L1.
     assert onset == pytest.approx(-32.42, abs=0.005)
     assert end == pytest.approx(-57.93, abs=0.005)
     assert onset == pytest.approx(-32.4, abs=0.05)
-    assert end == pytest.approx(-58.0, abs=0.1)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="the equation gives -57.93 degC, 0.07 K above the -58.0 of Table 3",
+)
+def test_l2_of_table_3() -> None:
+    end = L2.evaluate(**TABLE_3).to("degC").magnitude
+    assert end == pytest.approx(-58.0, abs=0.05)
 
 
 P_LIQ = F["schumann2012_saturation_vapour_pressure_liquid"]
@@ -201,9 +269,70 @@ def test_where_the_two_points_meet_both_ranks_give_the_tangent_point() -> None:
         warnings.simplefilter("error")
         onset = L1.evaluate(**values).to("K").magnitude
         end = L2.evaluate(**values).to("K").magnitude
-    # A double root, known to about the square root of the precision.
-    assert onset == pytest.approx(float(t_lm), abs=1e-4)
-    assert end == pytest.approx(float(t_lm), abs=1e-4)
+    # The rounded T_E leaves two roots some 4e-7 K apart, a double root to
+    # the precision of the data: both ranks give the critical point, T_LM.
+    assert onset == pytest.approx(float(t_lm), abs=1e-7)
+    assert end == pytest.approx(float(t_lm), abs=1e-7)
+
+
+def test_a_double_root_on_an_end_counts_for_two_whatever_the_rounding() -> None:
+    # exp(y) - exp(x) = G (y - x) above y = x, at x = ln G: the line is
+    # tangent to exp at the bottom end, where h is 0 exactly and h_y only
+    # rounding, positive or negative with G.
+    text = (
+        SOURCE
+        + """
+[formulations.f]
+label = "f"
+expression = "exp(y) - exp(x) == G * (y - x)"
+fixed_units = true
+root = { rank = 2 }
+citations = [{ reference = "src" }]
+output = { identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }
+inputs = [
+  { identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", description = "x" },
+  { identifier = "G", kind = "DimensionlessRatio", unit = "UNITLESS", description = "G" },
+]
+
+[[formulations.f.domains]]
+at_least = { y = "x" }
+bounds = { y = [-50.0, 50.0] }
+criterion = "Above the point of the line."
+"""
+    )
+    f = load_catalog([text]).formulations["f"]
+    g = np.array([0.5, 0.8, 1.2, 1.49, 2.0, 2.31, 3.0, 3.82, 5.0, 7.0, 10.0, 20.0])
+    x = np.log(g)
+    assert (np.exp(x) - g > 0).any()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        found = f.evaluate(x=Q_(x, ""), G=Q_(g, ""))
+    assert found.magnitude.tolist() == x.tolist()
+    # Off the tangent, the end is a simple root, and the second is the other
+    # crossing.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        other = f.evaluate(x=Q_(x - 0.5, ""), G=Q_(g, "")).magnitude
+    assert (other > x).all()
+
+
+def test_saturated_ambient_air_at_the_threshold_gives_both_points_there() -> None:
+    # U = 1 and T_E = T_LC = T_LM, chained through the catalog: the double
+    # root lies on the bottom end, T_E, for any slope.
+    t_lm_of = F["schumann1996_maximum_threshold_temperature_liquid"]
+    t_lc_of = F["schumann1996_threshold_temperature_liquid"]
+    g = Q_(np.array([0.8, 1.0, 1.2, 1.49, 1.8, 2.0, 2.31, 2.6, 3.0, 3.5, 3.82]), "Pa/K")
+    saturated = Q_(1.0, "")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        t_lm = t_lm_of.evaluate(G=g)
+        t_lc = t_lc_of.evaluate(T_LM=t_lm, U=saturated, G=g)
+        onset = L1.evaluate(T_E=t_lc, U=saturated, G=g)
+        end = L2.evaluate(T_E=t_lc, U=saturated, G=g)
+    expected = t_lm.to("K").magnitude
+    assert t_lc.to("K").magnitude.tolist() == expected.tolist()
+    assert onset.to("K").magnitude == pytest.approx(expected, abs=1e-9)
+    assert end.to("K").magnitude == pytest.approx(expected, abs=1e-9)
 
 
 def test_one_simple_root_gives_no_second() -> None:
@@ -217,8 +346,8 @@ def test_one_simple_root_gives_no_second() -> None:
 
 def test_air_warmer_than_the_threshold_gives_no_point() -> None:
     warm: dict[str, Any] = {**TABLE_3, "T_E": Q_(-45.0, "degC")}
-    for f in (L1, L2):
-        with pytest.warns(RootWarning, match="fewer than"):
+    for f, reason in ((L1, "fewer than 2 roots"), (L2, "with no root in the")):
+        with pytest.warns(RootWarning, match=reason):
             assert math.isnan(f.evaluate(**warm).magnitude)
 
 
@@ -241,7 +370,7 @@ def test_in_air_supersaturated_over_water_l2_does_not_exist() -> None:
     assert L2.evaluate(**wet).to("K").magnitude > 235.0
 
 
-# --- Where the rank goes (D5, scope) ----------------------------------------
+# --- Where the rank goes -----------------------------------------------------
 
 
 def test_the_derivative_at_the_second_root_is_that_of_the_equation() -> None:
@@ -321,16 +450,21 @@ def test_a_system_keeps_the_rank_of_its_root(start: float) -> None:
     assert int(solution.status) == CONVERGED
     found = float(solution["T_L1"].to("K").magnitude)
 
-    def gap(x: float) -> float:
-        t_e = t_0 + 0.05 * (x - 240.0)
-        value = L1.evaluate(T_E=Q_(t_e, "K"), U=Q_(0.42, ""), G=KEROSENE)
-        return x - float(value.to("K").magnitude)
+    # The loop by mpmath: equation 13 at T_E(T_L1), the root above 235 K.
+    mpmath.mp.dps = 40
+    coefficients = {c.identifier: mpmath.mpf(c.value) for c in P_LIQ.coefficients}
+    names = [sympy.Symbol(n, real=True) for n in P_LIQ.names]
+    e = sympy.lambdify(names, P_LIQ.sympy_expression, "mpmath")
 
-    low, high = 230.0, 260.0
-    for _ in range(60):
-        middle = (low + high) / 2
-        low, high = (middle, high) if gap(middle) < 0 else (low, middle)
-    assert found == pytest.approx(low, abs=1e-8)
+    def p(x: Any) -> Any:
+        return e(x, *(coefficients[n] for n in P_LIQ.names[1:]))
+
+    def loop(x: Any) -> Any:
+        t_e = mpmath.mpf(t_0) + mpmath.mpf("0.05") * (x - 240)
+        return p(x) - mpmath.mpf("0.42") * p(t_e) - mpmath.mpf("1.49") * (x - t_e)
+
+    oracle = mpmath.findroot(loop, (235, 260), solver="bisect")
+    assert found == pytest.approx(float(oracle), abs=1e-8)
     assert found > 235.0  # L1, not L2 near 214 K
     # Exact derivatives: Newton's method converges in a few steps.
     assert int(solution.iterations) <= 6

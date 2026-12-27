@@ -32,12 +32,16 @@ and this project adheres to
 - An implicit equation with several roots may give one by its rank,
   `root = { rank = n }` in the catalog (`Formulation.root_rank`): the
   n-th from the bottom of the interval searched, a double root counting
-  for two, NaN and a `RootWarning` where there are fewer, or where the
-  residual is zero over a stretch, which is not counted. The rank enters
-  the signature of the formulation only where it is written. In a system,
-  such an equation is solved for that root, its derivatives -h_x / h_y
-  there. The version of the catalog format stays 2, and the catalog page
-  states when it changes.
+  for two, on an end of the interval too, NaN and a `RootWarning` where
+  there are fewer, where the residual is zero over a stretch, which is
+  not counted, or where it is undefined inside a bracket. The loader
+  refuses a rank where the output has no lower bound to count from. The
+  rank enters the signature of the formulation only where it is
+  written, and its rendering says it. In a system, such an equation is
+  solved for that root, its derivatives -h_x / h_y there; `monotonicity`
+  does not try it, its root passing from one branch to another. The
+  version of the catalog format stays 2, and the catalog page states
+  when it changes.
 - Equation 13 of Schumann (1996): the temperatures at which the plume of
   a contrail reaches water saturation, L1, and leaves it, L2, the second
   and first roots above the ambient temperature
@@ -118,9 +122,8 @@ and this project adheres to
   (1953) blamed the pole of the saturation mixing ratio for a NaN at
   100 hPa and a temperature rise of 60 K: the search tells the pole from
   a root, and the root, near 178.5 K, lies below the domain of Goff and
-  Gratch (1946); the bound of 273.16 K leaves out the other roots, near
-  600 K and beyond 10^9 K.
-
+  Gratch (1946); the bound of 273.16 K leaves out the other roots, from
+  just above the boiling point up to about 650 K, and beyond 10^9 K.
 - `invert` gave a closed form for a source that is not monotonic, such
   as a quadratic dome (the density of fresh water around 4 °C): one
   solution of SymPy stood for both, and values with two solutions came

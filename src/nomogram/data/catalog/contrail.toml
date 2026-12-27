@@ -8,7 +8,8 @@
 # vapour, the slope of the mixing line, the contrail factor, the maximum
 # threshold temperatures and the threshold temperatures over liquid water
 # and over ice, exact (implicit equations) and fitted, the critical
-# relative humidity, and the systems that chain them.
+# relative humidity, the points where the plume reaches and leaves water
+# saturation (equation 13), and the systems that chain them.
 # Hand-written, validated when loaded by nomogram.catalog. Entries whose
 # details were not checked against the source carry status = "to-confirm".
 
@@ -569,7 +570,7 @@ expression = "p_liq(T=T_L1) - U * p_liq(T=T_E) == G * (T_L1 - T_E)"
 calls = { p_liq = "schumann2012_saturation_vapour_pressure_liquid" }
 fixed_units = true
 root = { rank = 2 }
-note = "The mixing line through the ambient air, of slope G, crosses the saturation vapour pressure curve over liquid water twice where the ambient air is colder than the threshold temperature T_LC (Schumann 1996, p. 11): the plume reaches water saturation at L1 and leaves it at L2, between which a contrail forms. Equation 13 gives both; L1 is the second root from the ambient temperature. Above U = 1, the ambient air supersaturated over liquid water, the plume never leaves water saturation: L1 is the only root, and the second gives NaN with a RootWarning. Where the ambient air is at T_LC, the two meet at T_LM, a double root counting for both ranks; warmer, there is no root and the result is NaN with a RootWarning. With A1 of Schumann (2012)."
+note = "The mixing line through the ambient air, of slope G, crosses the saturation vapour pressure curve over liquid water twice where the ambient air is colder than the threshold temperature T_LC (Schumann 1996, p. 11): the plume reaches water saturation at L1 and leaves it at L2, between which a contrail forms. Equation 13 gives both; L1 is the second root from the ambient temperature. Above U = 1, the ambient air supersaturated over liquid water, the plume never leaves water saturation: L1 is the only root, and the second gives NaN with a RootWarning. Where the ambient air is at T_LC, the two meet at T_LM, a double root counting for both ranks, at U = 1 too, where T_LC = T_LM is the ambient temperature; warmer, there is at most one root (T_E itself at U = 1), and the result is NaN with a RootWarning. With A1 of Schumann (2012)."
 output = { identifier = "T_L1", kind = "ContrailPlumeWaterSaturationOnsetTemperature", unit = "K", description = "Temperature at which a contrail plume reaches water saturation" }
 inputs = [
   { identifier = "T_E", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the ambient air" },
@@ -594,7 +595,7 @@ expression = "p_liq(T=T_L2) - U * p_liq(T=T_E) == G * (T_L2 - T_E)"
 calls = { p_liq = "schumann2012_saturation_vapour_pressure_liquid" }
 fixed_units = true
 root = { rank = 1 }
-note = "The mixing line through the ambient air, of slope G, crosses the saturation vapour pressure curve over liquid water twice where the ambient air is colder than the threshold temperature T_LC (Schumann 1996, p. 11): the plume reaches water saturation at L1 and leaves it at L2, between which a contrail forms. Equation 13 gives both; L2 is the first root from the ambient temperature, T_E itself at U = 1. Above U = 1, L2 does not exist: the physical domain says so, but the default evaluation, which applies the domains stated by sources, gives the first root, then L1; basis=\"physical\" or \"all\" gives NaN. Where the ambient air is at T_LC, the two meet at T_LM, a double root counting for both ranks; warmer, there is no root and the result is NaN with a RootWarning. With A1 of Schumann (2012)."
+note = "The mixing line through the ambient air, of slope G, crosses the saturation vapour pressure curve over liquid water twice where the ambient air is colder than the threshold temperature T_LC (Schumann 1996, p. 11): the plume reaches water saturation at L1 and leaves it at L2, between which a contrail forms. Equation 13 gives both; L2 is the first root from the ambient temperature, T_E itself at U = 1. Above U = 1, L2 does not exist: the physical domain says so, but the default evaluation, which applies the domains stated by sources, gives the first root, then L1; basis=\"physical\" or \"all\" gives NaN. Where the ambient air is at T_LC, the two meet at T_LM, a double root counting for both ranks, at U = 1 too, where T_LC = T_LM is the ambient temperature; warmer, there is no root and the result is NaN with a RootWarning, except at U = 1, where L2 is T_E. With A1 of Schumann (2012)."
 output = { identifier = "T_L2", kind = "ContrailPlumeWaterSaturationEndTemperature", unit = "K", description = "Temperature at which a contrail plume leaves water saturation" }
 inputs = [
   { identifier = "T_E", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the ambient air" },
@@ -609,12 +610,12 @@ criterion = "The plume, a mixture of exhaust and ambient air, is never colder th
 
 [[formulations.schumann1996_plume_water_saturation_end_temperature.domains]]
 bounds = { U = [0.0, 1.0] }
-criterion = "Ambient air supersaturated with respect to liquid water does not last, its excess condensing; the source takes U up to liquid saturation, where T_LC = T_LM. Above it, the plume never leaves water saturation: L2 does not exist."
+criterion = "Ambient air supersaturated with respect to liquid water does not last, its excess condensing; the source considers U up to liquid saturation, where T_LC = T_LM, without stating it as a bound. Above it, the plume never leaves water saturation: L2 does not exist."
 
 [[formulations.schumann1996_plume_water_saturation_end_temperature.citations]]
 reference = "schumann1996"
 equation = "13"
-note = "p. 11; Table 3 (p. 13) prints T_L2 = -58.0 degC for kerosene (G = 1.49 Pa/K) in ambient air at T_E = -59 degC and U = 42 % (Table 2)."
+note = "p. 11; Table 3 (p. 13) prints T_L2 = -58.0 degC for kerosene (G = 1.49 Pa/K) in ambient air at T_E = -59 degC and U = 42 % (Table 2); the equation gives -57.93 degC there, 0.07 K above."
 notation = { T_L2 = 'T_\mathrm{L2}', T_E = 'T_\mathrm{E}' }
 
 # --- Critical relative humidity ---------------------------------------
@@ -709,7 +710,7 @@ label = "Critical temperature of contrail formation for a given mixing (Appleman
 expression = "f_w / 100 * 1000 * eps * e_w(T=T_c) / (p - e_w(T=T_c)) + C_A * dT == 1000 * eps * e_w(T=T_c + dT) / (p - e_w(T=T_c + dT))"
 calls = { e_w = "goff_gratch1946" }
 fixed_units = true
-note = "The ambient temperature at which the moisture available from the exhaust per degree (appleman1953_available_moisture) equals the moisture a saturated mixture needs per degree to stay saturated: the mixing ratio of the ambient air plus what the exhaust adds over the temperature rise Delta T is the saturation mixing ratio of the mixture. One root: the difference of the two members increases with T_c for f_w up to 100 %. Under the default evaluation, NaN below -50 degC, where the Goff-Gratch equation over water stops; Appleman's tables go down to -80 degC. Its highest value over Delta T is the threshold temperature of Figure 4. Where the boiling temperature of water at p, less Delta T, falls below 273.16 K (about 100 hPa with Delta T = 60 K), the pole of the saturation mixing ratio enters the interval searched: the members change sign there without a root, which the search tells apart; at 100 hPa and Delta T = 60 K, the one root lies near 178.5 K, below -50 degC."
+note = "The ambient temperature at which the moisture available from the exhaust per degree (appleman1953_available_moisture) equals the moisture a saturated mixture needs per degree to stay saturated: the mixing ratio of the ambient air plus what the exhaust adds over the temperature rise Delta T is the saturation mixing ratio of the mixture. One root: the difference of the two members increases with T_c for f_w up to 100 %. Under the default evaluation, NaN below -50 degC, where the Goff-Gratch equation over water stops; Appleman's tables go down to -80 degC. Its highest value over Delta T is the threshold temperature of Figure 4. Where the boiling temperature of water at p, less Delta T, falls below 273.16 K (below about 200 hPa with Delta T = 60 K), the pole of the saturation mixing ratio enters the interval searched: the members change sign there without a root, which the search tells apart; at 100 hPa and Delta T = 60 K, the one root lies near 178.5 K, below -50 degC."
 output = { identifier = "T_c", kind = "ContrailCriticalTemperatureAtFixedMixing", unit = "K", description = "Critical temperature of contrail formation for a given mixing", scale = "ipts48", scale_basis = "inferred-from-date" }
 inputs = [
   { identifier = "f_w", kind = "RelativeHumidity", unit = "PERCENT", description = "Relative humidity of the ambient air over water" },
@@ -726,7 +727,7 @@ assumptions = [
 
 [[formulations.appleman1953_critical_temperature_fixed_mixing.domains]]
 bounds = { T_c = [0.0, 273.16] }
-criterion = "The exhaust saturates the mixture only where the saturation mixing ratio rises by less than C_A = 0.0336 g/kg per degree, a necessary condition of the equation, the saturation mixing ratio being convex; below about 8000 hPa, this happens only below the triple point of water. The bound leaves out the other roots of the equation, far above it and without physical meaning (near 600 K, and beyond 10^9 K at 100 hPa); the pole of the saturation mixing ratio, where water boils, may lie below it and is no root."
+criterion = "The exhaust saturates the mixture only where the saturation mixing ratio rises by less than C_A = 0.0336 g/kg per degree, a necessary condition of the equation, the saturation mixing ratio being convex; below about 8000 hPa, this happens only below the triple point of water. The bound leaves out the other roots of the equation, above it and without physical meaning (from just above the boiling point of water at p up to about 650 K, except in dry air, and beyond 10^9 K); the pole of the saturation mixing ratio, where water boils, may lie below it and is no root."
 
 [[formulations.appleman1953_critical_temperature_fixed_mixing.citations]]
 reference = "appleman1953"

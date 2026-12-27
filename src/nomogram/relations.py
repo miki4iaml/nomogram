@@ -352,7 +352,8 @@ def signature(formulation: Formulation) -> str:
     6.1120 are the same number); SymPy's own simplifications apply (a
     coefficient C gives ``exp(ln(C) + x) = C * exp(x)``). Two forms equal
     only after further algebra (``A * t / (B + t)`` and
-    ``A - A * B / (B + t)``) have different signatures.
+    ``A - A * B / (B + t)``) have different signatures. The rank of the
+    root of an implicit equation enters it, where it is written.
     """
     text = _canonical(formulation, keep_coefficients=True)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -362,7 +363,8 @@ def form(formulation: Formulation) -> str:
     """A fingerprint of the form alone: coefficients and constants left aside.
 
     Equal for the Magnus forms of Sonntag, Bolton or Alduchov and Eskridge,
-    which differ only by their coefficients.
+    which differ only by their coefficients. The rank of the root of an
+    implicit equation enters it, where it is written, as in :func:`signature`.
     """
     text = _canonical(formulation, keep_coefficients=False)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()

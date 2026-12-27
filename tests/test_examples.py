@@ -597,6 +597,16 @@ def graph_documents() -> Any:
     return module
 
 
+def test_the_figure_of_the_contrail_kinds_holds_every_kind_of_the_family(
+    graph_documents: Any,
+) -> None:
+    import tomllib
+
+    family = ROOT / "src" / "nomogram" / "data" / "catalog" / "contrail.toml"
+    declared = tomllib.loads(family.read_text(encoding="utf-8"))["kinds"]
+    assert set(declared) <= set(graph_documents.CONTRAIL)
+
+
 def test_documents_of_the_graph_figures_follow_the_catalog(
     graph_documents: Any,
 ) -> None:

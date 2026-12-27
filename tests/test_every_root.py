@@ -772,7 +772,8 @@ def test_the_heights_of_a_modified_refractivity_are_double_at_the_duct() -> None
 def test_the_pole_of_appleman_is_no_root_and_the_bound_stays() -> None:
     f = F["appleman1953_critical_temperature_fixed_mixing"]
     # The bound of the critical temperature at the triple point leaves out
-    # the other roots, near 600 K and beyond 1e9 K.
+    # the other roots, from the boiling point up to about 650 K, and beyond
+    # 1e9 K.
     assert f._search_interval(None)[1] == 273.16
     values = {"f_w": np.array([0.0, 60.0, 100.0]), "p": np.full(3, 100.0)}
     values["dT"] = np.full(3, 60.0)
