@@ -23,7 +23,9 @@ grows at a pole, which any bracketing method otherwise converges to. A
 bracket cut from a cell at its critical point may start from residuals
 already tiny (two roots near a sample of the grid): its candidate is
 kept too where the residual has collapsed from its value at the ends of
-the cell, if it is zero there to the precision of the data.
+the cell, if it is zero there to the precision of the data or within
+twice its slope times the spacing of floats there, as a continuous
+crossing is and a jump is not.
 
 Where the caller gives the slope h_y, each cell of the grid where h keeps
 its sign and h_y changes it, the last before an end or an edge included,
@@ -53,8 +55,9 @@ inside a bracket give NaN, with the reason.
 
 Limits, by construction: two critical points in one cell of the grid (a
 factor of 10^(1/16) on a geometric grid, a 63rd of a finite interval on
-the linear one), and, without the slope, two roots in one cell and a
-double root, escape; on an open interval, roots beyond 10^12 times the
+the linear one; its ends count, where the slope is exactly 0 at both),
+and, without the slope, two roots in one cell and a double root,
+escape; on an open interval, roots beyond 10^12 times the
 scale of the finite end are not sought, nor, at the edge of a region
 where the residual is undefined that is no bound of the caller's, a root
 closer to that edge than the grids' resolution (10^-12 times the scale
@@ -195,8 +198,9 @@ def _narrow(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Narrow brackets [low, high] down to adjacent floats (Chandrupatla, 1997).
 
-    ``h_low`` and ``h_high``, the residuals at the ends, have opposite signs
-    (or the bracket is one point, a zero); the residual must fall there to
+    ``h_low`` and ``h_high``, the residuals at the ends, have opposite signs,
+    or the bracket is one point, a zero, or, for the slope, one of them is
+    exactly 0 (a sample of the grid); the residual must fall there to
     a millionth of the larger of them, or of ``scale`` where it is larger,
     a candidate kept by ``scale`` alone being flagged for the caller to
     check. Each step tries an inverse
@@ -305,12 +309,13 @@ def _off_zero_ends(
     """The brackets with an end where the residual is exactly 0, and where
     the root is that end.
 
-    No interpolation lands on an end, and halving towards it would take
-    some 60 steps (a slope exactly 0 at an end of a cell, where a critical
-    point is sought). The end is the root unless the residual changes sign
-    again at the next float towards the other end: the bracket then starts
-    from that float (a slope 0 at a sample, and a critical point inside
-    the cell).
+    Such brackets are those of the slope, exactly 0 at a sample of the
+    grid where a critical point is sought; no bracket of the residual has
+    one zero end. No interpolation lands on an end, and halving towards it
+    would take some 60 steps. The end is the root unless the residual
+    changes sign again at the next float towards the other end: the
+    bracket then starts from that float (a critical point inside the
+    cell).
     """
     at_end = (h_low == 0) | (h_high == 0)
     one = at_end & (h_low != h_high)
@@ -551,10 +556,19 @@ def _block(
             np.concatenate([np.broadcast_to(b[5], b[0].shape) for b in brackets]),
         )
         # Kept from the scale of its cell alone: a jump may have collapsed
-        # that far, a root is zero to the precision of the data too.
+        # that far. A root is zero to the precision of the data, or within
+        # twice its slope times the spacing of floats there, where the size
+        # misses how ill-conditioned it is (a pair of roots, its centre a
+        # literal or under exp); a jump is neither.
         check = np.flatnonzero(by_scale & ~undefined)
         if check.size:
-            _, zero = equation.criterion(root[check], [a[rows[check]] for a in args])
+            near = [a[rows[check]] for a in args]
+            h_root, zero = equation.criterion(root[check], near)
+            if equation.slope is not None:
+                slope = _residual(equation.bounded_slope, root[check], near)
+                spacing = np.spacing(np.abs(root[check]))
+                with np.errstate(invalid="ignore"):
+                    zero |= np.abs(h_root) <= 2 * np.abs(slope) * spacing
             kept[check[~zero]] = False
         accepted = kept & ~undefined
         found.add(rows[accepted], root[accepted], 1)

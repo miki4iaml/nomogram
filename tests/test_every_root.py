@@ -140,6 +140,42 @@ def test_a_jump_beside_a_critical_point_is_no_root() -> None:
     assert int(found.status) == _roots.ONE
 
 
+@pytest.mark.parametrize("written", ["literal", "exp"])
+def test_two_close_roots_beside_a_sample_whose_size_misses_them(
+    written: str,
+) -> None:
+    # A pair 1e-9 apart, one root a sample of the grid: its bracket, cut
+    # at the critical point, falls from the scale of the cell only, and the
+    # size |left| + |right| misses how ill-conditioned the roots are (their
+    # centre a literal, or under exp); each lies within its slope times
+    # the spacing of floats, so that both are found.
+    sample = 9.999999350618369
+    assert sample in _roots.grid(0.0, 10.0)
+    gap = 1e-9
+    centre = sample - gap / 2
+
+    if written == "literal":
+
+        def members(y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+            return (y - centre) ** 2, 0 * y + (gap / 2) ** 2
+
+        def slope(y: np.ndarray) -> np.ndarray:
+            return np.asarray(2 * (y - centre))
+
+    else:
+        m = math.exp(centre)
+
+        def members(y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+            return (np.exp(y) - m) ** 2, 0 * y + (m * gap / 2) ** 2
+
+        def slope(y: np.ndarray) -> np.ndarray:
+            return np.asarray(2 * (np.exp(y) - m) * np.exp(y))
+
+    found = every(members, 0.0, 10.0, slope=slope)
+    assert int(found.status) == _roots.SEVERAL
+    assert roots_of(found)[0] == pytest.approx([centre - gap / 2, sample], abs=1e-13)
+
+
 def test_a_slope_zero_at_a_sample_with_a_critical_point_inside_its_cell() -> None:
     # The slope is exactly 0 at the sample 1.0 and changes sign again just
     # beside it: the minimum inside the cell [1, 1.111], and the two roots

@@ -272,21 +272,24 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   adjacent floating point numbers (Chandrupatla 1997: inverse quadratic
   interpolation where it is safe, halving otherwise), and a root kept
   only where the residual has fallen to a millionth of its value at the
-  ends of the bracket: across a jump between pieces it stays as large,
-  at a pole it grows. Where h keeps its sign across a cell of the grid
-  and its derivative in the unknown, which SymPy gives, changes sign,
-  the critical point between is sought the same way: two roots lie on
-  either side where h changes sign there. A point where h is zero to
-  the precision of its data, |left − right| ≤ 8 ε size, is a root
-  without a change of sign: at a finite end, a root; at a critical
-  point, a double root; two roots whose middle is such a point, one
-  root, double where it holds a critical point or two changes of sign
-  (an end beside one crossing is a simple root, the other lying beyond
-  the end). A residual zero to that precision over a whole stretch
-  (identically 0, or over the whole interval searched, which a search
-  narrower than the band of a double root makes it) is no root. The
-  size sums |p ∂h/∂p| over the inputs, coefficients and constants (0
-  where p is 0), and the magnitudes of the terms of both members. One
+  ends of the bracket (or, cut from a cell of the grid at its critical
+  point, of that cell, where it is zero to the precision of the data or
+  within twice its slope times the spacing of floats): across a jump
+  between pieces it stays as large, at a pole it grows. Where h keeps
+  its sign across a cell of the grid and its derivative in the unknown,
+  which SymPy gives, changes sign, the critical point between is sought
+  the same way: two roots lie on either side where h changes sign
+  there. A point where h is zero to the precision of its data,
+  |left − right| ≤ 8 ε size, is a root without a change of sign: at a
+  finite end, a root; at a critical point, a double root; two roots
+  whose middle is such a point, one root, double where it holds a
+  critical point or two changes of sign (an end beside one crossing is
+  a simple root, the other lying beyond the end). A residual zero to
+  that precision over a whole stretch (identically 0, or over the whole
+  interval searched, as when the search is narrower than the band where
+  a double root holds to that precision) is no root. The size sums
+  |p ∂h/∂p| over the inputs, coefficients and constants (0 where p is
+  0), and the magnitudes of the terms of both members. One
   root, double or not, gives the value; none, several, such a stretch,
   or a residual undefined inside a bracket give NaN and a `RootWarning`
   that counts each case. The threshold temperature of contrail
@@ -332,9 +335,10 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   equation compared there needs its root selected by a physical domain
   or its kind. Two critical points in one cell of the grid (a factor of
   10^(1/16) on the geometric grids, a 63rd of a finite interval on the
-  linear one) escape the search, as do two roots on either side of a
-  pole in one cell; a jump smaller than a millionth of the residual's
-  change across its bracket is taken for a root; the size of the terms
+  linear one; its ends count, where the slope is exactly 0 at both)
+  escape the search, as do two roots on either side of a pole in one
+  cell; a jump smaller than a millionth of the residual's change across
+  its bracket is taken for a root; the size of the terms
   does not see a compensation buried under a function, such as the
   terms of an exponent, so that the criterion of a zero may miss a root
   of an end there by a few roundings. A root costs a few hundred
