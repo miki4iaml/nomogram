@@ -619,6 +619,61 @@ def test_a_root_on_each_side_of_a_kink_where_one_side_reaches_zero(
         assert math.isnan(third.evaluate(m=Q_(M, ""), d=Q_(0.0, "")).magnitude)
 
 
+def ranks_around_m(piece: str, d: float) -> list[float]:
+    """The roots of ranks 1 to 4 of vee(z = y - m) == d, vee the piece."""
+    called = VEE.replace("piecewise((-z, z < 0), (2 * z, z >= 0))", piece)
+    found = []
+    for rank in (1, 2, 3, 4):
+        ranked = around_m(
+            "vee(z = y - m) == d",
+            f'calls = {{ vee = "vee" }}\nroot = {{ rank = {rank} }}',
+            called,
+        )
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RootWarning)
+            value = ranked.evaluate(m=Q_(M, ""), d=Q_(d, ""))
+        found.append(float(value.magnitude))
+    return found
+
+
+@pytest.mark.parametrize(
+    ("piece", "ulps", "near"),
+    [
+        # A V that dips below 0 by a few floats about m: a double root, at
+        # the precision of the data, then the root beyond.
+        ("piecewise((-z, z < 0), (z, 0 <= z < 1), (2 - z, z >= 1))", 1, M),
+        ("piecewise((-2 * z, z < 0), (z, 0 <= z < 1), (2 - z, z >= 1))", 1, M),
+        # A jump where one side reaches 0 within a float: a simple root.
+        (
+            "piecewise((-z - 0.05, z < 0), (2 * z, 0 <= z < 1), (4 - 2 * z, z >= 1))",
+            0.5,
+            M - 0.05,
+        ),
+        (
+            "piecewise((-2 * z - 0.05, z < 0), (z, 0 <= z < 1), (2 - z, z >= 1))",
+            1.5,
+            M - 0.025,
+        ),
+    ],
+)
+def test_the_ranks_about_a_kink_within_a_few_floats(
+    piece: str, ulps: float, near: float
+) -> None:
+    # Every float around the kink where the residual is zero to the
+    # precision of the data is a root; a run of them is one, simple where
+    # the residual has opposite signs on either side of it, double where it
+    # has the same; the root beyond, at m + 2, is never lost.
+    first, second, third, fourth = ranks_around_m(piece, ulps * np.spacing(M))
+    if near == M:
+        assert first == pytest.approx(M, abs=4 * np.spacing(M))
+        assert second == first
+    else:
+        assert first == pytest.approx(near, abs=1e-12)
+        assert second == pytest.approx(M, abs=4 * np.spacing(M))
+    assert third == pytest.approx(M + 2, abs=1e-12)
+    assert math.isnan(fourth)
+
+
 @pytest.mark.parametrize(("left", "right"), [(1.0, 2.0), (2.0, 1.0), (1.0, 1.0)])
 @pytest.mark.parametrize("dip", [1e-20, 4e-16, 1e-15])
 def test_a_kink_that_dips_below_zero_within_a_float(

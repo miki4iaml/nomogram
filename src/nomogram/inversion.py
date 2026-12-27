@@ -560,9 +560,10 @@ def _end_stepping_back(
     """The end of the search interval where the value of the source steps
     back from its value at the float next to it inside, against the
     direction of the verdict, by more than :data:`STEP_BACK_TOLERANCE` of
-    the values at the ends and beside them (rounding passes, even where
-    the value at the end is 0); None for none. An end among ``junctions``,
-    whose step back the verdict measured, is left to it.
+    those two values and the rounding, 1e-9 of the largest value at the
+    ends and beside them, as on samples (a value rounded to 0 at the end
+    passes); None for none. An end among ``junctions``, whose step back
+    the verdict measured, is left to it.
 
     The proof of monotonicity takes a part infinite at an end of the
     interval to its limit there, but the value of the source in floats at
@@ -575,7 +576,7 @@ def _end_stepping_back(
     finite = values[np.isfinite(values)]
     if not finite.size:
         return None
-    scale = float(np.max(np.abs(finite)) + np.ptp(finite))
+    noise = 1e-9 * float(np.max(np.abs(finite)))
     sign = 1.0 if direction == "increasing" else -1.0
     skip = set(junctions)
     for end, outer, inner in (
@@ -586,7 +587,7 @@ def _end_stepping_back(
             continue
         # Positive where the value goes the way of the verdict.
         step = sign * (inner - outer) if end == low else sign * (outer - inner)
-        if step < -STEP_BACK_TOLERANCE * scale:
+        if step < -(STEP_BACK_TOLERANCE * max(abs(outer), abs(inner)) + noise):
             return end
     return None
 

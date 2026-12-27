@@ -263,7 +263,11 @@ def test_a_saturation_vapour_pressure_is_proven_from_0_k(key: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "expression", ["atan(1 / t) - t / 2 + 3", "1 / (1 + exp(1 / t))"]
+    "expression",
+    [
+        "atan(1 / t) - t / 2 + 3",
+        "1 / (1 + exp(1 / t))",
+    ],
 )
 def test_an_end_where_the_value_is_not_the_limit_is_refused(expression: str) -> None:
     # Proven on [-1, 0] from the limit at 0 of 1 / t, whose value there in
@@ -278,6 +282,14 @@ def test_an_end_where_the_value_is_not_the_limit_is_refused(expression: str) -> 
     )
     found = inverse.evaluate(y=f.evaluate(t=Q_(0.5, "degC")))
     assert found.to("degC").magnitude == pytest.approx(0.5)
+
+
+def test_a_step_back_at_an_end_is_measured_on_the_values_there() -> None:
+    # The step back at 0, pi, is small beside the values at -1, 1e5.
+    f = one("atan(1 / t) + 2 + 1e5 * t ** 2")
+    assert monotonicity(f, "t", (-1.0, 0.0)).status == "proven"
+    with pytest.raises(InversionError, match=r"steps back at t = 0\.0, an end"):
+        invert(f, "t", output=OUTPUT, input=INPUT, method="numerical", search=(-1, 0))
 
 
 def test_an_end_where_the_value_is_the_limit_is_kept() -> None:
