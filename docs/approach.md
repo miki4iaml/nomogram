@@ -233,7 +233,8 @@ branches (`plateaus`) and the junctions where the value jumps forward,
 in the direction of the branches proven (`jumps`), are listed with the
 verdict, even when the proof does not conclude. KEYPS, below, is proven
 increasing in ζ over −1000 ≤ ζ ≤ 0, with Φ_M from 10⁻³ to 10³. It is a
-property nomogram computes, with its box, never a validity domain.
+property nomogram computes, with its box, never a validity domain; its
+terms are defined in [the rosetta](rosetta.md#monotonicity-and-inverses).
 SymPy's `is_monotonic` does not serve: read in SymPy 1.14, it answers
 no for x³ over [−1, 1], and yes for a function that jumps down.
 
@@ -335,7 +336,8 @@ data or within twice its slope times the spacing of floats (two roots
 near a sample of the grid). Solved this way, KEYPS is tested against
 its form explicit in ζ, ζ = (φm⁴ − 1)/(γ₁ φm³), to 10⁻¹², against the
 slope γ₁/4 = 2.25 at neutral the source gives (p. 184), and against the
-explicit formula it compares with (equation 8).
+explicit formula it compares with (equation 8). The terms of the
+search are defined in [the rosetta](rosetta.md#roots-of-an-implicit-equation).
 
 Some sources iterate several coupled formulas until they agree: the
 surface layer of COARE 3.6 takes the friction velocity from the Obukhov
@@ -433,7 +435,8 @@ They do not guarantee that:
   `evaluate` gives (`solutions()` gives both);
 - the solution of a system is its only one: Newton's method finds the
   one near its start;
-- every root of an implicit equation is seen: two critical points of
+- every root of an implicit equation is seen
+  ([the terms](rosetta.md#roots-of-an-implicit-equation)): two critical points of
   the residual within one step of the search grid escape it, as does a
   root closer than 10⁻¹² times its scale to the edge of a region where
   the residual is undefined, other than a relative bound, or closer than

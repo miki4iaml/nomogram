@@ -687,7 +687,7 @@ UNITS: dict[str, str] = {
     # The vertical gradient of radio refractivity, in N-units per metre.
     "PPM-PER-M": "ppm/m",
     # The criterion of contrail formation: the slopes of the mixing line
-    # and of the saturation curves (provisional kinds), the thrust, the
+    # and of the saturation curves, the thrust, the
     # mass flow rate of the fuel, its heating value and the molar masses of
     # the emission index of water vapour (Schumann 1996, equation 29).
     "PA-PER-K": "Pa/K",
