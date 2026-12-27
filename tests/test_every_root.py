@@ -17,6 +17,7 @@ and a system whose loop holds one.
 
 import math
 import warnings
+from collections.abc import Callable
 from typing import Any
 
 import mpmath
@@ -28,7 +29,7 @@ from nomogram import _roots
 from nomogram.catalog import load_catalog
 from nomogram.model import Formulation, RootWarning
 from nomogram.monotonicity import monotonicity
-from nomogram.systems import Equation, System
+from nomogram.systems import ConvergenceWarning, Equation, System
 from nomogram.units import Q_
 
 CATALOG = with_families(("contrail",))
@@ -100,6 +101,23 @@ def test_a_double_root_on_a_sample_of_the_grid_is_double() -> None:
     assert found.double.tolist() == [True, False]
 
 
+def test_a_slope_zero_at_an_end_of_a_cell_closes_its_search_at_once() -> None:
+    # y**2 = x: the slope is exactly 0 at the end 0 of the search, where
+    # the critical point is; halving towards it took some 60 evaluations.
+    calls: list[int] = []
+
+    def members(y: np.ndarray, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        return y**2, x + 0 * y
+
+    def slope(y: np.ndarray, x: np.ndarray) -> np.ndarray:
+        calls.append(np.size(y))
+        return np.asarray(2 * y + 0 * x)
+
+    found = every(members, 0.0, 10.0, np.array([0.25, 4.0]), slope=slope)
+    assert roots_of(found) == [[0.5], [2.0]]
+    assert len(calls) <= 4
+
+
 def test_two_roots_in_one_cell_lie_either_side_of_its_critical_point() -> None:
     # 2.3 and 2.301 fall in one cell of the grid, the residual of one
     # sign at both its ends.
@@ -121,8 +139,8 @@ def test_two_roots_in_one_cell_lie_either_side_of_its_critical_point() -> None:
 
 
 def test_an_end_where_the_residual_is_zero_to_its_precision_is_a_root() -> None:
-    # y**2 = 4 (1 - 2 eps): its root lies below 2 by a unit of roundoff,
-    # and the residual keeps its sign on [2, 3].
+    # y**2 = 4 (1 - 2 eps): its root lies an ulp below 2, and the
+    # residual keeps its sign on [2, 3].
     def members(y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         return y * y, 4.0 * (1 - 2 * EPS) + 0 * y
 
@@ -157,8 +175,138 @@ def test_an_infinite_member_proves_no_zero() -> None:
 
 
 def test_two_exact_zeros_of_the_grid_stay_two() -> None:
-    found = every(lambda y: (0 * y, 0 * y), 0.0, 1.0)
+    # 0.1 and 1 are samples; the residual is not zero between them.
+    found = every(
+        lambda y: ((y - 1.0) * (y - 0.1), 0 * y), 0.0, 10.0, slope=lambda y: 2 * y - 1.1
+    )
     assert found.status == _roots.SEVERAL
+    assert roots_of(found)[0] == [0.1, 1.0]
+
+
+@pytest.mark.parametrize("slope", [None, lambda y: 0 * y])
+def test_a_residual_identically_zero_gives_no_root(slope: Any) -> None:
+    found = every(lambda y: (0 * y, 0 * y), 0.0, 1.0, slope=slope)
+    assert found.status == _roots.CONTINUUM
+    assert roots_of(found) == [[]]
+
+
+def test_a_residual_zero_to_its_precision_over_the_interval_gives_no_root() -> None:
+    # One rounding above 0 everywhere: both ends, and their middle, are
+    # zero to the precision of the data; the value is no end of it.
+    found = every(lambda y: (1.0 + EPS + 0 * y, 1.0 + 0 * y), 0.0, 10.0)
+    assert found.status == _roots.CONTINUUM
+    assert np.isnan(found.value)
+
+
+def test_a_residual_identically_zero_over_a_stretch_gives_no_root() -> None:
+    def members(y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        inside = (y >= 2.0) & (y <= 3.0)
+        return np.where(inside, 0.0, (y - 2.5) ** 2 - 0.25), 0 * y
+
+    def slope(y: np.ndarray) -> np.ndarray:
+        return np.where((y >= 2.0) & (y <= 3.0), 0.0, 2 * (y - 2.5))
+
+    assert every(members, 0.0, 10.0, slope=slope).status == _roots.CONTINUUM
+
+
+def test_an_exact_zero_needs_no_scale() -> None:
+    # A size undefined at the root (an input of 0 times an infinite
+    # partial derivative) does not hide a residual exactly 0 there.
+    found = _roots.solve(
+        lambda y: ((y - 2.7) ** 2, 0 * y),
+        [],
+        0.0,
+        10.0,
+        slope=lambda y: 2 * (y - 2.7),
+        size=lambda y: np.full(np.shape(y), np.nan),
+    )
+    assert (int(found.status), float(found.value)) == (_roots.ONE, 2.7)
+    assert found.double.tolist() == [True]
+
+
+def test_an_input_of_zero_adds_nothing_to_the_size() -> None:
+    entry = (
+        SOURCE
+        + """
+[formulations.f]
+label = "f"
+expression = "(y - 1.2345)**2 + sqrt(x) == 0"
+fixed_units = true
+citations = [{ reference = "src" }]
+output = { identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }
+inputs = [{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", description = "x" }]
+"""
+    )
+    f = load_catalog([entry]).formulations["f"]
+    size = f._criterion_functions[1]
+    assert float(size(1.2345, 0.0)) == 0.0
+    assert f.evaluate(x=Q_(0.0, ""), search=(0.0, 10.0)).magnitude == 1.2345
+
+
+PAIR = (
+    SOURCE
+    + """
+[formulations.pair]
+label = "pair"
+expression = "q == (y - m)**2"
+fixed_units = true
+citations = [{ reference = "src" }]
+output = { identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }
+inputs = [
+  { identifier = "q", kind = "DimensionlessRatio", unit = "UNITLESS", description = "q" },
+  { identifier = "m", kind = "DimensionlessRatio", unit = "UNITLESS", description = "m" },
+]
+"""
+)
+
+
+@pytest.mark.parametrize("side", [1.0, -1.0])
+def test_two_close_roots_beside_a_sample_are_both_found(side: float) -> None:
+    # One root of the pair a thousandth of their gap from a sample: the
+    # bracket from the critical point to that sample starts from residuals
+    # of 1e-23 already, small beside those of the cell.
+    samples = _roots.grid(0.0, 10.0)
+    sample = float(samples[np.argmin(np.abs(samples - 6.03))])
+    gap = 6e-11
+    m = sample - side * (1e-3 * gap + gap / 2)
+    f = load_catalog([PAIR]).formulations["pair"]
+    found = f._every_root(
+        {"q": np.array((gap / 2) ** 2), "m": np.array(m)}, (0.0, 10.0)
+    )
+    assert found.status == _roots.SEVERAL
+    assert roots_of(found)[0] == pytest.approx([m - gap / 2, m + gap / 2], abs=1e-13)
+
+
+SCALE = (
+    SOURCE
+    + """
+[formulations.scaled]
+label = "scaled"
+expression = "a * y - a * c == 0"
+fixed_units = true
+citations = [{ reference = "src" }]
+output = { identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }
+inputs = [
+  { identifier = "a", kind = "DimensionlessRatio", unit = "UNITLESS", description = "a" },
+  { identifier = "c", kind = "DimensionlessRatio", unit = "UNITLESS", description = "c" },
+]
+"""
+)
+
+
+@pytest.mark.parametrize(("ulps", "root"), [(20, True), (32, False)])
+def test_the_size_of_the_terms_scales_the_criterion(ulps: int, root: bool) -> None:
+    # At 2 + n ulps the residual is 1e3 n ulps: within 8 machine epsilons
+    # of |a (y - c)| + |c a| + |a y| + |a c|, some 6000, at 20 ulps, not
+    # at 32; |left| + |right|, the terms alone or the partials alone would
+    # see no root at 20 ulps, nor would a factor of 4.
+    f = load_catalog([SCALE]).formulations["scaled"]
+    end = 2.0 + ulps * math.ulp(2.0)
+    found = f._every_root({"a": np.array(1e3), "c": np.array(2.0)}, (end, 10.0))
+    if root:
+        assert (int(found.status), float(found.value)) == (_roots.ONE, end)
+    else:
+        assert found.status == _roots.NONE
 
 
 def test_the_junctions_of_pieces_are_samples() -> None:
@@ -184,7 +332,31 @@ inputs = [{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", de
     assert f.evaluate(x=Q_(2.5, "")).magnitude == 2.5
 
 
-# --- Schumann (1996), equation 11, at liquid saturation (case 10) -----------
+def test_a_junction_finds_the_root_at_a_kink() -> None:
+    # |y - a| written in pieces, a a coefficient: its root, where the
+    # pieces meet, is no sample of the grid and no change of sign.
+    entry = (
+        SOURCE
+        + """
+[formulations.kink]
+label = "kink"
+expression = "x == piecewise((a - y, y < a), (y - a, y >= a))"
+fixed_units = true
+coefficients = { a = 2.3 }
+citations = [{ reference = "src" }]
+output = { identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }
+inputs = [{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", description = "x" }]
+"""
+    )
+    f = load_catalog([entry]).formulations["kink"]
+    assert f._criterion_functions[2] == (2.3,)
+    assert 2.3 not in _roots.grid(0.0, 10.0)
+    assert f.evaluate(x=Q_(0.0, ""), search=(0.0, 10.0)).magnitude == 2.3
+    with pytest.warns(RootWarning, match="several roots"):
+        f.evaluate(x=Q_(1e-3, ""), search=(0.0, 10.0))
+
+
+# --- Schumann (1996), equation 11, at liquid saturation ----------------------
 
 G = Q_(1.49, "Pa/K")
 T_LM = 230.23997738687473
@@ -228,8 +400,9 @@ def threshold(f: Formulation, u: float, t_lm: float = T_LM) -> tuple[float, list
     return float(found.to("K").magnitude), [str(w.message) for w in caught]
 
 
-def schumann_oracle(u: float) -> float:
-    """The root below T_LM, mpmath at 40 digits, by bisection."""
+def schumann_right(u: float, t_lm: float = T_LM) -> tuple[Any, Any]:
+    """The right member of equation 11 in mpmath at 40 digits, and its
+    context."""
     source = F["schumann1996_threshold_temperature_liquid"]
     ctx = mpmath.MPContext()
     ctx.dps = 40
@@ -240,26 +413,42 @@ def schumann_oracle(u: float) -> float:
             a[0] / t + a[1] + a[2] * t + a[3] * t**2 + a[4] * ctx.log(t)
         )
 
-    t_lm, g, u_ = ctx.mpf(T_LM), ctx.mpf(1.49), ctx.mpf(u)
-    low, high = t_lm - 20, t_lm
+    t_lm_, g, u_ = ctx.mpf(t_lm), ctx.mpf(1.49), ctx.mpf(u)
+    return ctx, lambda t: t_lm_ - (p(t_lm_) - u_ * p(t)) / g
+
+
+def schumann_oracle(u: float, t_lm: float = T_LM, top: float = T_LM) -> float:
+    """The root of equation 11 in [t_lm - 20, top], where the residual
+    goes from below 0 to above, mpmath at 40 digits, by bisection."""
+    ctx, right = schumann_right(u, t_lm)
+    low, high = ctx.mpf(t_lm) - 20, ctx.mpf(top)
     for _ in range(140):
         middle = (low + high) / 2
-        if middle - t_lm + (p(t_lm) - u_ * p(middle)) / g < 0:
+        if middle - right(middle) < 0:
             low = middle
         else:
             high = middle
     return float(low)
 
 
-def moved(f: Formulation, root: float, u: float) -> float:
-    """How far a residual of two units of roundoff of the members of ``f``
-    moves its root, by its slope there."""
-    left, right = f._members_functions
-    slope = f._criterion_functions[0]
-    fixed = [c.value for c in f.coefficients]
-    args = (root, T_LM, u, 1.49, *fixed)
-    size = max(abs(float(left(*args))), abs(float(f._member_factor * right(*args))))
-    return 2 * EPS * size / abs(float(slope(*args)))
+def moved(written: str, root: float, u: float) -> float:
+    """How far a residual of two machine epsilons of the members of a
+    writing of equation 11 moves its root, by its slope there (mpmath)."""
+    ctx, right = schumann_right(u)
+    million = ctx.mpf(10) ** 6
+    members: Callable[[Any], tuple[Any, Any]] = {
+        "{left} == {right}": lambda t: (t, right(t)),
+        "1e6 * {left} == 1e6 * ({right})": lambda t: (million * t, million * right(t)),
+        "ln({left}) == ln({right})": lambda t: (ctx.log(t), ctx.log(right(t))),
+    }[written]
+
+    def residual(t: Any) -> Any:
+        left, right_ = members(t)
+        return left - right_
+
+    t = ctx.mpf(root)
+    size = max(abs(m) for m in members(t))
+    return float(2 * EPS * size / abs(ctx.diff(residual, t)))
 
 
 @pytest.mark.parametrize(
@@ -283,9 +472,9 @@ def test_the_threshold_at_liquid_saturation_is_t_lm(written: str) -> None:
         assert threshold(f, u) == (T_LM, [])
     below, said = threshold(f, 1 - 1e-12)
     exact = schumann_oracle(1 - 1e-12)
-    # Ill-conditioned there: within 1e-7 K, or what a unit of roundoff of
-    # the members of this writing moves the root, for the logarithm.
-    limit = max(1e-7, moved(f, exact, 1 - 1e-12))
+    # Ill-conditioned there: within 1e-7 K, or what two roundings of the
+    # members of this writing move the root, for the logarithm.
+    limit = max(1e-7, moved(written, exact, 1 - 1e-12))
     assert below == pytest.approx(exact, abs=limit)
     assert below - T_LM == pytest.approx(-1.396e-5, abs=limit + 1e-8)
     assert said == []
@@ -311,8 +500,22 @@ def test_the_two_roots_under_a_bound_above_the_tangent_point() -> None:
     assert found.status == _roots.SEVERAL
     low, high = (float(v) for v in found.every)
     assert high == T_LM + 0.01
-    assert high - low == pytest.approx(0.02, rel=1e-3)
+    assert low == pytest.approx(schumann_oracle(1.0, T_LM + 0.01, T_LM), abs=1e-9)
     assert found.double.tolist() == [False, False]
+
+
+def test_a_search_that_ends_at_the_tangent_point_gives_it() -> None:
+    f = F["schumann1996_threshold_temperature_liquid"]
+    values = {"T_LM": np.array(T_LM), "U": np.array(1.0), "G": np.array(1.49)}
+    # The residual is exactly 0 at a score of samples less than 5e-7 K
+    # below T_LM: one double root, the end.
+    found = f._every_root(values, (200.0, T_LM))
+    assert (int(found.status), float(found.value)) == (_roots.ONE, T_LM)
+    assert found.double.tolist() == [True]
+    # An interval within the band where the residual is zero to its
+    # precision (some 4e-6 K): no root to tell there.
+    narrow = f._every_root(values, (T_LM - 1e-6, T_LM + 1e-6))
+    assert narrow.status == _roots.CONTINUUM
 
 
 def test_a_writing_that_loses_its_digits_answers_in_its_noise() -> None:
@@ -323,7 +526,7 @@ def test_a_writing_that_loses_its_digits_answers_in_its_noise() -> None:
     assert threshold(f, 0.42)[0] == pytest.approx(schumann_oracle(0.42), abs=1e-6)
 
 
-# --- kappa-Koehler, a pair of close roots (case 11) -------------------------
+# --- kappa-Koehler, a pair of close roots ----------------------------------
 
 KOEHLER = (
     SOURCE
@@ -414,8 +617,8 @@ def test_a_pair_of_close_roots_is_never_lost() -> None:
         else:
             assert len(roots) == len(expected), delta
             for got, exact in zip(roots, expected, strict=True):
-                # Within what a residual of a few units of roundoff of S
-                # moves a root, its slope small near the double root.
+                # Within what a residual of a few roundings of S moves a
+                # root, its slope small near the double root.
                 moved = 4 * EPS * target / abs(float(slope(exact) * exact))
                 assert abs(got / float(exact) - 1) <= max(1e-9, moved), delta
     with pytest.warns(RootWarning, match="several roots"):
@@ -427,7 +630,7 @@ def test_a_pair_of_close_roots_is_never_lost() -> None:
         )
 
 
-# --- Paulus (1990), the M profile of an evaporation duct (case 12) ---------
+# --- Paulus (1990), the M profile of an evaporation duct -------------------
 
 PAULUS = (
     SOURCE
@@ -482,11 +685,14 @@ def test_the_heights_of_a_modified_refractivity_are_double_at_the_duct() -> None
     assert (int(surface.status), float(surface.value)) == (_roots.ONE, 0.0)
 
 
-# --- Appleman (1953), a pole inside (case 13) -------------------------------
+# --- Appleman (1953), a pole inside ------------------------------------------
 
 
 def test_the_pole_of_appleman_is_no_root_and_the_bound_stays() -> None:
     f = F["appleman1953_critical_temperature_fixed_mixing"]
+    # The bound of the critical temperature at the triple point leaves out
+    # the other roots, near 600 K and beyond 1e9 K.
+    assert f._search_interval(None)[1] == 273.16
     values = {"f_w": np.array([0.0, 60.0, 100.0]), "p": np.full(3, 100.0)}
     values["dT"] = np.full(3, 60.0)
     assert (f._every_root(values, (255.0, 262.0)).status == _roots.NONE).all()
@@ -513,7 +719,7 @@ def test_the_pole_of_appleman_is_no_root_and_the_bound_stays() -> None:
     assert not np.isnan(swept.magnitude).any()
 
 
-# --- Monotonicity within a relative bound (case 15) -------------------------
+# --- Monotonicity within a relative bound ------------------------------------
 
 
 def test_the_threshold_is_proven_increasing_in_u_below_saturation() -> None:
@@ -536,10 +742,82 @@ def test_the_threshold_is_proven_increasing_in_u_below_saturation() -> None:
     assert (up.status, up.direction) == ("unproven", None)
 
 
-def test_a_sign_is_kept_below_the_smallest_float() -> None:
+BOUNDED = (
+    SOURCE
+    + """
+[formulations.r]
+label = "r"
+expression = "y + 2e-3 * y**2 == x + 2e-3 * x**2 - 5 * (1 - U)"
+fixed_units = true
+citations = [{ reference = "src" }]
+output = { identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }
+inputs = [
+  { identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", description = "x" },
+  { identifier = "U", kind = "DimensionlessRatio", unit = "UNITLESS", description = "U" },
+]
+
+[[formulations.r.domains]]
+bounds = { y = [200, 300] }
+criterion = "y within 200 and 300."
+
+[[formulations.r.domains]]
+SIDE = { y = "x" }
+criterion = "y bounded by x."
+"""
+)
+
+
+def test_the_unknown_s_interval_follows_its_relative_bound() -> None:
+    most = load_catalog([BOUNDED.replace("SIDE", "at_most")]).formulations["r"]
+    least = load_catalog([BOUNDED.replace("SIDE", "at_least")]).formulations["r"]
+    box = {"U": (0.0, 1.0), "x": (220.0, 250.0)}
+    assert monotonicity(most, "U", box).over["y"] == (200.0, 250.0)
+    assert monotonicity(least, "U", box).over["y"] == (220.0, 300.0)
+    # Below where the unknown is sought: no root there, which is said.
+    with pytest.raises(ValueError, match="no value of y lies where its root"):
+        monotonicity(most, "U", {"U": (0.0, 1.0), "x": (150.0, 180.0)})
+    # The interval of the bound missing, or not one: said as for any input.
+    with pytest.raises(ValueError, match="give an interval for x"):
+        monotonicity(most, "U", {"U": (0.0, 1.0)})
+    malformed: dict[str, Any] = {"U": (0.0, 1.0), "x": (230.0,)}
+    with pytest.raises(ValueError, match="not enough values"):
+        monotonicity(most, "U", malformed)
+
+
+def test_a_root_at_zero_keeps_zero_in_the_unknown_s_interval() -> None:
+    # y = 0 solves y (y + 1 - x) = 0 for every x: the output is constant,
+    # never strictly increasing; 0 is kept, the residual defined there.
+    entry = (
+        SOURCE
+        + """
+[formulations.z]
+label = "z"
+expression = "y * (y + 1 - x) == 0"
+fixed_units = true
+citations = [{ reference = "src" }]
+output = { identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }
+inputs = [{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", description = "x" }]
+
+[[formulations.z.domains]]
+bounds = { y = [0, 10] }
+criterion = "y within 0 and 10."
+
+[[formulations.z.domains]]
+at_most = { y = "x" }
+criterion = "y at most x."
+"""
+    )
+    f = load_catalog([entry]).formulations["z"]
+    found = monotonicity(f, "x", {"x": (0.0, 0.5)})
+    assert found.over["y"] == (0.0, 0.5)
+    assert not found.strict
+
+
+@pytest.mark.parametrize("value", ["1e-400", "3e-324", "2.5e-324", "4.9e-324"])
+def test_a_sign_is_kept_below_the_smallest_float(value: str) -> None:
     from nomogram.monotonicity import _float
 
-    tiny = mpmath.mpf("1e-400")
+    tiny = mpmath.mpf(value)
     assert _float(tiny, -1) == math.ulp(0.0)
     assert _float(-tiny, 1) == -math.ulp(0.0)
     assert _float(-tiny, -1) == -math.ulp(0.0)
@@ -547,7 +825,7 @@ def test_a_sign_is_kept_below_the_smallest_float() -> None:
     assert _float(mpmath.mpf(0), -1) == 0.0
 
 
-# --- A loop through an implicit equation (case 16) --------------------------
+# --- A loop through an implicit equation ------------------------------------
 
 HELPER = (
     SOURCE
@@ -568,23 +846,94 @@ reference = "src"
 )
 
 
-@pytest.mark.parametrize("u", [0.42, 1.0])
-@pytest.mark.parametrize("start", [T_LM + 5.0, T_LM + 0.5])
-def test_a_loop_keeps_the_threshold_below_its_bound(u: float, start: float) -> None:
+def loop(helper: str = HELPER, key: str = "humidity") -> System:
     eq11 = F["schumann1996_threshold_temperature_liquid"]
-    helper = load_catalog([HELPER]).formulations["humidity"]
-    system = System(
+    return System(
         "loop",
         "A loop through equation 11",
-        (Equation(helper), Equation(eq11)),
+        (Equation(load_catalog([helper]).formulations[key]), Equation(eq11)),
         start={"T_LC": "300"},
     )
-    solution = system.evaluate(
-        T_LM=Q_(T_LM, "K"), U_0=Q_(u, ""), G=G, start={"T_LC": Q_(start, "K")}
-    )
+
+
+@pytest.mark.parametrize("u", [0.42, 1.0])
+@pytest.mark.parametrize("start", [T_LM + 5.0, T_LM + 0.5, None])
+def test_a_loop_keeps_the_threshold_below_its_bound(u: float, start: Any) -> None:
+    # None: the first guess of the system, 300 K.
+    eq11 = F["schumann1996_threshold_temperature_liquid"]
+    first: dict[str, Any] = {}
+    if start is not None:
+        first["start"] = {"T_LC": Q_(start, "K")}
+    solution = loop().evaluate(T_LM=Q_(T_LM, "K"), U_0=Q_(u, ""), G=G, **first)
     found = float(solution["T_LC"].to("K").magnitude)
     direct = float(
         eq11.evaluate(T_LM=Q_(T_LM, "K"), U=Q_(u, ""), G=G).to("K").magnitude
     )
     assert found <= T_LM
     assert found == pytest.approx(direct, abs=1e-9)
+
+
+COUPLED = (
+    SOURCE
+    + """
+[formulations.coupled]
+label = "U, linear in T_LC"
+expression = "U_0 + c * (T_LC - T_LM)"
+fixed_units = true
+output = { identifier = "U", kind = "RelativeHumidity", unit = "UNITLESS", description = "U" }
+inputs = [
+  { identifier = "U_0", kind = "RelativeHumidity", unit = "UNITLESS", description = "U" },
+  { identifier = "c", kind = "DimensionlessRatio", unit = "UNITLESS", description = "c" },
+  { identifier = "T_LC", kind = "ThermodynamicTemperature", unit = "K", description = "T_LC" },
+  { identifier = "T_LM", kind = "ThermodynamicTemperature", unit = "K", description = "T_LM" },
+]
+
+[[formulations.coupled.citations]]
+reference = "src"
+"""
+)
+
+
+@pytest.mark.parametrize("start", [T_LM + 1e-3, None])
+def test_a_loop_whose_passes_fail_starts_again_from_its_first_guess(
+    start: Any,
+) -> None:
+    # Not a contraction: from above T_LM, the passes take U beyond 1,
+    # where equation 11 has no root. Newton's method then starts from the
+    # first guess and reaches the one solution below T_LM.
+    eq11 = F["schumann1996_threshold_temperature_liquid"]
+    u0, c = 0.2, -0.1
+
+    def gap(t: float) -> float:
+        u = Q_(u0 + c * (t - T_LM), "")
+        found = eq11.evaluate(T_LM=Q_(T_LM, "K"), U=u, G=G)
+        return float(found.to("K").magnitude) - t
+
+    # U from 0.9 to 0.3, below saturation.
+    low, high = T_LM - 7.0, T_LM - 1.0
+    assert gap(low) > 0 > gap(high)
+    for _ in range(80):
+        middle = 0.5 * (low + high)
+        low, high = (middle, high) if gap(middle) > 0 else (low, middle)
+    first: dict[str, Any] = {}
+    if start is not None:
+        first["start"] = {"T_LC": Q_(start, "K")}
+    solution = loop(COUPLED, "coupled").evaluate(
+        T_LM=Q_(T_LM, "K"), U_0=Q_(u0, ""), c=Q_(c, ""), G=G, **first
+    )
+    found = float(solution["T_LC"].to("K").magnitude)
+    assert found == pytest.approx(low, abs=1e-8)
+    assert found - T_LM == pytest.approx(-5.537153, abs=1e-6)
+
+
+def test_a_loop_without_a_root_says_so() -> None:
+    # Above liquid saturation, equation 11 has no root below T_LM, from
+    # any first guess: NaN, and the reason.
+    with pytest.warns(ConvergenceWarning, match="not solved"):
+        solution = loop().evaluate(
+            T_LM=Q_(T_LM, "K"),
+            U_0=Q_(1 + 1e-9, ""),
+            G=G,
+            start={"T_LC": Q_(T_LM + 5.0, "K")},
+        )
+    assert math.isnan(solution["T_LC"].magnitude)

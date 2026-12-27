@@ -310,23 +310,25 @@ nomogram does not choose between roots: it seeks the root where the
 physical domains on the output and the bounds of its kind allow (φm ≥ 0,
 the shear of a wind increasing with height, rules out the negative
 root), and returns it only if it is the one root there. Otherwise, no
-root, several, or a residual undefined around one, the value is NaN and
-a warning says which. Every root is sought: between the samples of the
+root, several, a residual undefined around one, or one zero to the
+precision of the data over a whole stretch, the value is NaN and a
+warning says which. Every root is sought: between the samples of the
 residual, where it keeps its sign and its derivative changes it, the
 critical point tells whether two roots lie on either side of it, and a
 point where the residual is zero to the precision of the data (within
-8 units of roundoff of the size of its terms) is a root without a
+8 machine epsilons of the size of its terms) is a root without a
 change of sign, double at a critical point, as the threshold of contrail
 formation at liquid saturation, where the mixing line touches the
 saturation curve. Each bracket of a root is narrowed to adjacent
 floats by Chandrupatla's method (1997: inverse quadratic interpolation
 where it is safe, halving otherwise). A root is kept where the residual
-falls, from the ends of its bracket, to a millionth of its size there:
-across
-a jump between pieces it does not fall, at a pole it grows. Solved this way, KEYPS is tested against its form
-explicit in ζ, ζ = (φm⁴ − 1)/(γ₁ φm³), to 10⁻¹², against the slope
-γ₁/4 = 2.25 at neutral the source gives (p. 184), and against the
-explicit formula it compares with (equation 8).
+falls, from the ends of its bracket (or of the cell of the grid it is
+cut from), to a millionth of its size there: across a jump between
+pieces it does not fall, at a pole it grows. Solved this way, KEYPS is
+tested against its form explicit in ζ, ζ = (φm⁴ − 1)/(γ₁ φm³), to
+10⁻¹², against the slope γ₁/4 = 2.25 at neutral the source gives
+(p. 184), and against the explicit formula it compares with
+(equation 8).
 
 Some sources iterate several coupled formulas until they agree: the
 surface layer of COARE 3.6 takes the friction velocity from the Obukhov

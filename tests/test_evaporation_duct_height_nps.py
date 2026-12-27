@@ -114,6 +114,35 @@ def test_no_duct_in_table_ii_c_is_no_root() -> None:
     assert np.all(np.isnan(found))
 
 
+@pytest.mark.parametrize(
+    ("formulation", "low"),
+    [(FAIRALL, 3.657151e-5), (FREDERICKSON, 4.320013e-5)],
+    ids=["fairall", "frederickson"],
+)
+def test_at_the_threshold_of_ducting_the_height_is_the_surface(
+    formulation: Formulation, low: float
+) -> None:
+    # 7.2 q_* - 1.3 T_* = 0, and one float to either side: the equation
+    # vanishes at the surface to the precision of the data, its root is 0 m.
+    # A millionth into the duct, a height of N / (alpha_T kappa c), or of
+    # N / (k c), phi being 1 at the surface; a millionth of a millionth out
+    # of it, none.
+    q_s = -0.3
+    t_s = 7.2 * q_s / 1.3
+    steps = [
+        t_s,
+        np.nextafter(t_s, -np.inf),
+        np.nextafter(t_s, np.inf),
+        t_s * (1 - 1e-6),
+        t_s * (1 + 1e-12),
+    ]
+    with pytest.warns(RootWarning, match="1 with no root"):
+        found = height(formulation, np.full(5, q_s), np.array(steps), np.full(5, 100.0))
+    assert found[:3].tolist() == [0.0, 0.0, 0.0]
+    assert found[3] == pytest.approx(low, rel=1e-6)
+    assert np.isnan(found[4])
+
+
 def test_equation_25_is_equation_24_at_the_critical_gradient() -> None:
     # This checks the transcription of equation 25 from equation 24 only:
     # the gradient of N with phi_T(Z_*/L) is -0.157 m-1 at every root.

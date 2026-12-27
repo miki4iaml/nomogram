@@ -280,14 +280,19 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   the precision of its data, |left − right| ≤ 8 ε size, is a root
   without a change of sign: at a finite end, a root; at a critical
   point, a double root; two roots whose middle is such a point, one
-  double root. The size sums |p ∂h/∂p| over the inputs, coefficients
-  and constants, and the magnitudes of the terms of both members. One
-  root, double or not, gives the value; none, several, or a residual
-  undefined inside a bracket give NaN and a `RootWarning` that counts
-  each case. The threshold temperature of contrail formation at liquid
-  saturation (U = 1) is the double root on the end T_LM, exactly. Domains stated by sources apply to the root found, as to
-  any result (`outside=`); where the inputs lie outside them, the root
-  is not sought with `outside="nan"`, and `"raise"` raises first.
+  root, double where it holds a critical point or two changes of sign
+  (an end beside one crossing is a simple root, the other lying beyond
+  the end). A residual zero to that precision over a whole stretch
+  (identically 0, or over the whole interval searched) is no root. The
+  size sums |p ∂h/∂p| over the inputs, coefficients and constants (0
+  where p is 0), and the magnitudes of the terms of both members. One
+  root, double or not, gives the value; none, several, such a stretch,
+  or a residual undefined inside a bracket give NaN and a `RootWarning`
+  that counts each case. The threshold temperature of contrail
+  formation at liquid saturation (U = 1) is the double root on the end
+  T_LM, exactly. Domains stated by sources apply to the root found, as
+  to any result (`outside=`); where the inputs lie outside them, the
+  root is not sought with `outside="nan"`, and `"raise"` raises first.
 - **A physical domain on the output selects the root.** KEYPS has two
   real roots for every ζ, one negative: φm ≥ 0, the wind shear of a wind
   increasing with height, keeps the one the source means. Without such a
@@ -326,14 +331,17 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   equation compared there needs its root selected by a physical domain
   or its kind. Two critical points in one cell of the grid (a factor of
   10^(1/16) on the geometric grids, a 63rd of a finite interval on the
-  linear one) escape the search; a jump smaller than a millionth of the
-  residual's change across its bracket is taken for a root; the size of
-  the terms does not see a compensation buried under a function, such
-  as the terms of an exponent, so that the criterion of a zero may miss
-  a root of an end there by a few units of roundoff. A root costs a few
-  hundred evaluations of the members and of the derivative: some 60 µs
-  a point for KEYPS on a laptop, over a thousand times an explicit form,
-  which counts in a dense plot.
+  linear one) escape the search, as do two roots on either side of a
+  pole in one cell; a jump smaller than a millionth of the residual's
+  change across its bracket is taken for a root; the size of the terms
+  does not see a compensation buried under a function, such as the
+  terms of an exponent, so that the criterion of a zero may miss a root
+  of an end there by a few roundings. A root costs a few hundred
+  evaluations of the members and of the derivative: some 60 µs a point
+  for KEYPS on a laptop, two to three times a search of the changes of
+  sign alone and over a thousand times an explicit form, which counts
+  in a dense plot; the first evaluation compiles a derivative for each
+  input, coefficient and constant (one to two seconds for IFS 3.25).
 - `Formulation.implicit` tells an implicit equation, `equation_members`
   gives its two members, `written_members` the same with each call kept
   as written; `search(implicit=True)` finds them, and the

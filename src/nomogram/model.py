@@ -287,8 +287,10 @@ class RootWarning(UserWarning):
 
     The value is NaN there: no root in the interval searched (the domains
     of the output and the bounds of its kind, or ``search=``), several
-    roots (a domain to narrow), or a residual undefined inside the bracket
-    of a root. A numerical inverse warns the same way for a target within
+    roots (a domain to narrow), a residual undefined inside the bracket
+    of a root, or a residual zero to the precision of the data over a
+    whole stretch (the whole interval searched, or where it is identically
+    0). A numerical inverse warns the same way for a target within
     a gap of the image of its source, where it jumps forward: no value
     gives it.
     """
@@ -1052,7 +1054,9 @@ def _beyond(
 
 def _junctions_in(expression: Any, symbol: Any) -> tuple[float, ...]:
     """The values of ``symbol`` where pieces of ``expression`` meet: the
-    finite real solutions of each condition that bears on it alone."""
+    finite real solutions of each condition that bears on it alone, its
+    coefficients and constants given their values (a junction that moves
+    with an input, one for each set of inputs, is not sought)."""
     found: set[float] = set()
     for piecewise in expression.atoms(sympy.Piecewise):
         for _, condition in piecewise.args:
@@ -2020,14 +2024,15 @@ class Formulation:
         self,
     ) -> tuple[Callable[..., Any], Callable[..., Any], tuple[float, ...]]:
         """What the root search of an implicit equation needs beyond its
-        members, each a function of the output, then of :attr:`names`:
-        the slope h_y of the residual h = left - factor * right, the size of
-        its terms, and the values of the output where pieces meet.
+        members: the slope h_y of the residual h = left - factor * right and
+        the size of its terms, functions of the output then of
+        :attr:`names`, and the values of the output where pieces meet.
 
         The size sums |p dh/dp| over the inputs, coefficients and
-        constants, and the magnitudes of the terms of both members (a member
-        that is not a sum, one term): the scale of the rounding of h where
-        it is zero (plan decision D4, its scale corrected on calibration).
+        constants (0 where p is 0, whatever dh/dp), and the magnitudes of
+        the terms of both members (a member that is not a sum, one term):
+        the scale of the rounding of h where it is zero, the partial
+        derivatives counting the data, the terms what they miss.
         """
         left, right = self.equation_members
         factor = self._member_factor
@@ -2050,16 +2055,23 @@ class Formulation:
         def size(y: Any, *values: Any) -> Any:
             total: Any = 0.0
             for value, partial in zip(values, partials, strict=True):
-                total = total + np.abs(
-                    value * np.asarray(partial(y, *values), dtype=float)
-                )
+                with np.errstate(all="ignore"):
+                    term = np.abs(value * np.asarray(partial(y, *values), dtype=float))
+                # An input of 0 adds nothing, even where dh/dp is infinite
+                # (sqrt(p) at p = 0).
+                total = total + np.where(np.asarray(value) == 0, 0.0, term)
             for term, weight in terms:
                 total = total + np.abs(
                     weight * np.asarray(term(y, *values), dtype=float)
                 )
             return total
 
-        return slope, size, _junctions_in(residual, y)
+        fixed = {c.identifier: c.value for c in self.coefficients}
+        fixed |= {k.identifier: k.value for k in self.constants}
+        valued = residual.subs(
+            {s: fixed[s.name] for s in residual.free_symbols if s.name in fixed}
+        )
+        return slope, size, _junctions_in(valued, y)
 
     def _every_root(
         self,
@@ -2148,7 +2160,7 @@ class Formulation:
         itself, a system at its trial points): no warning filter changed,
         which would act on every thread.
         """
-        from nomogram._roots import NONE, SEVERAL, UNDETERMINED
+        from nomogram._roots import CONTINUUM, NONE, SEVERAL, UNDETERMINED
 
         found = self._every_root(values, search, skip)
         roots, status = found.value, found.status
@@ -2156,6 +2168,10 @@ class Formulation:
             (NONE, "no root in the interval searched"),
             (SEVERAL, "several roots: narrow the interval (a domain, or search=)"),
             (UNDETERMINED, "a residual undefined inside the bracket of a root"),
+            (
+                CONTINUUM,
+                "a residual zero to the precision of the data over a whole stretch",
+            ),
         )
         counted = [
             f"{int(np.sum(status == code))} with {text}"

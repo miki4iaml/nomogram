@@ -925,6 +925,16 @@ def test_the_bisection_reaches_a_solution_far_smaller_than_the_search(
     assert value == pytest.approx(1 / target, rel=4 * np.finfo(float).eps, abs=0)
 
 
+def test_the_bisection_reaches_a_solution_near_the_largest_float() -> None:
+    # The last bracket is halved before its ends are added, which would
+    # overflow there.
+    found = inverse(defined("x / 2"), search=(1.0, 1.7e308), method="numerical")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        value = float(found.evaluate(y=Q_(6e307, "K")).magnitude)
+    assert value == pytest.approx(1.2e308, rel=4 * np.finfo(float).eps, abs=0)
+
+
 @pytest.mark.parametrize("method", ["auto", "numerical"])
 def test_a_source_constant_over_the_search_interval_has_no_inverse(method: str) -> None:
     source = defined("piecewise((0, x <= 250), (5, x > 250))")

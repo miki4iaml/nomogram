@@ -943,7 +943,8 @@ def _interval_namespace() -> dict[str, Any]:
     precise.prec = 80
 
     def increasing(function: Callable[[Any], Any]) -> Callable[[Any], Any]:
-        """An increasing function on intervals, its ends rounded outwards."""
+        """An increasing function on intervals, its ends rounded outwards
+        (as :func:`_outward` rounds them)."""
 
         def bounded(value: Any) -> Any:
             value = iv.mpf(value)
@@ -984,24 +985,57 @@ def _unknown_interval(
     """The default interval of the unknown of an implicit equation: where
     its root is sought, within its relative bounds over the box of their
     inputs (T_LC <= T_LM, the box of T_LM); a low end of 0 becomes the
-    smallest positive normal float."""
+    smallest positive normal float where the residual is undefined at 0
+    (no root there), so that the bounds of the box stay finite.
+
+    Raises
+    ------
+    ValueError
+        If the relative bounds leave no interval over the box (no root
+        there).
+    """
     low, high = formulation._search_interval(None)
+    bounding = []
     for index, side in formulation._relative_ends:
-        bounds = over.get(formulation.inputs[index].identifier)
-        if bounds is None:
-            continue  # its interval is missing, which is said below
+        name = formulation.inputs[index].identifier
+        try:
+            first, last = (float(v) for v in over[name])
+        except (KeyError, TypeError, ValueError):
+            continue  # its interval is missing or not one, said below
+        bounding.append(name)
         if side == "most":
-            high = min(high, float(bounds[1]))
+            high = min(high, last)
         else:
-            low = max(low, float(bounds[0]))
-    if low == 0.0 < high:
+            low = max(low, first)
+    if bounding and not low < high:
+        output = formulation.output.identifier
+        msg = (
+            f"{formulation.key}: over the interval of {', '.join(bounding)}, "
+            f"no value of {output} lies where its root is sought (give the "
+            f"interval of the unknown in over)"
+        )
+        raise ValueError(msg)
+    if low == 0.0 < high and _undefined_at_zero(formulation):
         low = sys.float_info.min
     return low, high
 
 
+def _undefined_at_zero(formulation: Formulation) -> bool:
+    """Whether the residual of an implicit equation is undefined where its
+    unknown is 0, whatever the other values (exp(a/T) at T = 0)."""
+    import sympy
+
+    left, right = formulation.equation_members
+    output = formulation.output.identifier
+    symbols = [s for s in (left - right).free_symbols if s.name == output]
+    at_zero = (left - right).subs(dict.fromkeys(symbols, 0))
+    return bool(at_zero.has(sympy.zoo, sympy.nan, sympy.oo, -sympy.oo))
+
+
 def _enclosure(function: Callable[..., Any], box: Box) -> tuple[float, float]:
     """Bounds of the last value of the function over the box, rounded
-    outwards to floats; (-inf, inf) where they cannot be computed, the
+    outwards to floats (below the smallest float, an end keeps the sign
+    mpmath proves: :func:`_float`); (-inf, inf) where they cannot be computed, the
     bounds of the first are not finite, or a value may not be real (a
     power of a negative interval is complex in mpmath)."""
     from mpmath import iv
@@ -1033,7 +1067,9 @@ def _real(value: Any) -> Any:
 
 
 def _outward(value: Any) -> tuple[float, float]:
-    """The ends of a real interval of mpmath as floats, rounded outwards."""
+    """The ends of a real interval of mpmath as floats, rounded outwards,
+    except below the smallest float, where an end keeps the sign mpmath
+    proves, inside by less than that float (:func:`_float`)."""
     import mpmath
 
     low, high = (mpmath.mp.make_mpf(end) for end in value._mpi_)
@@ -1049,14 +1085,13 @@ def _float(value: Any, direction: int) -> float:
     saturation vapour pressure near 0 K, exp(a0/T), far below 1e-308)."""
     rounded = float(value)
     if direction < 0 and rounded > value:
-        return math.nextafter(rounded, -math.inf)
-    if direction > 0 and rounded < value:
-        return math.nextafter(rounded, math.inf)
-    if rounded == 0 and value != 0:
-        if direction < 0 and value > 0:
-            return math.ulp(0.0)
-        if direction > 0 and value < 0:
-            return -math.ulp(0.0)
+        rounded = math.nextafter(rounded, -math.inf)
+    elif direction > 0 and rounded < value:
+        rounded = math.nextafter(rounded, math.inf)
+    # Rounded to 0 from a number of one sign, by float() or by the step
+    # outwards: a lower end above 0, or an upper end below 0.
+    if rounded == 0 and value != 0 and (value > 0) == (direction < 0):
+        return math.copysign(math.ulp(0.0), value)
     return rounded
 
 

@@ -18,7 +18,8 @@ doi:10.1016/S0965-9978(96)00051-8): inverse quadratic interpolation where
 it is safe, halving otherwise, in the order of floats rather than at the
 arithmetic middle. A candidate is kept as a root only where the residual
 has collapsed there, to a millionth of its largest finite value at the
-ends of the bracket: it stays as large across a jump between pieces, and
+ends of the bracket, or of the cell of the grid a bracket from a critical
+point is cut from: it stays as large across a jump between pieces, and
 grows at a pole, which any bracketing method otherwise converges to.
 
 Where the caller gives the slope h_y, each cell of the grid where h keeps
@@ -32,13 +33,20 @@ where the residual is zero to the precision of the data,
 
 ``size`` the sizes of the terms the caller gives (the partial derivatives
 of h times the values of the inputs, coefficients and constants, plus the
-terms of both members; |left| + |right| by default): an error of a few
-units of roundoff in each term, data and evaluation alike. The criterion
-is applied at each finite end, where it gives a root, and at each critical
-point, where it gives a double root; two roots whose middle satisfies it
-are one, double, valued at the end or the critical point among them, else
-at their middle. One root, double or not, gives the value; none, several,
-or a residual undefined inside a bracket give NaN, with the reason.
+terms of both members; |left| + |right| by default), ``eps`` the machine
+epsilon (2.2e-16): an error of a few roundings in each term, data and
+evaluation alike; a residual exactly 0 is zero whatever the size. The
+criterion is applied at each finite end, where it gives a root, and at
+each critical point, where it gives a double root; two roots whose middle
+satisfies it are one, valued at the end or the critical point among them,
+else at their middle, and double where it holds a critical point or two
+changes of sign (an exact zero of the grid counting one): an end beside
+one crossing is a simple root, the other root lying beyond the end. A run
+of roots that holds both ends of the interval searched, or two exact zeros
+of the grid where the slope is 0 too, is no root but a stretch where the
+equation holds to the precision of the data. One root, double or not,
+gives the value; none, several, such a stretch, or a residual undefined
+inside a bracket give NaN, with the reason.
 
 Limits, by construction: two critical points in one cell of the grid (a
 factor of 10^(1/16) on a geometric grid, a 63rd of a finite interval on
@@ -52,11 +60,16 @@ of the interval, where the criterion does not hold, may be lost, its
 bracket too narrow there for the test of a jump below. A jump smaller
 than a millionth of the residual's change across its bracket is taken
 for a root; a crossing with an infinite slope, as steep as a cube root,
-may be taken for a jump where no float gives an exact zero. The size of
-the terms does not see a compensation buried under a function, such as
-the terms of an exponent, nor a constant deep inside an expression.
+may be taken for a jump where no float gives an exact zero. Two roots on
+either side of a pole in one cell, or a root beside a pole in its cell,
+escape (the critical point there is the pole, rejected); so do a cell
+where the search of a critical point meets an undefined slope, a minimum
+of |h| at a kink between pieces where h is not exactly 0, and a root
+between two bounds of a row's own that fall in one cell. The size of the
+terms does not see a compensation buried under a function, such as the
+terms of an exponent, nor a constant deep inside an expression.
 
-No dependency beyond numpy, no state: every function is pure.
+No dependency beyond numpy, no global state.
 """
 
 from __future__ import annotations
@@ -86,12 +99,14 @@ MAX_ELEMENTS = 1_000_000
 #: How far the residual falls, from the ends of a bracket to a root.
 COLLAPSE = 1e-6
 
-#: Units of roundoff a residual zero to the precision of the data
+#: Machine epsilons a residual zero to the precision of the data
 #: allows, times the size of its terms.
 CRITERION = 8.0
 
-#: What the search found, for each set of inputs.
-ONE, NONE, SEVERAL, UNDETERMINED = 0, 1, 2, 3
+#: What the search found, for each set of inputs: one root, none, several,
+#: a residual undefined inside the bracket of a root, a stretch where the
+#: equation holds to the precision of the data.
+ONE, NONE, SEVERAL, UNDETERMINED, CONTINUUM = 0, 1, 2, 3, 4
 
 _EPSILON = float(np.finfo(float).eps)
 
@@ -173,11 +188,13 @@ def _narrow(
     h_low: np.ndarray,
     h_high: np.ndarray,
     args: list[Any],
+    scale: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Narrow brackets [low, high] down to adjacent floats (Chandrupatla, 1997).
 
     ``h_low`` and ``h_high``, the residuals at the ends, have opposite signs
-    (or the bracket is one point, a zero). Each step tries an inverse
+    (or the bracket is one point, a zero); the residual must fall to a
+    millionth of ``scale`` there, by default the larger of them. Each step tries an inverse
     quadratic interpolation through the last three points, where
     Chandrupatla's criterion holds it safe, and halves the bracket in the
     order of floats otherwise (:func:`_midpoint`): halving is forced after
@@ -185,12 +202,18 @@ def _narrow(
     floats are reached within about three times 64 steps. Only the brackets
     still open are evaluated at each step.
 
-    Returns the root found in each, NaN where it is rejected (a pole, a
-    jump), and whether the residual was undefined inside.
+    A bracket with an end where the residual is exactly 0 closes at once,
+    on that end.
+
+    Returns the point found in each, whether it is kept as a root (the
+    residual collapsed there, or exactly 0: not a pole nor a jump), and
+    whether the residual was undefined inside.
     """
     # The largest finite residual at the ends: a pole sampled exactly
     # gives no scale.
     start = np.maximum(_finite_size(h_low), _finite_size(h_high))
+    if scale is not None:
+        start = np.maximum(start, scale)
     # The ends of each bracket once closed, and why it closed.
     end_a, end_b = high.copy(), low.copy()
     end_fa, end_fb = h_high.copy(), h_low.copy()
@@ -206,7 +229,12 @@ def _narrow(
     slow = np.zeros(low.shape, dtype=np.int64)
     lower, upper = np.minimum(a, b), np.maximum(a, b)
     middle = _midpoint(lower, upper)
-    open_ = (middle != lower) & (middle != upper)
+    # An end exactly 0 is the root: no interpolation lands on an end, and
+    # halving towards it would take some 60 steps (a slope exactly 0 at an
+    # end of a cell, where a critical point is sought).
+    at_end = (h_low == 0) | (h_high == 0)
+    exact |= at_end
+    open_ = (middle != lower) & (middle != upper) & ~at_end
     for _ in range(4 * 66):  # pragma: no branch
         if not open_.all():
             # Close the brackets done: adjacent floats, an exact zero, or a
@@ -258,7 +286,7 @@ def _narrow(
     with np.errstate(invalid="ignore"):
         end = np.maximum(np.abs(end_fa), np.abs(end_fb))
     kept = exact | (end <= COLLAPSE * start)
-    return np.where(kept & ~undefined, root, np.nan), kept, undefined
+    return root, kept, undefined
 
 
 def _edges(
@@ -293,9 +321,11 @@ class Roots:
         The root where there is exactly one, a double root counting once;
         NaN elsewhere.
     status : numpy.ndarray of int
-        :data:`ONE`, :data:`NONE`, :data:`SEVERAL` or :data:`UNDETERMINED`.
+        :data:`ONE`, :data:`NONE`, :data:`SEVERAL`, :data:`UNDETERMINED` or
+        :data:`CONTINUUM`.
     every : numpy.ndarray
-        Every root, ascending, along a last axis padded with NaN.
+        Every root, ascending, along a last axis padded with NaN; a stretch
+        where the equation holds is none.
     double : numpy.ndarray of bool
         Whether each root of ``every`` is a double root.
     """
@@ -334,8 +364,8 @@ class _Equation:
 
     def criterion(self, x: np.ndarray, args: list[Any]) -> tuple[Any, Any]:
         """The residual at x, and where it is zero to the precision of the
-        data: within 8 units of roundoff of the size of its terms, both
-        finite."""
+        data: exactly 0, or within 8 machine epsilons of the size of its
+        terms, both finite."""
         with np.errstate(all="ignore"):
             left, right = self.bounded(x, *args)
             left = np.broadcast_to(np.asarray(left, dtype=float), x.shape)
@@ -347,8 +377,11 @@ class _Equation:
                 size = np.broadcast_to(
                     np.asarray(self.size(x, *args[:-2]), dtype=float), x.shape
                 )
-            # An infinite member or size proves nothing.
-            zero = np.isfinite(size) & (np.abs(residual) <= CRITERION * _EPSILON * size)
+            # An infinite member or size proves nothing, but an exact zero
+            # needs no scale (a size of 0 times an infinite partial).
+            zero = (residual == 0) | (
+                np.isfinite(size) & (np.abs(residual) <= CRITERION * _EPSILON * size)
+            )
         return residual, zero
 
 
@@ -362,6 +395,7 @@ class _Found:
     end: list[Any]
     critical: list[Any]
     zero: list[Any]
+    flat: list[Any]
 
     def add(
         self,
@@ -372,9 +406,11 @@ class _Found:
         end: bool = False,
         critical: bool = False,
         zero: bool = False,
+        flat: Any = False,
     ) -> None:
         """Candidates: ``weight`` changes of sign each (2 for a double root,
-        0 for an end), at an end, a critical point, an exact zero."""
+        0 for an end), at an end, a critical point, an exact zero, one where
+        the slope is 0 too (or unknown)."""
         rows = np.asarray(rows, dtype=np.int64)
         self.rows.append(rows)
         self.values.append(np.asarray(values, dtype=float))
@@ -387,6 +423,7 @@ class _Found:
             (self.zero, zero),
         ):
             store.append(np.full(rows.shape, flag))
+        self.flat.append(np.broadcast_to(np.asarray(flat, dtype=bool), rows.shape))
 
 
 def _cells(slope_a: Any, slope_b: Any, h_a: Any, h_b: Any) -> Any:
@@ -411,22 +448,23 @@ _Pieces = list[tuple[Any, ...]]
 
 def _block(
     equation: _Equation, samples: np.ndarray, args: list[Any]
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Every root of a block of rows: their rows, values and whether each is
-    double, and the rows with a residual undefined inside a bracket."""
+    double, the rows with a residual undefined inside a bracket, and those
+    with a stretch where the equation holds."""
     n, m = args[0].size, samples.size
     x = np.broadcast_to(samples, (n, m))
     column = [a[:, None] for a in args]
     h = _residual(equation.bounded, x, column)
     finite = ~np.isnan(h)
     sign = np.sign(h)
-    found = _Found([], [], [], [], [], [])
+    found = _Found([], [], [], [], [], [], [])
     brackets: _Pieces = []
     cells: _Pieces = []
     with np.errstate(invalid="ignore"):
         change = finite[:, :-1] & finite[:, 1:] & (sign[:, :-1] * sign[:, 1:] < 0)
     r, j = np.nonzero(change)
-    brackets.append((r, samples[j], samples[j + 1], h[r, j], h[r, j + 1]))
+    brackets.append((r, samples[j], samples[j + 1], h[r, j], h[r, j + 1], 0.0))
     slope = None
     if equation.slope is not None:
         slope = _residual(equation.bounded_slope, x, column)
@@ -443,9 +481,11 @@ def _block(
             )
         )
     # An exact zero of the grid: a root, double only with a critical point
-    # beside it (another root may lie in the next cell).
+    # beside it (another root may lie in the next cell); flat where the
+    # slope is 0 there too, or unknown.
     r, j = np.nonzero(finite & (h == 0))
-    found.add(r, samples[j], 1, zero=True)
+    flat = True if slope is None else slope[r, j] == 0
+    found.add(r, samples[j], 1, zero=True, flat=flat)
     r, j = np.nonzero(finite[:, :-1] != finite[:, 1:])
     if r.size:
         _edge_cells(
@@ -463,6 +503,7 @@ def _block(
             np.concatenate([b[3] for b in brackets]),
             np.concatenate([b[4] for b in brackets]),
             [a[rows] for a in args],
+            np.concatenate([np.broadcast_to(b[5], b[0].shape) for b in brackets]),
         )
         accepted = kept & ~undefined
         found.add(rows[accepted], root[accepted], 1)
@@ -472,8 +513,10 @@ def _block(
         r = np.flatnonzero(np.isfinite(end))
         _, zero = equation.criterion(end[r], [a[r] for a in args])
         found.add(r[zero], end[r][zero], 0, end=True)
-    rows, values, double = _merge(equation, args, found)
-    return rows, values, double, undetermined
+    rows, values, double, stretches = _merge(equation, args, found)
+    continuum = np.zeros(n, dtype=bool)
+    continuum[stretches] = True
+    return rows, values, double, undetermined, continuum
 
 
 def _edge_cells(
@@ -524,7 +567,7 @@ def _edge_cells(
     h_low = np.where(at_zero, 0.0, np.where(edge_first, h_edge, h_in))
     h_high = np.where(at_zero, 0.0, np.where(edge_first, h_in, h_edge))
     c = crossing
-    brackets.append((r[c], low_end[c], high_end[c], h_low[c], h_high[c]))
+    brackets.append((r[c], low_end[c], high_end[c], h_low[c], h_high[c], 0.0))
     if slope is None:
         return
     # The last cell before the edge, where h keeps its sign.
@@ -582,35 +625,45 @@ def _critical(
     with np.errstate(invalid="ignore"):
         before = ~zero & (np.sign(h_a) * np.sign(h_point) < 0)
         after = ~zero & (np.sign(h_b) * np.sign(h_point) < 0)
-    brackets.append(
-        (rows[before], a[before], point[before], h_a[before], h_point[before])
-    )
-    brackets.append((rows[after], point[after], b[after], h_point[after], h_b[after]))
+    # The residual must fall from the scale of the cell: where a root lies
+    # near a sample, both ends of its bracket are already small (a pair a
+    # few hundred ulps apart).
+    scale = np.maximum(_finite_size(h_a), _finite_size(h_b))
+    for side, low, high, h_low, h_high in (
+        (before, a, point, h_a, h_point),
+        (after, point, b, h_point, h_b),
+    ):
+        brackets.append(
+            (rows[side], low[side], high[side], h_low[side], h_high[side], scale[side])
+        )
 
 
 def _merge(
     equation: _Equation, args: list[Any], found: _Found
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """One root of each run of candidates whose middles are zero to the
-    precision of the data; two distinct exact zeros of the grid stay two.
-    Its value is the end, else the critical point, among them, else their
-    middle; it is double where it holds a critical point or two changes of
-    sign."""
+    precision of the data. Its value is the end, else the critical point,
+    among them, else their middle; it is double where it holds a critical
+    point or two changes of sign. A run that holds both ends of a row's
+    interval (not a point), or two exact zeros where the slope is 0 too
+    (h identically 0 on a stretch), is no root: the rows of such runs come
+    last."""
     rows = np.concatenate(found.rows)
     if not rows.size:
         empty = np.array([], dtype=float)
-        return np.array([], dtype=np.int64), empty, np.array([], dtype=bool)
+        none = np.array([], dtype=np.int64)
+        return none, empty, np.array([], dtype=bool), none
     values = np.concatenate(found.values)
     order = np.lexsort((values, rows))
     rows, values = rows[order], values[order]
     weight = np.concatenate(found.weight)[order]
     end = np.concatenate(found.end)[order]
     critical = np.concatenate(found.critical)[order]
-    zero = np.concatenate(found.zero)[order]
+    flat = np.concatenate(found.flat)[order]
     same = rows[1:] == rows[:-1]
     equal = values[1:] == values[:-1]
     merge = same & equal
-    test = same & ~equal & ~(zero[1:] & zero[:-1])
+    test = same & ~equal
     if test.any():
         k = np.flatnonzero(test)
         middle = 0.5 * values[k] + 0.5 * values[k + 1]
@@ -629,7 +682,15 @@ def _merge(
     double = np.logical_or.reduceat(critical, starts) | (
         np.add.reduceat(weight, starts) >= 2
     )
-    return rows[starts], value, double
+    bottom, top = args[-2][rows], args[-1][rows]
+    interval = bottom < top
+    low_end = np.logical_or.reduceat(end & (values == bottom) & interval, starts)
+    high_end = np.logical_or.reduceat(end & (values == top) & interval, starts)
+    stretch = (low_end & high_end) | (
+        np.add.reduceat(flat.astype(np.int64), starts) >= 2
+    )
+    first = rows[starts]
+    return first[~stretch], value[~stretch], double[~stretch], first[stretch]
 
 
 def solve(
@@ -695,10 +756,11 @@ def solve(
         for start in range(0, count, step):
             rows = np.arange(start, min(start + step, count))
             args = [a[rows] for a in flat] + [bottom[rows], top[rows]]
-            r, values, double, undetermined = _block(equation, samples, args)
+            r, values, double, undetermined, continuum = _block(equation, samples, args)
             found_rows.append(rows[r])
             found_values.append(values)
             found_double.append(double)
+            status[rows[continuum]] = CONTINUUM
             status[rows[undetermined]] = UNDETERMINED
     rows = np.concatenate(found_rows) if found_rows else np.array([], dtype=np.int64)
     values = np.concatenate(found_values) if found_values else np.array([])
@@ -710,7 +772,7 @@ def solve(
     double = np.zeros((count, width), dtype=bool)
     every[rows, rank] = values
     double[rows, rank] = doubles
-    settled = status != UNDETERMINED
+    settled = (status != UNDETERMINED) & (status != CONTINUUM)
     status[settled] = np.where(
         number[settled] == 0, NONE, np.where(number[settled] == 1, ONE, SEVERAL)
     )

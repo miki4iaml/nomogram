@@ -1077,7 +1077,8 @@ def _bisect(
         go_up = below if increasing else ~below
         lows = np.where(open_ & go_up, middle, lows)
         highs = np.where(open_ & ~go_up, middle, highs)
-    return (lows + highs) / 2, lows, highs
+    # Halved before the sum, which near the largest float overflows.
+    return 0.5 * lows + 0.5 * highs, lows, highs
 
 
 def _bounds_on(formulation: Formulation, identifier: str) -> set[float]:
