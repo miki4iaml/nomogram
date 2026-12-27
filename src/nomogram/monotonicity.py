@@ -891,7 +891,57 @@ def _sign_of(
         function = _interval_function(symbols, (expression, derivative), constants)
     except (TypeError, ValueError, NameError, SyntaxError):
         return None, None, "a function it cannot bound"
-    return _search(function, box, budget)
+    return _search(
+        function, box, budget, _parts_function(symbols, expression, constants)
+    )
+
+
+@lru_cache(maxsize=512)
+def _parts_function(
+    symbols: tuple[Any, ...], expression: Any, constants: Constants = ()
+) -> Callable[..., Any] | None:
+    """Every part of the expression, the expression included, as one
+    function of intervals; None where they cannot be bounded.
+
+    Each function of the expression syntax is continuous where its argument
+    is finite and real: the function is continuous over a box where every
+    part is finite there, which a bounded call can hide otherwise (atan(1/x)
+    jumps at 0, its value bounded).
+    """
+    import sympy
+
+    parts = tuple(
+        sorted(
+            {
+                part
+                for part in sympy.preorder_traversal(expression)
+                if isinstance(part, sympy.Expr) and not part.is_Atom
+            },
+            key=sympy.default_sort_key,
+        )
+    )
+    try:
+        return _interval_function(symbols, parts, constants)
+    except (TypeError, ValueError, NameError, SyntaxError):
+        return None
+
+
+def _continuous(parts: Callable[..., Any] | None, box: Box) -> bool:
+    """Whether every part of the function is finite and real over the box:
+    the function is then continuous over it."""
+    from mpmath import iv
+
+    if parts is None:
+        return False
+    try:
+        values = parts(*[iv.mpf([low, high]) for low, high in box])
+        for value in values:
+            real = _real(value)
+            if real is None or not all(math.isfinite(end) for end in _outward(real)):
+                return False
+    except (ValueError, ZeroDivisionError, OverflowError, TypeError, ArithmeticError):
+        return False
+    return True
 
 
 @lru_cache(maxsize=512)
@@ -1111,12 +1161,21 @@ def _float(value: Any, direction: int) -> float:
 
 
 def _search(
-    function: Callable[..., Any], box: Box, budget: int
+    function: Callable[..., Any],
+    box: Box,
+    budget: int,
+    parts: Callable[..., Any] | None = None,
 ) -> tuple[int | None, tuple[float, ...] | None, str]:
     """+1 or -1 when the last value keeps that sign over the box in the
     wide sense (a bound may be 0, and why is then :data:`_WIDE`), 0 when it
     takes both strictly (with a point of the sign found second), None when
-    undecided, with why."""
+    undecided, with why.
+
+    With ``parts`` (:func:`_parts_function`), a sub-box whose bounds are
+    not both finite counts with a sign only where the function is
+    continuous over it (:func:`_continuous`): an infinite slope may come
+    from a jump of the function, as across a pole of its argument.
+    """
     pending = [box]
     seen: dict[int, tuple[float, ...]] = {}
     weak: set[int] = set()
@@ -1128,6 +1187,13 @@ def _search(
             return None, None, f"bounds too wide within {budget} sub-boxes"
         low, high = _enclosure(function, current)
         middle = _middle(current)
+        if (
+            parts is not None
+            and not (math.isfinite(low) and math.isfinite(high))
+            and (low >= 0 or high <= 0)
+            and not _continuous(parts, current)
+        ):
+            low, high = -math.inf, math.inf
         if low > 0 or high < 0:
             seen.setdefault(1 if low > 0 else -1, middle)
             if len(seen) == 2:

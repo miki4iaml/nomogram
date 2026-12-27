@@ -31,8 +31,12 @@ Where the caller gives the slope h_y, each cell of the grid where h keeps
 its sign and h_y changes it, the last before an end or an edge included,
 holds a critical point, sought by the same method on h_y (Rolle): where h
 changes sign there, a root lies on either side, which finds two roots
-closer than the grid's step. A root without a change of sign is a point
-where the residual is zero to the precision of the data,
+closer than the grid's step. Where the slope jumps there instead of
+collapsing (a kink of h, as at a junction that moves with an input, or a
+pole of h_y), the point is taken all the same, a root there only where h
+has collapsed too from its values at the ends of the cell. A root without
+a change of sign is a point where the residual is zero to the precision
+of the data,
 
     |left - right| <= 8 eps size,
 
@@ -48,16 +52,16 @@ extrapolated from the slope at the end and its change over a step of 2^-20
 of the end's scale max(|y|, 1), where the curvatures over the step and
 over half of it agree within a sixteenth, and every root in the band
 around it where the residual stays that small is then that double root.
-Two roots whose middle satisfies the criterion are one, valued at the end
-or the critical point among them, else at their middle, and double where
-it holds a critical point or two changes of sign (an exact zero of the
-grid counting one): an end beside one crossing is otherwise a simple root,
-the other root lying beyond the end. A run of roots that holds both ends
-of the interval searched, or two exact zeros of the grid where the slope
-is 0 too, is no root but a stretch where the equation holds to the
-precision of the data. One root, double or not, gives the value; none,
-several, such a stretch, or a residual undefined inside a bracket give
-NaN, with the reason.
+Two roots whose middle satisfies the criterion are one, valued at the end,
+the exact zero of the grid or the critical point among them, in that
+order, else at their middle, and double where it holds a critical point or
+two changes of sign (an exact zero of the grid counting one): an end
+beside one crossing is otherwise a simple root, the other root lying
+beyond the end. A run of roots that holds both ends of the interval
+searched, or two exact zeros of the grid where the slope is 0 too, is no
+root but a stretch where the equation holds to the precision of the data.
+One root, double or not, gives the value; none, several, such a stretch,
+or a residual undefined inside a bracket give NaN, with the reason.
 
 Limits, by construction: two critical points in one cell of the grid (a
 factor of 10^(1/16) on a geometric grid, a 63rd of a finite interval on
@@ -76,14 +80,13 @@ the step, as in a unit much larger than its scale), or where its critical
 point or its band outgrows the step. A jump smaller than a millionth of
 the residual's change across its bracket is taken for a root; a crossing
 with an infinite slope, as steep as a cube root, may be taken for a jump
-where no float gives an exact zero. Two roots on either side of a pole in
-one cell, or a root beside a pole in its cell, escape (the critical point
-there is the pole, rejected); so do a cell where the search of a critical
-point meets an undefined slope, a minimum of |h| at a kink between pieces
-where h is not exactly 0, and a root between two bounds of a row's own
-that fall in one cell. The size of the terms does not see a compensation
-buried under a function, such as the terms of an exponent, nor a constant
-deep inside an expression.
+where no float gives an exact zero. A root beside a pole in its cell,
+where the slope keeps its sign across the pole, escapes; so do a cell
+where the search of a critical point meets an undefined slope, a minimum
+of |h| at a junction of pieces on the grid where h is not exactly 0, and
+a root between two bounds of a row's own that fall in one cell. The size
+of the terms does not see a compensation buried under a function, such as
+the terms of an exponent, nor a constant deep inside an expression.
 
 No dependency beyond numpy, no global state.
 """
@@ -762,13 +765,25 @@ def _critical(
     point, kept, undefined, _ = _narrow(
         equation.bounded_slope, a, b, slope_a, slope_b, [v[rows] for v in args]
     )
-    good = kept & ~undefined & ~np.isnan(point)
-    rows, a, b, h_a, h_b, point = (v[good] for v in (rows, a, b, h_a, h_b, point))
+    # Where the slope did not collapse (``kept`` False), it jumps there: a
+    # kink of h, as at a junction that moves with an input, or a pole of
+    # h_y. The point is still where it changes sign; a root there only where
+    # h has collapsed too from its values at the ends of the cell (at a pole
+    # of h, the size of the terms grows with h), and the brackets on either
+    # side test for a jump of h themselves.
+    good = ~undefined & ~np.isnan(point)
+    rows, a, b, h_a, h_b, point, kept = (
+        v[good] for v in (rows, a, b, h_a, h_b, point, kept)
+    )
     h_point, zero = equation.criterion(point, [v[rows] for v in args])
+    with np.errstate(invalid="ignore"):
+        fallen = np.abs(h_point) <= COLLAPSE * np.maximum(np.abs(h_a), np.abs(h_b))
+    zero &= kept | fallen
     found.add(rows[zero], point[zero], 2, critical=True)
     with np.errstate(invalid="ignore"):
-        before = ~zero & (np.sign(h_a) * np.sign(h_point) < 0)
-        after = ~zero & (np.sign(h_b) * np.sign(h_point) < 0)
+        finite = np.isfinite(h_point)
+        before = ~zero & finite & (np.sign(h_a) * np.sign(h_point) < 0)
+        after = ~zero & finite & (np.sign(h_b) * np.sign(h_point) < 0)
     # The residual may fall from the scale of the cell, where it is zero
     # to the precision of the data: where a root lies near a sample, both
     # ends of its bracket are already small (a pair a few hundred ulps
@@ -792,11 +807,12 @@ def _merge(
     """One root of each run of candidates whose middles are zero to the
     precision of the data, or that lie within the reach of a double root on
     an end of their row (below ``reach[0]``, above ``reach[1]``). Its value
-    is the end, else the critical point, among them, else their middle; it
-    is double where it holds a critical point or two changes of sign. A run
-    that holds both ends of a row's interval (not a point), or two exact
-    zeros where the slope is 0 too (h identically 0 on a stretch), is no
-    root: the rows of such runs come last."""
+    is the end, else the exact zero of the grid, else the critical point,
+    among them, else their middle; it is double where it holds a critical
+    point or two changes of sign. A run that holds both ends of a row's
+    interval (not a point), or two exact zeros where the slope is 0 too (h
+    identically 0 on a stretch), is no root: the rows of such runs come
+    last."""
     rows = np.concatenate(found.rows)
     if not rows.size:
         empty = np.array([], dtype=float)
@@ -808,6 +824,7 @@ def _merge(
     weight = np.concatenate(found.weight)[order]
     end = np.concatenate(found.end)[order]
     critical = np.concatenate(found.critical)[order]
+    zero = np.concatenate(found.zero)[order]
     flat = np.concatenate(found.flat)[order]
     same = rows[1:] == rows[:-1]
     equal = values[1:] == values[:-1]
@@ -826,12 +843,19 @@ def _merge(
     starts = np.flatnonzero(np.concatenate(([True], ~merge)))
     with np.errstate(invalid="ignore"):
         at_end = np.fmax.reduceat(np.where(end, values, np.nan), starts)
+        at_zero = np.fmin.reduceat(np.where(zero, values, np.nan), starts)
         at_critical = np.fmin.reduceat(np.where(critical, values, np.nan), starts)
     middle = 0.5 * np.minimum.reduceat(values, starts) + 0.5 * np.maximum.reduceat(
         values, starts
     )
     value = np.where(
-        ~np.isnan(at_end), at_end, np.where(~np.isnan(at_critical), at_critical, middle)
+        ~np.isnan(at_end),
+        at_end,
+        np.where(
+            ~np.isnan(at_zero),
+            at_zero,
+            np.where(~np.isnan(at_critical), at_critical, middle),
+        ),
     )
     double = np.logical_or.reduceat(critical, starts) | (
         np.add.reduceat(weight, starts) >= 2

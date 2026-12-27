@@ -966,7 +966,9 @@ class SolutionSet:
 
         - ``"point"``: one solution, ``low`` equal to ``high``;
         - ``"interval"``: every value from ``low`` to ``high``, where the
-          source is constant (a plateau);
+          source is constant (a plateau): a constant branch of a piecewise
+          definition, the only plateau seen (one hidden in a function, as
+          x + sqrt(x**2) below 0, gives a point, at one of its ends);
         - ``"pair"``: two solutions, ``low`` and ``high``, across a
           junction where the source steps back (one of them the junction
           itself where it holds a value of its own), and none between
@@ -1102,6 +1104,24 @@ def _margin(tolerance: float, values: Any) -> float:
     return tolerance * float(sizes.max()) if sizes.size else 0.0
 
 
+#: Samples of the search interval where a source has a value at neither
+#: end, in ``NumericalInverse._valued``.
+_VALUED_SAMPLES = 1025
+
+
+def _toward_a_value(forward: Callable[[Any], Any], none: float, some: float) -> float:
+    """The float next to the values missing from ``none`` (where the source
+    has no value) toward ``some`` (where it has one), by bisection."""
+    while True:
+        middle = none / 2 + some / 2
+        if middle in (none, some):
+            return some
+        if np.isnan(forward(np.array([middle]))[0]):
+            none = middle
+        else:
+            some = middle
+
+
 @dataclass(frozen=True)
 class NumericalInverse:
     """The inverse of a formulation, solved numerically.
@@ -1145,7 +1165,9 @@ class NumericalInverse:
     search : tuple of float
         Finite interval of the source's input searched, in its unit. An end
         where the source has no value is moved, by bisection toward the
-        other end, to a value where it has one.
+        other end (toward the outermost of samples between them where it
+        has a value, when it has none at either end), to a value where it
+        has one.
     derivation : Derivation
         Origin, with ``method="numerical inversion"``.
     references : tuple of str
@@ -1187,7 +1209,8 @@ class NumericalInverse:
         if given is not None and tuple(given.over.get(x, ())) == tuple(self.search):
             return given
         if not self.source.sympy_expression.has(sympy.Piecewise):
-            # Neither plateau nor step back without a piecewise definition.
+            # No plateau nor step back is seen without a piecewise
+            # definition (one hidden in a function, such as Abs, is not).
             reason = "not examined: no piecewise definition"
         else:
             try:
@@ -1203,24 +1226,34 @@ class NumericalInverse:
         """The search interval where the source has a value: an end where
         it has none (an interval wider than its domain) moved, by bisection
         toward the other end, to a float where it has one, the nearest where
-        the values missing are next to that end. Left as it is where the
-        source has a value at neither end, or the interval is not finite."""
+        the values missing are next to that end. Where the source has a
+        value at neither end, each end is moved toward the outermost of
+        ``_VALUED_SAMPLES`` evenly spaced samples where it has one; with
+        none, an :class:`InversionError`. Left as it is where the interval
+        is not finite."""
         forward = _forward(self.source)
         ends = list(self.search)
         missing = np.isnan(forward(np.array(ends)))
-        if missing.all() or not missing.any() or not np.isfinite(ends).all():
+        if not missing.any() or not np.isfinite(ends).all():
             return self.search
+        if missing.all():
+            samples = np.linspace(ends[0], ends[1], _VALUED_SAMPLES)
+            valued = np.flatnonzero(~np.isnan(forward(samples)))
+            if not valued.size:
+                msg = (
+                    f"{self.key}: the source has no value at the ends of the "
+                    f"search interval {self.search}, nor at "
+                    f"{_VALUED_SAMPLES} points between them: give a search "
+                    "interval where it has one"
+                )
+                raise InversionError(msg)
+            lowest, highest = samples[valued[0]], samples[valued[-1]]
+            return (
+                _toward_a_value(forward, ends[0], float(lowest)),
+                _toward_a_value(forward, ends[1], float(highest)),
+            )
         k = int(np.flatnonzero(missing)[0])
-        none, some = ends[k], ends[1 - k]
-        while True:
-            middle = none / 2 + some / 2
-            if middle in (none, some):
-                break
-            if np.isnan(forward(np.array([middle]))[0]):
-                none = middle
-            else:
-                some = middle
-        ends[k] = some
+        ends[k] = _toward_a_value(forward, ends[k], ends[1 - k])
         return ends[0], ends[1]
 
     def _target(
@@ -1833,7 +1866,8 @@ class NumericalInverse:
             If the solutions of a target are none of the sets represented:
             the interval of a plateau with a point across a step back, more
             than two points across steps back, or, with ``outside="nan"``,
-            an interval the domains split in several parts.
+            an interval the domains split in several parts; as for
+            :meth:`evaluate`.
         ScaleConversionError
             As for :meth:`evaluate`.
         """
@@ -1966,6 +2000,9 @@ class NumericalInverse:
             With ``outside="raise"``, if a result is outside a domain, or
             a value beyond a scale conversion; never for a target whose
             solutions form an interval, which gives NaN.
+        InversionError
+            If the source has a value at neither end of the search interval
+            nor at any of the samples between them.
         ScaleConversionError
             With ``scale="convert"``, if a scale cannot be converted; with
             ``scale="ignore"``, if the input is not written as its scale

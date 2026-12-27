@@ -96,7 +96,10 @@ those of equation 13 by their rank above the ambient temperature: L2,
 the first (`schumann1996_plume_water_saturation_end_temperature`), at
 −57.93 °C, and L1, the second
 (`schumann1996_plume_water_saturation_onset_temperature`), at
-−32.42 °C. Equation 14 is not in it: in air supersaturated over ice, I2
+−32.42 °C. L2 exists only up to water saturation of the ambient air
+(U ≤ 1, its physical domain): beyond, the first root is L1, which L2
+gives by default, and NaN with `basis="physical"`. Equation 14 is not in
+it: in air supersaturated over ice, I2
 does not exist and I1 would take the first rank. The script of this page
 finds I1 and I2 by bisection on either side of T_IM, at −27.88 and
 −58.77 °C. Table 3 prints −32.4, −58.0, −27.9 and −58.8 °C: L2 lies

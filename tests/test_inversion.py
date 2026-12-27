@@ -900,7 +900,9 @@ def test_a_closed_form_needs_a_monotonic_source() -> None:
     source = dome(3.98, "[0.0, 30.0]")
     with pytest.raises(InversionError, match=refused_over("[0.0, 30.0]")):
         invert(source, "t", output=TEMPERATURE, input=PRESSURE, method="symbolic")
-    with pytest.raises(InversionError, match=r"d is not monotonic in t over"):
+    with pytest.raises(
+        InversionError, match=r"d is not monotonic in t over .*changes sign"
+    ):
         invert(source, "t", output=TEMPERATURE, input=PRESSURE)
     # Stated above its top, where it decreases: the closed form stays.
     warm = invert(dome(3.98, "[5.0, 30.0]"), "t", output=TEMPERATURE, input=PRESSURE)

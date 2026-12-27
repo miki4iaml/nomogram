@@ -48,6 +48,9 @@ and this project adheres to
   (`schumann1996_plume_water_saturation_onset_temperature`,
   `schumann1996_plume_water_saturation_end_temperature`), each of its own
   kind of the catalog; the page on contrails takes them from the catalog.
+  L2 exists only up to water saturation of the ambient air (U ≤ 1, its
+  physical domain): beyond, the first root is L1, which L2 gives by
+  default, without a warning, and NaN with `basis="physical"`.
 
 ### Changed
 
@@ -86,26 +89,30 @@ and this project adheres to
   a source constant over the interval searched; it now accepts the
   profile coefficient of Paulus (1989) numerically, with a step back
   accepted.
+- **Incompatible**: `invert` refuses an empty or reversed search
+  interval, before any method is tried, where it gave the closed form of
+  a strictly monotonic source.
 - The root of an implicit equation is sought between the samples of its
   residual too, at its critical points: two roots within one step of the
-  grid give NaN and a `RootWarning`, "several roots", instead of "no
-  root" (a pair of close roots of κ-Köhler); a root on a relative
-  bound counts with the others, so that the threshold of Schumann (1996)
-  at liquid saturation, with a T_LM above the point where the mixing
-  line touches the saturation curve, gives NaN and "several roots"
-  instead of the lower root. A residual zero to the precision of the
-  data over a whole stretch (identically 0, or over the whole interval
-  searched) gives NaN and says so, instead of "several roots" or "no
-  root". A residual zero to that precision at an end of the interval
-  gives that end: the evaporation duct heights of Fairall et al. (1978)
-  and Frederickson et al. (1994) are 0 m where 7.2 q_* - 1.3 T_*
-  vanishes to the precision of the data, as at 0 exactly, instead of NaN
-  one float below and about 10⁻¹⁴ m one float above. A root costs about
-  twice as many evaluations, and two to three times the time (some 60 µs
-  a point for KEYPS, 30 before; three times for the Obukhov length of
-  IFS 3.25); the first evaluation of an implicit equation compiles a
-  derivative for each input, coefficient and constant (one to two
-  seconds for IFS 3.25).
+  grid give NaN and a `RootWarning`, "several roots", instead of
+  "no root" (a pair of close roots of κ-Köhler, or on either side of a
+  kink of the residual that moves with an input, or of a pole); a root
+  on a relative bound counts with the others, so that the threshold of
+  Schumann (1996) at liquid saturation, with a T_LM above the point
+  where the mixing line touches the saturation curve, gives NaN and
+  "several roots" instead of the lower root. A residual zero to the
+  precision of the data over a whole stretch (identically 0, or over the
+  whole interval searched) gives NaN and says so, instead of
+  "several roots" or "no root". A residual zero to that precision at an
+  end of the interval gives that end: the evaporation duct heights of
+  Fairall et al. (1978) and Frederickson et al. (1994) are 0 m where
+  7.2 q_* - 1.3 T_* vanishes to the precision of the data, as at 0
+  exactly, instead of NaN one float below and about 10⁻¹⁴ m one float
+  above. A root costs about twice as many evaluations, and two to three
+  times the time (some 60 µs a point for KEYPS, 30 before; three times
+  for the Obukhov length of IFS 3.25); the first evaluation of an
+  implicit equation compiles a derivative for each input, coefficient
+  and constant (one to two seconds for IFS 3.25).
 - Newton's method of a system keeps the unknown of an implicit equation
   within its relative bounds too (T_LC ≤ T_LM). Where the first guess
   lies beyond them, or beyond where the root is sought, it starts again
@@ -152,8 +159,7 @@ and this project adheres to
   inverse, and `"symbolic"` raises an error that names the verdict.
   Where the domains admit no value, or a single one, there is no closed
   form, and `"auto"` without a search interval gives no numerical
-  inverse either. No closed form of the catalog changes. An empty or
-  reversed search interval is now refused before any method is tried.
+  inverse either. No closed form of the catalog changes.
 - `invert` refused the closed form of a piecewise definition continuous
   at a junction when the rounding of its coefficients made the images of
   the two branches overlap there; they may now differ by that rounding
@@ -166,9 +172,10 @@ and this project adheres to
   width of the box searched), and the verdict no longer depends on the
   scale of the unit (a change of origin, from degrees Celsius to
   kelvins, still moves the magnitudes). A box whose ends multiply or add
-  up beyond the range of a float, such as 1e-200 to 1e-150 or 1e308 to
-  1.7e308, no longer raises an error, and a point where it is refuted
-  lies in the box.
+  up beyond the range of a float, such as 1e308 to 1.7e308, no longer
+  raises an error, and a point where it is refuted lies in the box; one
+  of tiny magnitudes, such as 1e-200 to 1e-150, may now be proven, its
+  widths taken relative to them.
 - `NumericalInverse.evaluate` gave NaN for a target on a constant branch
   whose relative bound admits one end only (y no greater than x on the
   plateau y = 300 over [250, 300]): the end the bisection returned lay
@@ -196,8 +203,10 @@ and this project adheres to
 - `monotonicity` left unproven a piecewise definition nested in a
   branch of another when the inner definition has no branch where that
   branch does not hold (x below 5 and x + 1 from 5 to 10, inside x below
-  10 and 20 above): the inverse gave the point 10 for the target 20, now
-  the plateau from 10 to the end of the search.
+  10 and 20 above): the inverse gave NaN for the target 20, with a
+  warning of a jump forward that is not there; it now gives NaN for a
+  plateau, and `solutions()` the plateau from 10 to the end of the
+  search.
 - `NumericalInverse.evaluate` halved the search interval in the order of
   the reals: a solution far smaller than the interval came out inexact
   without a warning (1/x searched from 1e-300 to 1: 18 % off for the
@@ -217,7 +226,7 @@ and this project adheres to
 - A loop of a system through an implicit equation could leave its
   relative bound: through the threshold of Schumann (1996), started
   above T_LM, Newton's method converged above it, 21 K above from the
-  default start of 300 K at U = 0.42, 4 × 10⁻⁵ K above at U = 1.
+  default start of 300 K at U = 0.42, about 6 × 10⁻⁵ K above at U = 1.
 - `monotonicity` of an implicit equation with a relative bound raised a
   `ValueError` without an interval of its unknown; it now takes that
   interval within the bound, over the box of its input, and above 0
@@ -226,6 +235,17 @@ and this project adheres to
   absolute value lost its sign, which left strictness unproven (the
   saturation vapour pressure near 0 K): the threshold of Schumann (1996)
   is now proven strictly increasing in U up to 0.99.
+- `monotonicity` proved monotonic a function that jumps across a pole of
+  its argument, its value kept bounded by a function such as atan
+  (atan(1/x) − x/2 over [−1, 1]): a sub-box where the derivative is not
+  bounded on both sides now counts with a sign only where every part of
+  the function is finite, the function then continuous.
+- `NumericalInverse.evaluate` gave NaN for every target, or values off
+  without a warning, when its source has a value at neither end of the
+  search interval (an inverse built directly: `invert` refuses such an
+  interval). Each end is now moved toward the outermost of 1025 samples
+  between them where the source has a value; with none, `evaluate` and
+  `solutions()` raise an `InversionError`.
 
 ## [0.11.0] - 2026-12-01
 

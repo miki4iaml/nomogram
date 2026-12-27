@@ -1746,7 +1746,8 @@ class Formulation:
         n-th from the bottom of the interval searched, a double root
         counting for two (the catalog key ``root = { rank = n }``); ``None``
         for an equation that gives its root only where it has exactly one, a
-        double root counting once.
+        double root counting once. Any other value than a whole number of 1
+        or more raises a ``ValueError`` at evaluation.
     """
 
     key: str
@@ -2216,7 +2217,15 @@ class Formulation:
                 stretch,
             )
         else:
-            roots, status = _ranked(found, self.root_rank)
+            # Checked here too, for a formulation built without the loader.
+            rank: object = self.root_rank
+            if isinstance(rank, bool) or not isinstance(rank, int) or rank < 1:
+                msg = (
+                    f"{self.key}: the rank of its root must be a whole number "
+                    f"of 1 or more, not {rank!r}"
+                )
+                raise ValueError(msg)
+            roots, status = _ranked(found, rank)
             reasons = (
                 (
                     NONE,

@@ -437,6 +437,113 @@ inputs = [{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", de
         f.evaluate(x=Q_(1e-3, ""), search=(0.0, 10.0))
 
 
+#: A V of slopes -1 and 2, called with its kink at y = m, an input: the
+#: junction moves with it and is no sample of the grid.
+VEE = """
+[formulations.vee]
+label = "vee"
+expression = "piecewise((-z, z < 0), (2 * z, z >= 0))"
+fixed_units = true
+citations = [{ reference = "src" }]
+output = { identifier = "t", kind = "DimensionlessRatio", unit = "UNITLESS", description = "t" }
+inputs = [{ identifier = "z", kind = "DimensionlessRatio", unit = "UNITLESS", description = "z" }]
+"""
+M = 7.1
+
+
+def around_m(written: str, extra: str = "") -> Formulation:
+    """An equation in y, m and d, with y between 0 and 10."""
+    entry = (
+        SOURCE
+        + VEE
+        + f"""
+[formulations.f]
+label = "f"
+expression = "{written}"
+{extra}
+fixed_units = true
+citations = [{{ reference = "src" }}]
+output = {{ identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }}
+inputs = [
+  {{ identifier = "m", kind = "DimensionlessRatio", unit = "UNITLESS", description = "m" }},
+  {{ identifier = "d", kind = "DimensionlessRatio", unit = "UNITLESS", description = "d" }},
+]
+
+[[formulations.f.domains]]
+bounds = {{ y = [0.0, 10.0] }}
+criterion = "c"
+"""
+    )
+    return load_catalog([entry]).formulations["f"]
+
+
+def test_m_lies_inside_a_cell_of_the_grid() -> None:
+    samples = _roots.grid(0.0, 10.0)
+    i = np.searchsorted(samples, M)
+    assert samples[i - 1] < M - 0.01 < M + 0.01 < samples[i]
+
+
+@pytest.mark.parametrize("d", [1e-2, 1e-4, 1e-8])
+def test_two_roots_either_side_of_a_moving_kink_in_one_cell(d: float) -> None:
+    # The slope jumps at the kink, where the residual is -d: the cell's
+    # critical point, taken there all the same, splits its two roots.
+    f = around_m("vee(z = y - m) == d", 'calls = { vee = "vee" }')
+    values = {"m": np.array(M), "d": np.array(d)}
+    found = f._every_root(values, None)
+    assert found.status == _roots.SEVERAL
+    assert roots_of(found) == [pytest.approx([M - d, M + d / 2], abs=1e-12)]
+    first = around_m(
+        "vee(z = y - m) == d", 'calls = { vee = "vee" }\nroot = { rank = 1 }'
+    )
+    assert first.evaluate(m=Q_(M, ""), d=Q_(d, "")).magnitude == pytest.approx(
+        M - d, abs=1e-12
+    )
+
+
+@pytest.mark.parametrize(
+    ("d", "status", "roots"),
+    [
+        (0.0, _roots.ONE, [M]),
+        (1e-16, _roots.ONE, [M]),
+        (-1e-8, _roots.NONE, []),
+        (-1e-2, _roots.NONE, []),
+    ],
+)
+def test_a_moving_kink_at_or_above_zero(
+    d: float, status: int, roots: list[float]
+) -> None:
+    # At the kink, a residual zero to its precision makes one double root;
+    # above zero, none.
+    f = around_m("vee(z = y - m) == d", 'calls = { vee = "vee" }')
+    found = f._every_root({"m": np.array(M), "d": np.array(d)}, None)
+    assert found.status == status
+    assert roots_of(found) == [pytest.approx(roots, abs=1e-12)]
+
+
+@pytest.mark.parametrize(
+    ("written", "d", "status"),
+    [
+        ("1 / (y - m) ** 2 == d", 1e6, _roots.SEVERAL),
+        ("1 / (y - m) ** 2 == d", 1e12, _roots.SEVERAL),
+        ("1 / (y - m) ** 2 == d", -1e6, _roots.NONE),
+        ("-1 / (y - m) ** 2 == d", -1e6, _roots.SEVERAL),
+        ("-1 / (y - m) ** 2 == d", 1e6, _roots.NONE),
+    ],
+)
+def test_two_roots_either_side_of_a_pole_in_one_cell(
+    written: str, d: float, status: int
+) -> None:
+    # The slope changes sign across the pole without the residual changing
+    # its own: the pole, the cell's critical point, splits the two roots
+    # and is no root itself.
+    f = around_m(written)
+    found = f._every_root({"m": np.array(M), "d": np.array(d)}, None)
+    assert found.status == status
+    gap = abs(d) ** -0.5
+    expected = [M - gap, M + gap] if status == _roots.SEVERAL else []
+    assert roots_of(found) == [pytest.approx(expected, rel=1e-12)]
+
+
 # --- Schumann (1996), equation 11, at liquid saturation ----------------------
 
 G = Q_(1.49, "Pa/K")
@@ -571,6 +678,18 @@ def test_the_threshold_at_liquid_saturation_is_t_lm(written: str) -> None:
     middle, said = threshold(f, 0.42)
     assert middle - T_LM == pytest.approx(-7.731, abs=1e-3)
     assert middle == pytest.approx(schumann_oracle(0.42), abs=1e-9)
+
+
+@pytest.mark.parametrize("below", [1e-14, 2e-14, 5e-14, 8e-14])
+def test_near_liquid_saturation_the_threshold_is_t_lm_within_its_limit(
+    below: float,
+) -> None:
+    # Just below U = 1 the residual at T_LM is still zero to the precision
+    # of its members: the threshold is the end of its interval, T_LM, some
+    # 4e-6 K at most above the exact root, as the documentation states.
+    f = F["schumann1996_threshold_temperature_liquid"]
+    assert threshold(f, 1 - below) == (T_LM, [])
+    assert 0 < T_LM - schumann_oracle(1 - below) <= 4e-6
 
 
 def test_the_two_roots_under_a_bound_above_the_tangent_point() -> None:
@@ -782,6 +901,8 @@ def test_the_pole_of_appleman_is_no_root_and_the_bound_stays() -> None:
     found = f.evaluate(
         basis="physical", f_w=Q_(0.0, "percent"), p=Q_(100.0, "hPa"), dT=Q_(60.0, "K")
     )
+    # On ITS-90: the root lies at 178.45 K on the IPTS-48 scale of the
+    # equation, its output converted.
     assert found.to("K").magnitude == pytest.approx(178.49, abs=0.01)
     p = np.array(
         [10.0, 20.0, 30.0, 50.0, 70.0, 100.0, 150.0, 200.0, 300.0, 500.0, 1000.0]

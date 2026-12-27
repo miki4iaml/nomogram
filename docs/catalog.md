@@ -104,7 +104,8 @@ renamed, a value read otherwise. A key added, optional, leaves it as it
 is, documents written before staying valid and meaning the same; a
 document that uses it needs a release of nomogram that reads it (the
 CHANGELOG says which): the rank of a root (`root`, [Implicit
-equations](#implicit-equations)) came in version 2.
+equations](#implicit-equations)) was added within version 2, which a
+release that predates it refuses as an unknown key.
 
 `python -m nomogram.catalog describe FILE` prints the header a file
 needs, its requires computed from its entries.
@@ -373,7 +374,9 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   as written (`written_members`).
 - **Duplicates**: two entries of one equation, members swapped or the
   unknown named otherwise, are refused at load, as for explicit
-  formulations.
+  formulations. The rank of the root is part of the equation where it is
+  written: an entry of rank 1 is no duplicate of the same equation
+  without a rank, even where it has one root only.
 - **Limits**: one unknown, the output. An implicit equation is solved
   for its output, not inverted (`invert` refuses it); it is no part of
   a composition, a call or a branch, and takes no part in a relation of

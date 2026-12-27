@@ -65,25 +65,18 @@ def numbers(source: Formulation) -> dict[Any, float]:
     return {sympy.Symbol(name, real=True): value for name, value in pairs}
 
 
-def oracle(source: Formulation, target: float, search: tuple[float, float]) -> Any:
-    """The solutions of source = target over the search interval, by
-    ``solveset`` on each branch, within the interval its conditions give."""
-    node = next(
-        n
-        for n in sympy.preorder_traversal(source.sympy_expression)
-        if isinstance(n, sympy.Piecewise)
-    )
-    values = numbers(source)
-    (x,) = source.inputs
-    variable = sympy.Symbol(x.identifier, real=True)
+#: The variable of the definitions by pieces the oracle reads.
+X = sympy.Symbol("x", real=True)
+
+
+def oracle(definition: Any, target: float, search: tuple[float, float]) -> Any:
+    """The solutions of definition = target over the search interval, for a
+    definition by pieces in x: by ``solveset`` on each branch, over the set
+    where SymPy says it holds (``as_expr_set_pairs``, the first condition
+    that holds choosing the branch)."""
     found: Any = sympy.EmptySet
-    for piece in _pieces(node, [x.identifier]):
-        low, high = (float(e.xreplace(values)) for e in (piece.low, piece.high))
-        within = sympy.Interval(
-            low, high, not piece.low_closed, not piece.high_closed
-        ) & sympy.Interval(*search)
-        branch = piece.expression.xreplace(values) - target
-        found = found | sympy.solveset(branch, variable, within)
+    for expression, where in definition.as_expr_set_pairs(sympy.Interval(*search)):
+        found = found | sympy.solveset(expression - target, X, where)
     return found
 
 
@@ -116,9 +109,15 @@ def bisected(
     return first(strict=False), first(strict=True)
 
 
-# --- Case 1: the mixed-phase fraction of the IFS -----------------------------
+# --- The mixed-phase fraction of the IFS -------------------------------------
 
 FRACTION = FORMULATIONS["ecmwf_ifs_mixed_phase_fraction"]
+#: Its definition typed from the source, apart from the catalog.
+TYPED_FRACTION = sympy.Piecewise(
+    (0, X <= 250.16),
+    (((X - 250.16) / (273.16 - 250.16)) ** 2, X < 273.16),
+    (1, True),
+)
 
 
 def test_the_plateaus_of_the_mixed_phase_fraction() -> None:
@@ -133,11 +132,11 @@ def test_the_plateaus_of_the_mixed_phase_fraction() -> None:
     assert solved.high_closed.all()
     assert list(solved.low_searched) == [True, False, False]
     assert list(solved.high_searched) == [False, True, False]
-    (point,) = oracle(FRACTION, 0.25, (230.0, 290.0))
+    (point,) = oracle(TYPED_FRACTION, 0.25, (230.0, 290.0))
     assert solved.low.magnitude[2] == pytest.approx(float(point), rel=1e-12)
     assert solved.high.magnitude[2] == solved.low.magnitude[2]
     # The oracle gives the plateaus too.
-    assert oracle(FRACTION, 0.0, (230.0, 290.0)) == sympy.Interval(230.0, t_ice)
+    assert oracle(TYPED_FRACTION, 0.0, (230.0, 290.0)) == sympy.Interval(230.0, t_ice)
     # And the bisection on the predicates, every end.
     for row, target in enumerate((0.0, 1.0, 0.25)):
         ends = bisected(FRACTION, target, (230.0, 290.0))
@@ -186,7 +185,7 @@ def test_every_point_of_a_plateau_is_a_solution() -> None:
     assert np.abs(values - 1.0).max() <= PLATEAU_TOLERANCE
 
 
-# --- Case 2: a decreasing copy -----------------------------------------------
+# --- A decreasing copy -------------------------------------------------------
 
 DECREASING = """
 [references.src]
@@ -224,7 +223,7 @@ def test_a_decreasing_copy_has_the_same_sets() -> None:
         assert list(getattr(mirrored, name)) == list(getattr(original, name))
     assert list(mirrored.low.magnitude[:2]) == list(original.low.magnitude[:2])
     assert list(mirrored.high.magnitude[:2]) == list(original.high.magnitude[:2])
-    (point,) = oracle(copy, 0.75, (230.0, 290.0))
+    (point,) = oracle(sympy.piecewise_fold(1 - TYPED_FRACTION), 0.75, (230.0, 290.0))
     assert mirrored.low.magnitude[2] == pytest.approx(float(point), rel=1e-12)
     # Next to T_ice, 1 - (dT / 23)^2 rounds to 1 within about 2e-7 K: the
     # bisection sees the plateau go on that far.
@@ -235,9 +234,16 @@ def test_a_decreasing_copy_has_the_same_sets() -> None:
         )
 
 
-# --- Case 3: the profile coefficient of Paulus (1989) -----------------------
+# --- The profile coefficient of Paulus (1989) --------------------------------
 
 PAULUS = FORMULATIONS["paulus1989_profile_coefficient"]
+#: Its definition typed from the source, apart from the catalog.
+TYPED_PAULUS = sympy.Piecewise(
+    (0.05, X <= -3.75),
+    (0.065 + 0.004 * X, X <= -0.12),
+    (0.109 + 0.367 * X, X <= 0.14),
+    (0.155 + 0.021 * X, True),
+)
 
 
 def test_a_plateau_a_gap_and_a_step_back() -> None:
@@ -251,7 +257,7 @@ def test_a_plateau_a_gap_and_a_step_back() -> None:
     assert not solved.high_searched[0]
     assert np.isnan([solved.low.magnitude[1], solved.high.magnitude[1]]).all()
     for row, target in ((2, 0.16), (3, 0.157)):
-        points = sorted(float(p) for p in oracle(PAULUS, target, (-5.0, 1.0)))
+        points = sorted(float(p) for p in oracle(TYPED_PAULUS, target, (-5.0, 1.0)))
         ends = sorted({solved.low.magnitude[row], solved.high.magnitude[row]})
         assert ends == pytest.approx(points, rel=1e-9)
     assert solved.low.magnitude[2:] == pytest.approx([0.138965, 0.130790], rel=1e-5)
@@ -268,7 +274,7 @@ def test_evaluate_within_a_step_back_gives_either_solution() -> None:
     assert np.isnan(values[:2]).all()
     solved = sets(found, 0.16)
     assert values[2] in (solved.low.magnitude[0], solved.high.magnitude[0])
-    (point,) = oracle(PAULUS, 0.157, (-5.0, 1.0))
+    (point,) = oracle(TYPED_PAULUS, 0.157, (-5.0, 1.0))
     assert values[3] == pytest.approx(float(point), rel=1e-12)
 
 
@@ -281,7 +287,7 @@ def test_both_points_of_a_step_back_solve_and_not_their_middle() -> None:
     assert abs(values[2] - 0.16) > 1e-3
 
 
-# --- Case 4: the pressure of ITU-R P.835 and ISO 2533 ------------------------
+# --- The pressure of ITU-R P.835 and ISO 2533 --------------------------------
 
 
 def test_the_pressure_steps_back_at_11_km() -> None:
@@ -325,7 +331,7 @@ def test_iso_2533_steps_back_at_20_km() -> None:
     assert (low, high) == pytest.approx((below, above), rel=1e-9)
 
 
-# --- Case 5: the Charnock coefficient of COARE 3.6 ---------------------------
+# --- The Charnock coefficient of COARE 3.6 -----------------------------------
 
 
 def test_a_plateau_closed_by_its_neighbour() -> None:
@@ -343,9 +349,14 @@ def test_a_plateau_closed_by_its_neighbour() -> None:
     with pytest.warns(RootWarning, match="solutions"):
         value = found.evaluate(alpha=Q_(0.0273, "")).magnitude
     assert math.isnan(value)
+    # Beyond the image, NaN without a warning, as outside the domains.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        beyond = found.evaluate(alpha=Q_(0.0274, "")).magnitude
+    assert math.isnan(beyond)
 
 
-# --- Case 6: a relative bound cuts a plateau ---------------------------------
+# --- A relative bound cuts a plateau -----------------------------------------
 
 PROBE = """
 [references.src]
@@ -757,7 +768,9 @@ def test_a_junction_of_a_value_of_its_own_or_of_none(
     expression: str, search: tuple[float, float], target: float
 ) -> None:
     found = stepping(expression, search)
-    truth = sorted(float(v) for v in oracle(found.source, target, search))
+    truth = sorted(
+        float(v) for v in oracle(found.source.sympy_expression, target, search)
+    )
     solved = sets(found, target)
     state = {0: "empty", 1: "point", 2: "pair"}[len(truth)]
     assert solved.state[0] == state
@@ -1193,6 +1206,49 @@ def test_an_inverse_built_directly_finds_its_plateaus() -> None:
     unbounded = dataclasses.replace(direct, search=(230.0, math.inf))
     assert unbounded._verdict.method.startswith("not examined: ")
     assert unbounded._verdict.plateaus == ()
+
+
+def built_directly(
+    source: Formulation, search: tuple[float, float]
+) -> NumericalInverse:
+    """A numerical inverse built without invert(), which checks its ends."""
+    (x,) = source.inputs
+    return NumericalInverse(
+        key="direct",
+        label="direct",
+        output=x,
+        input=source.output,
+        source=source,
+        search=search,
+        derivation=Derivation(source.key, "numerical inversion", x.identifier),
+    )
+
+
+@pytest.mark.parametrize("search", [(-0.5, 100.0), (-10.0, 200.0)])
+def test_an_inverse_built_directly_without_a_value_at_its_ends(
+    search: tuple[float, float],
+) -> None:
+    # The pressure of ITU-R P.835 has no value below 0 km nor above 86 km:
+    # the search moves each end to the outermost samples with one.
+    found = built_directly(FORMULATIONS["itu_r_p835_pressure"], search)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        heights = found.evaluate(P=Q_([500.0, 100.0, 1.0], "hPa"))
+    assert heights.to("km").magnitude == pytest.approx(
+        [5.5744, 16.1798, 47.8204], abs=1e-4
+    )
+    assert list(found.solutions(P=Q_([500.0, 1.0], "hPa")).state) == ["point"] * 2
+
+
+def test_an_inverse_built_directly_with_a_value_between_its_ends_only() -> None:
+    found = built_directly(defined("piecewise((x ** 2, 1 <= x <= 3))"), (0.0, 4.0))
+    values = found.evaluate(y=Q_([2.0, 4.0, 9.0], "K")).magnitude
+    assert values == pytest.approx([math.sqrt(2.0), 2.0, 3.0], rel=1e-12)
+    nowhere = built_directly(defined("piecewise((x, x > 100))"), (0.0, 10.0))
+    with pytest.raises(InversionError, match="no value at the ends"):
+        nowhere.evaluate(y=Q_(1.0, "K"))
+    with pytest.raises(InversionError, match="no value at the ends"):
+        nowhere.solutions(y=Q_(1.0, "K"))
 
 
 def test_solutions_checks_its_input() -> None:
