@@ -133,6 +133,14 @@ def test_a_rank_set_without_the_loader_is_checked_at_evaluation(rank: Any) -> No
         wrong.evaluate(x=Q_(0.0, ""))
 
 
+@pytest.mark.parametrize("rank", [np.int64(2), np.int32(1)])
+def test_a_rank_of_numpy_is_a_whole_number(rank: Any) -> None:
+    written = load_catalog([cubic(f"root = {{ rank = {int(rank)} }}")])
+    f = written.formulations["f"]
+    given = dataclasses.replace(f, root_rank=rank)
+    assert given.evaluate(x=Q_(0.0, "")) == f.evaluate(x=Q_(0.0, ""))
+
+
 def test_an_explicit_formulation_has_no_root_to_choose() -> None:
     entry = cubic("root = { rank = 1 }", "x + 1")
     with pytest.raises(CatalogError, match="explicit formulation has one value"):
@@ -634,6 +642,33 @@ inputs = [
 )
 
 
+def around_the_fold(
+    rank: int, start: float, lines: list[tuple[float, float]]
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The status of the loop of x = c + k y and y^3 - 3 y = x, the root of
+    that rank, for each line (c, k), from that start, with the oracle: the
+    root of that rank by numpy, a double root twice."""
+    formulations = load_catalog([FOLD.replace("RANK", str(rank))]).formulations
+    system = System(
+        "fold",
+        "A loop through the fold of a rank",
+        (Equation(formulations["line"]), Equation(formulations["p3"])),
+        start={"y": "0"},
+    )
+    c, k = (np.array(v) for v in zip(*lines, strict=True))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        solution = system.evaluate(
+            c=Q_(c, ""), k=Q_(k, ""), start={"y": Q_(np.full(c.size, start), "")}
+        )
+    y = np.asarray(solution["y"].magnitude, dtype=float)
+    oracle = np.full(c.size, np.nan)
+    for i in np.flatnonzero(np.isfinite(y)):
+        roots = np.roots([1.0, 0.0, -3.0, -(c[i] + k[i] * y[i])])
+        oracle[i] = np.sort(roots[np.abs(roots.imag) <= 1e-6].real)[rank - 1]
+    return np.asarray(solution.status), y, oracle
+
+
 @pytest.mark.parametrize(
     ("rank", "start", "lines"),
     [
@@ -679,25 +714,28 @@ def test_a_loop_through_the_fold_of_a_rank_converges_only_on_a_solution(
     """Near x = -2 or 2, the root of a rank of y^3 - 3 y = x turns double
     and its derivative grows without bound: it must not hide a residual
     of order 1 (these lines once converged where no solution is)."""
-    formulations = load_catalog([FOLD.replace("RANK", str(rank))]).formulations
-    system = System(
-        "fold",
-        "A loop through the fold of a rank",
-        (Equation(formulations["line"]), Equation(formulations["p3"])),
-        start={"y": "0"},
-    )
-    c, k = (np.array(v) for v in zip(*lines, strict=True))
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        solution = system.evaluate(
-            c=Q_(c, ""), k=Q_(k, ""), start={"y": Q_(np.full(c.size, start), "")}
-        )
-    status = np.asarray(solution.status)
-    y = np.asarray(solution["y"].magnitude, dtype=float)
-    for i in np.flatnonzero(status == CONVERGED):
-        # The roots of y^3 - 3 y = c + k y by numpy, a double root twice.
-        x = c[i] + k[i] * y[i]
-        roots = np.roots([1.0, 0.0, -3.0, -x])
-        real = np.sort(roots[np.abs(roots.imag) <= 1e-6].real)
-        assert y[i] == pytest.approx(real[rank - 1], abs=1e-6)
+    status, y, oracle = around_the_fold(rank, start, lines)
+    converged = status == CONVERGED
+    assert y[converged] == pytest.approx(oracle[converged], abs=1e-6)
     assert np.isnan(y[status != CONVERGED]).all()
+
+
+@pytest.mark.parametrize(
+    ("rank", "start", "lines"),
+    [
+        (
+            1,
+            -1.5,
+            [(2.517375, 0.5), (1.677375, -0.3), (2.504699, 0.5), (1.699697, -0.3)],
+        ),
+        (2, -0.5, [(1.707625, -0.3)]),
+    ],
+)
+def test_a_loop_near_the_fold_of_a_rank_still_converges(
+    rank: int, start: float, lines: list[tuple[float, float]]
+) -> None:
+    # Solutions within 0.001 to 0.15 of the fold at y = -1: the residual of
+    # the rank is measured on its values, which converge all the same.
+    status, y, oracle = around_the_fold(rank, start, lines)
+    assert (status == CONVERGED).all()
+    assert y == pytest.approx(oracle, abs=1e-6)

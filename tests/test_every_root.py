@@ -518,6 +518,9 @@ def test_a_moving_kink_at_or_above_zero(
     found = f._every_root({"m": np.array(M), "d": np.array(d)}, None)
     assert found.status == status
     assert roots_of(found) == [pytest.approx(roots, abs=1e-12)]
+    if d == 0:
+        # At the float of the three around the kink where h is exactly 0.
+        assert roots_of(found) == [[M]]
 
 
 @pytest.mark.parametrize(
@@ -542,6 +545,41 @@ def test_two_roots_either_side_of_a_pole_in_one_cell(
     gap = abs(d) ** -0.5
     expected = [M - gap, M + gap] if status == _roots.SEVERAL else []
     assert roots_of(found) == [pytest.approx(expected, rel=1e-12)]
+
+
+@pytest.mark.parametrize("order", [2, 20, 30])
+def test_two_roots_either_side_of_a_pole_that_overflows(order: int) -> None:
+    # h is infinite at the float of the pole, the cell's critical point: it
+    # still has a sign, and each side has its bracket.
+    def members(y: np.ndarray, m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        return 1.0 / (y - m) ** order, 0.01**-order + 0 * y
+
+    def slope(y: np.ndarray, m: np.ndarray) -> np.ndarray:
+        return np.asarray(-order / (y - m) ** (order + 1))
+
+    with np.errstate(all="ignore"):
+        found = every(members, 0.0, 10.0, np.array([M]), slope=slope)
+    assert found.status == _roots.SEVERAL
+    assert roots_of(found) == [pytest.approx([M - 0.01, M + 0.01], rel=1e-12)]
+
+
+@pytest.mark.parametrize(("left", "right"), [(1.0, 2.0), (2.0, 1.0), (1.0, 1.0000001)])
+def test_a_root_beside_a_kink_where_the_residual_jumps(
+    left: float, right: float
+) -> None:
+    # Left of m, h = left (m - y) + 0.1 > 0; right of it, h = right (y - m)
+    # - 0.02, one root: whichever side the point of the kink lies, each side
+    # is read at its own float.
+    def members(y: np.ndarray, m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        z = y - m
+        return np.where(z < 0, -left * z + 0.1, right * z - 0.02), 0 * y
+
+    def slope(y: np.ndarray, m: np.ndarray) -> np.ndarray:
+        return np.where(y - m < 0, -left, right) + 0.0 * y
+
+    found = every(members, 0.0, 10.0, np.array([M]), slope=slope)
+    assert found.status == _roots.ONE
+    assert roots_of(found) == [pytest.approx([M + 0.02 / right], rel=1e-12)]
 
 
 # --- Schumann (1996), equation 11, at liquid saturation ----------------------

@@ -10,14 +10,20 @@ mpmath (``mpmath.iv``), whose bounds are rigorous, rounded outwards to
 floats: on each sub-box where the bounds of the derivative do not reach
 the other sign (a bound of 0 counts with its side), and those of the
 function are finite and real (no pole), the sign is proven, in the wide
-sense. The box is halved where the bounds are too wide (geometrically
-where an interval spans decades), up to :data:`BOX_BUDGET` sub-boxes. A
-point where the derivative has the opposite sign refutes the claim. The
-monotonicity is strict for one input when no branch is constant (an
-analytic function whose derivative, of one sign, vanishes at isolated
-points only); for several inputs, or an implicit equation, when the
-bounds of the derivative exclude zero on every sub-box. The constant
-branches (plateaus) and the jumps forward at junctions are listed.
+sense; where those of the derivative are not finite, only if every part of
+the function is finite there, inside the box (a function bounded across a
+pole of its argument, as atan(1/x) at 0, jumps). A part infinite at an end
+of the box, as 1/T at 0 K in exp(a/T), takes the function to its limit
+there; its value in floats at that end, which may not be that limit
+(atan(1/x) at 0 of [-1, 0]), is not checked. The box is halved where the
+bounds are too wide (geometrically where an interval spans decades), up to
+:data:`BOX_BUDGET` sub-boxes. A point where the derivative has the
+opposite sign refutes the claim. The monotonicity is strict for one input
+when no branch is constant (an analytic function whose derivative, of one
+sign, vanishes at isolated points only); for several inputs, or an
+implicit equation, when the bounds of the derivative exclude zero on every
+sub-box. The constant branches (plateaus) and the jumps forward at
+junctions are listed.
 
 The result is a property computed by nomogram, with its method and its
 box: never a validity domain, which only a source or the physics states.
@@ -926,18 +932,31 @@ def _parts_function(
         return None
 
 
-def _continuous(parts: Callable[..., Any] | None, box: Box) -> bool:
-    """Whether every part of the function is finite and real over the box:
-    the function is then continuous over it."""
+def _continuous(parts: Callable[..., Any] | None, box: Box, outer: Box) -> bool:
+    """Whether every part of the function is finite and real over the box,
+    each end it shares with the ``outer`` box moved one float inside: the
+    function is then continuous inside the outer box (a part infinite at
+    an end of it, as 1/T at 0 K in exp(a/T), only bounds the function
+    there by its limit)."""
+    import mpmath
     from mpmath import iv
 
     if parts is None:
         return False
+    inner = []
+    for (low, high), (first, last) in zip(box, outer, strict=True):
+        if low == first and low < high:
+            low = math.nextafter(low, math.inf)
+        if high == last and low < high:
+            high = math.nextafter(high, -math.inf)
+        inner.append((low, high))
     try:
-        values = parts(*[iv.mpf([low, high]) for low, high in box])
+        values = parts(*[iv.mpf([low, high]) for low, high in inner])
         for value in values:
             real = _real(value)
-            if real is None or not all(math.isfinite(end) for end in _outward(real)):
+            if real is None or not all(
+                mpmath.isfinite(mpmath.mp.make_mpf(end)) for end in real._mpi_
+            ):
                 return False
     except (ValueError, ZeroDivisionError, OverflowError, TypeError, ArithmeticError):
         return False
@@ -1173,8 +1192,9 @@ def _search(
 
     With ``parts`` (:func:`_parts_function`), a sub-box whose bounds are
     not both finite counts with a sign only where the function is
-    continuous over it (:func:`_continuous`): an infinite slope may come
-    from a jump of the function, as across a pole of its argument.
+    continuous over it, inside the box (:func:`_continuous`): an infinite
+    slope may come from a jump of the function, as across a pole of its
+    argument.
     """
     pending = [box]
     seen: dict[int, tuple[float, ...]] = {}
@@ -1191,7 +1211,7 @@ def _search(
             parts is not None
             and not (math.isfinite(low) and math.isfinite(high))
             and (low >= 0 or high <= 0)
-            and not _continuous(parts, current)
+            and not _continuous(parts, current, box)
         ):
             low, high = -math.inf, math.inf
         if low > 0 or high < 0:

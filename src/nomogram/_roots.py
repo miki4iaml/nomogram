@@ -33,10 +33,11 @@ holds a critical point, sought by the same method on h_y (Rolle): where h
 changes sign there, a root lies on either side, which finds two roots
 closer than the grid's step. Where the slope jumps there instead of
 collapsing (a kink of h, as at a junction that moves with an input, or a
-pole of h_y), the point is taken all the same, a root there only where h
-has collapsed too from its values at the ends of the cell. A root without
-a change of sign is a point where the residual is zero to the precision
-of the data,
+pole of h, where h_y has one too), the point is taken all the same, each
+side read at the float next to it, where h may jump too, and a root sought
+at the float of the three where |h| is least, a root only where h has
+collapsed there from the scale of the cell. A root without a change of
+sign is a point where the residual is zero to the precision of the data,
 
     |left - right| <= 8 eps size,
 
@@ -82,11 +83,12 @@ the residual's change across its bracket is taken for a root; a crossing
 with an infinite slope, as steep as a cube root, may be taken for a jump
 where no float gives an exact zero. A root beside a pole in its cell,
 where the slope keeps its sign across the pole, escapes; so do a cell
-where the search of a critical point meets an undefined slope, a minimum
-of |h| at a junction of pieces on the grid where h is not exactly 0, and
-a root between two bounds of a row's own that fall in one cell. The size
-of the terms does not see a compensation buried under a function, such as
-the terms of an exponent, nor a constant deep inside an expression.
+where the search of a critical point meets an undefined slope (a cusp, its
+slope 0/0 at its point), a minimum of |h| at a junction of pieces on the
+grid where h is not exactly 0, and a root between two bounds of a row's
+own that fall in one cell. The size of the terms does not see a
+compensation buried under a function, such as the terms of an exponent,
+nor a constant deep inside an expression.
 
 No dependency beyond numpy, no global state.
 """
@@ -767,31 +769,50 @@ def _critical(
     )
     # Where the slope did not collapse (``kept`` False), it jumps there: a
     # kink of h, as at a junction that moves with an input, or a pole of
-    # h_y. The point is still where it changes sign; a root there only where
-    # h has collapsed too from its values at the ends of the cell (at a pole
-    # of h, the size of the terms grows with h), and the brackets on either
-    # side test for a jump of h themselves.
+    # h, where h_y has one too. The point is still where it changes sign,
+    # but h may jump there too: each side is read at the float next to the
+    # point on that side, and the root sought at the float of the three
+    # where |h| is least, a root only where h has collapsed too from the
+    # scale of the cell (at a pole of h, the size of the terms grows with
+    # h).
     good = ~undefined & ~np.isnan(point)
     rows, a, b, h_a, h_b, point, kept = (
         v[good] for v in (rows, a, b, h_a, h_b, point, kept)
     )
-    h_point, zero = equation.criterion(point, [v[rows] for v in args])
-    with np.errstate(invalid="ignore"):
-        fallen = np.abs(h_point) <= COLLAPSE * np.maximum(np.abs(h_a), np.abs(h_b))
-    zero &= kept | fallen
-    found.add(rows[zero], point[zero], 2, critical=True)
-    with np.errstate(invalid="ignore"):
-        finite = np.isfinite(h_point)
-        before = ~zero & finite & (np.sign(h_a) * np.sign(h_point) < 0)
-        after = ~zero & finite & (np.sign(h_b) * np.sign(h_point) < 0)
+    inputs = [v[rows] for v in args]
+    h_point, zero = equation.criterion(point, inputs)
+    left, right = point.copy(), point.copy()
+    h_left, h_right = h_point.copy(), h_point.copy()
+    jump = np.flatnonzero(~kept)
+    if jump.size:
+        sub = [v[jump] for v in inputs]
+        left[jump] = np.maximum(np.nextafter(point[jump], -np.inf), a[jump])
+        right[jump] = np.minimum(np.nextafter(point[jump], np.inf), b[jump])
+        h_left[jump], zero_left = equation.criterion(left[jump], sub)
+        h_right[jump], zero_right = equation.criterion(right[jump], sub)
+        trio = np.stack((h_point[jump], h_left[jump], h_right[jump]))
+        with np.errstate(invalid="ignore"):
+            least = np.argmin(np.where(np.isnan(trio), np.inf, np.abs(trio)), axis=0)
+        columns = np.arange(jump.size)
+        point[jump] = np.stack((point[jump], left[jump], right[jump]))[least, columns]
+        h_point[jump] = trio[least, columns]
+        zero[jump] = np.stack((zero[jump], zero_left, zero_right))[least, columns]
     # The residual may fall from the scale of the cell, where it is zero
     # to the precision of the data: where a root lies near a sample, both
     # ends of its bracket are already small (a pair a few hundred ulps
-    # apart).
+    # apart). A pole sampled exactly gives no scale.
     scale = np.maximum(_finite_size(h_a), _finite_size(h_b))
+    with np.errstate(invalid="ignore"):
+        fallen = np.abs(h_point) <= COLLAPSE * scale
+    zero &= kept | fallen
+    found.add(rows[zero], point[zero], 2, critical=True)
+    # An infinite residual has a sign (a pole); NaN has none.
+    with np.errstate(invalid="ignore"):
+        before = ~zero & (np.sign(h_a) * np.sign(h_left) < 0)
+        after = ~zero & (np.sign(h_b) * np.sign(h_right) < 0)
     for side, low, high, h_low, h_high in (
-        (before, a, point, h_a, h_point),
-        (after, point, b, h_point, h_b),
+        (before, a, left, h_a, h_left),
+        (after, right, b, h_right, h_b),
     ):
         brackets.append(
             (rows[side], low[side], high[side], h_low[side], h_high[side], scale[side])

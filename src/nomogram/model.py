@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import datetime
 import math
+import operator
 import re
 import warnings
 from collections.abc import Callable, Mapping
@@ -1746,8 +1747,9 @@ class Formulation:
         n-th from the bottom of the interval searched, a double root
         counting for two (the catalog key ``root = { rank = n }``); ``None``
         for an equation that gives its root only where it has exactly one, a
-        double root counting once. Any other value than a whole number of 1
-        or more raises a ``ValueError`` at evaluation.
+        double root counting once. For an implicit equation, any other value
+        than a whole number of 1 or more raises a ``ValueError`` at
+        evaluation.
     """
 
     key: str
@@ -2109,6 +2111,24 @@ class Formulation:
         )
         return slope, size, _junctions_in(valued, y)
 
+    def _rank(self) -> int | None:
+        """The rank of the root, checked here too, for a formulation built
+        without the loader: a whole number of 1 or more, or None."""
+        rank = self.root_rank
+        if rank is None:
+            return None
+        try:
+            whole = operator.index(rank)
+        except TypeError:
+            whole = 0
+        if isinstance(rank, bool) or whole < 1:
+            msg = (
+                f"{self.key}: the rank of its root must be a whole number "
+                f"of 1 or more, not {rank!r}"
+            )
+            raise ValueError(msg)
+        return whole
+
     def _every_root(
         self,
         values: Mapping[str, Any],
@@ -2199,6 +2219,7 @@ class Formulation:
         """
         from nomogram._roots import CONTINUUM, NONE, SEVERAL, UNDETERMINED
 
+        rank = self._rank()
         found = self._every_root(values, search, skip)
         undetermined = (
             UNDETERMINED,
@@ -2208,7 +2229,7 @@ class Formulation:
             CONTINUUM,
             "a residual zero to the precision of the data over a whole stretch",
         )
-        if self.root_rank is None:
+        if rank is None:
             roots, status = found.value, found.status
             reasons: tuple[tuple[int, str], ...] = (
                 (NONE, "no root in the interval searched"),
@@ -2217,21 +2238,13 @@ class Formulation:
                 stretch,
             )
         else:
-            # Checked here too, for a formulation built without the loader.
-            rank: object = self.root_rank
-            if isinstance(rank, bool) or not isinstance(rank, int) or rank < 1:
-                msg = (
-                    f"{self.key}: the rank of its root must be a whole number "
-                    f"of 1 or more, not {rank!r}"
-                )
-                raise ValueError(msg)
             roots, status = _ranked(found, rank)
             reasons = (
                 (
                     NONE,
                     "no root in the interval searched"
-                    if self.root_rank == 1
-                    else f"fewer than {self.root_rank} roots in the interval searched",
+                    if rank == 1
+                    else f"fewer than {rank} roots in the interval searched",
                 ),
                 undetermined,
                 stretch,

@@ -28,8 +28,8 @@ no equation gives are the **inputs** of the system.
   of units; the slope of a conversion between conventional scales, a
   table or a polynomial, is a central difference. A set of values
   converges when every residual, relative to the size of its terms (the
-  values on each side, and, for an explicit equation, the first-order
-  contribution of each variable), is below :data:`TOLERANCE`, or below
+  values on each side, and the first-order contribution of each variable,
+  but for the root of a rank), is below :data:`TOLERANCE`, or below
   :data:`FLOOR` where no step lowers it further, at the rounding of its
   terms. The unknown of an implicit
   equation stays where :meth:`~nomogram.model.Formulation.evaluate` seeks

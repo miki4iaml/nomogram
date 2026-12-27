@@ -232,14 +232,28 @@ def test_a_jump_across_a_pole_proves_nothing(expression: str) -> None:
         ("atan(t)", (-1.0, 1.0)),
         ("sqrt(t)", (0.0, 1.0)),
         ("t ** (1 / 3)", (0.0, 1.0)),
+        ("exp(-1 / t)", (0.0, 1.0)),
+        ("1 / (1 + 1 / t)", (0.0, 1.0)),
     ],
 )
 def test_a_function_continuous_on_the_box_is_still_proven(
     expression: str, interval: tuple[float, float]
 ) -> None:
-    # Without a pole, a derivative unbounded at an end (sqrt, the cube root)
-    # leaves the proof as it was.
+    # A derivative unbounded at an end (sqrt, the cube root), or a part
+    # infinite there (1 / t at 0), leaves the proof as it was: the function
+    # is continuous inside the box.
     found = monotonicity(one(expression), "t", interval)
+    assert (found.status, found.direction, found.strict) == (
+        "proven",
+        "increasing",
+        True,
+    )
+
+
+@pytest.mark.parametrize("key", ["sonntag1990", "murphy_koop2005_ice"])
+def test_a_saturation_vapour_pressure_is_proven_from_0_k(key: str) -> None:
+    # exp(a / T), a < 0, tends to 0 at 0 K, where a / T is infinite.
+    found = monotonicity(catalog().formulations[key], "T", (0.0, 400.0))
     assert (found.status, found.direction, found.strict) == (
         "proven",
         "increasing",

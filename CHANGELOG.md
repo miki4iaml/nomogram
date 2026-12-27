@@ -239,13 +239,15 @@ and this project adheres to
   its argument, its value kept bounded by a function such as atan
   (atan(1/x) − x/2 over [−1, 1]): a sub-box where the derivative is not
   bounded on both sides now counts with a sign only where every part of
-  the function is finite, the function then continuous.
-- `NumericalInverse.evaluate` gave NaN for every target, or values off
-  without a warning, when its source has a value at neither end of the
-  search interval (an inverse built directly: `invert` refuses such an
-  interval). Each end is now moved toward the outermost of 1025 samples
-  between them where the source has a value; with none, `evaluate` and
-  `solutions()` raise an `InversionError`.
+  the function is finite inside the box examined, the function then
+  continuous there (a part infinite at an end of the box, as 1/T at 0 K
+  in exp(a/T), still leaves it proven).
+- `NumericalInverse.evaluate` gave NaN for every target when its source
+  has a value at neither end of the search interval (an inverse built
+  directly: `invert` refuses such an interval). Each end is now moved
+  toward the outermost of 1025 samples between them where the source has
+  a value; with none, `evaluate` and `solutions()` raise an
+  `InversionError`.
 
 ## [0.11.0] - 2026-12-01
 

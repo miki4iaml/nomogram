@@ -1167,7 +1167,8 @@ class NumericalInverse:
         where the source has no value is moved, by bisection toward the
         other end (toward the outermost of samples between them where it
         has a value, when it has none at either end), to a value where it
-        has one.
+        has one. A stretch inside without a value is not crossed: a target
+        beyond it may be taken for one within a gap.
     derivation : Derivation
         Origin, with ``method="numerical inversion"``.
     references : tuple of str
@@ -1866,8 +1867,9 @@ class NumericalInverse:
             If the solutions of a target are none of the sets represented:
             the interval of a plateau with a point across a step back, more
             than two points across steps back, or, with ``outside="nan"``,
-            an interval the domains split in several parts; as for
-            :meth:`evaluate`.
+            an interval the domains split in several parts. If the source
+            has a value at neither end of the search interval nor at any of
+            the samples between them, as for :meth:`evaluate`.
         ScaleConversionError
             As for :meth:`evaluate`.
         """
