@@ -75,7 +75,7 @@ from typing import Any, Literal
 
 import numpy as np
 
-from nomogram._roots import COLLAPSE, grid
+from nomogram._roots import COLLAPSE, _midpoint, grid
 from nomogram.expression import (
     PIECEWISE,
     ExpressionError,
@@ -1053,15 +1053,21 @@ def _bisect(
     high: float,
     increasing: bool,
 ) -> tuple[Any, Any, Any]:
-    """Vectorised bisection of the source over ``[low, high]``.
+    """Vectorised bisection of the source over ``[low, high]``, halving in
+    the order of floats down to adjacent floats (:func:`_roots._midpoint
+    <nomogram._roots._midpoint>`, 64 halvings at most, whatever the
+    scale): a solution of 1e-30 in [1e-300, 1] is reached as one of 1.
 
     Returns the solution and the last bracket; a target that is not
     bracketed gives the end it lies beyond.
     """
     lows = np.full(target.shape, low, dtype=float)
     highs = np.full(target.shape, high, dtype=float)
-    for _ in range(100):
-        middle = (lows + highs) / 2
+    for _ in range(66):  # pragma: no branch
+        middle = _midpoint(lows, highs)
+        open_ = (middle != lows) & (middle != highs)
+        if not open_.any():
+            break
         value = forward(middle)
         # A junction that no branch holds has no value: the next float has.
         missing = np.isnan(value)
@@ -1069,9 +1075,10 @@ def _bisect(
             value = np.where(missing, forward(np.nextafter(middle, np.inf)), value)
         below = value < target
         go_up = below if increasing else ~below
-        lows = np.where(go_up, middle, lows)
-        highs = np.where(go_up, highs, middle)
-    return (lows + highs) / 2, lows, highs
+        lows = np.where(open_ & go_up, middle, lows)
+        highs = np.where(open_ & ~go_up, middle, highs)
+    # Halved before the sum, which near the largest float overflows.
+    return 0.5 * lows + 0.5 * highs, lows, highs
 
 
 def _bounds_on(formulation: Formulation, identifier: str) -> set[float]:

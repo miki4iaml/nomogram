@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import heapq
 import math
+import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -233,7 +234,10 @@ def monotonicity(
         The box: a finite interval for every input, in its unit; a pair
         alone for a formulation of one input. For an implicit equation,
         the interval of the output may be given too; it defaults to where
-        the root is sought, which must then be finite.
+        the root is sought, within its relative bounds over the box of
+        their inputs, which must then be finite (a low end of 0, where an
+        expression such as exp(a0/T) is not defined, becomes the smallest
+        positive normal float).
     budget : int, optional
         Sub-boxes examined before giving up, for each branch.
 
@@ -265,7 +269,7 @@ def monotonicity(
     if formulation.implicit:
         names.insert(0, output)
         if output not in over:
-            over = {**over, output: formulation._search_interval(None)}
+            over = {**over, output: _unknown_interval(formulation, over)}
     unknown = sorted(set(over) - set(names))
     if unknown:
         msg = f"{formulation.key} has no variable {', '.join(unknown)}"
@@ -389,15 +393,19 @@ def _prove(
 
     def branch_of(cell: Box) -> Any:
         """The expression over a cell, each piecewise definition replaced by
-        its branch there; None where no branch holds."""
-        chosen = _branches(nodes, pieces, symbols, cell, values)
-        if chosen is None:
-            return None
+        its branch there, outer definition first: one nested in a branch
+        that does not hold needs none. None where a definition left has no
+        branch that holds."""
+        chosen: dict[Any, Any] = {}
+        for node, branches in zip(nodes, pieces, strict=True):
+            one = _branches([node], [branches], symbols, cell, values)
+            if one is not None:
+                chosen.update(one)
         branch = expression
         # A definition nested in a branch is replaced once its parent is.
         for _ in range(len(nodes)):
             branch = branch.xreplace(chosen)
-        return branch
+        return None if branch.has(sympy.Piecewise) else branch
 
     # The ends of the branches by variable: inside the box, where the branch
     # changes; at an end of the box, where the end may belong to a branch
@@ -935,7 +943,8 @@ def _interval_namespace() -> dict[str, Any]:
     precise.prec = 80
 
     def increasing(function: Callable[[Any], Any]) -> Callable[[Any], Any]:
-        """An increasing function on intervals, its ends rounded outwards."""
+        """An increasing function on intervals, its ends rounded outwards
+        (as :func:`_outward` rounds them)."""
 
         def bounded(value: Any) -> Any:
             value = iv.mpf(value)
@@ -970,9 +979,71 @@ def _interval_namespace() -> dict[str, Any]:
     }
 
 
+def _unknown_interval(
+    formulation: Formulation, over: Mapping[str, tuple[float, float]]
+) -> tuple[float, float]:
+    """The default interval of the unknown of an implicit equation: where
+    its root is sought, within its relative bounds over the box of their
+    inputs (T_LC <= T_LM, the box of T_LM); a low end of 0 becomes the
+    smallest positive normal float where the residual is undefined at 0
+    (no root there), so that the bounds of the box stay finite. Where it is
+    defined there, 0 stays, a root perhaps: the proof may then not
+    conclude, or not to strictness (an infinite slope at 0, sqrt(y)).
+
+    Raises
+    ------
+    ValueError
+        If the relative bounds leave no interval over the box (no root
+        there).
+    """
+    low, high = formulation._search_interval(None)
+    bounding = []
+    for index, side in formulation._relative_ends:
+        name = formulation.inputs[index].identifier
+        try:
+            first, last = (float(v) for v in over[name])
+        except (KeyError, TypeError, ValueError):
+            continue  # its interval is missing or not one, said below
+        bounding.append(name)
+        if side == "most":
+            high = min(high, last)
+        else:
+            low = max(low, first)
+    if bounding and not low < high:
+        output = formulation.output.identifier
+        msg = (
+            f"{formulation.key}: over the interval of {', '.join(bounding)}, "
+            f"no value of {output} lies where its root is sought (give the "
+            f"interval of the unknown in over)"
+        )
+        raise ValueError(msg)
+    if low == 0.0 < high and _undefined_at_zero(formulation):
+        low = sys.float_info.min
+    return low, high
+
+
+def _undefined_at_zero(formulation: Formulation) -> bool:
+    """Whether the residual of an implicit equation is undefined where its
+    unknown is 0, whatever the other values: infinite or undetermined
+    (exp(a/T) at T = 0), without a limit (atan(1/T), a range of values for
+    SymPy) or not real (sqrt(T - 1))."""
+    import sympy
+
+    left, right = formulation.equation_members
+    output = formulation.output.identifier
+    symbols = [s for s in (left - right).free_symbols if s.name == output]
+    at_zero = (left - right).subs(dict.fromkeys(symbols, 0))
+    return bool(
+        at_zero.has(
+            sympy.zoo, sympy.nan, sympy.oo, -sympy.oo, sympy.AccumBounds, sympy.I
+        )
+    )
+
+
 def _enclosure(function: Callable[..., Any], box: Box) -> tuple[float, float]:
     """Bounds of the last value of the function over the box, rounded
-    outwards to floats; (-inf, inf) where they cannot be computed, the
+    outwards to floats (below the smallest float, an end keeps the sign
+    mpmath proves: :func:`_float`); (-inf, inf) where they cannot be computed, the
     bounds of the first are not finite, or a value may not be real (a
     power of a negative interval is complex in mpmath)."""
     from mpmath import iv
@@ -1004,7 +1075,9 @@ def _real(value: Any) -> Any:
 
 
 def _outward(value: Any) -> tuple[float, float]:
-    """The ends of a real interval of mpmath as floats, rounded outwards."""
+    """The ends of a real interval of mpmath as floats, rounded outwards,
+    except below the smallest float, where an end keeps the sign mpmath
+    proves, inside by less than that float (:func:`_float`)."""
     import mpmath
 
     low, high = (mpmath.mp.make_mpf(end) for end in value._mpi_)
@@ -1013,12 +1086,20 @@ def _outward(value: Any) -> tuple[float, float]:
 
 def _float(value: Any, direction: int) -> float:
     """A number of mpmath as a float, rounded down (-1) or up (1): never to
-    0 from either side, below the smallest float."""
+    0 from either side, below the smallest float. A number of one sign
+    keeps it there: below the smallest float, a lower end above 0 gives
+    the smallest float, and an upper end below 0 its opposite, inside by
+    less than that float, so that the sign mpmath proves is kept (the
+    saturation vapour pressure near 0 K, exp(a0/T), far below 1e-308)."""
     rounded = float(value)
     if direction < 0 and rounded > value:
-        return math.nextafter(rounded, -math.inf)
-    if direction > 0 and rounded < value:
-        return math.nextafter(rounded, math.inf)
+        rounded = math.nextafter(rounded, -math.inf)
+    elif direction > 0 and rounded < value:
+        rounded = math.nextafter(rounded, math.inf)
+    # Rounded to 0 from a number of one sign, by float() or by the step
+    # outwards: a lower end above 0, or an upper end below 0.
+    if rounded == 0 and value != 0 and (value > 0) == (direction < 0):
+        return math.copysign(math.ulp(0.0), value)
     return rounded
 
 

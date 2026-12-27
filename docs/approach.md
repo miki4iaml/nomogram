@@ -310,15 +310,26 @@ nomogram does not choose between roots: it seeks the root where the
 physical domains on the output and the bounds of its kind allow (φm ≥ 0,
 the shear of a wind increasing with height, rules out the negative
 root), and returns it only if it is the one root there. Otherwise, no
-root, several, or a residual undefined around one, the value is NaN and
-a warning says which. Each bracket of a root is narrowed to adjacent
+root, several, a residual undefined around one, or one zero to the
+precision of the data over a whole stretch, the value is NaN and a
+warning says which. Every root is sought: between the samples of the
+residual, where it keeps its sign and its derivative changes it, the
+critical point tells whether two roots lie on either side of it, and a
+point where the residual is zero to the precision of the data (within
+8 machine epsilons of the size of its terms) is a root without a
+change of sign, double at a critical point, as the threshold of contrail
+formation at liquid saturation, where the mixing line touches the
+saturation curve. Each bracket of a root is narrowed to adjacent
 floats by Chandrupatla's method (1997: inverse quadratic interpolation
 where it is safe, halving otherwise). A root is kept where the residual
 falls, from the ends of its bracket, to a millionth of its size there:
-across
-a jump between pieces it does not fall, at a pole it grows. Solved this way, KEYPS is tested against its form
-explicit in ζ, ζ = (φm⁴ − 1)/(γ₁ φm³), to 10⁻¹², against the slope
-γ₁/4 = 2.25 at neutral the source gives (p. 184), and against the
+across a jump between pieces it does not fall, at a pole it grows; cut
+from a cell of the grid at its critical point, it may fall from the
+ends of that cell instead, where it is zero to the precision of the
+data or within twice its slope times the spacing of floats (two roots
+near a sample of the grid). Solved this way, KEYPS is tested against
+its form explicit in ζ, ζ = (φm⁴ − 1)/(γ₁ φm³), to 10⁻¹², against the
+slope γ₁/4 = 2.25 at neutral the source gives (p. 184), and against the
 explicit formula it compares with (equation 8).
 
 Some sources iterate several coupled formulas until they agree: the
@@ -411,13 +422,16 @@ They do not guarantee that:
   `evaluate` gives (`solutions()` gives both);
 - the solution of a system is its only one: Newton's method finds the
   one near its start;
-- every root of an implicit equation is seen: two roots closer than the
-  step of the search grid, or a double root, where the residual does not
-  change sign, escape it, as does a root closer than 10⁻¹² times its
-  scale to the edge of a region where the residual is undefined, or
-  closer than about 10⁻⁹ of its value to a finite end of the interval
-  searched; and a jump between pieces smaller than a millionth
-  of the residual's change around it is taken for a root;
+- every root of an implicit equation is seen: two critical points of
+  the residual within one step of the search grid escape it, as does a
+  root closer than 10⁻¹² times its scale to the edge of a region where
+  the residual is undefined, other than a relative bound, or closer than
+  about 10⁻⁹ of its value to a finite end of the interval searched where
+  the residual is not zero to the precision of the data; a jump between
+  pieces smaller than a millionth of the residual's change around it is
+  taken for a root; and a double root is known only to about the square
+  root of that precision (some 4 × 10⁻⁶ K for the threshold of contrail
+  formation at liquid saturation);
 - a numerical inverse gives the only solution where its source is
   constant on part of the interval searched: a target equal to that
   value has a whole interval of solutions, and the inverse gives one end

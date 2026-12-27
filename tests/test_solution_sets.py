@@ -29,6 +29,7 @@ from nomogram.model import (
     RootWarning,
     ValidityWarning,
 )
+from nomogram.monotonicity import monotonicity
 from nomogram.semantics import semantic_catalog
 from nomogram.units import Q_
 
@@ -867,6 +868,71 @@ def test_a_search_interval_not_finite_is_left_as_it_is() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
         assert sets(replaced, 1.0).state.shape == (1,)
+
+
+@pytest.mark.parametrize(
+    "inner",
+    [
+        # The inner definition holds no branch from 10, where its parent
+        # does not hold either; or it covers every value.
+        "piecewise((x, x < 5), (x + 1, 5 <= x < 10))",
+        "piecewise((x, x < 5), (x + 1, x >= 5))",
+    ],
+)
+def test_a_nested_definition_needs_a_branch_only_where_its_parent_holds(
+    inner: str,
+) -> None:
+    source = defined(f"piecewise(({inner}, x < 10), (20, x >= 10))")
+    verdict = monotonicity(source, "x", (0.0, 12.0))
+    assert (verdict.status, verdict.direction, verdict.strict) == (
+        "proven",
+        "increasing",
+        False,
+    )
+    (plateau,) = verdict.plateaus
+    assert (plateau.low, plateau.high, plateau.value) == (10.0, 12.0, (20.0, 20.0))
+    assert dict(verdict.jumps) == {5.0: 1.0, 10.0: 9.0}
+    found = inverse(source, search=(0.0, 12.0), method="numerical")
+    solved = sets(found, 20.0, 7.0)
+    assert list(solved.state) == ["interval", "point"]
+    assert list(solved.low.magnitude) == [10.0, 6.0]
+    assert list(solved.high.magnitude) == [12.0, 6.0]
+    assert list(solved.high_searched) == [True, False]
+    with pytest.warns(RootWarning, match="not one point"):
+        values = found.evaluate(y=Q_([20.0, 7.0], "K")).magnitude
+    assert math.isnan(values[0])
+    assert values[1] == 6.0
+
+
+@pytest.mark.parametrize(
+    ("search", "target"),
+    [
+        ((1e-300, 1.0), 1e30),
+        ((1e-300, 1.0), 2e29),
+        ((1e-300, 1.0), 1e20),
+        ((1e-40, 1e3), 1e30),
+    ],
+)
+def test_the_bisection_reaches_a_solution_far_smaller_than_the_search(
+    search: tuple[float, float], target: float
+) -> None:
+    # Halved in the order of floats down to adjacent floats: 1e-30 in
+    # [1e-300, 1] as 1 would be, never within a false gap.
+    found = inverse(defined("1 / x"), search=search, method="numerical")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        value = float(found.evaluate(y=Q_(target, "K")).magnitude)
+    assert value == pytest.approx(1 / target, rel=4 * np.finfo(float).eps, abs=0)
+
+
+def test_the_bisection_reaches_a_solution_near_the_largest_float() -> None:
+    # The last bracket is halved before its ends are added, which would
+    # overflow there.
+    found = inverse(defined("x / 2"), search=(1.0, 1.7e308), method="numerical")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        value = float(found.evaluate(y=Q_(6e307, "K")).magnitude)
+    assert value == pytest.approx(1.2e308, rel=4 * np.finfo(float).eps, abs=0)
 
 
 @pytest.mark.parametrize("method", ["auto", "numerical"])

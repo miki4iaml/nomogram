@@ -389,10 +389,11 @@ def test_the_root_of_equation_11_above_t_lm_is_left_out() -> None:
 def test_at_liquid_saturation_the_threshold_is_its_maximum() -> None:
     system = CATALOG.systems["schumann1996_threshold_temperature"]
     solution = system.evaluate(G=TABLE_3, U=Q_(1.0, ""))
-    # The double root is taken on the end, or found where the members
-    # cross within their rounding, about 1e-6 K below it.
-    assert solution["T_LC"].to("K").magnitude == pytest.approx(
-        solution["T_LM"].to("K").magnitude, abs=2e-6
+    # The double root lies on the end, where the residual is zero to the
+    # precision of the data: T_LM exactly.
+    assert (
+        solution["T_LC"].to("K").magnitude.tolist()
+        == solution["T_LM"].to("K").magnitude.tolist()
     )
 
 

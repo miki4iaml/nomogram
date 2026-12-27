@@ -558,9 +558,12 @@ def test_an_implicit_unknown_stays_where_its_root_is_sought() -> None:
     assert keyps.evaluate(zeta=solution["zeta"]).magnitude == pytest.approx(
         phi, rel=1e-12
     )
-    with pytest.warns(ConvergenceWarning, match="1 undefined"):
-        outside = system.evaluate(start={"Phi_M": one(-3.0)}, z0=one(-0.1))
-    assert outside.status == UNDEFINED
+    # A first guess beyond where its root is sought starts the passes of
+    # the fixed point again, which seek the root there: the same solution,
+    # never the negative root.
+    outside = system.evaluate(start={"Phi_M": one(-3.0)}, z0=one(-0.1))
+    assert outside.status == CONVERGED
+    assert outside["Phi_M"].magnitude == pytest.approx(phi, rel=1e-12)
 
 
 def test_newton_steps_are_not_the_passes_of_the_source() -> None:

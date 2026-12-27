@@ -4291,7 +4291,10 @@ def _indicators(loaded: Catalog) -> list[tuple[str, str, int, int]]:
         ),
         (
             stated,
-            "implicit equations with their unknown bounded by a physical domain or its kind",
+            (
+                "implicit equations with their unknown bounded by a physical domain, "
+                "a relative bound or its kind"
+            ),
             sum(_bounded_unknown(f) for f in implicit),
             len(implicit),
         ),
@@ -4355,10 +4358,12 @@ def _indicators(loaded: Catalog) -> list[tuple[str, str, int, int]]:
 def _bounded_unknown(formulation: Formulation) -> bool:
     """Whether objective bounds choose the root of an implicit equation.
 
-    A physical domain on its output, or the bounds of the output's kind.
+    A physical domain on its output, a relative bound of it by an input
+    (T_LC <= T_LM), or the bounds of the output's kind.
     """
     output = formulation.output.identifier
     bounded = any(output in d.bounds for d in formulation.physical_domains)
+    bounded = bounded or bool(formulation._relative_ends)
     return bounded or formulation.output.kind_bounds is not None
 
 

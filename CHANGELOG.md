@@ -67,6 +67,35 @@ and this project adheres to
   a source constant over the interval searched; it now accepts the
   profile coefficient of Paulus (1989) numerically, with a step back
   accepted.
+- The root of an implicit equation is sought between the samples of its
+  residual too, at its critical points: two roots within one step of the
+  grid give NaN and a `RootWarning`, "several roots", instead of "no
+  root" (a pair of close roots of κ-Köhler); a root on a relative
+  bound counts with the others, so that the threshold of Schumann (1996)
+  at liquid saturation, with a T_LM above the point where the mixing
+  line touches the saturation curve, gives NaN and "several roots"
+  instead of the lower root. A residual zero to the precision of the
+  data over a whole stretch (identically 0, or over the whole interval
+  searched) gives NaN and says so, instead of "several roots" or "no
+  root". A residual zero to that precision at an end of the interval
+  gives that end: the evaporation duct heights of Fairall et al. (1978)
+  and Frederickson et al. (1994) are 0 m where 7.2 q_* - 1.3 T_*
+  vanishes to the precision of the data, as at 0 exactly, instead of NaN
+  one float below and about 10⁻¹⁴ m one float above. A root costs about
+  twice as many evaluations, and two to three times the time (some 60 µs
+  a point for KEYPS, 30 before; three times for the Obukhov length of
+  IFS 3.25); the first evaluation of an implicit equation compiles a
+  derivative for each input, coefficient and constant (one to two
+  seconds for IFS 3.25).
+- Newton's method of a system keeps the unknown of an implicit equation
+  within its relative bounds too (T_LC ≤ T_LM). Where the first guess
+  lies beyond them, or beyond where the root is sought, it starts again
+  from passes of the fixed point, as where a residual is undefined
+  there, instead of giving NaN; where the passes give no value, from the
+  first guess, the relative bounds asked of the solution only.
+- `stats` counts a relative bound of the unknown of an implicit equation
+  as a bound: "bounded by a physical domain, a relative bound or its
+  kind"; no count of the catalog changes.
 
 ### Fixed
 
@@ -138,6 +167,39 @@ and this project adheres to
   complex interval (a fractional power of a negative number, such as
   the saturation vapour pressure of Ambaum (2020) below 0 K), taken as
   real. The first is now refuted, the second unproven.
+- `monotonicity` left unproven a piecewise definition nested in a
+  branch of another when the inner definition has no branch where that
+  branch does not hold (x below 5 and x + 1 from 5 to 10, inside x below
+  10 and 20 above): the inverse gave the point 10 for the target 20, now
+  the plateau from 10 to the end of the search.
+- `NumericalInverse.evaluate` halved the search interval in the order of
+  the reals: a solution far smaller than the interval came out inexact
+  without a warning (1/x searched from 1e-300 to 1: 18 % off for the
+  target 1e30) or within a false gap (searched from 1e-40 to 1e3), and
+  gave NaN near the largest float. It now halves in the order of
+  floats, down to adjacent floats.
+- A double root of an implicit equation, where its residual does not
+  change sign, was found by chance or not at all, and an end of the
+  search was a root only on a relative bound, by a threshold that
+  depended on the writing of the equation: the threshold of Schumann
+  (1996) at liquid saturation (U = 1) came out 3.7 × 10⁻¹¹ K below
+  T_LM. A point where the residual is zero to the precision of its data,
+  within 8 machine epsilons of the size of its terms, is now a root at
+  every end, a double root at a critical point: T_LM exactly, whether
+  the equation is written as printed, its members multiplied by 10⁶ or
+  their logarithms taken.
+- A loop of a system through an implicit equation could leave its
+  relative bound: through the threshold of Schumann (1996), started
+  above T_LM, Newton's method converged above it, 21 K above from the
+  default start of 300 K at U = 0.42, 4 × 10⁻⁵ K above at U = 1.
+- `monotonicity` of an implicit equation with a relative bound raised a
+  `ValueError` without an interval of its unknown; it now takes that
+  interval within the bound, over the box of its input, and above 0
+  where the search starts at 0 and the equation is undefined there. An
+  end of an interval below the smallest float (about 5 × 10⁻³²⁴) in
+  absolute value lost its sign, which left strictness unproven (the
+  saturation vapour pressure near 0 K): the threshold of Schumann (1996)
+  is now proven strictly increasing in U up to 0.99.
 
 ## [0.11.0] - 2026-12-01
 

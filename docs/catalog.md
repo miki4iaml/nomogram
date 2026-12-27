@@ -264,20 +264,39 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   is converted to the unit of the left one; those of a numerical value
   equation are in the declared units.
 - **The root is sought numerically**, for each set of inputs, where the
-  physical domains on the output and the bounds of its kind allow (an
-  open end is swept up to 10¹² times the scale of the other one; on a
-  conventional scale other than the reference one, the bounds of the
-  kind are carried onto it). The residual is sampled, each change of
-  sign narrowed to adjacent floating point numbers (Chandrupatla 1997:
-  inverse quadratic interpolation where it is safe, halving otherwise),
-  and a root kept only
-  where the residual has fallen to a millionth of its value at the ends
-  of the bracket: across a jump between pieces it stays as large, at a
-  pole it grows. One root gives the value; none, several, or a residual
-  undefined inside a bracket give NaN and a `RootWarning` that counts
-  each case. Domains stated by sources apply to the root found, as to
-  any result (`outside=`); where the inputs lie outside them, the root
-  is not sought with `outside="nan"`, and `"raise"` raises first.
+  physical domains on the output, its relative bounds (taken exactly)
+  and the bounds of its kind allow (an open end is swept up to 10¹²
+  times the scale of the other one; on a conventional scale other than
+  the reference one, the bounds of the kind are carried onto it). The
+  residual h = left − right is sampled, each change of sign narrowed to
+  adjacent floating point numbers (Chandrupatla 1997: inverse quadratic
+  interpolation where it is safe, halving otherwise), and a root kept
+  only where the residual has fallen to a millionth of its value at the
+  ends of the bracket (or, cut from a cell of the grid at its critical
+  point, of that cell, where it is zero to the precision of the data or
+  within twice its slope times the spacing of floats): across a jump
+  between pieces it stays as large, at a pole it grows. Where h keeps
+  its sign across a cell of the grid and its derivative in the unknown,
+  which SymPy gives, changes sign, the critical point between is sought
+  the same way: two roots lie on either side where h changes sign
+  there. A point where h is zero to the precision of its data,
+  |left − right| ≤ 8 ε size, is a root without a change of sign: at a
+  finite end, a root; at a critical point, a double root; two roots
+  whose middle is such a point, one root, double where it holds a
+  critical point or two changes of sign (an end beside one crossing is
+  a simple root, the other lying beyond the end). A residual zero to
+  that precision over a whole stretch (identically 0, or over the whole
+  interval searched, as when the search is narrower than the band where
+  a double root holds to that precision) is no root. The size sums
+  |p ∂h/∂p| over the inputs, coefficients and constants (0 where p is
+  0), and the magnitudes of the terms of both members. One
+  root, double or not, gives the value; none, several, such a stretch,
+  or a residual undefined inside a bracket give NaN and a `RootWarning`
+  that counts each case. The threshold temperature of contrail
+  formation at liquid saturation (U = 1) is the double root on the end
+  T_LM, exactly. Domains stated by sources apply to the root found, as
+  to any result (`outside=`); where the inputs lie outside them, the
+  root is not sought with `outside="nan"`, and `"raise"` raises first.
 - **A physical domain on the output selects the root.** KEYPS has two
   real roots for every ζ, one negative: φm ≥ 0, the wind shear of a wind
   increasing with height, keeps the one the source means. Without such a
@@ -314,18 +333,25 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   equivalence or proportionality.
   `compare`, `partial` and `compose` pass no `search=`: an implicit
   equation compared there needs its root selected by a physical domain
-  or its kind. Roots closer than the grid's step (a factor of 10^(1/16)
-  on the geometric grids, a 63rd of a finite interval on the linear one)
-  or a double root, without a change of sign, escape the search; a jump
-  smaller than a millionth of the residual's change across its bracket
-  is taken for a root. A root costs a few hundred evaluations of the
-  members: some 40 µs a point for KEYPS on a laptop, over a thousand
-  times an explicit form, which counts in a dense plot.
+  or its kind. Two critical points in one cell of the grid (a factor of
+  10^(1/16) on the geometric grids, a 63rd of a finite interval on the
+  linear one; its ends count, where the slope is exactly 0 at both)
+  escape the search, as do two roots on either side of a pole in one
+  cell; a jump smaller than a millionth of the residual's change across
+  its bracket is taken for a root; the size of the terms
+  does not see a compensation buried under a function, such as the
+  terms of an exponent, so that the criterion of a zero may miss a root
+  of an end there by a few roundings. A root costs a few hundred
+  evaluations of the members and of the derivative: some 60 µs a point
+  for KEYPS on a laptop, two to three times a search of the changes of
+  sign alone and over a thousand times an explicit form, which counts
+  in a dense plot; the first evaluation compiles a derivative for each
+  input, coefficient and constant (one to two seconds for IFS 3.25).
 - `Formulation.implicit` tells an implicit equation, `equation_members`
   gives its two members, `written_members` the same with each call kept
   as written; `search(implicit=True)` finds them, and the
-  indicators count those whose unknown a physical domain or its kind
-  bounds.
+  indicators count those whose unknown a physical domain, a relative
+  bound or its kind bounds.
 
 ### Composed formulations
 

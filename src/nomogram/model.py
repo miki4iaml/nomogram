@@ -287,8 +287,10 @@ class RootWarning(UserWarning):
 
     The value is NaN there: no root in the interval searched (the domains
     of the output and the bounds of its kind, or ``search=``), several
-    roots (a domain to narrow), or a residual undefined inside the bracket
-    of a root. A numerical inverse warns the same way for a target within
+    roots (a domain to narrow), a residual undefined inside the bracket
+    of a root, or a residual zero to the precision of the data over a
+    whole stretch (the whole interval searched, or where it is identically
+    0). A numerical inverse warns the same way for a target within
     a gap of the image of its source, where it jumps forward: no value
     gives it.
     """
@@ -1048,6 +1050,28 @@ def _beyond(
     below = low - max(margin, tolerance[0])
     above = high + max(margin, tolerance[1])
     return (value < below) | (value > above)
+
+
+def _junctions_in(expression: Any, symbol: Any) -> tuple[float, ...]:
+    """The values of ``symbol`` where pieces of ``expression`` meet: the
+    finite real solutions of each condition that bears on it alone, its
+    coefficients and constants given their values (a junction that moves
+    with an input, one for each set of inputs, is not sought)."""
+    found: set[float] = set()
+    for piecewise in expression.atoms(sympy.Piecewise):
+        for _, condition in piecewise.args:
+            for relation in condition.atoms(sympy.core.relational.Relational):
+                if relation.free_symbols != {symbol}:
+                    continue
+                try:
+                    points = sympy.solveset(
+                        relation.lhs - relation.rhs, symbol, sympy.S.Reals
+                    )
+                except (NotImplementedError, ValueError, TypeError):
+                    continue
+                if isinstance(points, sympy.FiniteSet):
+                    found.update(float(v) for v in points if v.is_real and v.is_finite)
+    return tuple(sorted(found))
 
 
 def _beyond_relative(value: Any, other: Any, side: str, *, rounded: bool = True) -> Any:
@@ -1995,42 +2019,131 @@ class Formulation:
                     found.append((index[other], side))
         return tuple(found)
 
-    def _root_at_ends(
+    @cached_property
+    def _criterion_functions(
         self,
-        roots: Any,
-        status: Any,
-        sought: Any,
-        flat: list[Any],
-        functions: tuple[Any, Any, list[float], float],
-        interval: tuple[float, float],
-    ) -> None:
-        """Take as the root an end of a relative bound where the residual is zero.
+    ) -> tuple[Callable[..., Any], Callable[..., Any], tuple[float, ...]]:
+        """What the root search of an implicit equation needs beyond its
+        members: the slope h_y of the residual h = left - factor * right and
+        the size of its terms, functions of the output then of
+        :attr:`names`, and the values of the output where pieces meet.
 
-        A double root on that end, such as the threshold temperature of
-        contrail formation at liquid saturation (U = 1), where the mixing
-        line touches the saturation curve, has no change of sign to find:
-        it is the end itself, where the two members agree to the rounding.
-        Only an end inside the interval searched (``interval``).
+        The size sums |p dh/dp| over the inputs, coefficients and
+        constants (0 where p is 0, whatever dh/dp), and the magnitudes of
+        the terms of both members (a member that is not a sum, one term):
+        the scale of the rounding of h where it is zero, the partial
+        derivatives counting the data, the terms what they miss.
         """
-        from nomogram._roots import NONE, ONE
+        left, right = self.equation_members
+        factor = self._member_factor
+        residual = left - factor * right
+        output = self.output.identifier
+        names = (output, *self.names)
+        y = sympy.Symbol(output, real=True)
+        slope = compile_numeric(sympy.diff(residual, y), names)
+        partials = [
+            compile_numeric(sympy.diff(residual, sympy.Symbol(name, real=True)), names)
+            for name in self.names
+        ]
+        terms = [
+            (compile_numeric(term, names), weight)
+            for member, weight in ((left, 1.0), (right, factor))
+            for term in (member.args if isinstance(member, sympy.Add) else (member,))
+            if term != 0
+        ]
 
-        left, right, fixed, factor = functions
-        low, high = interval
-        rows = np.flatnonzero(sought & (status == NONE))
-        if not rows.size:
-            return
-        inputs = [a[rows] for a in flat]
-        for index, _side in self._relative_ends:
-            end = inputs[index]
-            with np.errstate(all="ignore"):
-                lhs = np.asarray(left(end, *inputs, *fixed), dtype=float)
-                rhs = np.asarray(factor * right(end, *inputs, *fixed), dtype=float)
-            scale = np.maximum(np.maximum(np.abs(lhs), np.abs(rhs)), 1e-300)
-            zero = np.abs(lhs - rhs) <= 8 * np.finfo(float).eps * scale
-            open_rows = status[rows] == NONE
-            take = zero & open_rows & np.isfinite(end) & (end >= low) & (end <= high)
-            roots[rows[take]] = end[take]
-            status[rows[take]] = ONE
+        def size(y: Any, *values: Any) -> Any:
+            total: Any = 0.0
+            for value, partial in zip(values, partials, strict=True):
+                with np.errstate(all="ignore"):
+                    term = np.abs(value * np.asarray(partial(y, *values), dtype=float))
+                # An input of 0 adds nothing, even where dh/dp is infinite
+                # (sqrt(p) at p = 0).
+                total = total + np.where(np.asarray(value) == 0, 0.0, term)
+            for term, weight in terms:
+                total = total + np.abs(
+                    weight * np.asarray(term(y, *values), dtype=float)
+                )
+            return total
+
+        fixed = {c.identifier: c.value for c in self.coefficients}
+        fixed |= {k.identifier: k.value for k in self.constants}
+        valued = residual.subs(
+            {s: fixed[s.name] for s in residual.free_symbols if s.name in fixed}
+        )
+        return slope, size, _junctions_in(valued, y)
+
+    def _every_root(
+        self,
+        values: Mapping[str, Any],
+        search: tuple[float, float] | None,
+        skip: Any = None,
+    ) -> Any:
+        """Every root of an implicit equation for each set of inputs, with
+        what the search found (:class:`nomogram._roots.Roots`, shaped like
+        the inputs; status -1 where not sought: an input NaN, or ``skip``)."""
+        from nomogram._roots import NONE, Roots, solve
+
+        low, high = self._search_interval(search)
+        left, right = self._members_functions
+        slope, size, junctions = self._criterion_functions
+        fixed = [c.value for c in self.coefficients]
+        fixed += [k.value for k in self.constants]
+        factor = self._member_factor
+
+        def members(y: Any, *inputs: Any) -> tuple[Any, Any]:
+            return left(y, *inputs, *fixed), factor * right(y, *inputs, *fixed)
+
+        arrays = [np.asarray(values[v.identifier], dtype=float) for v in self.inputs]
+        shape = np.broadcast_shapes(*(a.shape for a in arrays)) if arrays else ()
+        flat = [np.broadcast_to(a, shape).reshape(-1) for a in arrays]
+        sought = np.ones(math.prod(shape), dtype=bool)
+        for array in flat:
+            sought &= ~np.isnan(array)
+        if skip is not None:
+            sought &= ~np.broadcast_to(np.asarray(skip, dtype=bool), shape).reshape(-1)
+        value = np.full(sought.shape, np.nan)
+        status = np.full(sought.shape, -1)  # not sought
+        every = np.full((sought.size, 0), np.nan)
+        double = np.zeros((sought.size, 0), dtype=bool)
+        if sought.any() and low <= high:
+            inputs = [a[sought] for a in flat]
+            # Beyond a relative bound of the output, no root is sought (the
+            # root above the maximum threshold temperature of contrail
+            # formation); its exact value ends the search, where the
+            # residual is tested like at any end.
+            bottom = np.full(inputs[0].shape if inputs else (), -math.inf)
+            top = np.full(bottom.shape, math.inf)
+            for index, side in self._relative_ends:
+                if side == "most":
+                    top = np.minimum(top, inputs[index])
+                else:
+                    bottom = np.maximum(bottom, inputs[index])
+            found = solve(
+                members,
+                inputs,
+                low,
+                high,
+                slope=lambda y, *v: slope(y, *v, *fixed),
+                size=lambda y, *v: size(y, *v, *fixed),
+                within=(bottom, top),
+                junctions=junctions,
+            )
+            value[sought], status[sought] = found.value, found.status
+            width = found.every.shape[-1]
+            every = np.full((sought.size, width), np.nan)
+            double = np.zeros((sought.size, width), dtype=bool)
+            every[sought] = found.every.reshape(found.value.size, width)
+            double[sought] = found.double.reshape(found.value.size, width)
+        elif sought.any():
+            status[sought] = NONE
+        width = every.shape[-1]
+        return Roots(
+            value.reshape(shape),
+            status.reshape(shape),
+            every.reshape((*shape, width)),
+            double.reshape((*shape, width)),
+        )
 
     def _solve(
         self,
@@ -2047,69 +2160,26 @@ class Formulation:
         itself, a system at its trial points): no warning filter changed,
         which would act on every thread.
         """
-        from nomogram._roots import NONE, SEVERAL, UNDETERMINED, solve
+        from nomogram._roots import CONTINUUM, NONE, SEVERAL, UNDETERMINED
 
-        low, high = self._search_interval(search)
-        left, right = self._members_functions
-        fixed = [c.value for c in self.coefficients]
-        fixed += [k.value for k in self.constants]
-        factor = self._member_factor
-        ends = self._relative_ends
-
-        def members(y: Any, *inputs: Any) -> tuple[Any, Any]:
-            lhs, rhs = left(y, *inputs, *fixed), factor * right(y, *inputs, *fixed)
-            if not ends:
-                return lhs, rhs
-            # Beyond a relative bound of the output, no root is sought: the
-            # residual is undefined there (the root above the maximum
-            # threshold temperature of contrail formation).
-            beyond: Any = False
-            for index, side in ends:
-                # The exact end: the rounding a domain check allows for a
-                # value converted between units would let a double root
-                # slip just beyond it.
-                beyond = beyond | _beyond_relative(
-                    y, inputs[index], side, rounded=False
-                )
-            return np.where(beyond, np.nan, lhs), np.where(beyond, np.nan, rhs)
-
-        arrays = [np.asarray(values[v.identifier], dtype=float) for v in self.inputs]
-        shape = np.broadcast_shapes(*(a.shape for a in arrays)) if arrays else ()
-        flat = [np.broadcast_to(a, shape).reshape(-1) for a in arrays]
-        sought = np.ones(math.prod(shape), dtype=bool)
-        for array in flat:
-            sought &= ~np.isnan(array)
-        if skip is not None:
-            sought &= ~np.broadcast_to(np.asarray(skip, dtype=bool), shape).reshape(-1)
-        flat_roots = np.full(sought.shape, np.nan)
-        flat_status = np.full(sought.shape, -1)  # not sought
-        if sought.any() and low <= high:
-            got, codes = solve(members, [a[sought] for a in flat], low, high)
-            flat_roots[sought], flat_status[sought] = got, codes
-            if ends:
-                self._root_at_ends(
-                    flat_roots,
-                    flat_status,
-                    sought,
-                    flat,
-                    (left, right, fixed, factor),
-                    (low, high),
-                )
-        elif sought.any():
-            flat_status[sought] = NONE
-        roots, status = flat_roots.reshape(shape), flat_status.reshape(shape)
+        found = self._every_root(values, search, skip)
+        roots, status = found.value, found.status
         reasons = (
             (NONE, "no root in the interval searched"),
             (SEVERAL, "several roots: narrow the interval (a domain, or search=)"),
             (UNDETERMINED, "a residual undefined inside the bracket of a root"),
+            (
+                CONTINUUM,
+                "a residual zero to the precision of the data over a whole stretch",
+            ),
         )
-        found = [
+        counted = [
             f"{int(np.sum(status == code))} with {text}"
             for code, text in reasons
             if np.any(status == code)
         ]
-        if found and not quiet:
-            message = f"{self.key}: NaN for " + "; ".join(found)
+        if counted and not quiet:
+            message = f"{self.key}: NaN for " + "; ".join(counted)
             warnings.warn(message, RootWarning, stacklevel=4)
         return roots
 
