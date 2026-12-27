@@ -39,9 +39,9 @@ the ends of the cell, the point and those floats decide: each of the three
 floats where h is zero to the precision of the data, and has collapsed
 from the scale of the cell, is a root; roots next to each other are one,
 simple where h has opposite signs on either side of them, double
-otherwise, the sign beyond an end of the cell read at the first float past
-it where h is not zero to the precision of the data (a simple root whose
-change of sign lies at that end is the grid's or the next cell's, one at
+otherwise, the sign beyond an end of the cell read past the band where h
+is zero to the precision of the data (a simple root whose change of sign
+lies at that end is the grid's or the next cell's, one whose band reaches
 an end of the interval that end's); a bracket opens between two of those
 five floats next to each other, neither a root, where h changes sign. A
 root without a change of sign is a point where the residual is zero to
@@ -844,13 +844,15 @@ def _across_a_jump(
     their middle is zero to the precision of the data).
 
     Roots that reach an end of the cell, a sample of the grid, take the
-    sign of h at the first float beyond it where h is not zero to the
-    precision of the data, 1, 2, 4... spacings of the floats at the larger
-    end of the cell out, up to 2**63 of them (none further: a side without
-    a value); a simple one whose change of sign lies at that
-    end or beyond, which the grid or the next cell counts already, is left
-    to them, and one at an end of the row's interval to the root of that
-    end and the grid.
+    sign of h beyond it: at the first of 1, 2, 4... spacings of the floats
+    at the larger end of the cell out, up to 2**63 of them, where h is not
+    zero to the precision of the data, a step past an end of the row's
+    interval brought back to that end (none further, or a value undefined
+    on the way: a side without a value, the root double). A simple one
+    whose change of sign lies at that end or beyond, which the grid or the
+    next cell counts already, is left to them; one whose band of zeros
+    reaches an end of the row's interval, to the root of that end and the
+    grid.
     """
     rows, a, b, h_a, h_b, point = cell
     left = np.maximum(np.nextafter(point, -np.inf), a)
@@ -867,12 +869,12 @@ def _across_a_jump(
         )
         sign = np.where(root, 0.0, np.sign(h))
     # A float beside the point that is an end of the cell carries its root
-    # there; the side beyond is read at the first float past that end where
-    # h is not zero to the precision of the data, 1, 2, 4... spacings of the
-    # floats at the larger end of the cell out (at 0, those of the end are
-    # denormal), up to 2**63 of them: that band of zeros is one root, across
-    # the cells of the grid it may span. Past an end of the row's interval,
-    # the root is that end's.
+    # there; the side beyond is read past the band where h is zero to the
+    # precision of the data, 1, 2, 4... spacings of the floats at the larger
+    # end of the cell out (at 0, those of the end are denormal), up to 2**63
+    # of them: that band is one root, across the cells of the grid it may
+    # span. A step past an end of the row's interval is brought back to it;
+    # where h is zero there too, the root is that end's.
     same = x[:, 1:] == x[:, :-1]
     root[:, 0] |= root[:, 1] & same[:, 0]
     root[:, 4] |= root[:, 3] & same[:, 3]
@@ -882,22 +884,22 @@ def _across_a_jump(
         reach = np.flatnonzero(root[:, 4 * column])
         if not reach.size:
             continue
-        near = [v[reach] for v in inputs]
         start = end[reach]
         step = np.spacing(np.maximum(np.abs(a[reach]), np.abs(b[reach])))
-        pending = np.ones(reach.size, dtype=bool)
+        pending = np.arange(reach.size)
         for _ in range(64):
-            beyond = start + toward * step
-            out = pending & ~((beyond >= near[-2]) & (beyond <= near[-1]))
-            past[reach[out], column] = True
-            pending &= ~out
-            residual, zero = equation.criterion(beyond, near)
-            read = pending & ~zero
-            outside[reach[read], column] = np.sign(residual[read])
-            step = 2.0 * step
-            pending &= zero
-            if not pending.any():
+            if not pending.size:
                 break
+            near = [v[reach[pending]] for v in inputs]
+            beyond = start[pending] + toward * step[pending]
+            out = ~((beyond >= near[-2]) & (beyond <= near[-1]))
+            beyond = np.minimum(np.maximum(beyond, near[-2]), near[-1])
+            residual, zero = equation.criterion(beyond, near)
+            past[reach[pending[out & zero]], column] = True
+            read = ~zero
+            outside[reach[pending[read]], column] = np.sign(residual[read])
+            step = 2.0 * step
+            pending = pending[zero & ~out]
     for k in range(4):
         with np.errstate(invalid="ignore"):
             side = (

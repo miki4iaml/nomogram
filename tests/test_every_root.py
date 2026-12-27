@@ -474,8 +474,17 @@ inputs = [{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", de
         # ... or at the bottom of the interval searched: the root of that
         # end.
         ("x == piecewise((y - 5, y <= 5), (6 - y, y > 5))", 5, 0, [5, 6], [0, 0]),
-        # Both sides reach 0 there: a V, a double root.
+        # Both sides reach 0 there: a V, a double root; also where the
+        # bottom of the interval lies just past the band where h is zero to
+        # the precision of the data, h not zero there.
         ("x == piecewise((5 - y, y < 5), (y - 5, y >= 5))", 0, 0, [5], [1]),
+        (
+            "x + 10 == piecewise((15 - y, y <= 5), (y + 5, y > 5))",
+            float(5 - 50 * np.spacing(5.0)),
+            0,
+            [5],
+            [1],
+        ),
         ("x + 10 == piecewise((10 - y, y < 0), (y + 10, y >= 0))", -5, 0, [0], [1]),
     ],
 )
@@ -522,6 +531,30 @@ criterion = "c"
     ]
     assert ranks[: len(expected)] == pytest.approx(expected, abs=1e-14)
     assert all(math.isnan(value) for value in ranks[len(expected) :])
+
+
+@pytest.mark.parametrize("kink", [1e-300, 1e-200])
+def test_a_v_on_a_tiny_junction_next_to_the_bottom(kink: float) -> None:
+    # h = |y - kink| at a junction of the grid next to 0, the bottom of the
+    # interval: the steps past the kink, from the spacing of the floats at
+    # the larger end of its cell, overshoot 0 and are brought back to it,
+    # where h is not zero.
+    def members(y: np.ndarray, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        return np.where(y <= kink, kink - y, y - kink), x + 0.0 * y
+
+    def slope(y: np.ndarray, x: np.ndarray) -> np.ndarray:
+        return np.where(y <= kink, -1.0, 1.0) + 0.0 * y
+
+    found = _roots.solve(
+        members,
+        [np.array([0.0])],
+        0.0,
+        10.0,
+        slope=slope,
+        junctions=(kink,),
+    )
+    assert roots_of(found) == [[kink]]
+    assert found.double.tolist() == [[True]]
 
 
 #: A V of slopes -1 and 2, called with its kink at y = m, an input: the
