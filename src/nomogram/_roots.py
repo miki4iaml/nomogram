@@ -39,12 +39,13 @@ the ends of the cell, the point and those floats decide: each of the three
 floats where h is zero to the precision of the data, and has collapsed
 from the scale of the cell, is a root; roots next to each other are one,
 simple where h has opposite signs on either side of them, double
-otherwise, the sign beyond an end of the cell read at the float past it
-(a simple root whose change of sign lies at that end is the grid's or the
-next cell's); a bracket opens between two of those five floats next to
-each other, neither a root, where h changes sign. A root without a change
-of sign is a point where the residual is zero to the precision of the
-data,
+otherwise, the sign beyond an end of the cell read at the first float past
+it where h is not zero to the precision of the data (a simple root whose
+change of sign lies at that end is the grid's or the next cell's, one at
+an end of the interval that end's); a bracket opens between two of those
+five floats next to each other, neither a root, where h changes sign. A
+root without a change of sign is a point where the residual is zero to
+the precision of the data,
 
     |left - right| <= 8 eps size,
 
@@ -843,9 +844,12 @@ def _across_a_jump(
     their middle is zero to the precision of the data).
 
     Roots that reach an end of the cell, a sample of the grid, take the
-    sign of h at the float beyond it; a simple one whose change of sign
-    lies at that end or beyond, which the grid or the next cell counts
-    already, is left to them.
+    sign of h at the first float beyond it where h is not zero to the
+    precision of the data, 1, 2, 4... floats out, up to 2**12 (none further:
+    a side without a value); a simple one whose change of sign lies at that
+    end or beyond, which the grid or the next cell counts already, is left
+    to them, and one at an end of the row's interval to the root of that
+    end and the grid.
     """
     rows, a, b, h_a, h_b, point = cell
     left = np.maximum(np.nextafter(point, -np.inf), a)
@@ -862,18 +866,33 @@ def _across_a_jump(
         )
         sign = np.where(root, 0.0, np.sign(h))
     # A float beside the point that is an end of the cell carries its root
-    # there; the side beyond is read at the float beyond that end.
+    # there; the side beyond is read at the first float past that end where
+    # h is not zero to the precision of the data, 1, 2, 4... floats out, up
+    # to 2**12. Past an end of the row's interval, the root is that end's.
     same = x[:, 1:] == x[:, :-1]
     root[:, 0] |= root[:, 1] & same[:, 0]
     root[:, 4] |= root[:, 3] & same[:, 3]
     outside = np.full(h.shape[:1] + (2,), np.nan)
-    for column, end, toward in ((0, a, -np.inf), (1, b, np.inf)):
+    past = np.zeros(h.shape[:1] + (2,), dtype=bool)
+    for column, end, toward in ((0, a, -1.0), (1, b, 1.0)):
         reach = np.flatnonzero(root[:, 4 * column])
-        if reach.size:
-            beyond = np.nextafter(end[reach], toward)
-            outside[reach, column] = np.sign(
-                equation.criterion(beyond, [v[reach] for v in inputs])[0]
-            )
+        if not reach.size:
+            continue
+        near = [v[reach] for v in inputs]
+        start = end[reach]
+        step = np.abs(np.nextafter(start, toward * np.inf) - start)
+        pending = np.ones(reach.size, dtype=bool)
+        for power in range(13):
+            beyond = start + toward * step * 2.0**power
+            out = pending & ~((beyond >= near[-2]) & (beyond <= near[-1]))
+            past[reach[out], column] = True
+            pending &= ~out
+            residual, zero = equation.criterion(beyond, near)
+            read = pending & ~zero
+            outside[reach[read], column] = np.sign(residual[read])
+            pending &= zero
+            if not pending.any():
+                break
     for k in range(4):
         with np.errstate(invalid="ignore"):
             side = (
@@ -911,15 +930,20 @@ def _across_a_jump(
             with np.errstate(invalid="ignore"):
                 simple = before * after < 0
             # A simple root at an end, or whose change of sign lies beyond
-            # it: the exact zero of the grid there, or the next cell.
+            # it: the exact zero of the grid there, or the next cell. At an
+            # end of the row's interval: the root of that end, and the grid.
+            ends = np.zeros(where.size, dtype=bool)
             counted = np.zeros(where.size, dtype=bool)
             if not first:
+                ends |= past[where, 0]
                 counted |= np.sign(h[where, 0]) != before
             if last == 4:
+                ends |= past[where, 1]
                 counted |= np.sign(h[where, 4]) != after
-            add = simple & ~counted
+            add = simple & ~counted & ~ends
             found.add(rows[where[add]], value[add], 1)
-            found.add(rows[where[~simple]], value[~simple], 2, critical=True)
+            twice = ~simple & ~ends
+            found.add(rows[where[twice]], value[twice], 2, critical=True)
 
 
 def _merge(

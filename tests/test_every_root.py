@@ -438,18 +438,38 @@ inputs = [{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", de
 
 
 @pytest.mark.parametrize(
-    ("piece", "roots", "double"),
+    ("written", "low", "x", "roots", "double"),
     [
         # One side reaches 0 at the junction, the other jumps there: h
         # changes sign across it, a simple root.
-        ("piecewise((4 - y, y < 5), (y - 5, y >= 5))", [4.0, 5.0], [False, False]),
-        ("piecewise((y - 5, y <= 5), (6 - y, y > 5))", [5.0, 6.0], [False, False]),
+        ("x == piecewise((4 - y, y < 5), (y - 5, y >= 5))", 0, 0, [4, 5], [0, 0]),
+        ("x == piecewise((y - 5, y <= 5), (6 - y, y > 5))", 0, 0, [5, 6], [0, 0]),
+        # ... where h is zero to the precision of the data at the floats
+        # beside the junction too (10 + x rounds), or on the root a few
+        # floats off it.
+        (
+            "x + 10 == piecewise((y + 4.9, y <= 5.1), (16.1 - y, y > 5.1))",
+            0,
+            0,
+            [5.1, 6.1],
+            [0, 0],
+        ),
+        (
+            "x + 10 == piecewise((y + 4.9, y <= 5.1), (16.1 - y, y > 5.1))",
+            0,
+            -1e-14,
+            [5.1 - 1e-14, 6.1 + 1e-14],
+            [0, 0],
+        ),
+        # ... or at the bottom of the interval searched: the root of that
+        # end.
+        ("x == piecewise((y - 5, y <= 5), (6 - y, y > 5))", 5, 0, [5, 6], [0, 0]),
         # Both sides reach 0 there: a V, a double root.
-        ("piecewise((5 - y, y < 5), (y - 5, y >= 5))", [5.0], [True]),
+        ("x == piecewise((5 - y, y < 5), (y - 5, y >= 5))", 0, 0, [5], [1]),
     ],
 )
 def test_a_kink_at_a_junction_kept_in_the_grid(
-    piece: str, roots: list[float], double: list[bool]
+    written: str, low: float, x: float, roots: list[float], double: list[int]
 ) -> None:
     # The junction, a number of the expression, is a sample of the grid:
     # the sign of h beyond it, in the next cell, tells a simple root from a
@@ -460,7 +480,7 @@ def test_a_kink_at_a_junction_kept_in_the_grid(
             + f"""
 [formulations.f]
 label = "f"
-expression = "x == {piece}"
+expression = "{written}"
 {extra}
 fixed_units = true
 citations = [{{ reference = "src" }}]
@@ -468,28 +488,28 @@ output = {{ identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", de
 inputs = [{{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", description = "x" }}]
 
 [[formulations.f.domains]]
-bounds = {{ y = [0.0, 10.0] }}
+bounds = {{ y = [{low}, 10.0] }}
 criterion = "c"
 """
         )
         return load_catalog([entry]).formulations["f"]
 
-    found = formulation()._every_root({"x": np.array(0.0)}, None)
-    assert roots_of(found) == [roots]
-    assert found.double.tolist() == double
+    found = formulation()._every_root({"x": np.array(x)}, None)
+    assert roots_of(found) == [pytest.approx(roots, abs=1e-14)]
+    assert found.double.tolist() == [bool(twice) for twice in double]
     ranks = []
     for rank in (1, 2, 3):
         ranked = formulation(f"root = {{ rank = {rank} }}")
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RootWarning)
-            value = ranked.evaluate(x=Q_(0.0, ""))
+            value = ranked.evaluate(x=Q_(x, ""))
         ranks.append(float(value.magnitude))
     expected = [
         root
         for root, twice in zip(roots, double, strict=True)
         for _ in range(1 + twice)
     ]
-    assert ranks[: len(expected)] == expected
+    assert ranks[: len(expected)] == pytest.approx(expected, abs=1e-14)
     assert all(math.isnan(value) for value in ranks[len(expected) :])
 
 
