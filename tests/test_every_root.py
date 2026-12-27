@@ -461,11 +461,22 @@ inputs = [{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", de
             [5.1 - 1e-14, 6.1 + 1e-14],
             [0, 0],
         ),
+        # ... or at 0, where the floats beside it are denormal and the band
+        # where h is zero to the precision of the data spans several cells
+        # of the grid.
+        (
+            "x + 1e3 == piecewise((y + 1e3, y <= 0), (1001 - y, y > 0))",
+            -5,
+            0,
+            [0, 1],
+            [0, 0],
+        ),
         # ... or at the bottom of the interval searched: the root of that
         # end.
         ("x == piecewise((y - 5, y <= 5), (6 - y, y > 5))", 5, 0, [5, 6], [0, 0]),
         # Both sides reach 0 there: a V, a double root.
         ("x == piecewise((5 - y, y < 5), (y - 5, y >= 5))", 0, 0, [5], [1]),
+        ("x + 10 == piecewise((10 - y, y < 0), (y + 10, y >= 0))", -5, 0, [0], [1]),
     ],
 )
 def test_a_kink_at_a_junction_kept_in_the_grid(
