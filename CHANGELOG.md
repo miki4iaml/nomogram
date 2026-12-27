@@ -241,7 +241,14 @@ and this project adheres to
   bounded on both sides now counts with a sign only where every part of
   the function is finite inside the box examined, the function then
   continuous there (a part infinite at an end of the box, as 1/T at 0 K
-  in exp(a/T), still leaves it proven).
+  in exp(a/T), still leaves it proven). `invert` then refuses a search
+  interval at an end of which the value of the source in floats is not
+  that limit and steps back from the float next to it (atan(1/t) at 0
+  of [−1, 0]), where the inverse gave NaN for every target.
+- `monotonicity` raised an error from SymPy's printer at a junction
+  where a branch has no value, a range of values for SymPy (atan(1/t) at
+  0); the junction is now one that cannot be bounded, and the
+  monotonicity unproven.
 - `NumericalInverse.evaluate` gave NaN for every target when its source
   has a value at neither end of the search interval (an inverse built
   directly: `invert` refuses such an interval). Each end is now moved

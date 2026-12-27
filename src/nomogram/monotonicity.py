@@ -15,8 +15,9 @@ the function is finite there, inside the box (a function bounded across a
 pole of its argument, as atan(1/x) at 0, jumps). A part infinite at an end
 of the box, as 1/T at 0 K in exp(a/T), takes the function to its limit
 there; its value in floats at that end, which may not be that limit
-(atan(1/x) at 0 of [-1, 0]), is not checked. The box is halved where the
-bounds are too wide (geometrically where an interval spans decades), up to
+(atan(1/x) at 0 of [-1, 0]), is not checked here, but by
+:func:`~nomogram.inversion.invert`. The box is halved where the bounds are
+too wide (geometrically where an interval spans decades), up to
 :data:`BOX_BUDGET` sub-boxes. A point where the derivative has the
 opposite sign refutes the claim. The monotonicity is strict for one input
 when no branch is constant (an analytic function whose derivative, of one
@@ -710,6 +711,8 @@ def _jump(
     point = {symbols[k]: sympy.Float(cut)}
     step = (sign * (after - before)).xreplace(point)
     size = abs(before.xreplace(point))
+    if _without_value(step, size):
+        return None
     others = tuple(c for j, c in enumerate(cell) if j != k)
     rest = tuple(s for j, s in enumerate(symbols) if j != k)
     if not others:
@@ -789,6 +792,15 @@ def _inner(cell: Box, spans: list[list[tuple[float, float]]]) -> Box:
     return tuple(inner)
 
 
+def _without_value(*expressions: Any) -> bool:
+    """Whether an expression at a junction has no value to bound: a range
+    of values, as atan(1/x) at 0 for SymPy, an infinity of no sign or an
+    undefined value."""
+    import sympy
+
+    return any(e.has(sympy.AccumBounds, sympy.zoo, sympy.nan) for e in expressions)
+
+
 def _junction(
     before: Any,
     after: Any,
@@ -813,9 +825,11 @@ def _junction(
     point = {symbols[k]: sympy.Float(cut)}
     # Positive where the value goes the way of the branches.
     step = (sign * (after - before)).xreplace(point)
+    size = abs(before.xreplace(point))
+    if _without_value(step, size):
+        return None
     if step.xreplace(dict(constants)) == 0:
         return 0.0, (), 0.0
-    size = abs(before.xreplace(point))
     margin = step + JUNCTION_TOLERANCE * size
     others = tuple(c for j, c in enumerate(cell) if j != k)
     rest = tuple(s for j, s in enumerate(symbols) if j != k)

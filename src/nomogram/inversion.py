@@ -551,6 +551,35 @@ def _not_monotonic(
     return "" if direction is not None else why
 
 
+def _end_stepping_back(
+    formulation: Formulation, interval: tuple[float, float], direction: str
+) -> float | None:
+    """The end of the search interval where the value of the source steps
+    back, beyond :data:`STEP_BACK_TOLERANCE` of it, from its value at the
+    float next to it inside, against the direction proven; None for none.
+
+    The proof of monotonicity takes a part infinite at an end of the
+    interval to its limit there, but the value of the source in floats at
+    that end may not be that limit: atan(1/x) is pi/2 at 0, its limit -pi/2
+    from below. Where it is (exp(a/T) at 0 K), the values agree.
+    """
+    low, high = interval
+    points = np.array([low, np.nextafter(low, high), np.nextafter(high, low), high])
+    values = np.asarray(_forward(formulation)(points), dtype=float)
+    sign = 1.0 if direction == "increasing" else -1.0
+    for end, outer, inner in (
+        (low, values[0], values[1]),
+        (high, values[3], values[2]),
+    ):
+        if not (np.isfinite(outer) and np.isfinite(inner)):
+            continue
+        # Positive where the value goes the way of the direction proven.
+        step = sign * (inner - outer) if end == low else sign * (outer - inner)
+        if step < -STEP_BACK_TOLERANCE * max(abs(outer), abs(inner)):
+            return end
+    return None
+
+
 def _checked_monotonicity(
     formulation: Formulation,
     solve_for: str,
@@ -561,9 +590,11 @@ def _checked_monotonicity(
 
     Proven, or refuted by steps back at junctions only, none beyond
     :data:`STEP_BACK_TOLERANCE` of the value, or none wider than
-    ``step_back`` on the input; otherwise checked on samples, which a step
-    back beyond the rounding refutes, as does a sample where the source is
-    undefined.
+    ``step_back`` on the input, and at each end of the interval a value
+    that does not step back, beyond :data:`STEP_BACK_TOLERANCE`, from that
+    at the float next to it inside; otherwise checked on samples, which a
+    step back beyond the rounding refutes, as does a sample where the
+    source is undefined.
 
     Raises
     ------
@@ -586,7 +617,18 @@ def _checked_monotonicity(
         measure = verdict.steps if step_back is None else verdict.widths
         beyond = {cut: value for cut, value in measure.items() if value > limit}
         if not beyond:
-            return verdict
+            end = _end_stepping_back(formulation, interval, verdict.direction)
+            if end is None:
+                return verdict
+            msg = (
+                f"{formulation.key} steps back at {solve_for} = {end!r}, an end "
+                f"of the search interval [{low!r}, {high!r}], beyond "
+                "STEP_BACK_TOLERANCE of its value at the float next to it, "
+                "inside: a part infinite there takes it to a limit that its "
+                "value there is not; give a search interval that stops short "
+                "of it"
+            )
+            raise InversionError(msg)
         junction = max(beyond, key=beyond.__getitem__)
         # The width step_back must reach to accept every step back.
         needed = max(verdict.widths.values())

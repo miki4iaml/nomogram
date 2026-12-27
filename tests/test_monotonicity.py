@@ -24,6 +24,7 @@ from nomogram.monotonicity import (
     Plateau,
     monotonicity,
 )
+from nomogram.units import Q_
 
 SOURCE = """
 [references.src]
@@ -259,6 +260,74 @@ def test_a_saturation_vapour_pressure_is_proven_from_0_k(key: str) -> None:
         "increasing",
         True,
     )
+
+
+@pytest.mark.parametrize(
+    "expression", ["atan(1 / t) - t / 2 + 3", "1 / (1 + exp(1 / t))"]
+)
+def test_an_end_where_the_value_is_not_the_limit_is_refused(expression: str) -> None:
+    # Proven on [-1, 0] from the limit at 0 of 1 / t, whose value there in
+    # floats is that of the other side (atan(1 / 0) = pi / 2): the inverse
+    # would miss every target. From 0 upward, the value at 0 is the limit.
+    f = one(expression)
+    assert monotonicity(f, "t", (-1.0, 0.0)).status == "proven"
+    with pytest.raises(InversionError, match=r"steps back at t = 0\.0, an end"):
+        invert(f, "t", output=OUTPUT, input=INPUT, method="numerical", search=(-1, 0))
+    inverse = invert(
+        f, "t", output=OUTPUT, input=INPUT, method="numerical", search=(0, 1)
+    )
+    found = inverse.evaluate(y=f.evaluate(t=Q_(0.5, "degC")))
+    assert found.to("degC").magnitude == pytest.approx(0.5)
+
+
+def test_an_end_where_the_value_is_the_limit_is_kept() -> None:
+    # exp(-1 / t) is 0 at 0 in floats, its limit: as exp(a / T) at 0 K.
+    f = one("exp(-1 / t)")
+    inverse = invert(
+        f, "t", output=OUTPUT, input=INPUT, method="numerical", search=(0, 1)
+    )
+    found = inverse.evaluate(y=f.evaluate(t=Q_(0.5, "degC")))
+    assert found.to("degC").magnitude == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize(
+    ("expression", "inputs", "over"),
+    [
+        (
+            "piecewise((atan(1 / t) - t / 2, t < 0), (-t / 2 - 1, t >= 0))",
+            T,
+            (-1.0, 1.0),
+        ),
+        (
+            "piecewise((-t / 2 - 1, t <= 0), (atan(1 / t) - t / 2, t > 0))",
+            T,
+            (-1.0, 1.0),
+        ),
+        (
+            (
+                "piecewise((atan(1 / t) - t / 2 + p / 100, t < 0), "
+                "(-t / 2 - 1 + p / 100, t >= 0))"
+            ),
+            f"{T}, {P}",
+            {"t": (-1.0, 1.0), "p": (0.0, 1.0)},
+        ),
+    ],
+)
+def test_a_junction_without_a_value_cannot_be_bounded(
+    expression: str,
+    inputs: str,
+    over: dict[str, tuple[float, float]] | tuple[float, float],
+) -> None:
+    # atan(1 / t) at the junction t = 0 is a range of values for SymPy.
+    f = one(expression, inputs)
+    found = monotonicity(f, "t", over)
+    assert (found.status, found.direction) == ("unproven", None)
+    assert "the junction t = 0.0 cannot be bounded" in found.method
+    if inputs == T:
+        with pytest.raises(InversionError, match="not monotonic"):
+            invert(
+                f, "t", output=OUTPUT, input=INPUT, method="numerical", search=(-1, 1)
+            )
 
 
 def test_the_budget_bounds_the_search() -> None:

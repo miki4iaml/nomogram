@@ -451,11 +451,11 @@ inputs = [{ identifier = "z", kind = "DimensionlessRatio", unit = "UNITLESS", de
 M = 7.1
 
 
-def around_m(written: str, extra: str = "") -> Formulation:
+def around_m(written: str, extra: str = "", called: str = VEE) -> Formulation:
     """An equation in y, m and d, with y between 0 and 10."""
     entry = (
         SOURCE
-        + VEE
+        + called
         + f"""
 [formulations.f]
 label = "f"
@@ -580,6 +580,58 @@ def test_a_root_beside_a_kink_where_the_residual_jumps(
     found = every(members, 0.0, 10.0, np.array([M]), slope=slope)
     assert found.status == _roots.ONE
     assert roots_of(found) == [pytest.approx([M + 0.02 / right], rel=1e-12)]
+
+
+@pytest.mark.parametrize(
+    ("piece", "roots"),
+    [
+        ("piecewise((-z - 0.05, z <= 0), (2 * z, z > 0))", [M - 0.05, M]),
+        ("piecewise((-z, z < 0), (2 * z - 0.05, z >= 0))", [M, M + 0.025]),
+    ],
+)
+def test_a_root_on_each_side_of_a_kink_where_one_side_reaches_zero(
+    piece: str, roots: list[float]
+) -> None:
+    # One side reaches 0 at the kink, the other jumps from -0.05 there and
+    # crosses 0 further: the root at the float beside the kink does not
+    # close the bracket of the other side.
+    f = around_m(
+        "vee(z = y - m) == d",
+        'calls = { vee = "vee" }',
+        VEE.replace("piecewise((-z, z < 0), (2 * z, z >= 0))", piece),
+    )
+    found = f._every_root({"m": np.array(M), "d": np.array(0.0)}, None)
+    assert found.status == _roots.SEVERAL
+    assert roots_of(found) == [pytest.approx(roots, abs=1e-12)]
+
+
+@pytest.mark.parametrize(("left", "right"), [(1.0, 2.0), (2.0, 1.0), (1.0, 1.0)])
+@pytest.mark.parametrize("dip", [1e-20, 4e-16, 1e-15])
+def test_a_kink_that_dips_below_zero_within_a_float(
+    left: float, right: float, dip: float
+) -> None:
+    # h = left (m - y) or right (y - m), less dip: two roots, m - dip / left
+    # and m + dip / right, which round to m, a double root, but for a dip
+    # of more than a float about m.
+    def members(y: np.ndarray, m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        z = y - m
+        return np.where(z < 0, -left * z, right * z), dip + 0 * y
+
+    def slope(y: np.ndarray, m: np.ndarray) -> np.ndarray:
+        return np.where(y - m < 0, -left, right) + 0.0 * y
+
+    found = every(members, 0.0, 10.0, np.array([M]), slope=slope)
+    if dip < np.spacing(M):
+        assert found.status == _roots.ONE
+        assert roots_of(found) == [[M]]
+        assert found.double.tolist() == [[True]]
+    else:
+        assert found.status == _roots.SEVERAL
+        ((low, high),) = roots_of(found)
+        assert low < M < high
+        assert (low, high) == pytest.approx(
+            (M - dip / left, M + dip / right), abs=np.spacing(M)
+        )
 
 
 # --- Schumann (1996), equation 11, at liquid saturation ----------------------

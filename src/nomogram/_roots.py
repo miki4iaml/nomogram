@@ -34,10 +34,12 @@ changes sign there, a root lies on either side, which finds two roots
 closer than the grid's step. Where the slope jumps there instead of
 collapsing (a kink of h, as at a junction that moves with an input, or a
 pole of h, where h_y has one too), the point is taken all the same, each
-side read at the float next to it, where h may jump too, and a root sought
+side read at the float next to it, where h may jump too: a root is sought
 at the float of the three where |h| is least, a root only where h has
-collapsed there from the scale of the cell. A root without a change of
-sign is a point where the residual is zero to the precision of the data,
+collapsed there from the scale of the cell, and a bracket opens wherever h
+changes sign between the ends of the cell, the point and those floats,
+beside such a root too. A root without a change of sign is a point where
+the residual is zero to the precision of the data,
 
     |left - right| <= 8 eps size,
 
@@ -781,6 +783,7 @@ def _critical(
     )
     inputs = [v[rows] for v in args]
     h_point, zero = equation.criterion(point, inputs)
+    middle, h_middle = point.copy(), h_point.copy()
     left, right = point.copy(), point.copy()
     h_left, h_right = h_point.copy(), h_point.copy()
     jump = np.flatnonzero(~kept)
@@ -806,14 +809,19 @@ def _critical(
         fallen = np.abs(h_point) <= COLLAPSE * scale
     zero &= kept | fallen
     found.add(rows[zero], point[zero], 2, critical=True)
-    # An infinite residual has a sign (a pole); NaN has none.
-    with np.errstate(invalid="ignore"):
-        before = ~zero & (np.sign(h_a) * np.sign(h_left) < 0)
-        after = ~zero & (np.sign(h_b) * np.sign(h_right) < 0)
-    for side, low, high, h_low, h_high in (
-        (before, a, left, h_a, h_left),
-        (after, right, b, h_right, h_b),
+    # A bracket wherever h changes sign between the ends of the cell, the
+    # point and the floats beside it: an infinite residual has a sign (a
+    # pole), NaN has none. Across a jump, a zero on one side says nothing
+    # of the other: there, brackets open even beside a root.
+    open_ = ~zero | ~kept
+    for low, high, h_low, h_high in (
+        (a, left, h_a, h_left),
+        (left, middle, h_left, h_middle),
+        (middle, right, h_middle, h_right),
+        (right, b, h_right, h_b),
     ):
+        with np.errstate(invalid="ignore"):
+            side = open_ & (low < high) & (np.sign(h_low) * np.sign(h_high) < 0)
         brackets.append(
             (rows[side], low[side], high[side], h_low[side], h_high[side], scale[side])
         )
