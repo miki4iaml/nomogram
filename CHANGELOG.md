@@ -45,7 +45,7 @@ Four changes are **incompatible**, marked below.
 - `monotonicity` says whether the monotonicity proven is strict
   (`strict`), and lists the constant branches (`plateaus`) and the jumps
   between branches (`jumps`).
-- A monthly workflow runs the tests on Python 3.14 and 3.15 too; the
+- A workflow, monthly or on demand, tests Python 3.14 and 3.15 too; the
   versions supported remain 3.12 and 3.13.
 
 ### Changed
