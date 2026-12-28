@@ -8,6 +8,29 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-28
+
+Every solution of an inverse or of an implicit equation, or a plain
+statement that there is not exactly one. Three results:
+
+- An inverse gives the set of solutions of a target
+  (`NumericalInverse.solutions()`): a point, an interval, two points or
+  none. The liquid fraction of the IFS is 0 at every temperature below
+  250.16 K: `solutions()` gives that interval, where version 0.11 gave
+  one of its ends.
+- An implicit equation with two roots gives the one its source means, by
+  the direction in which the residual crosses zero there: the plume of a
+  contrail reaches water saturation at one temperature and leaves it at
+  a lower one, equations 13 and 14 of Schumann (1996). Where that root
+  does not exist, the answer is NaN, never the other root.
+- A formulation given by its source for one regime answers in that
+  regime only: 28 functions of z/L, stable or unstable, give NaN in the
+  other one.
+
+Four changes are **incompatible**, marked below: what an inverse gives on
+a constant branch, what `monotonicity` calls proven, the search intervals
+`invert` refuses, and those 28 functions.
+
 ### Added
 
 - A workflow outside the CI runs the tests each month on the Python
@@ -2698,7 +2721,8 @@ First release.
 - Expressions accept `log10`, written `\log_{10}` in LaTeX.
 - README: usage example.
 
-[Unreleased]: https://github.com/miki4iaml/nomogram/compare/v0.11.0...develop
+[Unreleased]: https://github.com/miki4iaml/nomogram/compare/v0.12.0...develop
+[0.12.0]: https://github.com/miki4iaml/nomogram/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/miki4iaml/nomogram/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/miki4iaml/nomogram/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/miki4iaml/nomogram/compare/v0.8.0...v0.9.0
