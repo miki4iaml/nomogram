@@ -2,13 +2,13 @@
 
 An assessment file for those who approve the use of nomogram on a
 laboratory network, in particular one without direct Internet access,
-and for the users who prepare that request. State as of 1 December 2026.
+and for the users who prepare that request. State as of 28 December 2026.
 
 | Item | Value |
 |---|---|
 | Component | nomogram, a Python library of scientific formulas |
-| Published version assessed | 0.11.0 (1 December 2026), on PyPI |
-| State of development | `develop` branch as of 1 December 2026 |
+| Published version assessed | 0.12.0 (28 December 2026), on PyPI |
+| State of development | `develop` branch as of 28 December 2026 |
 | Repository | <https://github.com/miki4iaml/nomogram> |
 | Licence | BSD-3-Clause (code); CC BY 4.0 and CC0 1.0 (third-party data) |
 | Persistent identifier | concept DOI 10.5281/zenodo.23373134 (Zenodo) |
@@ -49,8 +49,8 @@ to a fixed, verifiable text.
 | Input data | Data is plain TOML and JSON, read by the standard library; no serialized Python objects. Formulas are read by a whitelist parser, also tested on random texts; `eval`, `sympify` and `parse_expr` are banned from the code by a blocking rule. |
 | Dependencies | Four direct dependencies (mpmath, numpy, pint, sympy), under permissive licences; matplotlib as an option. |
 | Approach | DevSecOps principles applied from planning to publication on PyPI, with the security features GitHub offers public repositories (section 12). |
-| Development | Protected branches, mandatory review, signed and verified commits, blocking automated checks, code analysis (CodeQL), secret detection. |
-| Alerts | 58 Dependabot alerts, all fixed, none on a run-time dependency; 2 CodeQL alerts, in tests, fixed before merging; no secret detected (section 5.5). |
+| Development | Protected branches, changes through pull requests only, signed and verified commits, blocking automated checks, code analysis (CodeQL), secret detection. |
+| Alerts | 63 Dependabot alerts, 62 fixed, one open for lack of a fixed release, none on a run-time dependency; 2 CodeQL alerts, in tests, fixed before merging; no secret detected (section 5.5). |
 | Publication | Single build, attestations of provenance (SLSA Build Level 2) and of the software bill of materials (SBOM), publication without a stored token, after human approval. |
 | Licences and sources | BSD-3-Clause code; third-party data attributed; every formulation is tied to its source, or declared derived by nomogram. |
 | Regulation | No personal data processed; free software, not monetised; the right of rights holders to opt out respected. |
@@ -64,9 +64,9 @@ evaluates them.
 
 **Run-time dependencies** (package installed without options) [public]:
 
-| Dependency | Version as of 1 December 2026 | Licence |
+| Dependency | Version as of 28 December 2026 | Licence |
 |---|---|---|
-| numpy | 2.5.4 | BSD-3-Clause (and 0BSD, MIT, Zlib, CC0 components) |
+| numpy | 2.5.5 | BSD-3-Clause (and 0BSD, MIT, Zlib, CC0 components) |
 | sympy | 1.14.0 | BSD |
 | mpmath | 1.3.0 | BSD |
 | pint | 0.26.2 | BSD |
@@ -176,8 +176,8 @@ identically in continuous integration [public:
   ([check_image_metadata.py](../scripts/check_image_metadata.py));
 - format of commit messages (Conventional Commits).
 
-**Tests** [public]: 3,238 tests as of 1 December 2026, run on the full,
-blocking matrix; branch coverage measured (99 % as of 1 December
+**Tests** [public]: 3,839 tests as of 28 December 2026, run on the full,
+blocking matrix; branch coverage measured (99 % as of 28 December
 2026), with a floor of 80 % required in every configuration.
 
 **Randomized tests of the expression parser** [public:
@@ -205,7 +205,9 @@ failure can be replayed. They are not coverage-guided fuzzing.
 - **Dependencies**: Dependabot alerts and security updates; grouped
   version updates, once a month, proposed no earlier than seven days
   after their release, so that a compromised release is more likely to
-  be caught before adoption. Security updates follow neither the month
+  be caught before adoption. The minor versions of SymPy and mpmath,
+  which the results depend on, are left out and come by a pull request
+  of their own. Security updates follow neither the month
   nor the seven days: they come as soon as an advisory concerns a
   dependency [public: [dependabot.yml](../.github/dependabot.yml)].
 - **Secrets**: secret scanning and push protection [administrator].
@@ -221,28 +223,33 @@ failure can be replayed. They are not coverage-guided fuzzing.
 ### 5.4 Coding agents
 
 The project uses coding agents (artificial intelligence assistants).
-Every contribution is reviewed and signed by a human, who is accountable
-for it. The instruction files of these agents are treated as code:
+Every contribution made with them is accepted by a human, who is
+accountable for it, on reading its diff or against acceptance criteria
+set beforehand, and its commits are signed. The instruction files of these agents are treated as code:
 maintainer's review, integrity check, and contributions from others read
 as diffs, never run in an environment where an agent works [public:
 [CONTRIBUTING.md](../.github/CONTRIBUTING.md#coding-agents)].
 
 ### 5.5 Alerts raised and handled
 
-As of 1 December 2026 [administrator: Security tab; public: the pull
+As of 28 December 2026 [administrator: Security tab; public: the pull
 requests cited]:
-- **Dependabot alerts**: 58, all fixed, none on a run-time dependency.
-  40 concerned Pillow, which matplotlib brings with the `viz` extra; the
-  lock file was updated the same day ([#66](https://github.com/miki4iaml/nomogram/pull/66)). 18 concerned virtualenv and
-  filelock, which pre-commit brings with the development tools; a
-  Dependabot pull request updated them ([#71](https://github.com/miki4iaml/nomogram/pull/71)).
-- **Dependabot version updates**: five pull requests, merged ([#5](https://github.com/miki4iaml/nomogram/pull/5), [#71](https://github.com/miki4iaml/nomogram/pull/71),
-  [#154](https://github.com/miki4iaml/nomogram/pull/154), [#176](https://github.com/miki4iaml/nomogram/pull/176), [#216](https://github.com/miki4iaml/nomogram/pull/216)), read as diffs since 31 October (section 5.4); the last
-  one showed that pytest 9.2 broke a test, fixed first ([#179](https://github.com/miki4iaml/nomogram/pull/179)). Two were
-  closed by Dependabot itself, their updates taken another way ([#214](https://github.com/miki4iaml/nomogram/pull/214),
-  [#242](https://github.com/miki4iaml/nomogram/pull/242)); one is open and held back ([#254](https://github.com/miki4iaml/nomogram/pull/254)): it brings a release
-  candidate of SymPy 1.15, which changes the printing and the typing of
-  expressions, and nomogram adapts to SymPy 1.15 once it is stable.
+- **Dependabot alerts**: 63, of which 62 fixed, none on a run-time
+  dependency. 41 concern Pillow, which matplotlib brings with the `viz`
+  extra: the lock file was updated the same day for 40 ([#66](https://github.com/miki4iaml/nomogram/pull/66)). The last
+  one (GHSA-rr9w-vmjp-9cg9, medium, 22 December) is open: no release of
+  Pillow fixes it yet. It concerns the `ImageMath` module, which neither
+  nomogram nor matplotlib uses. 22 concerned virtualenv and filelock,
+  which pre-commit brings with the development tools; Dependabot pull
+  requests updated them ([#71](https://github.com/miki4iaml/nomogram/pull/71), [#268](https://github.com/miki4iaml/nomogram/pull/268)).
+- **Dependabot updates**: eight pull requests, merged ([#5](https://github.com/miki4iaml/nomogram/pull/5), [#71](https://github.com/miki4iaml/nomogram/pull/71),
+  [#154](https://github.com/miki4iaml/nomogram/pull/154), [#176](https://github.com/miki4iaml/nomogram/pull/176), [#216](https://github.com/miki4iaml/nomogram/pull/216), [#262](https://github.com/miki4iaml/nomogram/pull/262), [#265](https://github.com/miki4iaml/nomogram/pull/265), [#268](https://github.com/miki4iaml/nomogram/pull/268)), read as
+  diffs since 31 October (section 5.4); one showed that pytest 9.2 broke a
+  test, fixed first ([#179](https://github.com/miki4iaml/nomogram/pull/179)). Four were closed without a merge ([#214](https://github.com/miki4iaml/nomogram/pull/214),
+  [#242](https://github.com/miki4iaml/nomogram/pull/242), [#254](https://github.com/miki4iaml/nomogram/pull/254), [#263](https://github.com/miki4iaml/nomogram/pull/263)), their updates taken another way or held
+  back: the last two brought a release candidate of SymPy 1.15, which
+  changes the printing and the typing of expressions, and nomogram adapts
+  to SymPy 1.15 once it is stable.
 - **CodeQL**: two alerts, both in tests, fixed before their pull request
   was merged: a test variable named like a secret ([#147](https://github.com/miki4iaml/nomogram/pull/147)), an imprecise
   filter of URLs ([#169](https://github.com/miki4iaml/nomogram/pull/169)).
@@ -282,8 +289,8 @@ The maintainer keeps a log of the alerts and of how each was handled
 then the SBOM, which the first command alone does not check:
 
 ```
-gh attestation verify nomogram-0.11.0-py3-none-any.whl --repo miki4iaml/nomogram
-gh attestation verify nomogram-0.11.0-py3-none-any.whl --repo miki4iaml/nomogram --predicate-type https://cyclonedx.org/bom
+gh attestation verify nomogram-0.12.0-py3-none-any.whl --repo miki4iaml/nomogram
+gh attestation verify nomogram-0.12.0-py3-none-any.whl --repo miki4iaml/nomogram --predicate-type https://cyclonedx.org/bom
 ```
 
 ## 7. Installation on a network without Internet access
@@ -293,7 +300,7 @@ A suggested procedure, to adapt to local rules [user]:
    for the target platform:
 
    ```
-   python -m pip download nomogram==0.11.0 --dest packages --only-binary=:all:
+   python -m pip download nomogram==0.12.0 --dest packages --only-binary=:all:
    ```
 
    For a platform or Python version other than the workstation's, add
@@ -305,7 +312,7 @@ A suggested procedure, to adapt to local rules [user]:
 4. On the target workstation, install without network access:
 
    ```
-   python -m pip install --no-index --find-links packages nomogram==0.11.0
+   python -m pip install --no-index --find-links packages nomogram==0.12.0
    ```
 
    To lock versions and digests, use a requirements file with hashes

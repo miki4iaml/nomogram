@@ -8,343 +8,107 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-28
+
+Every solution of an inverse or of an implicit equation, or a plain
+statement that there is not exactly one. Three results:
+
+- An inverse gives the set of solutions of a target
+  (`NumericalInverse.solutions()`): a point, an interval, two points or
+  none. The liquid fraction of the IFS is 0 at every temperature below
+  250.16 K: `solutions()` gives that interval, where version 0.11 gave
+  one of its ends.
+- An implicit equation with two roots gives the one its source means, by
+  the direction in which the residual crosses zero there: the plume of a
+  contrail reaches saturation at one temperature and leaves it at a
+  lower one, over liquid water (equation 13 of Schumann, 1996) and over
+  ice (equation 14). Where that root
+  does not exist, the answer is NaN, never the other root.
+- A formulation given by its source for one regime answers in that
+  regime only: 33 formulations, stable or unstable, give NaN in the
+  other one.
+
+Six changes are **incompatible**, marked below.
+
 ### Added
 
-- A workflow outside the CI runs the tests each month on the Python
-  versions in bugfix that the CI matrix does not cover yet (3.14 and
-  3.15); the supported versions remain those of the matrix (3.12 and
-  3.13).
 - `NumericalInverse.solutions()` gives the set of solutions of each
-  target, a `SolutionSet`: one point; the interval of a constant branch
-  of a piecewise definition, whose ends and their closedness come from
-  the conditions, flagged where an end is that of the interval searched
-  and a constant branch keeps the value beyond it; two points within a
-  step back accepted at a junction, one of them the junction itself
-  where it holds a value of its own; or none, beyond the image or within
-  a gap. The validity domains cut each set, as the
-  `outside` option says. A target equal to the value of a constant
-  branch within `PLATEAU_TOLERANCE` (10⁻¹², relative) has that interval.
-- `monotonicity` says whether the monotonicity it proves is strict
-  (`strict`), and lists the constant branches (`plateaus`, of the new
-  class `Plateau`) and the jumps forward at junctions (`jumps`, in the
-  direction of the branches proven), even when the proof does not
-  conclude.
-- An implicit equation with several roots may give one by its crossing,
-  `root = { crossing = "rising" }` or `"falling"` in the catalog
-  (`Formulation.root_crossing`): the root where left − right goes from
-  below zero to above, or from above to below, as the unknown grows, a
-  double root being both; NaN and a `RootWarning` where there is none, or
-  several, where the residual is zero over a stretch or undefined inside
-  a bracket. A root that disappears is not replaced by the next one, as a
-  count from the bottom would do. The crossing enters the signature of
-  the formulation only where it is written, that of the equation with its
-  members swapped being the reverse, and its rendering says it. In a
-  system, such an equation is solved for that root, its derivatives
-  -h_x / h_y there; `monotonicity` does not try it. The version of the
-  catalog format stays 2, and the catalog page states when it changes.
+  target, a `SolutionSet`: a point, an interval (on a constant branch),
+  two points (across a small step back) or none.
+- An implicit equation may select its root by the direction in which the
+  residual crosses zero, `root = { crossing = "rising" }` or `"falling"`
+  (`Formulation.root_crossing`,
+  [the guide](docs/catalog.md#implicit-equations)).
 - Equations 13 and 14 of Schumann (1996): the temperatures at which the
-  plume of a contrail reaches water saturation, L1, and leaves it, L2
-  (`schumann1996_plume_water_saturation_onset_temperature`,
-  `schumann1996_plume_water_saturation_end_temperature`), and those at
-  which it reaches ice saturation, I1, and leaves it, I2
-  (`schumann1996_plume_ice_saturation_onset_temperature`,
-  `schumann1996_plume_ice_saturation_end_temperature`), each of its own
-  kind of the catalog; the page on contrails takes them from the catalog.
-  L2 does not exist in ambient air supersaturated over liquid water, nor
-  I2 in air supersaturated over ice: NaN, with a `RootWarning`.
+  plume of a contrail reaches and leaves saturation, over liquid water
+  and over ice (`schumann1996_plume_water_saturation_onset_temperature`
+  and three others).
+- `monotonicity` says whether the monotonicity proven is strict
+  (`strict`), and lists the constant branches (`plateaus`) and the jumps
+  between branches (`jumps`).
+- A workflow, monthly or on demand, tests Python 3.14 and 3.15 too; the
+  versions supported remain 3.12 and 3.13.
 
 ### Changed
 
-- **QUDT 3.5.5** (14 December 2026) replaces 3.5.4 in the bundled
-  subset, and the CF standard name table 96 (9 December 2026) replaces
-  95; no CF name nomogram uses changes. The QUDT release holds the last
-  two pull requests from nomogram: `MixingLineSlope` and
-  `SaturationVapourPressureSlope`, the slopes of the criterion of
-  contrail formation, provisional until now, are QUDT's, under the same
-  names and with the same units; no provisional kind is left. The links
-  imported from QUDT take the date of the new extraction.
-- Dependabot proposes the version updates of the dependencies and of the
-  actions once a month; security updates still come as soon as an
-  advisory concerns a dependency, outside that schedule and without the
-  seven days of delay (security and compliance page).
-- **Incompatible**: `NumericalInverse.evaluate` gives NaN, with a
-  `RootWarning` that points to `solutions()`, for a target whose
-  solutions form an interval, whatever the `outside` option, instead of
-  one end of that interval; with `outside="nan"` (the default), the
-  validity domains may cut it to one point, which it then gives. It also
-  gives NaN, with a `RootWarning`, for a target whose solutions
-  `solutions()` does not represent (an interval and a point across a step
-  back, more than two points across steps back, an interval the domains
-  split). This concerns every source with a constant branch:
-  the mixed-phase fraction of the IFS, the profile coefficient of Paulus
-  (1989) at its value Γ₀, and the Charnock coefficients of Fairall et al.
-  (2003) and COARE 3.6. Within a step back accepted at a junction, it
-  still gives one of the two solutions; a target that only one side of
-  the junction reaches now has its solution, no longer NaN.
-- **Incompatible**: `monotonicity` says `"proven"` for monotonicity in
-  the wide sense, a constant branch included, and gives its direction;
-  a function constant over the whole box is proven, without a direction.
-  A derivative bounded at zero on one side counts with that sign, so
-  that x³ is proven increasing over [−1, 1], strictly. `invert` keeps
-  requiring a strictly monotonic source for a closed form, and refuses
-  a source constant over the interval searched; it now accepts the
-  profile coefficient of Paulus (1989) numerically, with a step back
-  accepted.
+- **Incompatible**: `NumericalInverse.evaluate` gives NaN and a
+  `RootWarning` where the solutions form an interval, no longer one of
+  its ends; `solutions()` gives the interval. This concerns any source
+  with a constant branch, such as the mixed-phase fraction of the IFS,
+  the isothermal layers of the standard atmospheres, and roughness
+  lengths and Charnock coefficients of COARE.
+- **Incompatible**: `monotonicity` says `"proven"` for a function with
+  constant branches too; `strict` tells the difference.
 - **Incompatible**: `invert` refuses an empty or reversed search
-  interval, before any method is tried, where it gave the closed form of
-  a strictly monotonic source.
-- The root of an implicit equation is sought between the samples of its
-  residual too, at its critical points: two roots within one step of the
-  grid give NaN and a `RootWarning`, "several roots", instead of
-  "no root" (a pair of close roots of κ-Köhler, or on either side of a
-  kink of the residual that moves with an input, or of a pole); where
-  the residual jumps at such a kink and reaches 0 on one side only, that
-  root is simple, and one beyond it, on the other side, is found too; a
-  root on a relative bound counts with the others, so that the threshold of
-  Schumann (1996) at liquid saturation, with a T_LM above the point
-  where the mixing line touches the saturation curve, gives NaN and
-  "several roots" instead of the lower root. A residual zero to the
-  precision of the data over a whole stretch (identically 0, or over the
-  whole interval searched) gives NaN and says so, instead of
-  "several roots" or "no root". A residual zero to that precision at an
-  end of the interval gives that end: the evaporation duct heights of
-  Fairall et al. (1978) and Frederickson et al. (1994) are 0 m where
-  7.2 q_* - 1.3 T_* vanishes to the precision of the data, as at 0
-  exactly, instead of NaN one float below and about 10⁻¹⁴ m one float
-  above. A root costs about twice as many evaluations, and two to three
-  times the time (some 60 µs a point for KEYPS, 30 before; three times
-  for the Obukhov length of IFS 3.25); the first evaluation of an
-  implicit equation compiles a derivative for each input, coefficient
-  and constant (one to two seconds for IFS 3.25).
-- Newton's method of a system keeps the unknown of an implicit equation
-  within its relative bounds too (T_LC ≤ T_LM). Where the first guess
-  lies beyond them, or beyond where the root is sought, it starts again
-  from passes of the fixed point, as where a residual is undefined
-  there, instead of giving NaN; where the passes give no value, from the
-  first guess, the relative bounds asked of the solution only.
-- `stats` counts a relative bound of the unknown of an implicit equation
-  as a bound: "bounded by a physical domain, a relative bound or its
-  kind"; no count of the catalog changes.
-- **Incompatible**: 28 functions of the stability parameter z/L given by
-  their sources for one regime, stable or unstable, give NaN in the other
-  by default: the source states it, `zeta = [0, inf]` or `[-inf, 0]`,
-  where only the assumptions of the entry said it
-  (`outside="ignore"` still computes them). Five of them, unstable, gain
-  a closed-form inverse for z/L. The enhancement factor
-  of the WMO Guide, `wmo_enhancement_factor`, has a physical domain, a
-  pressure never negative (`basis="physical"` or `"all"`).
-- The domain of the gradient functions of Dyer and Hicks (1970) goes from
-  z/L = -1 to 0, no longer to -0.01, the first value of their table: the
-  source takes them as 1 in neutral conditions and integrates them from 0.
-- **Incompatible**: five more formulations given for one regime give NaN
-  in the other by default: the gradient function of Fleagle and Businger
-  (1980) for Ri > 0, the two of Long (1984) for eta < 0, and the
-  evaporation duct heights of Paulus (1989) for an Obukhov length of the
-  other sign.
+  interval.
+- **Incompatible**: 33 formulations given by their sources for one
+  regime, stable or unstable, give NaN in the other one: 28 functions of
+  z/L, the gradient functions of Fleagle and Businger (1980) and Long
+  (1984), and the evaporation duct heights of Paulus (1989).
+  `outside="ignore"` still computes the explicit ones.
+- **Incompatible**: an implicit equation finds two roots closer than the
+  step of its grid, and gives NaN and a `RootWarning`, "several roots",
+  where it gave one of them or said "no root" (the threshold temperature
+  of Schumann (1996) at saturation, for a T_LM that does not match the
+  slope G). Its evaluation takes two to three times as long.
+- **Incompatible**: `invert` follows the domains of its source, those of
+  several citations and of the formulations it calls included. The
+  inverse of `dyer_hicks1970_richardson_number_unstable` is now
+  numerical, with no closed form, and stops at z/L = -1; that of
+  `iso2533_temperature`, not monotonic with height, raises an error
+  without a `search` interval, where it covered -2 to 2 km only.
+- The gradient functions of Dyer and Hicks (1970) hold from z/L = -1 to
+  0, no longer to -0.01, the first value of their table.
+- QUDT 3.5.5 and the CF standard name table 96 replace 3.5.4 and 95.
+  `MixingLineSlope` and `SaturationVapourPressureSlope`, provisional until
+  now, are QUDT's; no provisional kind is left.
 
 ### Fixed
 
-- `invert` compares the values either side of each junction of a
-  piecewise source where the proof of monotonicity does not conclude: a
-  step back that its samples jumped over went unseen, and one of two
-  solutions, or none, was given without a warning.
-- `NumericalInverse.evaluate` gave a value for a target within a jump
-  small beside the range of the source over the search interval (from 1
-  to 1.5 where the source reaches 10⁸ further on); it now gives NaN with
-  a `RootWarning`.
-- A `System` no longer converges beside two solutions that have just met
-  and vanished, where the residual is small but not zero: it converges
-  where each residual is a few roundings of its terms (`TOLERANCE`, 8
-  machine epsilons instead of 10⁻¹²), or, up to `FLOOR` where only
-  rounding is left to lower, if the step Newton's method still asks for
-  is below 10⁻¹⁰ of each unknown (`STEP`).
-- An implicit equation with a piecewise definition whose value jumps at a
-  fixed junction no longer loses, without a warning, a root next to the
-  junction: with a step back of 10⁻⁵ at y = 5, it gave one of the two
-  roots around 5 for the only one. The residual is now read at the float
-  on either side of the junction too.
-- `monotonicity` no longer calls proven the root of an implicit equation
-  that passes from one branch of the solutions to another, as that of
-  cos(y - x) = 0.5 where one root leaves the interval of the unknown
-  while another enters: the derivative of the equation in its unknown
-  must keep its sign too.
-- `invert` answers for a formulation whose unknown stands both under a
-  function or in an exponent and outside of any, or solves a quartic
-  other than a biquadratic one: SymPy searched for a closed form
-  without end, for the thermal conductivity of ISO 2533 and the stable
-  gradient function of Grachev et al. (2007) in the catalog. No closed
-  form is sought there any longer, and the inverse is numerical; the
-  closed forms of the catalog are unchanged. A quartic of one's own may
-  lose the radicals that SymPy found.
-- The note and the criterion of the critical temperature of Appleman
-  (1953) blamed the pole of the saturation mixing ratio for a NaN at
-  100 hPa and a temperature rise of 60 K: the search tells the pole from
-  a root, and the root, near 178.5 K, lies below the domain of Goff and
-  Gratch (1946); the bound of 273.16 K leaves out the other roots, from
-  just above the boiling point up to about 650 K (not always below
-  10 % of relative humidity) and, below saturation, beyond 10^9 K.
-- `invert` gave a closed form for a source that is not monotonic, such
-  as a quadratic dome (the density of fresh water around 4 °C): one
-  solution of SymPy stood for both, and values with two solutions came
-  out as NaN without a warning. A closed form is now kept only if the
-  source is strictly monotonic over the smallest interval holding the
-  values its validity domains admit on the unknown (those of one citation
-  together, within the physical domains); an open end is checked as far
-  as the ordinary values of the input (5 to 35 in its unit, 278.15 to
-  308.15 K) and at least as far beyond the other end as they are wide,
-  and further where the search interval reaches; without a domain, over
-  those values and the search interval. Its solution is picked on
-  samples taken there, and no longer on ordinary values outside the
-  domains of the unknown. Each branch of a piecewise definition already
-  had to be so, an infinite end now checked at least as far beyond the
-  other end as that interval is wide, or to its end, and no further than
-  the values the domains admit where the branch holds an interval of
-  them; where no proof concludes, a proof over the parts next to the
-  ends of the interval checked, and over the part between them, may
-  still refute, and the samples now include the parts next to the ends,
-  sampled as many times, where the branch must never step back, the ends
-  included where it is finite; the branches must now all go in one
-  direction, their images in the order of the intervals, so that the
-  source is monotonic as a whole, as the domains carried onto the
-  inverse assume; otherwise `"auto"` falls back to the numerical
-  inverse, and `"symbolic"` raises an error that names the verdict.
-  Where the domains admit no value, or a single one, there is no closed
-  form, and `"auto"` without a search interval gives no numerical
-  inverse either. No closed form of the catalog changes.
-- `invert` ignored what the domains and the kinds admit in several cases,
-  a value coming out where two solutions exist, or NaN where there is one:
-  - a numerical inverse searches by default every value the domains admit,
-    those of the citations joined, and no longer only the values common to
-    all: the inverses of `goff1957_ice` and `wmo2008_ice` hold over the
-    whole of their domains, and that of `iso2533_temperature`, which held
-    between -2 and 2 km only, is refused, the temperature not being
-    monotonic with height, unless `search` says where;
-  - a closed form is checked where a domain on the output puts the
-    unknown, and where its kind does when it bounds it on both sides (a
-    fraction, 0 to 1), no longer on 5 to 35 in its unit; an angle in
-    radians is checked on 5 to 35 degrees. No closed form of the catalog
-    changes;
-  - the tolerance of a domain is admitted by the inverse as by its source;
-  - domains that admit no value refuse a numerical inverse too, without
-    `search`;
-  - a closed form admits the values its source admits where several
-    citations state domains. The image of a bound on the input joined the
-    bounds other citations state on the output: the inverse of
-    `schumann1996_maximum_threshold_temperature_fit` accepted temperatures
-    up to 0.25 K beyond the -60 to -10 degC of Schumann (2000). It also
-    stood for the citations that leave the input open, whose values came
-    out as NaN. With a relative bound on the output, among several
-    citations, there is no closed form, and the numerical inverse asks for
-    a search interval where the domains leave the input open;
-  - a source that calls formulations, or is composed of them, has no
-    closed form when they have domains of their own, which it left out: the
-    inverse of `dyer_hicks1970_richardson_number_unstable`, now numerical,
-    accepted any z/L where its parts hold from -1 to -0.01. The default
-    search takes the domains of the formulations fed with the unknown;
-  - the image of a tolerance is kept at one end of a domain where the
-    source has no value beyond the other.
-
-  The refusals say where a closed form was checked when no domain bounds
-  the unknown, and why there is none when a search interval is asked for.
-- `invert` refused the closed form of a piecewise definition continuous
-  at a junction when the rounding of its coefficients made the images of
-  the two branches overlap there; they may now differ by that rounding
-  (`JUNCTION_TOLERANCE`).
-- `monotonicity` could fail to prove a monotonic function because of
-  the unit of its variables: the boxes it halves stopped at a width
-  fixed in the unit, so that the same Köhler curve was proven with the
-  diameter in micrometres and not in metres. Each width is now taken
-  relative to the magnitude of its box (near 0, to a thousandth of the
-  width of the box searched), and the verdict no longer depends on the
-  scale of the unit (a change of origin, from degrees Celsius to
-  kelvins, still moves the magnitudes). A box whose ends multiply or add
-  up beyond the range of a float, such as 1e308 to 1.7e308, no longer
-  raises an error, and a point where it is refuted lies in the box; one
-  of tiny magnitudes, such as 1e-200 to 1e-150, may now be proven, its
-  widths taken relative to them.
-- `NumericalInverse.evaluate` gave NaN for a target on a constant branch
-  whose relative bound admits one end only (y no greater than x on the
-  plateau y = 300 over [250, 300]): the end the bisection returned lay
-  outside. It now gives 300, the solution the bound admits.
-- `NumericalInverse.evaluate` gave NaN for a target that a piecewise
-  definition takes at a junction where it jumps forward, when the branch
-  holding the junction takes it there (x + 10 from 100 included, after
-  x below 100: the target 110). It now gives the junction.
-- `NumericalInverse.evaluate` gave a junction that no branch holds, for
-  a target beyond it, when the bisection fell on it: within a step back
-  accepted there (x below 10, x − 1 above: 10 for the target 12, now 13),
-  or where the source jumps forward (x + 1 above: 10 for the targets 11.5
-  and 12, now 10.5 and 11; 10 for 10.5, within the gap, now NaN with a
-  `RootWarning`).
-- `NumericalInverse.evaluate` gave a value for a target within a gap
-  where the source jumps forward when the image of an end of the search
-  interval is infinite (ln x below 2, ln x + 1 above, searched from 0: 2
-  for the targets 1.0 to 1.6); it now gives NaN with a `RootWarning`.
-- `monotonicity` proved monotonic a piecewise definition with a branch
-  that holds at one point only (5 at t = 1, between two branches t),
-  which it never examined, and one whose derivative mpmath bounds by a
-  complex interval (a fractional power of a negative number, such as
-  the saturation vapour pressure of Ambaum (2020) below 0 K), taken as
-  real. The first is now refuted, the second unproven.
-- `monotonicity` left unproven a piecewise definition nested in a
-  branch of another when the inner definition has no branch where that
-  branch does not hold (x below 5 and x + 1 from 5 to 10, inside x below
-  10 and 20 above): the inverse gave NaN for the target 20, with a
-  warning of a jump forward that is not there; it now gives NaN for a
-  plateau, and `solutions()` the plateau from 10 to the end of the
-  search.
-- `NumericalInverse.evaluate` halved the search interval in the order of
-  the reals: a solution far smaller than the interval came out inexact
-  without a warning (1/x searched from 1e-300 to 1: 18 % off for the
-  target 1e30) or within a false gap (searched from 1e-40 to 1e3), and
-  gave NaN near the largest float. It now halves in the order of
-  floats, down to adjacent floats.
-- A double root of an implicit equation, where its residual does not
-  change sign, was found by chance or not at all, and an end of the
-  search was a root only on a relative bound, by a threshold that
-  depended on the writing of the equation: the threshold of Schumann
-  (1996) at liquid saturation (U = 1) came out 3.7 × 10⁻¹¹ K below
-  T_LM. A point where the residual is zero to the precision of its data,
-  within 8 machine epsilons of the size of its terms, is now a root at
-  every end, a double root at a critical point: T_LM exactly, whether
-  the equation is written as printed, its members multiplied by 10⁶ or
-  their logarithms taken.
-- A loop of a system through an implicit equation could leave its
-  relative bound: through the threshold of Schumann (1996), started
-  above T_LM, Newton's method converged above it, 21 K above from the
-  default start of 300 K at U = 0.42, about 6 × 10⁻⁵ K above at U = 1.
-- `monotonicity` of an implicit equation with a relative bound raised a
-  `ValueError` without an interval of its unknown; it now takes that
-  interval within the bound, over the box of its input, and above 0
-  where the search starts at 0 and the equation is undefined there. An
-  end of an interval below the smallest float (about 5 × 10⁻³²⁴) in
-  absolute value lost its sign, which left strictness unproven (the
-  saturation vapour pressure near 0 K): the threshold of Schumann (1996)
-  is now proven strictly increasing in U up to 0.99.
-- `monotonicity` proved monotonic a function that jumps across a pole of
-  its argument, its value kept bounded by a function such as atan
-  (atan(1/x) − x/2 over [−1, 1]): a sub-box where the derivative is not
-  bounded on both sides now counts with a sign only where every part of
-  the function is finite inside the box examined, the function then
-  continuous there (a part infinite at an end of the box, as 1/T at 0 K
-  in exp(a/T), still leaves it proven). `invert` then refuses a search
-  interval at an end of which the value of the source steps back from
-  that at the float next to it, inside, beyond `STEP_BACK_TOLERANCE` of
-  those values, or of the range of the values at the ends and beside
-  them where it is smaller, and the rounding (as where the value in
-  floats is not that limit: atan(1/t) at 0 of [−1, 0], and atan(1/t) +
-  1e5), where the inverse gave NaN for every target; a junction at an end
-  is still measured as any other.
-- `monotonicity` raised an error from SymPy's printer at a junction
-  where a branch has no value, a range of values for SymPy (atan(1/t) at
-  0); the junction is now one that cannot be bounded, and the
-  monotonicity unproven.
-- `NumericalInverse.evaluate` gave NaN for every target when its source
-  has a value at neither end of the search interval (an inverse built
-  directly: `invert` refuses such an interval). Each end is now moved
-  toward the outermost of 1025 samples between them where the source has
-  a value; with none, `evaluate` and `solutions()` raise an
-  `InversionError`.
+- `invert` keeps a closed form only if the source is strictly monotonic
+  over the values its domains admit: a dome, such as the density of fresh
+  water around 4 °C, gave NaN without a warning for values with two
+  solutions.
+- The inverse of `goff1957_ice` covers its whole domain, 173.15 to
+  273.16 K; that of `schumann1996_maximum_threshold_temperature_fit` no
+  longer answers beyond its own.
+- `invert` no longer searches without end for some closed forms (the
+  thermal conductivity of ISO 2533, the stable gradient function of
+  Grachev et al. 2007): their inverses are numerical.
+- `NumericalInverse.evaluate` gave a wrong value, or NaN, for some targets
+  at a junction between branches or within a gap, and for solutions far
+  smaller than the search interval. `invert` missed a step back at a
+  junction where the proof of monotonicity does not conclude.
+- An implicit equation finds a double root, where its residual touches
+  zero without crossing it: the threshold temperature of Schumann (1996)
+  at saturation is exactly T_LM. It no longer loses a root next to a fixed
+  junction.
+- A `System` no longer converges where two solutions have just vanished,
+  nor beyond a relative bound of its unknown (T_LC ≤ T_LM).
+- `monotonicity` no longer proves monotonic some functions that are not: a
+  jump across a pole, a branch that holds at one point only, a root of an
+  implicit equation that passes to another. Its verdict no longer depends
+  on the scale of the units.
 
 ## [0.11.0] - 2026-12-01
 
@@ -2698,7 +2462,8 @@ First release.
 - Expressions accept `log10`, written `\log_{10}` in LaTeX.
 - README: usage example.
 
-[Unreleased]: https://github.com/miki4iaml/nomogram/compare/v0.11.0...develop
+[Unreleased]: https://github.com/miki4iaml/nomogram/compare/v0.12.0...develop
+[0.12.0]: https://github.com/miki4iaml/nomogram/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/miki4iaml/nomogram/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/miki4iaml/nomogram/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/miki4iaml/nomogram/compare/v0.8.0...v0.9.0
