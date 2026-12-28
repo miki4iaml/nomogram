@@ -504,6 +504,8 @@ def test_coare_guide_gives_the_values_it_states(
 ) -> None:
     import numpy as np
 
+    from nomogram.systems import TOLERANCE
+
     text = COARE_GUIDE.read_text(encoding="utf-8")
     # The equations of the table, in the order of the system, as nomogram
     # writes them in the notation of the page.
@@ -517,11 +519,10 @@ def test_coare_guide_gives_the_values_it_states(
     m, solution = coare_results["m"], coare_results["solution"]
     assert m["u"].size == 109
     assert round(float(m["u"][coare.EXAMPLE]), 1) == 12.1
-    # Three steps for most measurements, four at most.
+    # Three or four steps.
     steps = np.asarray(solution.iterations)
-    assert int(steps.max()) == 4
-    assert np.sum(steps == 3) > np.sum(steps == 4)
-    assert float(np.max(solution.residual)) <= 1e-12
+    assert (int(steps.min()), int(steps.max())) == (3, 4)
+    assert float(np.max(solution.residual)) <= TOLERANCE
     assert round(math.log10(coare_results["passes"][-1])) == -10
     for name, (column, _) in coare.COMPARED.items():
         largest, median = coare_results["deviations"][name]

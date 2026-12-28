@@ -313,6 +313,23 @@ def test_no_solution_gives_nan_and_a_warning() -> None:
     assert math.isnan(solution["y"].magnitude)
 
 
+def test_two_solutions_that_have_vanished_never_converge() -> None:
+    # y = y - (y - 1)^2 - e: 1 is a double solution for e = 0, and there is
+    # none for e > 0, however small the residual, e, at y = 1.
+    f = formulations(
+        entry("fx", "y", "x", ["y"]), entry("fy", "x - (x - 1)**2 - a", "y", ["x", "a"])
+    )
+    system = System("s", "s", (Equation(f["fx"]), Equation(f["fy"])), start={"y": "2"})
+    solution = system.evaluate(a=Q_(0.0, "dimensionless"))
+    assert solution.status == CONVERGED
+    assert one(solution["y"]) == pytest.approx(1.0, abs=1e-6)
+    a = Q_(np.logspace(-14, -4, 41), "dimensionless")
+    with pytest.warns(ConvergenceWarning):
+        solution = system.evaluate(a=a)
+    assert (np.asarray(solution.status) != CONVERGED).all()
+    assert np.isnan(np.asarray(solution["y"].magnitude)).all()
+
+
 def test_the_root_found_depends_on_the_start() -> None:
     # y = y**2: 0 and 1, each found from a start near it.
     system = System(

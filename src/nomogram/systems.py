@@ -29,9 +29,11 @@ no equation gives are the **inputs** of the system.
   table or a polynomial, is a central difference. A set of values
   converges when every residual, relative to the size of its terms (the
   values on each side, and the first-order contribution of each variable,
-  but for the root of a rank), is below :data:`TOLERANCE`, or below
-  :data:`FLOOR` where no step lowers it further, at the rounding of its
-  terms. The unknown of an implicit
+  but for the root of a rank), is below :data:`TOLERANCE`, a few
+  roundings of its terms, or below :data:`FLOOR` where no step lowers it
+  further and the step Newton's method still asks for is below
+  :data:`STEP`: beside two solutions that have just met and vanished, the
+  residual is as small, but the step is not. The unknown of an implicit
   equation stays where :meth:`~nomogram.model.Formulation.evaluate` seeks
   its root (the physical domains on its output, the bounds of its kind,
   and its relative bounds, such as T_LC <= T_LM). Where a residual is
@@ -100,6 +102,7 @@ __all__ = [
     "OUTSIDE",
     "SINGULAR",
     "STATUS",
+    "STEP",
     "TOLERANCE",
     "UNDEFINED",
     "ConvergenceWarning",
@@ -109,12 +112,16 @@ __all__ = [
 ]
 
 #: Largest residual of a converged set of values, relative to the size of
-#: its terms.
-TOLERANCE = 1e-12
+#: its terms: 8 machine epsilons, as for the root of an implicit equation.
+TOLERANCE = 8.0 * float(np.finfo(float).eps)
 
 #: Largest relative residual accepted where no step lowers it further: the
 #: rounding of terms that nearly cancel.
 FLOOR = 1e-8
+
+#: Largest step of Newton's method, relative to each unknown, for a residual
+#: accepted up to :data:`FLOOR`.
+STEP = 1e-10
 
 #: Newton steps, by default, before a set of values is not converged.
 MAX_ITERATIONS = 50
@@ -1008,8 +1015,10 @@ class _Run:
             accepted = self._line_search(
                 x, rows, delta, residual, terms, relative_bounds
             )
+            # Where no step lowers the residual, x has not moved.
             stalled = rows[~accepted]
-            status[stalled[left[stalled] <= FLOOR]] = CONVERGED
+            settled = (np.abs(delta) <= STEP * np.abs(x[rows])).all(axis=1)[~accepted]
+            status[stalled[settled & (left[stalled] <= FLOOR)]] = CONVERGED
             active = rows[accepted]
         return undefined
 

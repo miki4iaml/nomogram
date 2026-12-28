@@ -127,6 +127,12 @@ and this project adheres to
 
 ### Fixed
 
+- A `System` no longer converges beside two solutions that have just met
+  and vanished, where the residual is small but not zero: it converges
+  where each residual is a few roundings of its terms (`TOLERANCE`, 8
+  machine epsilons instead of 10⁻¹²), or, up to `FLOOR` where no step
+  lowers it further, only if the step Newton's method still asks for is
+  below 10⁻¹⁰ of each unknown (`STEP`).
 - An implicit equation with a piecewise definition whose value jumps at a
   fixed junction no longer loses, without a warning, a root next to the
   junction: with a step back of 10⁻⁵ at y = 5, it gave one of the two
