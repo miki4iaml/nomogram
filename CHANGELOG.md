@@ -209,8 +209,11 @@ and this project adheres to
     `schumann1996_maximum_threshold_temperature_fit` accepted temperatures
     up to 0.25 K beyond the -60 to -10 degC of Schumann (2000). It also
     stood for the citations that leave the input open, whose values came
-    out as NaN. A relative bound on the output, among several citations,
-    leaves the inverse numerical.
+    out as NaN. With a relative bound on the output, among several
+    citations, there is no closed form, and the numerical inverse asks for
+    a search interval where the domains leave the input open;
+  - the image of a tolerance is kept at one end of a domain where the
+    source has no value beyond the other.
 
   The refusals say where a closed form was checked when no domain bounds
   the unknown, and why there is none when a search interval is asked for.

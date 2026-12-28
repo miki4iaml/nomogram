@@ -1086,10 +1086,19 @@ def _symbolic(
             imaged,
         )
 
-    stated = _carried_citations(formulation, input.identifier, carried)
+    stated = _carried_citations(
+        formulation,
+        input.identifier,
+        carried,
+        lambda: _image(formulation, forward, samples, kinds),
+    )
     if stated is None:
         # The numerical inverse applies the domains of the source itself.
-        return none
+        return (
+            f"no closed form for {solve_for}: one of several citations bounds "
+            f"{formulation.output.identifier} relative to {solve_for}, which the "
+            "domains of an inverse do not express"
+        )
 
     return Formulation(
         key=key,
@@ -1120,31 +1129,90 @@ def _carried_citations(
     source: Formulation,
     input_identifier: str,
     carried: Callable[..., tuple[ValidityDomain, ...]],
+    image: Callable[[], tuple[float, float]],
 ) -> list[tuple[ValidityDomain, ...]] | None:
     """The domains of each citation, carried onto the inverse so that it
     admits the values the source admits; None where no such domains exist.
 
     Citations combine by union on the source's input, and apart from it on
-    its output. The image of a bound on the input repeats, on the source's
-    output, what the bound says already: it is carried where one citation
-    alone states domains, or where each has an image and none bounds the
-    output. Elsewhere it would join the bounds other citations state on the
-    output, or stand for citations that leave it open. A relative bound on
-    the source's output, written on the inverse's, would join the bounds on
-    the input the same way: it is not carried among several citations.
+    its output. The image of a bound on the input, on the source's output,
+    is carried with it where one citation alone states domains, or where
+    each has an image and none bounds the output. Elsewhere it would join
+    the bounds other citations state on the output, or stand for citations
+    that leave it open: ``image`` then gives that of all the values the
+    citations admit together, which applies with each bound on the output,
+    as a closed form may have a value beyond the range of the source
+    (y**2 at -1, for sqrt(x)). A relative bound on the source's output,
+    written on the inverse's, would join the bounds on the input the same
+    way: it is not carried among several citations.
     """
-    output = source.output.identifier
+    solve_for, output = source.inputs[0].identifier, source.output.identifier
     stating = [c.domains for c in source.citations if c.domains]
     every = [d for domains in stating for d in domains]
-    if len(stating) > 1:
-        if any(output in d.at_most or output in d.at_least for d in every):
-            return None
-        images = [carried(domains) for domains in stating]
-        if any(output in d.bounds for d in every) or not all(
-            any(input_identifier in d.bounds for d in domains) for domains in images
+    several = len(stating) > 1
+    if several and any(output in d.at_most or output in d.at_least for d in every):
+        return None
+    bounding = any(output in d.bounds for d in every)
+    if (not several or not bounding) and all(
+        any(
+            solve_for in d.bounds
+            and np.isfinite(d.bounds[solve_for]).all()
+            and any(input_identifier in c.bounds for c in carried((d,)))
+            for d in domains
+        )
+        for domains in stating
+    ):
+        return [carried(c.domains) for c in source.citations]
+    reached = (
+        image() if any(solve_for in d.bounds for d in every) else (-math.inf, math.inf)
+    )
+    result = []
+    for citation in source.citations:
+        domains = carried(citation.domains, False)
+        if (
+            domains
+            and np.isfinite(reached).any()
+            and (not bounding or any(output in d.bounds for d in citation.domains))
         ):
-            return [carried(c.domains, False) for c in source.citations]
-    return [carried(c.domains) for c in source.citations]
+            range_ = ValidityDomain(
+                citation.domains[0].basis,
+                MappingProxyType({input_identifier: reached}),
+                f"Carried by inversion from {source.key}: the values it takes "
+                "over its domains",
+                citation.domains[0].reference,
+            )
+            domains = (*domains, range_)
+        result.append(domains)
+    return result
+
+
+def _image(
+    formulation: Formulation, forward: Any, samples: Any, kinds: tuple[float, float]
+) -> tuple[float, float]:
+    """The interval of the values of a source, strictly monotonic, over the
+    values of its input the domains admit (:func:`_stated_and_physical`), an
+    end infinite where it is not known. ``samples`` are values admitted."""
+    (x,) = formulation.inputs
+    low, high = np.clip(_stated_and_physical(formulation, x.identifier), *kinds)
+    values = forward(samples)
+    valued = np.flatnonzero(np.isfinite(values))
+    if valued.size < 2:
+        return -math.inf, math.inf
+    first, last = valued[0], valued[-1]
+    increasing = values[last] > values[first]
+    ends = []
+    for end, inner, up in ((low, first, not increasing), (high, last, increasing)):
+        value = float(forward(np.array([end]))[0])
+        if math.isnan(value) and math.isfinite(end):
+            end = _toward_a_value(forward, float(end), float(samples[inner]))
+            value = float(forward(np.array([end]))[0])
+        # Beyond the values inside: unknown, or the other side of a pole.
+        if math.isnan(value) or (
+            value < values[inner] if up else value > values[inner]
+        ):
+            value = math.inf if up else -math.inf
+        ends.append(value)
+    return min(ends), max(ends)
 
 
 def _carried_domains(
@@ -1198,15 +1266,17 @@ def _carried_domains(
                 below, above = domain.tolerance.get(solve_for, (0.0, 0.0))
                 inner = np.clip([low, high], *kinds)
                 outer = np.clip([low - below, high + above], *kinds)
-                ends = sorted(float(v) for v in forward(inner))
-                wider = sorted(float(v) for v in forward(outer))
-                if np.isfinite(ends).all():
+                at_ends = np.asarray(forward(inner), dtype=float)
+                if np.isfinite(at_ends).all():
+                    beyond = np.asarray(forward(outer), dtype=float)
+                    # An end without a value beyond it is not widened.
+                    beyond = np.where(np.isfinite(beyond), beyond, at_ends)
+                    ends, wider = sorted(at_ends.tolist()), sorted(beyond.tolist())
                     bounds[input_identifier] = (ends[0], ends[1])
-                    if np.isfinite(wider).all():
-                        image_tolerance = (
-                            max(ends[0] - wider[0], 0.0),
-                            max(wider[1] - ends[1], 0.0),
-                        )
+                    image_tolerance = (
+                        max(ends[0] - wider[0], 0.0),
+                        max(wider[1] - ends[1], 0.0),
+                    )
                     if any(image_tolerance):
                         tolerance[input_identifier] = image_tolerance
         if source.output.identifier in domain.bounds:

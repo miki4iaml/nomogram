@@ -1182,6 +1182,53 @@ def test_an_inverse_admits_what_the_citations_admit(tables: tuple[str, ...]) -> 
     np.testing.assert_allclose(found.evaluate(y=Q_(y, "")).magnitude, expected)
 
 
+@pytest.mark.parametrize(
+    ("expression", "tables", "beyond"),
+    [
+        ("1 - sqrt(t)", ("t = [0.0, 4.0]", "t = [1.0, inf]"), (3.0,)),
+        ("sqrt(t)", ("t = [0.0, 4.0]", "t = [1.0, inf]"), (-1.0,)),
+        ("sqrt(t)", ("t = [0.0, inf]",), (-1.0,)),
+        ("sqrt(t)", ("t = [0.0, 4.0]", "y = [-5.0, 5.0]"), (-1.0, 3.0)),
+        ("sqrt(t)", ("t = [0.0, inf]", "y = [-5.0, 1.8]"), (-1.0, 1.9)),
+    ],
+)
+def test_a_closed_form_has_no_value_beyond_the_range_of_its_source(
+    expression: str, tables: tuple[str, ...], beyond: tuple[float, ...]
+) -> None:
+    f = one_input(expression, *(f"bounds = {{ {table} }}" for table in tables))
+    found = inverse(f, method="symbolic")
+    inside = f.evaluate(t=Q_(2.25, ""))
+    assert found.evaluate(y=inside).magnitude == pytest.approx(2.25)
+    assert np.isnan(found.evaluate(y=Q_(np.array(beyond), "")).magnitude).all()
+
+
+def test_a_pole_at_an_end_leaves_the_image_open_there() -> None:
+    # 1 / (1 - t) comes to 1 from above: -inf, where floats give +inf at 1.
+    tables = ("bounds = { t = [1.0, 3.0] }", "bounds = { t = [2.0, inf] }")
+    f = one_input("1 / (1 - t)", *tables)
+    found = inverse(f, method="symbolic")
+    t = Q_(np.array([1.001, 1.5, 2.5, 50.0]), "")
+    np.testing.assert_allclose(found.evaluate(y=f.evaluate(t=t)).magnitude, t.magnitude)
+    assert np.isnan(found.evaluate(y=Q_(1.0, "")).magnitude)
+
+
+def test_a_relative_bound_among_citations_is_said_to_refuse_the_closed_form() -> None:
+    f = one_input("2 * t", "bounds = { t = [0.0, 1.0] }", 'at_most = { y = "t" }')
+    with pytest.raises(InversionError, match="bounds y relative to t"):
+        inverse(f, method="symbolic")
+
+
+@pytest.mark.parametrize("other", ["[6.0, 9.0]", "[6.0, inf]"])
+def test_a_tolerance_is_kept_at_one_end_without_a_value_at_the_other(
+    other: str,
+) -> None:
+    # The square root has no value at -0.1.
+    first = "bounds = { t = [0.0, 4.0] }\ntolerance = { t = 0.1 }"
+    f = one_input("sqrt(t)", first, f"bounds = {{ t = {other} }}")
+    back = inverse(f, method="symbolic").evaluate(y=Q_([2.02, 2.03, -1.0], ""))
+    np.testing.assert_allclose(back.magnitude, [4.0804, np.nan, np.nan])
+
+
 def test_the_image_of_a_bound_is_carried_where_it_says_what_the_source_says() -> None:
     def on_y(*tables: str) -> list[Any]:
         found = inverse(one_input("2 * t", *tables))
@@ -1190,8 +1237,17 @@ def test_the_image_of_a_bound_is_carried_where_it_says_what_the_source_says() ->
 
     first = "bounds = { t = [0.0, 1.0] }"
     assert on_y(first, "bounds = { t = [3.0, 4.0] }") == [(0.0, 2.0), (6.0, 8.0)]
-    assert on_y(first, "bounds = { y = [1.0, 9.0] }") == [None, (1.0, 9.0)]
-    assert on_y(first, "bounds = { t = [3.0, inf] }") == [None, None]
+    assert on_y(first, "bounds = { y = [1.0, 9.0] }") == [
+        None,
+        (1.0, 9.0),
+        (0.0, 2.0),
+    ]
+    assert on_y(first, "bounds = { t = [3.0, inf] }") == [
+        None,
+        (0.0, math.inf),
+        None,
+        (0.0, math.inf),
+    ]
 
 
 def test_the_fit_of_schumann_inverts_within_the_bounds_of_its_output() -> None:
