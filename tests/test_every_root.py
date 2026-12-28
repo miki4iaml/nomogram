@@ -437,6 +437,49 @@ inputs = [{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", de
         f.evaluate(x=Q_(1e-3, ""), search=(0.0, 10.0))
 
 
+@pytest.mark.parametrize("junction", [0.0, 5.55, 1e-3])
+def test_the_roots_of_two_pieces_beside_a_fixed_jump(junction: float) -> None:
+    # Two lines meet at a junction with a jump, from 1e-6 to 1 off zero on
+    # either side: their roots, known in closed form, may lie closer to it
+    # than any other sample of the grid, one on each side.
+    rng = np.random.default_rng(3)
+    n = 4000
+    slopes = [rng.choice([-1, 1], n) * 10 ** rng.uniform(-1, 1, n) for _ in "ab"]
+    values = [rng.choice([-1, 1], n) * 10 ** rng.uniform(-6, 0, n) for _ in "ab"]
+    roots = np.stack([junction - v / a for a, v in zip(slopes, values, strict=True)])
+    held = (roots >= -10) & (roots <= 10)
+    held &= np.stack([roots[0] < junction, roots[1] >= junction])
+
+    def line(y: Any, *lines: Any) -> tuple[Any, Any]:
+        a, b, c, d = lines
+        left = y < junction
+        return np.where(left, a, b), np.where(left, c, d)
+
+    def members(y: Any, *lines: Any) -> tuple[Any, Any]:
+        a, v = line(y, *lines)
+        return a * (y - junction) + v, 0 * y
+
+    def size(y: Any, *lines: Any) -> Any:
+        a, v = line(y, *lines)
+        return np.abs(a * y) + np.abs(a * junction) + np.abs(v)
+
+    found = _roots.solve(
+        members,
+        [*slopes, *values],
+        -10.0,
+        10.0,
+        slope=lambda y, *lines: line(y, *lines)[0],
+        size=size,
+        junctions=[junction],
+    )
+    number = held.sum(axis=0)
+    assert (np.isfinite(found.every).sum(axis=1) == number).all()
+    one = number == 1
+    assert (found.status[one] == _roots.ONE).all()
+    expected = np.where(held[0], roots[0], roots[1])[one]
+    assert found.value[one] == pytest.approx(expected, abs=1e-12)
+
+
 @pytest.mark.parametrize(
     ("written", "low", "x", "roots", "double"),
     [

@@ -127,6 +127,11 @@ and this project adheres to
 
 ### Fixed
 
+- An implicit equation with a piecewise definition whose value jumps at a
+  fixed junction no longer loses, without a warning, a root next to the
+  junction: with a step back of 10⁻⁵ at y = 5, it gave one of the two
+  roots around 5 for the only one. The residual is now read at the float
+  on either side of the junction too.
 - `monotonicity` no longer calls proven the root of an implicit equation
   that passes from one branch of the solutions to another, as that of
   cos(y - x) = 0.5 where one root leaves the interval of the unknown
