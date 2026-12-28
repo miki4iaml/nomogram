@@ -327,14 +327,31 @@ def test_the_points_of_table_3() -> None:
     assert onset == pytest.approx(-32.4, abs=0.05)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="the equation gives -57.93 degC, 0.07 K above the -58.0 of Table 3",
-)
-def test_l2_of_table_3() -> None:
-    end = L2.evaluate(**TABLE_3).to("degC").magnitude
-    assert end == pytest.approx(-58.0, abs=0.05)
+def test_the_kerosene_of_table_3_lies_within_the_rounding_of_its_inputs() -> None:
+    # At the inputs printed, L2 comes out 0.07 K above the -58.0 of the table.
+    # These round to them (-59 degC, 42 %, 1.49 Pa/K), and give the eight
+    # temperatures of the column, L2 included, to the tenth printed.
+    inputs: dict[str, Any] = {
+        "T_E": Q_(-59.03, "degC"),
+        "U": Q_(0.4215, ""),
+        "G": Q_(1.4895, "Pa/K"),
+    }
+    printed = ((L1, -32.4), (L2, -58.0), (I1, -27.9), (I2, -58.8))
+    for f, value in printed:
+        found = f.evaluate(**inputs).to("degC").magnitude
+        assert found == pytest.approx(value, abs=0.05), f.key
+    for of, name, highest, threshold in (
+        ("liquid", "T_LM", -42.9, -50.6),
+        ("ice", "T_IM", -39.8, -45.7),
+    ):
+        top = F[f"schumann1996_maximum_threshold_temperature_{of}"].evaluate(
+            G=inputs["G"]
+        )
+        met = F[f"schumann1996_threshold_temperature_{of}"].evaluate(
+            **{name: top, "U": inputs["U"], "G": inputs["G"]}
+        )
+        assert top.to("degC").magnitude == pytest.approx(highest, abs=0.05)
+        assert met.to("degC").magnitude == pytest.approx(threshold, abs=0.05)
 
 
 #: The saturation vapour pressure over liquid water of Sonntag (1994), in

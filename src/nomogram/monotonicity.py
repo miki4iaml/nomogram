@@ -169,7 +169,10 @@ class Monotonicity:
         sign, vanishes at isolated points only. For several inputs, or an
         implicit equation, whose derivative may vanish over a whole value
         of another input, the bounds of the derivative also exclude zero
-        on every sub-box. ``False`` unless the status is ``"proven"``.
+        on every sub-box: ``False`` then says that strictness is not
+        proven, not that the function is constant anywhere (p * t**3 over
+        a t that holds 0). ``False`` too unless the status is
+        ``"proven"``.
     input : str
         The input in which monotonicity is examined.
     over : mapping of str to (float, float)

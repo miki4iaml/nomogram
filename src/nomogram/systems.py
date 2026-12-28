@@ -233,7 +233,10 @@ class Solution:
         :data:`NOT_CONVERGED`, :data:`SINGULAR`, :data:`UNDEFINED`
         (Newton's method), :data:`ITERATED` (the passes of a fixed point),
         or :data:`OUTSIDE` (inputs outside a domain, not solved);
-        :data:`STATUS` names them.
+        :data:`STATUS` names them. It speaks of the equations, not of the
+        validity of the result: a solution found outside a domain of an
+        equation is :data:`CONVERGED`, and its values NaN with
+        ``outside="nan"``.
     residual : numpy.ndarray of float
         The largest residual left, relative to the size of its terms.
     iterations : numpy.ndarray of int

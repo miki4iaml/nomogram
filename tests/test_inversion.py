@@ -913,7 +913,13 @@ def test_a_domain_open_on_one_side_is_carried_as_it_is() -> None:
         None,
     )
     (carried,) = _carried_domains(
-        (domain,), TESTS["cube"], "p", "t", lambda x: x**3, 0.0
+        (domain,),
+        TESTS["cube"],
+        "p",
+        "t",
+        lambda x: x**3,
+        0.0,
+        (-math.inf, math.inf),
     )
     assert dict(carried.bounds) == {"t": (0.0, math.inf), "p": (1.0, 8.0)}
     assert not carried.tolerance
@@ -1057,7 +1063,7 @@ def test_the_solution_is_picked_where_the_closed_form_is_checked() -> None:
     assert float(found.evaluate(p=target).magnitude) == pytest.approx(120.0)
 
 
-@pytest.mark.parametrize("method", ["auto", "symbolic"])
+@pytest.mark.parametrize("method", ["auto", "symbolic", "numerical"])
 @pytest.mark.parametrize(
     ("bounds", "physical", "which"),
     [
@@ -1082,12 +1088,13 @@ def test_no_closed_form_where_the_domains_admit_no_value(
     bounds: tuple[str, ...],
     physical: tuple[str, ...],
     which: str,
-    method: Literal["auto", "symbolic"],
+    method: Literal["auto", "symbolic", "numerical"],
 ) -> None:
     # Nor a numerical inverse without a search interval, the domains being
     # all it would search.
     empty = dome(3.98, *bounds, physical=physical)
-    why = f"d: no closed form for t: the validity domains of d admit {which}"
+    none = "no closed form" if method == "symbolic" else "no inverse"
+    why = f"d: {none} for t: the validity domains of d admit {which}"
     with pytest.raises(InversionError, match=f"^{re.escape(why)}$"):
         invert(empty, "t", output=TEMPERATURE, input=PRESSURE, method=method)
     if method == "auto":
@@ -1096,6 +1103,221 @@ def test_no_closed_form_where_the_domains_admit_no_value(
             empty, "t", output=TEMPERATURE, input=PRESSURE, search=(5.0, 30.0)
         )
         assert isinstance(found, NumericalInverse)
+
+
+def one_input(
+    expression: str,
+    *citations: str,
+    unit: str = "UNITLESS",
+    kind: str = "DimensionlessRatio",
+    out: str = "DimensionlessRatio",
+) -> Formulation:
+    """y = expression in t, with a citation for each table of domains."""
+    text = f"""
+[references.src]
+authors = "Author, A."
+title = "A title"
+status = "verified"
+
+[formulations.f]
+label = "f"
+expression = "{expression}"
+fixed_units = true
+output = {{ identifier = "y", kind = "{out}", unit = "UNITLESS", description = "y" }}
+inputs = [{{ identifier = "t", kind = "{kind}", unit = "{unit}", description = "t" }}]
+"""
+    for table in citations or ("",):
+        text += '\n[[formulations.f.citations]]\nreference = "src"\n'
+        if citations.index(table) if table else 0:
+            text += f'equation = "{citations.index(table) + 1}"\n'
+        if table:
+            text += f'[[formulations.f.citations.domains]]\n{table}\ncriterion = "c"\n'
+    return load_catalog([text]).formulations["f"]
+
+
+def inverse(f: Formulation, **options: Any) -> Formulation | NumericalInverse:
+    return invert(f, "t", output=f.inputs[0], input=f.output, **options)
+
+
+def test_the_default_search_joins_the_domains_of_the_citations() -> None:
+    # Each source holds on its own interval: a value one of them admits.
+    f = one_input(
+        "t + exp(t)", "bounds = { t = [0.0, 2.0] }", "bounds = { t = [1.0, 4.0] }"
+    )
+    found = inverse(f)
+    assert isinstance(found, NumericalInverse)
+    assert found.search == (0.0, 4.0)
+    for t in (0.5, 3.5):
+        y = f.evaluate(t=Q_(t, ""))
+        assert found.evaluate(y=y).magnitude == pytest.approx(t, rel=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("key", "search", "value"),
+    [
+        ("goff1957_ice", (173.15, 273.16), Q_(175.0, "K")),
+        ("wmo2008_ice", (-65.0, 0.01), Q_(0.005, "degC")),
+    ],
+)
+def test_the_inverses_over_ice_hold_over_every_domain_stated(
+    key: str, search: tuple[float, float], value: Any
+) -> None:
+    f = catalog().formulations[key]
+    (x,) = f.inputs
+    found = invert(f, x.identifier, output=x, input=f.output, method="numerical")
+    assert isinstance(found, NumericalInverse)
+    assert found.search == pytest.approx(search)
+    back = found.evaluate(**{f.output.identifier: f.evaluate(**{x.identifier: value})})
+    assert back.to("K").magnitude == pytest.approx(value.to("K").magnitude, abs=1e-9)
+
+
+def test_the_temperature_of_the_standard_atmosphere_has_no_inverse() -> None:
+    f = catalog().formulations["iso2533_temperature"]
+    options: dict[str, Any] = {"output": f.inputs[0], "input": f.output}
+    with pytest.raises(InversionError, match=r"not monotonic in H over \[-5.0, 80.0\]"):
+        invert(f, "H", **options)
+    found = invert(f, "H", **options, search=(-2.0, 11.0))
+    assert found.evaluate(T=Q_(268.65, "K")).to("km").magnitude == pytest.approx(3.0)
+
+
+@pytest.mark.parametrize("domain", ["[900.0, 1000.0]", "[900.0, inf]"])
+def test_a_domain_on_the_output_says_where_a_closed_form_is_checked(
+    domain: str,
+) -> None:
+    from nomogram.inversion import _admitted
+
+    # 975 comes from 75 and from 85, far from the ordinary values 5 to 35.
+    hump = one_input("1000 - (t - 80)**2", f"bounds = {{ y = {domain} }}")
+    assert _admitted(hump, "t") == pytest.approx((70.0, 90.0), rel=1e-12)
+    with pytest.raises(InversionError, match="no closed form"):
+        inverse(hump, method="symbolic")
+    with pytest.raises(InversionError, match="give a search interval.*no closed form"):
+        inverse(hump)
+    # On one side of the top, one solution.
+    half = one_input(
+        "1000 - (t - 80)**2", f"bounds = {{ y = {domain}, t = [80.0, inf] }}"
+    )
+    found = inverse(half)
+    assert isinstance(found, Formulation)
+    assert found.evaluate(y=Q_(975.0, "")).magnitude == pytest.approx(85.0)
+
+
+def test_an_image_passed_over_between_two_samples_is_still_found() -> None:
+    from nomogram.inversion import _admitted
+
+    # The output crosses the narrow domain within one cell of the grid.
+    f = one_input("3 * t", "bounds = { y = [300.0, 300.003] }")
+    assert _admitted(f, "t") == pytest.approx((100.0, 100.001), rel=1e-12)
+    # No value reaches this one: the domains leave t open.
+    never = one_input("exp(t)", "bounds = { y = [-2.0, -1.0] }")
+    assert _admitted(never, "t") == (-math.inf, math.inf)
+
+
+def test_a_fraction_is_checked_from_0_to_1() -> None:
+    # 0.91 comes from 0.2 and from 0.8.
+    f = one_input("1 - (t - 0.5)**2", kind="SpecificHumidity")
+    with pytest.raises(InversionError, match="no closed form"):
+        inverse(f, method="symbolic")
+    # Off the middle, the picking of the solution no longer shows it: the
+    # monotonicity does.
+    f = one_input("1 - (t - 0.1)**2", kind="SpecificHumidity")
+    with pytest.raises(InversionError, match=r"refused.*over \[0.0, 1.0\]"):
+        inverse(f, method="symbolic")
+
+
+def test_an_angle_in_radians_is_checked_on_ordinary_degrees() -> None:
+    from nomogram.inversion import _admitted, _check_window
+
+    f = one_input("2 * t", kind="PlaneAngle", unit="RAD")
+    window = _check_window(_admitted(f, "t"), None, f.inputs[0])
+    assert window == pytest.approx((math.radians(5), math.radians(35)))
+
+
+@pytest.mark.parametrize("method", ["symbolic", "numerical"])
+@pytest.mark.parametrize("expression", ["2 * t", "-2 * t"])
+def test_an_inverse_admits_the_tolerance_of_the_domain(
+    expression: str, method: Literal["symbolic", "numerical"]
+) -> None:
+    f = one_input(
+        expression, "bounds = { t = [0.0, 10.0] }\ntolerance = { t = [0.0, 0.5] }"
+    )
+    found = inverse(f, method=method)
+    for t, admitted in ((10.2, True), (10.7, False), (-0.2, False)):
+        y = f.evaluate(t=Q_(t, ""), outside="ignore")
+        value = float(found.evaluate(y=y).magnitude)
+        if admitted:
+            assert value == pytest.approx(t, rel=1e-12)
+        else:
+            assert math.isnan(value)
+
+
+def test_a_bound_on_the_output_and_an_image_each_keep_their_tolerance() -> None:
+    # 0.6 is the image of -0.2, within the tolerance of t, but below 0.9.
+    f = one_input(
+        "2 * t + 1",
+        "bounds = { t = [0.0, 4.0], y = [0.9, 20.0] }\n"
+        "tolerance = { t = [0.25, 0.25] }",
+    )
+    for method in ("symbolic", "numerical"):
+        found = inverse(f, method=method)
+        assert math.isnan(found.evaluate(y=Q_(0.6, "")).magnitude)
+        assert found.evaluate(y=Q_(0.94, "")).magnitude == pytest.approx(-0.03)
+        assert found.evaluate(y=Q_(9.4, "")).magnitude == pytest.approx(4.2)
+
+
+def test_the_image_of_a_domain_stops_at_the_bounds_of_the_kind() -> None:
+    # A pole at a mass fraction of 1, inside the domain written.
+    for expression, sign in (("t / (1 - t)", 1), ("t / (t - 1)", -1)):
+        f = one_input(expression, "bounds = { t = [0.0, 1.2] }", kind="MassFraction")
+        found = inverse(f, method="symbolic")
+        value = found.evaluate(y=Q_(sign * 0.3 / 0.7, "")).magnitude
+        assert value == pytest.approx(0.3)
+
+
+@pytest.mark.parametrize(
+    ("expression", "domain", "kind", "t"),
+    [
+        ("1 - (t / 647)**2", "[0.0, inf]", "ThermodynamicTemperature", 300.0),
+        ("t**2", "[0.0, 90000.0]", "ThermodynamicTemperature", 250.0),
+        ("t**2 + 1", "[0.0, 1e6]", "VapourPressure", 20.0),
+    ],
+)
+def test_no_value_is_sought_below_the_bound_of_a_kind(
+    expression: str, domain: str, kind: str, t: float
+) -> None:
+    # Negative kelvins or pressures would give a second solution.
+    unit = "K" if kind == "ThermodynamicTemperature" else "PA"
+    f = one_input(expression, f"bounds = {{ y = {domain} }}", kind=kind, unit=unit)
+    found = inverse(f)
+    assert isinstance(found, Formulation)
+    pint_unit = "K" if unit == "K" else "Pa"
+    y = f.evaluate(t=Q_(t, pint_unit))
+    assert found.evaluate(y=y).to(pint_unit).magnitude == pytest.approx(t)
+
+
+@pytest.mark.parametrize("low", [0.0, 0.1])
+def test_a_pole_is_no_crossing_of_the_domain_on_the_output(low: float) -> None:
+    from nomogram.inversion import _admitted
+
+    # Magnus: a pole at -243.12 degC, beyond which the values fall from
+    # infinity.
+    f = one_input(
+        "6.112 * exp(17.62 * t / (243.12 + t))",
+        f"bounds = {{ y = [{low}, 100.0] }}",
+        kind="CelsiusTemperature",
+        unit="DEG_C",
+    )
+    assert _admitted(f, "t")[1] == pytest.approx(45.83, abs=0.01)
+    if low:
+        assert _admitted(f, "t")[0] == pytest.approx(-46.01, abs=0.01)
+    found = inverse(f)
+    assert isinstance(found, Formulation)
+    assert found.evaluate(y=Q_(6.112, "")).to("degC").magnitude == pytest.approx(0.0)
+
+
+def test_a_refusal_without_domain_says_where_the_form_was_checked() -> None:
+    with pytest.raises(InversionError, match="checked on ordinary values"):
+        inverse(one_input("(t - 6)**2"), method="symbolic")
 
 
 OPEN_BRANCH = """
@@ -1552,7 +1774,7 @@ def test_the_closed_forms_of_the_catalog_stay() -> None:
     # branch by branch, still has its closed form. That invert gives the
     # same closed forms was checked by comparing their expressions (26
     # December 2026): the rest of the search costs some 20 seconds.
-    from nomogram.inversion import _check_window, _not_monotonic
+    from nomogram.inversion import _admitted, _check_window, _not_monotonic
 
     refused = {}
     for key in CLOSED_FORMS:
@@ -1565,7 +1787,7 @@ def test_the_closed_forms_of_the_catalog_stay() -> None:
             if not isinstance(found, Formulation):
                 refused[key] = "numerical"
             continue
-        window = _check_window(source, x.identifier, None, x.unit)
+        window = _check_window(_admitted(source, x.identifier), None, x)
         why = _not_monotonic(source, x.identifier, window)
         if why:
             refused[key] = why

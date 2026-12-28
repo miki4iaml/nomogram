@@ -187,6 +187,25 @@ and this project adheres to
   Where the domains admit no value, or a single one, there is no closed
   form, and `"auto"` without a search interval gives no numerical
   inverse either. No closed form of the catalog changes.
+- `invert` ignored what the domains and the kinds admit in several cases,
+  a value coming out where two solutions exist, or NaN where there is one:
+  - a numerical inverse searches by default every value the domains admit,
+    those of the citations joined, and no longer only the values common to
+    all: the inverses of `goff1957_ice` and `wmo2008_ice` hold over the
+    whole of their domains, and that of `iso2533_temperature`, which held
+    between -2 and 2 km only, is refused, the temperature not being
+    monotonic with height, unless `search` says where;
+  - a closed form is checked where a domain on the output puts the
+    unknown, and where its kind does when it bounds it on both sides (a
+    fraction, 0 to 1), no longer on 5 to 35 in its unit; an angle in
+    radians is checked on 5 to 35 degrees. No closed form of the catalog
+    changes;
+  - the tolerance of a domain is admitted by the inverse as by its source;
+  - domains that admit no value refuse a numerical inverse too, without
+    `search`.
+
+  The refusals say where a closed form was checked when no domain bounds
+  the unknown, and why there is none when a search interval is asked for.
 - `invert` refused the closed form of a piecewise definition continuous
   at a junction when the rounding of its coefficients made the images of
   the two branches overlap there; they may now differ by that rounding

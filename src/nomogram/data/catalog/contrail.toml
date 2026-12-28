@@ -625,7 +625,7 @@ criterion = "Ambient air supersaturated with respect to liquid water does not la
 [[formulations.schumann1996_plume_water_saturation_end_temperature.citations]]
 reference = "schumann1996"
 equation = "13"
-note = "p. 11; Table 3 (p. 13) prints T_L2 = -58.0 degC for kerosene (G = 1.49 Pa/K) in ambient air at T_E = -59 degC and U = 42 % (Table 2); the equation gives -57.93 degC there, 0.07 K above."
+note = "p. 11; Table 3 (p. 13) prints T_L2 = -58.0 degC for kerosene (G = 1.49 Pa/K) in ambient air at T_E = -59 degC and U = 42 % (Table 2); the equation gives -57.93 degC there, 0.07 K above, which the rounding of these inputs explains (-59.03 degC, 42.15 % and 1.4895 Pa/K give -58.0 degC)."
 notation = { T_L2 = 'T_\mathrm{L2}', T_E = 'T_\mathrm{E}' }
 
 [formulations.schumann1996_plume_ice_saturation_onset_temperature]
