@@ -571,7 +571,15 @@ def _admitted(
     )
     if image[0] > image[1] or not np.isfinite(image).any():
         return low, high
-    first, last = _reaching(_forward(formulation), (low, high), image)
+    # No further than the kinds allow (no negative kelvins), an end still
+    # inside there staying open.
+    sweep = (low, high)
+    for variable in solved:
+        bounds = _kind_interval(variable)
+        sweep = max(sweep[0], bounds[0]), min(sweep[1], bounds[1])
+    if not sweep[0] < sweep[1]:
+        return low, high
+    first, last = _reaching(_forward(formulation), sweep, image)
     return (
         low if np.isfinite(low) else first,
         high if np.isfinite(high) else last,
@@ -583,9 +591,9 @@ def _reaching(
 ) -> tuple[float, float]:
     """The smallest interval of an input holding the values whose image lies
     in ``image``, as the grid of the solver of implicit equations sees them:
-    an end stays open where the image is still inside at the end of the
-    sweep, and the interval as it is where the grid sees no such value (a
-    narrow top between two samples escapes)."""
+    an end is open where the image is still inside at the end of the
+    interval, and both are where the grid sees no such value (a narrow top
+    between two samples escapes)."""
     points = grid(*interval)
 
     def side(x: Any) -> Any:
@@ -594,39 +602,41 @@ def _reaching(
         where = np.where(y < image[0], -1.0, np.where(y > image[1], 1.0, 0.0))
         return np.where(np.isfinite(y), where, np.nan)
 
-    def end(samples: Any, open_end: float) -> float | None:
-        """The first value inside, from the first of the samples."""
+    def end(samples: Any) -> float | None:
+        """The first value inside, from the first of the samples; NaN where
+        that is the first sample, None without any."""
         sides = side(samples)
-        inside = sides == 0
-        # The image passes over the interval between two samples.
-        over = np.append(sides[:-1] * sides[1:] == -1, False)
-        found = np.flatnonzero(inside | over)
-        if not found.size:
-            return None
-        k = int(found[0])
-        if inside[k]:
-            if k == 0:
-                return open_end
-            out, within = float(samples[k - 1]), float(samples[k])
-        else:
+        if sides[0] == 0:
+            return math.nan
+        # Where a sample is inside, or the image passes over the interval
+        # between two samples.
+        reached = (sides[1:] == 0) | (sides[:-1] * sides[1:] == -1)
+        for k in np.flatnonzero(reached):
             out, within = float(samples[k]), float(samples[k + 1])
-        start = side(np.array(out))
-        for _ in range(200):
-            middle = 0.5 * (out + within)
-            if middle in (out, within):
-                break
-            here = side(np.array(middle))
-            if here == start or (np.isnan(here) and np.isnan(start)):
-                out = middle
-            else:
-                within = middle
-        return within
+            inside = sides[k + 1] == 0
+            for _ in range(200):
+                middle = 0.5 * (out + within)
+                if middle in (out, within):
+                    break
+                here = float(side(np.array(middle)))
+                if here == 0:
+                    within, inside = middle, True
+                elif inside or here == sides[k]:
+                    out = middle
+                else:
+                    within = middle
+            # Nowhere inside: a jump, or a pole, not a crossing.
+            if inside:
+                return within
+        return None
 
-    low, high = interval
-    first, last = end(points, low), end(points[::-1], high)
+    first, last = end(points), end(points[::-1])
     if first is None or last is None:
-        return interval
-    return first, last
+        return -math.inf, math.inf
+    return (
+        -math.inf if math.isnan(first) else first,
+        math.inf if math.isnan(last) else last,
+    )
 
 
 def _check_window(
@@ -644,14 +654,16 @@ def _check_window(
     bounds of the kind of ``variable``, the input. Empty (``low > high``)
     where no value is admitted, a single point where one is."""
     low, high = admitted
-    if low > high or (np.isfinite(low) and np.isfinite(high)):
+    if low > high:
         return low, high
     first, last = _ORDINARY
     if variable.unit == "K":
         first, last = first + 273.15, last + 273.15
     elif variable.unit == "RAD":
         first, last = math.radians(first), math.radians(last)
-    if np.isfinite(low):
+    if np.isfinite(low) and np.isfinite(high):
+        start, stop = low, high
+    elif np.isfinite(low):
         start, stop = low, max(last, low + last - first)
     elif np.isfinite(high):
         start, stop = min(first, high - last + first), high
@@ -1042,7 +1054,13 @@ def _symbolic(
         return none
     source, coefficients = found
     forward = _forward(formulation)
-    shift = _offset(formulation.inputs[0].unit, output.unit)
+    source_input = formulation.inputs[0]
+    # Where the kinds bound the solved input, on both sides as for the check
+    # of the closed form, or on one.
+    kinds = _kind_interval(source_input)
+    solved = _kind_interval(replace(output, unit=source_input.unit))
+    kinds = max(kinds[0], solved[0]), min(kinds[1], solved[1])
+    shift = _offset(source_input.unit, output.unit)
     if shift and any(
         d.at_most or d.at_least
         for d in (
@@ -1056,7 +1074,13 @@ def _symbolic(
 
     def carried(domains: tuple[ValidityDomain, ...]) -> tuple[ValidityDomain, ...]:
         return _carried_domains(
-            domains, formulation, input.identifier, output.identifier, forward, shift
+            domains,
+            formulation,
+            input.identifier,
+            output.identifier,
+            forward,
+            shift,
+            kinds,
         )
 
     return Formulation(
@@ -1091,6 +1115,7 @@ def _carried_domains(
     output_identifier: str,
     forward: Any,
     shift: float,
+    kinds: tuple[float, float],
 ) -> tuple[ValidityDomain, ...]:
     """The domains of the source, carried onto its inverse.
 
@@ -1127,30 +1152,35 @@ def _carried_domains(
             if solve_for in domain.tolerance:
                 tolerance[output_identifier] = domain.tolerance[solve_for]
             if np.isfinite(low) and np.isfinite(high):
-                ends = sorted(float(v) for v in forward(np.array([low, high])))
-                bounds[input_identifier] = (ends[0], ends[1])
+                # The image of what the kinds admit of it: a pole may lie
+                # beyond (m / (1 - m) at a mass fraction of 1).
                 below, above = domain.tolerance.get(solve_for, (0.0, 0.0))
-                wider = sorted(
-                    float(v) for v in forward(np.array([low - below, high + above]))
-                )
-                if np.isfinite(wider).all():
-                    image_tolerance = (
-                        max(ends[0] - wider[0], 0.0),
-                        max(wider[1] - ends[1], 0.0),
-                    )
-                if any(image_tolerance):
-                    tolerance[input_identifier] = image_tolerance
+                inner = np.clip([low, high], *kinds)
+                outer = np.clip([low - below, high + above], *kinds)
+                ends = sorted(float(v) for v in forward(inner))
+                wider = sorted(float(v) for v in forward(outer))
+                if np.isfinite(ends).all():
+                    bounds[input_identifier] = (ends[0], ends[1])
+                    if np.isfinite(wider).all():
+                        image_tolerance = (
+                            max(ends[0] - wider[0], 0.0),
+                            max(wider[1] - ends[1], 0.0),
+                        )
+                    if any(image_tolerance):
+                        tolerance[input_identifier] = image_tolerance
         if source.output.identifier in domain.bounds:
             low, high = domain.bounds[source.output.identifier]
             ends_tolerance = domain.tolerance.get(source.output.identifier, (0.0, 0.0))
             if input_identifier in bounds:
                 image = bounds[input_identifier]
-                # The tolerance of an end goes with the bound that wins.
-                ends_tolerance = (
-                    ends_tolerance[0] if low >= image[0] else image_tolerance[0],
-                    ends_tolerance[1] if high <= image[1] else image_tolerance[1],
-                )
+                # Both bounds hold, each widened by its own tolerance.
+                start = max(low - ends_tolerance[0], image[0] - image_tolerance[0])
+                stop = min(high + ends_tolerance[1], image[1] + image_tolerance[1])
                 low, high = max(low, image[0]), min(high, image[1])
+                ends_tolerance = (
+                    low - start if np.isfinite(low) else 0.0,
+                    stop - high if np.isfinite(high) else 0.0,
+                )
             bounds[input_identifier] = (low, high)
             tolerance.pop(input_identifier, None)
             if any(ends_tolerance):

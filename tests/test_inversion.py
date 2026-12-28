@@ -913,7 +913,13 @@ def test_a_domain_open_on_one_side_is_carried_as_it_is() -> None:
         None,
     )
     (carried,) = _carried_domains(
-        (domain,), TESTS["cube"], "p", "t", lambda x: x**3, 0.0
+        (domain,),
+        TESTS["cube"],
+        "p",
+        "t",
+        lambda x: x**3,
+        0.0,
+        (-math.inf, math.inf),
     )
     assert dict(carried.bounds) == {"t": (0.0, math.inf), "p": (1.0, 8.0)}
     assert not carried.tolerance
@@ -1243,6 +1249,70 @@ def test_an_inverse_admits_the_tolerance_of_the_domain(
             assert value == pytest.approx(t, rel=1e-12)
         else:
             assert math.isnan(value)
+
+
+def test_a_bound_on_the_output_and_an_image_each_keep_their_tolerance() -> None:
+    # 0.6 is the image of -0.2, within the tolerance of t, but below 0.9.
+    f = one_input(
+        "2 * t + 1",
+        "bounds = { t = [0.0, 4.0], y = [0.9, 20.0] }\n"
+        "tolerance = { t = [0.25, 0.25] }",
+    )
+    for method in ("symbolic", "numerical"):
+        found = inverse(f, method=method)
+        assert math.isnan(found.evaluate(y=Q_(0.6, "")).magnitude)
+        assert found.evaluate(y=Q_(0.94, "")).magnitude == pytest.approx(-0.03)
+        assert found.evaluate(y=Q_(9.4, "")).magnitude == pytest.approx(4.2)
+
+
+def test_the_image_of_a_domain_stops_at_the_bounds_of_the_kind() -> None:
+    # A pole at a mass fraction of 1, inside the domain written.
+    for expression, sign in (("t / (1 - t)", 1), ("t / (t - 1)", -1)):
+        f = one_input(expression, "bounds = { t = [0.0, 1.2] }", kind="MassFraction")
+        found = inverse(f, method="symbolic")
+        value = found.evaluate(y=Q_(sign * 0.3 / 0.7, "")).magnitude
+        assert value == pytest.approx(0.3)
+
+
+@pytest.mark.parametrize(
+    ("expression", "domain", "kind", "t"),
+    [
+        ("1 - (t / 647)**2", "[0.0, inf]", "ThermodynamicTemperature", 300.0),
+        ("t**2", "[0.0, 90000.0]", "ThermodynamicTemperature", 250.0),
+        ("t**2 + 1", "[0.0, 1e6]", "VapourPressure", 20.0),
+    ],
+)
+def test_no_value_is_sought_below_the_bound_of_a_kind(
+    expression: str, domain: str, kind: str, t: float
+) -> None:
+    # Negative kelvins or pressures would give a second solution.
+    unit = "K" if kind == "ThermodynamicTemperature" else "PA"
+    f = one_input(expression, f"bounds = {{ y = {domain} }}", kind=kind, unit=unit)
+    found = inverse(f)
+    assert isinstance(found, Formulation)
+    pint_unit = "K" if unit == "K" else "Pa"
+    y = f.evaluate(t=Q_(t, pint_unit))
+    assert found.evaluate(y=y).to(pint_unit).magnitude == pytest.approx(t)
+
+
+@pytest.mark.parametrize("low", [0.0, 0.1])
+def test_a_pole_is_no_crossing_of_the_domain_on_the_output(low: float) -> None:
+    from nomogram.inversion import _admitted
+
+    # Magnus: a pole at -243.12 degC, beyond which the values fall from
+    # infinity.
+    f = one_input(
+        "6.112 * exp(17.62 * t / (243.12 + t))",
+        f"bounds = {{ y = [{low}, 100.0] }}",
+        kind="CelsiusTemperature",
+        unit="DEG_C",
+    )
+    assert _admitted(f, "t")[1] == pytest.approx(45.83, abs=0.01)
+    if low:
+        assert _admitted(f, "t")[0] == pytest.approx(-46.01, abs=0.01)
+    found = inverse(f)
+    assert isinstance(found, Formulation)
+    assert found.evaluate(y=Q_(6.112, "")).to("degC").magnitude == pytest.approx(0.0)
 
 
 def test_a_refusal_without_domain_says_where_the_form_was_checked() -> None:
