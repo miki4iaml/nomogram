@@ -91,19 +91,19 @@ colder temperatures: it crosses the curves twice. The
 diluting plume reaches ice saturation at I1, water saturation at L1, and
 stays saturated until its mixing reaches L2 and I2 (Schumann 1996, p. 11).
 These crossings solve
-equations 13 and 14, with two physical roots each. The catalog gives
-those of equation 13 by their rank above the ambient temperature: L2,
-the first (`schumann1996_plume_water_saturation_end_temperature`), at
-−57.93 °C, and L1, the second
-(`schumann1996_plume_water_saturation_onset_temperature`), at
-−32.42 °C. L2 exists only up to water saturation of the ambient air
-(U ≤ 1, its physical domain): beyond, the first root is L1, which L2
-gives by default, and NaN with `basis="physical"`. Equation 14 is not in
-it: in air supersaturated over ice, I2
-does not exist and I1 would take the first rank. The script of this page
-finds I1 and I2 by bisection on either side of T_IM, at −27.88 and
-−58.77 °C. Table 3 prints −32.4, −58.0, −27.9 and −58.8 °C: L2 lies
-0.07 K above it, the others within its rounding.
+equations 13 and 14, with two physical roots each, which the catalog
+tells apart by the way the saturation curve crosses the mixing line as
+the temperature grows
+([`root`](catalog.md#implicit-equations)): rising above it at L1
+(`schumann1996_plume_water_saturation_onset_temperature`), −32.42 °C, and
+at I1 (`schumann1996_plume_ice_saturation_onset_temperature`),
+−27.88 °C; falling below it at L2
+(`schumann1996_plume_water_saturation_end_temperature`), −57.93 °C, and
+at I2 (`schumann1996_plume_ice_saturation_end_temperature`), −58.77 °C.
+In ambient air supersaturated over liquid water, L2 does not exist, nor
+I2 in air supersaturated over ice: the plume never leaves saturation, and
+the result is NaN, with a warning. Table 3 prints −32.4, −27.9, −58.0 and
+−58.8 °C: L2 lies 0.07 K above it, the others within its rounding.
 
 ## Along the standard atmosphere
 

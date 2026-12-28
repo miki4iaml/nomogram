@@ -30,7 +30,6 @@ from __future__ import annotations
 
 import datetime
 import math
-import operator
 import re
 import warnings
 from collections.abc import Callable, Mapping
@@ -105,6 +104,10 @@ Basis = Literal["stated", "physical", "all"]
 
 #: Whether :meth:`Formulation.evaluate` converts temperatures between scales.
 ScaleConversion = Literal["convert", "ignore"]
+
+#: How left - right crosses zero at the root an implicit equation gives, as
+#: its unknown grows: from below zero to above, or from above to below.
+Crossing = Literal["rising", "falling"]
 
 #: Relative tolerance at domain bounds, for rounding in unit conversions.
 BOUND_TOLERANCE = 1e-9
@@ -284,14 +287,14 @@ class OutOfDomainError(ValueError):
 
 
 class RootWarning(UserWarning):
-    """An implicit equation has no root, or several, where it is solved, or
-    fewer roots than the rank it gives.
+    """An implicit equation has no root, or several, where it is solved, of
+    the crossing it states where it states one.
 
     The value is NaN there: no root in the interval searched (the domains
     of the output and the bounds of its kind, or ``search=``), several
-    roots (a domain to narrow), fewer roots than the rank of the root it
-    gives (:attr:`Formulation.root_rank`), a residual undefined inside the bracket
-    of a root, or a residual zero to the precision of the data over a
+    roots (a domain to narrow), none or several of the crossing it states
+    (:attr:`Formulation.root_crossing`), a residual undefined inside the
+    bracket of a root, or a residual zero to the precision of the data over a
     whole stretch (the whole interval searched, or where it is identically
     0). A numerical inverse warns the same way for a target within
     a gap of the image of its source, where it jumps forward: no value
@@ -1055,30 +1058,34 @@ def _beyond(
     return (value < below) | (value > above)
 
 
-def _ranked(found: Any, rank: int) -> tuple[Any, Any]:
-    """The root of a rank among those found, a double root counting for two,
-    with a status: ONE where it is taken, NONE where there are fewer roots,
-    UNDETERMINED, CONTINUUM or not sought (-1) as found."""
-    from nomogram._roots import CONTINUUM, NONE, ONE, UNDETERMINED
+def _crossed(found: Any, crossing: str) -> tuple[Any, Any]:
+    """The root where left - right crosses zero in one direction, among those
+    found, a double root crossing in both, with a status: ONE where there is
+    one, NONE, SEVERAL, UNDETERMINED (a crossing not known too), CONTINUUM or
+    not sought (-1) as found."""
+    from nomogram._roots import (
+        CONTINUUM,
+        FALLING,
+        NONE,
+        ONE,
+        RISING,
+        SEVERAL,
+        TOUCHING,
+        UNDETERMINED,
+    )
 
-    every, double = found.every, found.double
-    shape = found.value.shape
-    value = np.full(shape, np.nan)
-    status = np.where(found.status < 0, found.status, NONE)
-    if every.shape[-1]:
-        weight = np.where(np.isfinite(every), np.where(double, 2, 1), 0)
-        reached = np.cumsum(weight, axis=-1) >= rank
-        has = reached.any(axis=-1)
-        index = np.argmax(reached, axis=-1)
-        taken = np.take_along_axis(every, index[..., None], axis=-1)[..., 0]
-        value = np.where(has, taken, np.nan)
-        status = np.where(has & (found.status >= 0), ONE, status)
-    # Roots counted from the bottom are not known where the residual is
-    # undefined in a bracket, nor along a stretch, which is not listed.
-    unknown = (found.status == UNDETERMINED) | (found.status == CONTINUUM)
-    value = np.where(unknown, np.nan, value)
-    status = np.where(unknown, found.status, status)
-    return value, status
+    real = np.isfinite(found.every)
+    wanted = RISING if crossing == "rising" else FALLING
+    taken = real & ((found.crossing == wanted) | (found.crossing == TOUCHING))
+    count = taken.sum(axis=-1)
+    status = np.where(count == 0, NONE, np.where(count == 1, ONE, SEVERAL))
+    unknown = (real & np.isnan(found.crossing)).any(axis=-1)
+    status = np.where(unknown, UNDETERMINED, status)
+    # Neither a residual undefined in a bracket nor a stretch lists its roots.
+    unlisted = (found.status == UNDETERMINED) | (found.status == CONTINUUM)
+    status = np.where(unlisted | (found.status < 0), found.status, status)
+    value = np.where(taken, found.every, 0.0).sum(axis=-1)
+    return np.where(status == ONE, value, np.nan), status
 
 
 def _junctions_in(expression: Any, symbol: Any) -> tuple[float, ...]:
@@ -1742,13 +1749,15 @@ class Formulation:
         Assumptions its sources do not state, noted with their status
         (stated by another source, deduced, suspected); see
         :attr:`assumptions`.
-    root_rank : int or None
-        For an implicit equation with several roots, the one it gives: the
-        n-th from the bottom of the interval searched, a double root
-        counting for two (the catalog key ``root = { rank = n }``); ``None``
-        for an equation that gives its root only where it has exactly one, a
-        double root counting once. For an implicit equation, any other value
-        than a whole number of 1 or more raises a ``ValueError`` at
+    root_crossing : {"rising", "falling"} or None
+        For an implicit equation with several roots, the one it gives: that
+        where left - right, as the equation is written, goes from below zero
+        to above as the unknown grows (``"rising"``), or from above to below
+        (``"falling"``), a double root, where it touches zero, being both
+        (the catalog key ``root = { crossing = "rising" }``); NaN where
+        there is none, or several. ``None`` for an equation that gives its
+        root only where it has exactly one, a double root counting once. For
+        an implicit equation, any other value raises a ``ValueError`` at
         evaluation.
     """
 
@@ -1774,7 +1783,7 @@ class Formulation:
     nature: FormulationNature | None = None
     conditions: str | None = None
     noted_assumptions: tuple[Assumption, ...] = ()
-    root_rank: int | None = None
+    root_crossing: Crossing | None = None
 
     @property
     def references(self) -> tuple[str, ...]:
@@ -2111,23 +2120,17 @@ class Formulation:
         )
         return slope, size, _junctions_in(valued, y)
 
-    def _rank(self) -> int | None:
-        """The rank of the root, checked here too, for a formulation built
-        without the loader: a whole number of 1 or more, or None."""
-        rank = self.root_rank
-        if rank is None:
-            return None
-        try:
-            whole = operator.index(rank)
-        except TypeError:
-            whole = 0
-        if isinstance(rank, bool) or whole < 1:
+    def _crossing(self) -> str | None:
+        """The crossing of the root, checked here too, for a formulation
+        built without the loader: "rising", "falling" or None."""
+        crossing = self.root_crossing
+        if crossing is not None and crossing not in get_args(Crossing):
             msg = (
-                f"{self.key}: the rank of its root must be a whole number "
-                f"of 1 or more, not {rank!r}"
+                f"{self.key}: the crossing of its root must be 'rising' or "
+                f"'falling', not {crossing!r}"
             )
             raise ValueError(msg)
-        return whole
+        return crossing
 
     def _every_root(
         self,
@@ -2162,6 +2165,8 @@ class Formulation:
         status = np.full(sought.shape, -1)  # not sought
         every = np.full((sought.size, 0), np.nan)
         double = np.zeros((sought.size, 0), dtype=bool)
+        crossing = np.full((sought.size, 0), np.nan)
+        crossings = self.root_crossing is not None
         if sought.any() and low <= high:
             inputs = [a[sought] for a in flat]
             # Beyond a relative bound of the output, no root is sought (the
@@ -2184,6 +2189,7 @@ class Formulation:
                 size=lambda y, *v: size(y, *v, *fixed),
                 within=(bottom, top),
                 junctions=junctions,
+                crossings=crossings,
             )
             value[sought], status[sought] = found.value, found.status
             width = found.every.shape[-1]
@@ -2191,6 +2197,9 @@ class Formulation:
             double = np.zeros((sought.size, width), dtype=bool)
             every[sought] = found.every.reshape(found.value.size, width)
             double[sought] = found.double.reshape(found.value.size, width)
+            if found.crossing is not None:
+                crossing = np.full((sought.size, width), np.nan)
+                crossing[sought] = found.crossing.reshape(found.value.size, width)
         elif sought.any():
             status[sought] = NONE
         width = every.shape[-1]
@@ -2199,6 +2208,7 @@ class Formulation:
             status.reshape(shape),
             every.reshape((*shape, width)),
             double.reshape((*shape, width)),
+            crossing.reshape((*shape, width)) if crossings else None,
         )
 
     def _solve(
@@ -2210,8 +2220,8 @@ class Formulation:
     ) -> Any:
         """The root of an implicit equation for each set of inputs, NaN without one.
 
-        With :attr:`root_rank`, the root of that rank, NaN where there are
-        fewer roots. Neither sought nor reported where an input is NaN, or
+        With :attr:`root_crossing`, the root of that crossing, NaN where
+        there is none, or several. Neither sought nor reported where an input is NaN, or
         where ``skip`` holds (inputs outside a domain, their result NaN
         anyway). With ``quiet``, a NaN is not reported (a caller that
         reports it itself, a system at its trial points): no warning filter
@@ -2219,7 +2229,7 @@ class Formulation:
         """
         from nomogram._roots import CONTINUUM, NONE, SEVERAL, UNDETERMINED
 
-        rank = self._rank()
+        crossing = self._crossing()
         found = self._every_root(values, search, skip)
         undetermined = (
             UNDETERMINED,
@@ -2229,7 +2239,7 @@ class Formulation:
             CONTINUUM,
             "a residual zero to the precision of the data over a whole stretch",
         )
-        if rank is None:
+        if crossing is None:
             roots, status = found.value, found.status
             reasons: tuple[tuple[int, str], ...] = (
                 (NONE, "no root in the interval searched"),
@@ -2238,14 +2248,11 @@ class Formulation:
                 stretch,
             )
         else:
-            roots, status = _ranked(found, rank)
+            roots, status = _crossed(found, crossing)
+            which = f"where left - right is {crossing} in the interval searched"
             reasons = (
-                (
-                    NONE,
-                    "no root in the interval searched"
-                    if rank == 1
-                    else f"fewer than {rank} roots in the interval searched",
-                ),
+                (NONE, f"no root {which}"),
+                (SEVERAL, f"several roots {which}: narrow it (a domain, or search=)"),
                 undetermined,
                 stretch,
             )
@@ -2712,9 +2719,9 @@ class Formulation:
         equation is solved for its output: the root is sought where its
         physical domains on the output and the bounds of the output's kind
         allow, narrowed by ``search``; its stated domains then apply to
-        the root as to any result. Without exactly one root, or, with
-        :attr:`root_rank`, with fewer roots than that rank, the value is NaN
-        and a :class:`RootWarning` says why.
+        the root as to any result. Without exactly one root, of the
+        crossing it states with :attr:`root_crossing`, the value is NaN and a
+        :class:`RootWarning` says why.
 
         Parameters
         ----------
@@ -2739,8 +2746,7 @@ class Formulation:
             ``low < high``, in its unit and on its scale: it narrows the
             interval its physical domains and the bounds of its kind allow,
             or widens the sweep of an open end (beyond 10^12 times its
-            scale). With :attr:`root_rank`, the roots are counted from the
-            bottom of the interval searched, which its low end may raise.
+            scale).
             Not a validity domain; refused for an explicit
             formulation. Where its inputs lie outside the domains selected,
             the root is not sought with ``outside="nan"`` (the value is NaN

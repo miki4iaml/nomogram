@@ -72,7 +72,9 @@ beyond the end. A run of roots that holds both ends of the interval
 searched, or two exact zeros of the grid where the slope is 0 too, is no
 root but a stretch where the equation holds to the precision of the data.
 One root, double or not, gives the value; none, several, such a stretch,
-or a residual undefined inside a bracket give NaN, with the reason.
+or a residual undefined inside a bracket give NaN, with the reason. How h
+crosses zero at each root, rising or falling as the unknown grows, is read
+on demand on its sign on either side, clear of that band.
 
 Limits, by construction: two critical points in one cell of the grid (a
 factor of 10^(1/16) on a geometric grid, a 63rd of a finite interval on
@@ -134,10 +136,18 @@ COLLAPSE = 1e-6
 #: allows, times the size of its terms.
 CRITERION = 8.0
 
+#: How many times that bound the residual must reach beside a root for its
+#: sign there to tell the crossing: rounding alone may pass the bound a little.
+CLEAR = 8.0
+
 #: What the search found, for each set of inputs: one root, none, several,
 #: a residual undefined inside the bracket of a root, a stretch where the
 #: equation holds to the precision of the data.
 ONE, NONE, SEVERAL, UNDETERMINED, CONTINUUM = 0, 1, 2, 3, 4
+
+#: How left - right crosses zero at a root, as the unknown grows: from below
+#: zero to above, from above to below, or touching it (a double root).
+RISING, FALLING, TOUCHING = 1, -1, 0
 
 _EPSILON = float(np.finfo(float).eps)
 
@@ -412,12 +422,17 @@ class Roots:
         where the equation holds is none.
     double : numpy.ndarray of bool
         Whether each root of ``every`` is a double root.
+    crossing : numpy.ndarray or None
+        How left - right crosses zero at each root of ``every``:
+        :data:`RISING`, :data:`FALLING`, or :data:`TOUCHING` for a double
+        root; NaN where it is not known. None unless asked for.
     """
 
     value: np.ndarray
     status: np.ndarray
     every: np.ndarray
     double: np.ndarray
+    crossing: np.ndarray | None = None
 
 
 @dataclass(frozen=True)
@@ -698,6 +713,75 @@ def _sign_beyond(
         step = 2.0 * step
         pending = pending[zero & ~out]
     return sign, past
+
+
+def _side_of(
+    equation: _Equation,
+    inputs: list[Any],
+    start: np.ndarray,
+    toward: float,
+    step: np.ndarray,
+) -> np.ndarray:
+    """The sign of h on one side of a root: at the first of 1, 2, 4... steps
+    from ``start`` where |h| is :data:`CLEAR` times the bound within which
+    it is zero to the precision of the data, or, short of one before the end
+    of the row's interval (a root close to the next), at the step where it
+    is the largest beside that bound. NaN where every step is within it."""
+    sign = np.full(start.shape, np.nan)
+    largest = np.ones(start.shape)
+    pending = np.arange(start.size)
+    for _ in range(64):
+        if not pending.size:
+            break
+        near = [v[pending] for v in inputs]
+        beyond = start[pending] + toward * step[pending]
+        out = ~((beyond >= near[-2]) & (beyond <= near[-1]))
+        beyond = np.minimum(np.maximum(beyond, near[-2]), near[-1])
+        residual, tolerance = equation.tolerance(beyond, near)
+        with np.errstate(all="ignore"):
+            # Without a bound, only an exact 0 is zero.
+            ratio = np.where(residual == 0, 0.0, np.abs(residual) / tolerance)
+        ratio = np.where(np.isnan(ratio) & ~np.isnan(residual), np.inf, ratio)
+        larger = ratio > largest[pending]
+        sign[pending[larger]] = np.sign(residual[larger])
+        largest[pending[larger]] = ratio[larger]
+        step = 2.0 * step
+        # An undefined residual ends the walk: what lies past it is another
+        # piece of h.
+        pending = pending[~out & (ratio < CLEAR)]
+    return sign
+
+
+def _crossings(
+    equation: _Equation, args: list[Any], every: np.ndarray, double: np.ndarray
+) -> np.ndarray:
+    """How h crosses zero at each root of ``every`` (rows of ascending roots
+    padded with NaN): :data:`RISING`, from below 0 to above as y grows,
+    :data:`FALLING`, or :data:`TOUCHING` at a double root. Read on the signs
+    of h on either side, clear of the band where it is zero to the precision
+    of the data and no further than halfway to the next root, rather than on
+    its slope, which is 0 at a triple root and jumps at a kink; on one side
+    only for a root on an end of the interval. NaN where neither is known."""
+    rows, column = np.nonzero(np.isfinite(every))
+    crossing = np.full(every.shape, np.nan)
+    if not rows.size:
+        return crossing
+    roots = every[rows, column]
+    near = [v[rows] for v in args]
+    halves = 0.5 * (every[:, :-1] + every[:, 1:])
+    below = np.concatenate([args[-2][:, None], halves], axis=1)[rows, column]
+    above = np.concatenate([halves, args[-1][:, None]], axis=1)[rows, column]
+    # Beyond the last root of a row, the padding leaves no half-way point.
+    above = np.where(np.isnan(above), near[-1], above)
+    near[-2:] = [below, above]
+    step = np.spacing(np.maximum(np.abs(roots), RESOLUTION))
+    before = _side_of(equation, near, roots, -1.0, step)
+    after = _side_of(equation, near, roots, 1.0, step)
+    before = np.where(np.isnan(before), -after, before)
+    after = np.where(np.isnan(after), -before, after)
+    side = np.where(before == after, float(TOUCHING), after)
+    crossing[rows, column] = np.where(double[rows, column], float(TOUCHING), side)
+    return crossing
 
 
 def _tangent_at_end(
@@ -1100,6 +1184,7 @@ def solve(
     size: Callable[..., Any] | None = None,
     within: tuple[Any, Any] | None = None,
     junctions: Iterable[float] = (),
+    crossings: bool = False,
 ) -> Roots:
     """Every root of left(y, *inputs) = right(y, *inputs) in [low, high].
 
@@ -1124,6 +1209,8 @@ def solve(
         [low, high] for it; taken exactly (a relative bound of the output).
     junctions : iterable of float, optional
         Values of y where pieces of the members meet, added to the grid.
+    crossings : bool
+        Whether to say how the residual crosses zero at each root.
 
     Returns
     -------
@@ -1174,9 +1261,14 @@ def solve(
         number[settled] == 0, NONE, np.where(number[settled] == 1, ONE, SEVERAL)
     )
     value = np.where(status == ONE, every[:, 0] if width else np.nan, np.nan)
+    crossing = None
+    if crossings:
+        crossing = _crossings(equation, [*flat, bottom, top], every, double)
+        crossing = crossing.reshape((*shape, width))
     return Roots(
         value.reshape(shape),
         status.reshape(shape),
         every.reshape((*shape, width)),
         double.reshape((*shape, width)),
+        crossing,
     )

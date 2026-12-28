@@ -48,6 +48,8 @@ CALLED = (
     "schumann1996_threshold_temperature_ice",
     "schumann1996_plume_water_saturation_end_temperature",
     "schumann1996_plume_water_saturation_onset_temperature",
+    "schumann1996_plume_ice_saturation_end_temperature",
+    "schumann1996_plume_ice_saturation_onset_temperature",
     "schumann2012_critical_relative_humidity",
     "schumann1996_maximum_threshold_temperature_fit",
     "schumann1996_maximum_threshold_temperature_ice_fit",
@@ -98,29 +100,6 @@ def bibliography(called: Iterable[str]) -> list[str]:
     return lines
 
 
-def crossings(
-    saturation: Any, e_e: float, slope: float, t_e: float, t_max: float
-) -> tuple[float, float]:
-    """Where the mixing line through the ambient point meets the saturation
-    curve over ice, above and below its point of tangency t_max (Schumann
-    1996, equation 14, not in the catalog; see the page): by bisection, in
-    kelvins."""
-
-    def residual(t: float) -> float:
-        return float(saturation(t) - e_e - slope * (t - t_e))
-
-    found = []
-    for low, high in ((t_max, 320.0), (150.0, t_max)):
-        for _ in range(80):
-            middle = 0.5 * (low + high)
-            if np.sign(residual(middle)) == np.sign(residual(low)):
-                low = middle
-            else:
-                high = middle
-        found.append(0.5 * (low + high))
-    return found[0], found[1]
-
-
 def compute() -> dict[str, Any]:
     """The values of the three figures and of the guide."""
     c = catalog()
@@ -142,20 +121,22 @@ def compute() -> dict[str, Any]:
     t_im = float(ice["T_IM"].to("K").magnitude)
     t_e = T_E + 273.15
     e_e = U_TABLE_2 * float(pascals(p_liq, t_e))
-    # Equation 13: L2 and L1, the first and second roots above T_E.
+    # Equations 13 and 14: where the curves rise above the mixing line (L1,
+    # I1) and fall below it (L2, I2).
     table_3: dict[str, Any] = {
         "T_E": Q_(t_e, "K"),
         "U": Q_(U_TABLE_2, ""),
         "G": Q_(G_TABLE_3, "Pa/K"),
     }
-    l1, l2 = (
+    l1, l2, i1, i2 = (
         float(f[key].evaluate(**table_3).to("K").magnitude)
         for key in (
             "schumann1996_plume_water_saturation_onset_temperature",
             "schumann1996_plume_water_saturation_end_temperature",
+            "schumann1996_plume_ice_saturation_onset_temperature",
+            "schumann1996_plume_ice_saturation_end_temperature",
         )
     )
-    i1, i2 = crossings(lambda t: pascals(p_ice, t), e_e, G_TABLE_3, t_e, t_im)
     t = np.linspace(-70.0, -20.0, 501) + 273.15
     diagram = {
         "T": t - 273.15,

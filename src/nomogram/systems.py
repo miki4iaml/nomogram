@@ -17,8 +17,8 @@ no equation gives are the **inputs** of the system.
 - ``method="newton"`` (default): Newton's method on the residuals of the
   unknowns, x - g(x) for an explicit equation, h for an implicit one (an
   implicit equation joins the unknowns of Newton's method even where it
-  gives an intermediate variable; one that gives the root of a rank,
-  :attr:`~nomogram.model.Formulation.root_rank`, is solved for that root
+  gives an intermediate variable; one that gives the root of a crossing,
+  :attr:`~nomogram.model.Formulation.root_crossing`, is solved for that root
   instead, like an explicit equation, its derivatives -h_x / h_y there,
   so that Newton's method cannot reach another root), damped by a
   backtracking line search
@@ -29,7 +29,7 @@ no equation gives are the **inputs** of the system.
   table or a polynomial, is a central difference. A set of values
   converges when every residual, relative to the size of its terms (the
   values on each side, and the first-order contribution of each variable,
-  but for the root of a rank), is below :data:`TOLERANCE`, a few
+  but for the root of a crossing), is below :data:`TOLERANCE`, a few
   roundings of its terms, or below :data:`FLOOR` where the step Newton's
   method still asks for is below :data:`STEP`, twice in a row or once
   where no step lowers the residual further: beside two solutions that
@@ -618,7 +618,7 @@ class _Run:
         # The unknowns of Newton's method: those of the system, then the
         # outputs of implicit equations, solved with them rather than for
         # their roots at every step, unless the equation gives the root of
-        # a rank, which only a search for every root knows.
+        # a crossing, which only a search for every root knows.
         self.unknowns = system.unknowns + tuple(
             e.output
             for e in system.equations
@@ -716,8 +716,8 @@ class _Run:
         result, back = self.backs[i](raw)
         gradient = size = None
         if gradients is not None:
-            # An implicit equation reaches here only with the rank of its
-            # root; the others are unknowns.
+            # An implicit equation reaches here only with the crossing of
+            # its root; the others are unknowns.
             n = len(self.unknowns)
             gradient = np.zeros((rows.size, n))
             if formulation.implicit:
@@ -854,7 +854,7 @@ class _Run:
                 terms[:, k] = np.maximum(np.abs(x[:, k]), np.abs(given))
                 row = None
                 if gradient is not None:
-                    # The root of a rank counts the values on each side
+                    # The root of a crossing counts the values on each side
                     # only: its derivatives, -h_x / h_y, grow without bound
                     # near a fold, where its root turns double, and would
                     # hide any residual there.
@@ -1249,8 +1249,8 @@ def _link(
 
 def _joins(formulation: Formulation) -> bool:
     """Whether an equation joins the unknowns of Newton's method through its
-    residual: an implicit one, unless it gives the root of a rank."""
-    return formulation.implicit and formulation.root_rank is None
+    residual: an implicit one, unless it gives the root of a crossing."""
+    return formulation.implicit and formulation.root_crossing is None
 
 
 def _back(output: Variable, scale: ScaleConversion) -> Callable[[Any], Any]:
