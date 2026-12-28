@@ -160,7 +160,12 @@ point t_d = f⁻¹(e):
   that of the dew point, the inverse's output, and its image through
   the function that of the vapour pressure, its input. The Magnus form
   gives back the classical dew point formula,
-  t_d = B ln(e/C) / (A − ln(e/C)), with no hand-written formula. The
+  t_d = B ln(e/C) / (A − ln(e/C)), with no hand-written formula. None is
+  sought, as SymPy could search without end, where the unknown stands
+  both under a function or in an exponent and outside of any, as in
+  T^(3/2) / (T + b·10^(−c/T)), unless its logarithm alone is left once
+  those of both sides are taken (a log-normal density), or solves a
+  quartic other than a biquadratic one. The
   monotonicity is proven over the smallest interval holding the values
   the validity domains admit on the unknown (the domains of one citation
   together, within the physical domains); an open end is checked as far
@@ -416,8 +421,9 @@ They guarantee that:
   searched, or the root of the rank its formulation states, or NaN with
   a warning;
 - the solution of a system by Newton's method satisfies each of its
-  equations to 10⁻¹², relative to the size of its terms (10⁻⁸ where the
-  rounding of terms that nearly cancel stops it), or is NaN with a
+  equations to 8 machine epsilons, relative to the size of its terms
+  (10⁻⁸ where the rounding of terms that nearly cancel stops it, the step
+  left below 10⁻¹⁰ of each unknown), or is NaN with a
   warning; the passes of a fixed point report their residual
   (`Solution.residual`) and do not test it;
 - the Python examples of the README and of the guides run (those of the

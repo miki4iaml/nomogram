@@ -577,7 +577,11 @@ def test_numerical_inverse_refuses_a_misspelt_option(option: dict[str, str]) -> 
 
 
 @pytest.mark.parametrize("key", ["square", "lambert", "unsolvable"])
-def test_no_usable_closed_form_falls_back_or_refuses(key: str) -> None:
+def test_no_usable_closed_form_falls_back_or_refuses(
+    key: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # What SymPy answers is refused too, where it is asked.
+    monkeypatch.setattr("nomogram.inversion._mixes", lambda *_: False)
     # x ** 2 on negative x: the solution found is the positive branch;
     # t * exp(t): the closed form needs a function outside the syntax.
     with pytest.raises(InversionError, match="no closed form"):
@@ -663,6 +667,79 @@ def test_a_solver_recursing_without_end_falls_back_to_the_numerical_inverse(
         )
     fallback = invert(TESTS["down"], "t", output=TEMPERATURE, input=PRESSURE)
     assert isinstance(fallback, NumericalInverse)
+
+
+@pytest.mark.parametrize(
+    ("key", "unit", "search"),
+    [
+        # A quartic in the cube root of 1 + zeta, whose radicals SymPy
+        # simplified without end.
+        ("grachev2007_gradient_function_momentum_stable", "", (0.0, 10.0)),
+        # T outside of the exponent and inside: SymPy searched without end.
+        ("iso2533_thermal_conductivity", "K", (200.0, 350.0)),
+    ],
+)
+def test_no_closed_form_is_sought_without_end(
+    key: str, unit: str, search: tuple[float, float], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    solve = sympy.solve
+
+    def bounded(*args: Any, **options: Any) -> Any:
+        # A failure, rather than a test that never ends.
+        assert key.startswith("grachev")
+        assert options["quartics"] is False
+        return solve(*args, **options)
+
+    monkeypatch.setattr(sympy, "solve", bounded)
+    source = FORMULATIONS[key]
+    (x,) = source.inputs
+    inverse = invert(source, x.identifier, output=x, input=source.output, search=search)
+    assert isinstance(inverse, NumericalInverse)
+    values = np.linspace(*search, 7)[1:-1]
+    arguments: dict[str, Any] = {x.identifier: Q_(values, unit)}
+    images: dict[str, Any] = {
+        source.output.identifier: source.evaluate(outside="ignore", **arguments)
+    }
+    back = inverse.evaluate(outside="ignore", **images)
+    assert back.magnitude == pytest.approx(values, rel=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("expression", "mixes"),
+    [
+        ("x*exp(x)", True),
+        ("x**1.5/(x + b*10**(-c/x))", True),
+        ("sqrt(x + ln(x))", True),
+        ("C*exp(A*x/(B + x))", False),
+        ("a + b*ln(x) + c*ln(x)**2", False),
+        ("a*x*(1 + x)**(1/3)/(1 + b*x)", False),
+        ("x*exp(a)", False),
+    ],
+)
+def test_an_unknown_under_a_function_and_outside(expression: str, mixes: bool) -> None:
+    from nomogram.expression import parse_expression
+    from nomogram.inversion import _mixes
+
+    parsed = parse_expression(expression, ("x", "a", "b", "c", "A", "B", "C"))
+    assert _mixes(parsed, sympy.Symbol("x", real=True)) is mixes
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "t*exp(-b*ln(t)**2)",
+        "exp(-ln(t/400)**2/(2*b))/t",
+        "t**4 + b*t**2",
+        "t*sqrt(b + t**2)",
+    ],
+)
+def test_a_closed_form_is_still_sought(expression: str) -> None:
+    f = celsius(expression, "b = 0.05")
+    (t,) = f.inputs
+    found = invert(
+        f, "t", output=t, input=f.output, method="symbolic", search=(5.0, 35.0)
+    )
+    assert isinstance(found, Formulation)
 
 
 def test_forced_symbolic_without_closed_form_is_refused() -> None:

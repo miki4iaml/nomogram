@@ -913,6 +913,51 @@ def test_an_implicit_equation_is_proven_over_the_unknown_too() -> None:
     assert found.status == "unproven"
 
 
+@pytest.mark.parametrize(
+    ("expression", "unknown", "input", "why"),
+    [
+        # The derivative of each root is 1, but one leaves the interval at
+        # its top while another enters at 0: from t + pi / 3 to t - pi / 3,
+        # from t + 5 pi / 6 to t + pi / 6.
+        ("cos(y - t) == 0.5", (0.0, 2.0), (0.0, 1.5), "h_y takes both signs"),
+        ("sin(y - t) == 0.5", (0.0, 2.0), (-1.5, 1.0), "h_y takes both signs"),
+        # A pole of a part of h, and a jump whose slope SymPy simplifies to 1.
+        ("atan(1 / (y - t)) == 0.5", (0.0, 3.0), (0.0, 3.0), "the sign of h_y"),
+        ("atan(sin(y) / cos(y)) == t", (0.0, 3.0), (-1.0, 1.0), "the sign of h_y"),
+    ],
+)
+def test_a_root_passing_to_another_branch_is_not_proven(
+    expression: str,
+    unknown: tuple[float, float],
+    input: tuple[float, float],
+    why: str,
+) -> None:
+    f = one(expression)
+    found = monotonicity(f, "t", {"t": input, "y": unknown})
+    assert (found.status, found.direction) == ("unproven", None)
+    assert why in found.method
+
+
+@pytest.mark.parametrize(
+    ("expression", "unknown", "input", "direction"),
+    [
+        ("y ** 3 + y == t", (-5.0, 5.0), (0.0, 4.0), "increasing"),
+        ("y ** 2 + t ** 2 == 1", (0.1, 1.0), (0.1, 0.9), "decreasing"),
+        # h_y nil at an end of the interval of the unknown.
+        ("y ** 2 == t", (0.0, 3.0), (0.0, 4.0), "increasing"),
+        ("exp(-y) == t", (0.0, 5.0), (0.1, 0.9), "decreasing"),
+    ],
+)
+def test_a_root_on_one_branch_stays_proven(
+    expression: str,
+    unknown: tuple[float, float],
+    input: tuple[float, float],
+    direction: str,
+) -> None:
+    found = monotonicity(one(expression), "t", {"t": input, "y": unknown})
+    assert (found.status, found.direction) == ("proven", direction)
+
+
 def test_a_piecewise_implicit_equation_is_not_tried() -> None:
     f = one("y ** 3 + y == piecewise((t, t < 1), (2 * t, t >= 1))")
     found = monotonicity(f, "t", {"t": (0.0, 2.0), "y": (-10.0, 10.0)})

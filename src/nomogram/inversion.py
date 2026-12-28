@@ -13,10 +13,13 @@ rational equations). The closed form becomes an ordinary
 :class:`~nomogram.model.Formulation`, with an expression in the catalog
 syntax, LaTeX in any notation, validity domains carried through the
 function, and a :class:`~nomogram.model.Derivation` recording its
-origin. When there is none, or when the unknown appears more than
-:data:`SYMBOLIC_MAX_OCCURRENCES` times (to keep the search short), the
-result is a :class:`NumericalInverse`, solved by vectorised bisection
-over a search interval, once the formulation is proven monotonic there
+origin. When there is none, or none is sought (the unknown appears more
+than :data:`SYMBOLIC_MAX_OCCURRENCES` times, or both under a function or
+in an exponent and outside of any, unless its logarithm alone is left
+once those of both sides are taken, or solves a quartic other than a
+biquadratic one: SymPy could search without end), the result is a
+:class:`NumericalInverse`, solved by vectorised bisection over a search
+interval, once the formulation is proven monotonic there
 (:func:`nomogram.monotonicity.monotonicity`), or found so on samples when
 no proof concludes; it is refused where the formulation is not. Its
 :meth:`~NumericalInverse.solutions` gives the set of solutions of each
@@ -273,6 +276,31 @@ def _offset(source_unit: str, target_unit: str) -> float:
     raise InversionError(msg)
 
 
+def _mixes(expr: Any, x: Any) -> bool:
+    """Whether ``x`` stands both under a function or in an exponent, and
+    outside of any: T**(3/2) / (T + b * 10**(-c / T)).
+
+    Such an equation has, but for exceptions, no solution in the functions
+    of the catalog syntax (x * exp(x) = y needs Lambert's W), and SymPy may
+    search for one without end.
+    """
+    import sympy
+
+    inside = outside = False
+    nodes = [expr]
+    while nodes:
+        node = nodes.pop()
+        if node == x:
+            outside = True
+        elif not node.has(x):
+            continue
+        elif isinstance(node, sympy.Function) or (node.is_Pow and node.exp.has(x)):
+            inside = True
+        else:
+            nodes.extend(node.args)
+    return inside and outside
+
+
 def _closed_form(
     formulation: Formulation,
     expr: Any,
@@ -294,6 +322,12 @@ def _closed_form(
     z = sympy.Dummy("z", real=True)
     try:
         lhs = sympy.expand_log(sympy.log(expr), force=True)
+        # An unknown left under logarithms alone is solved for its logarithm:
+        # x * exp(-b * ln(x)**2), a log-normal density, is a quadratic in it.
+        u = sympy.Dummy("u", real=True)
+        in_log = lhs.xreplace({sympy.log(x): u})
+        if _mixes(expr, x) if in_log.has(x) else _mixes(in_log, u):
+            return None
         if lhs.count(x) > SYMBOLIC_MAX_OCCURRENCES:
             return None
         # ln f(x) = k + g(x): solve g(x) = z, then z = ln(y) - k, combined
@@ -301,7 +335,10 @@ def _closed_form(
         constant, varying = lhs.as_independent(x, as_Add=True)
         # Each solution is checked numerically below: SymPy's own check,
         # which simplifies every candidate, took up to 20 s for nothing.
-        solutions = sympy.solve(varying - z, x, check=False)
+        # Nor are the radicals of a quartic sought, but for a biquadratic
+        # one: SymPy had not finished simplifying them after 40 s for a
+        # gradient function.
+        solutions = sympy.solve(varying - z, x, check=False, quartics=False)
         rhs = sympy.logcombine(sympy.log(y) - constant, force=True)
         solutions = [s.xreplace({z: rhs}) for s in solutions]
     except (NotImplementedError, RecursionError):

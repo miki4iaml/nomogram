@@ -40,9 +40,11 @@ other inputs. An end of the box where a branch ends belongs to the branch
 whose condition holds there: a junction too, on the input, and a face
 whose branch is proven, on another input. For an implicit
 equation h(y, x) = 0, the derivative of the output is -h_x / h_y,
-bounded over the whole box of the unknown and the inputs: that box holds
-more than the solutions, so a change of sign there does not refute, and
-the result is then unproven; a piecewise implicit equation is not tried,
+bounded over the whole box of the unknown and the inputs, and h_y must
+keep its sign there too, without which the root could pass from one
+branch of the solutions to another: that box holds more than the
+solutions, so a change of sign there does not refute, and the result is
+then unproven; a piecewise implicit equation is not tried,
 nor one that gives the root of a rank, which passes from one branch of
 the solutions to another where a lower root appears or disappears.
 """
@@ -380,7 +382,30 @@ def _prove(
             residual, symbols, variable, symbols[0], box, budget, constants
         )
         if sign == 1 or sign == -1:
-            method = f"{_METHOD} (-h_x / h_y, over the unknown too)"
+            # The sign of -h_x / h_y alone does not hold the root to one
+            # branch: the root of cos(y - x) = 0.5 may leave the interval of
+            # the unknown by one end while another enters by the other. With
+            # h_y of one sign too, and h continuous, there is one root at most
+            # (or a stretch of them where h_y is nil), and h at each end of
+            # that interval is monotonic in x: a root that leaves by an end
+            # does not come back by the other.
+            slope, _, why = _sign_of(
+                residual,
+                symbols,
+                symbols[0],
+                None,
+                box,
+                budget,
+                constants,
+                continuous=True,
+            )
+            if slope != 1 and slope != -1:
+                return _unproven(
+                    "h_y takes both signs, the root may pass from one branch to another"
+                    if slope == 0
+                    else f"the sign of h_y, {why}"
+                )
+            method = f"{_METHOD} (-h_x / h_y and h_y, over the unknown too)"
             # -h_x / h_y may vanish over the whole curve of the solutions
             # for a value of another input: strict only where its bounds
             # exclude zero everywhere.
@@ -895,8 +920,11 @@ def _sign_of(
     box: Box,
     budget: int,
     constants: Constants = (),
+    *,
+    continuous: bool = False,
 ) -> tuple[int | None, tuple[float, ...] | None, str]:
-    """The sign of the derivative over the box: +1, -1, 0 (both, at a point), None.
+    """The sign of the derivative over the box: +1, -1, 0 (both, at a point),
+    None; only where the expression is ``continuous`` too, if asked.
 
     With ``unknown``, ``expression`` is the residual h of an implicit
     equation in that unknown, and the derivative of the solution is
@@ -912,7 +940,11 @@ def _sign_of(
     except (TypeError, ValueError, NameError, SyntaxError):
         return None, None, "a function it cannot bound"
     return _search(
-        function, box, budget, _parts_function(symbols, expression, constants)
+        function,
+        box,
+        budget,
+        _parts_function(symbols, expression, constants),
+        continuous=continuous,
     )
 
 
@@ -1198,6 +1230,8 @@ def _search(
     box: Box,
     budget: int,
     parts: Callable[..., Any] | None = None,
+    *,
+    continuous: bool = False,
 ) -> tuple[int | None, tuple[float, ...] | None, str]:
     """+1 or -1 when the last value keeps that sign over the box in the
     wide sense (a bound may be 0, and why is then :data:`_WIDE`), 0 when it
@@ -1208,7 +1242,8 @@ def _search(
     not both finite counts with a sign only where the function is
     continuous over it, inside the box (:func:`_continuous`): an infinite
     slope may come from a jump of the function, as across a pole of its
-    argument.
+    argument. With ``continuous``, every sub-box is checked so: SymPy may
+    simplify the slope of a jump (that of atan(sin(y)/cos(y)) is 1).
     """
     pending = [box]
     seen: dict[int, tuple[float, ...]] = {}
@@ -1223,7 +1258,7 @@ def _search(
         middle = _middle(current)
         if (
             parts is not None
-            and not (math.isfinite(low) and math.isfinite(high))
+            and (continuous or not (math.isfinite(low) and math.isfinite(high)))
             and (low >= 0 or high <= 0)
             and not _continuous(parts, current, box)
         ):

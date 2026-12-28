@@ -127,6 +127,30 @@ and this project adheres to
 
 ### Fixed
 
+- A `System` no longer converges beside two solutions that have just met
+  and vanished, where the residual is small but not zero: it converges
+  where each residual is a few roundings of its terms (`TOLERANCE`, 8
+  machine epsilons instead of 10⁻¹²), or, up to `FLOOR` where only
+  rounding is left to lower, if the step Newton's method still asks for
+  is below 10⁻¹⁰ of each unknown (`STEP`).
+- An implicit equation with a piecewise definition whose value jumps at a
+  fixed junction no longer loses, without a warning, a root next to the
+  junction: with a step back of 10⁻⁵ at y = 5, it gave one of the two
+  roots around 5 for the only one. The residual is now read at the float
+  on either side of the junction too.
+- `monotonicity` no longer calls proven the root of an implicit equation
+  that passes from one branch of the solutions to another, as that of
+  cos(y - x) = 0.5 where one root leaves the interval of the unknown
+  while another enters: the derivative of the equation in its unknown
+  must keep its sign too.
+- `invert` answers for a formulation whose unknown stands both under a
+  function or in an exponent and outside of any, or solves a quartic
+  other than a biquadratic one: SymPy searched for a closed form
+  without end, for the thermal conductivity of ISO 2533 and the stable
+  gradient function of Grachev et al. (2007) in the catalog. No closed
+  form is sought there any longer, and the inverse is numerical; the
+  closed forms of the catalog are unchanged. A quartic of one's own may
+  lose the radicals that SymPy found.
 - The note and the criterion of the critical temperature of Appleman
   (1953) blamed the pole of the saturation mixing ratio for a NaN at
   100 hPa and a temperature rise of 60 K: the search tells the pole from
