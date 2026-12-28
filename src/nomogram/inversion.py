@@ -488,8 +488,11 @@ def _stated_and_physical(
     """The smallest interval of a variable holding every value the validity
     domains admit, an end possibly infinite: the union of the domains the
     citations state, each citation's applying together and widened by its
-    tolerance, within the physical domains; ``(-inf, inf)`` without any;
-    empty (``low > high``) where they admit no value."""
+    tolerance, within the physical domains, and, unless the domains stated
+    replace theirs (:func:`_replacing`), within the same interval of each
+    formulation called or composed that takes the variable as it is;
+    ``(-inf, inf)`` without any; empty (``low > high``) where they admit no
+    value."""
     low, high = -np.inf, np.inf
     stated = []
     stating = False
@@ -513,7 +516,45 @@ def _stated_and_physical(
         if d.basis.value == "physical" and identifier in d.bounds:
             low = max(low, float(d.bounds[identifier][0]))
             high = min(high, float(d.bounds[identifier][1]))
+    if _replacing(formulation):
+        return low, high
+    computed = {part.computes for part in formulation.parts}
+    for part in formulation.parts:
+        for variable in part.formulation.inputs:
+            own = variable.identifier
+            if (
+                part.rename.get(own, own) == identifier
+                and own not in part.arguments
+                and not (part.computes is None and own in computed)
+            ):
+                start, stop = _stated_and_physical(part.formulation, own)
+                low, high = max(low, start), min(high, stop)
     return low, high
+
+
+def _replacing(formulation: Formulation) -> bool:
+    """Whether the domains a composed formulation, or one defined by
+    branches, states on its inputs replace those its parts state
+    (:meth:`Formulation.outside_mask`)."""
+    output = formulation.output.identifier
+    return not formulation.calls and any(
+        {*d.bounds, *d.at_most, *d.at_least} - {output}
+        for citation in formulation.citations
+        for d in citation.domains
+    )
+
+
+def _with_domains(formulation: Formulation) -> tuple[Formulation, ...]:
+    """The formulations a source is made of (called, composed, its
+    branches) that have domains of their own which apply to it."""
+    replaced = _replacing(formulation)
+    used = [p.formulation for p in formulation.parts]
+    used += [b.formulation for b in formulation.branches]
+    return tuple(
+        f
+        for f in used
+        if (f.physical_domains if replaced else f.domains) or _with_domains(f)
+    )
 
 
 def _kind_interval(variable: Variable) -> tuple[float, float]:
@@ -1025,6 +1066,14 @@ def _symbolic(
     none = f"no closed form found for {solve_for}"
     if not window[0] < window[1]:
         return f"no closed form for {solve_for}: {_nowhere(formulation, window)}"
+    called = _with_domains(formulation)
+    if called:
+        # The numerical inverse applies them, through the source itself.
+        return (
+            f"no closed form for {solve_for}: it would leave out the domains of "
+            f"{', '.join(dict.fromkeys(f.key for f in called))}, which "
+            f"{formulation.key} is made of"
+        )
     samples = _check_samples(window)
     if formulation.sympy_expression.has(sympy.Piecewise):
         found = _closed_form_of_pieces(
@@ -1072,7 +1121,9 @@ def _symbolic(
         # a change from K to degC; the numerical inverse keeps it.
         return none
 
-    def carried(domains: tuple[ValidityDomain, ...]) -> tuple[ValidityDomain, ...]:
+    def carried(
+        domains: tuple[ValidityDomain, ...], imaged: bool = True
+    ) -> tuple[ValidityDomain, ...]:
         return _carried_domains(
             domains,
             formulation,
@@ -1081,6 +1132,21 @@ def _symbolic(
             forward,
             shift,
             kinds,
+            imaged,
+        )
+
+    stated = _carried_citations(
+        formulation,
+        input.identifier,
+        carried,
+        lambda: _image(formulation, forward, samples, kinds),
+    )
+    if stated is None:
+        # The numerical inverse applies the domains of the source itself.
+        return (
+            f"no closed form for {solve_for}: one of several citations bounds "
+            f"{formulation.output.identifier} relative to {solve_for}, which the "
+            "domains of an inverse do not express"
         )
 
     return Formulation(
@@ -1096,16 +1162,106 @@ def _symbolic(
         citations=tuple(
             replace(
                 citation,
-                domains=carried(citation.domains),
+                domains=domains,
                 # The output carries the scale of the solved variable.
                 scales=MappingProxyType({}),
             )
-            for citation in formulation.citations
+            for citation, domains in zip(formulation.citations, stated, strict=True)
         ),
         note=f"Derived by symbolic inversion of {formulation.key}.",
         matches=(),
         derivation=Derivation(formulation.key, "symbolic inversion", solve_for),
     )
+
+
+def _carried_citations(
+    source: Formulation,
+    input_identifier: str,
+    carried: Callable[..., tuple[ValidityDomain, ...]],
+    image: Callable[[], tuple[float, float]],
+) -> list[tuple[ValidityDomain, ...]] | None:
+    """The domains of each citation, carried onto the inverse so that it
+    admits the values the source admits; None where no such domains exist.
+
+    Citations combine by union on the source's input, and apart from it on
+    its output. The image of a bound on the input, on the source's output,
+    is carried with it where one citation alone states domains, or where
+    each has an image and none bounds the output. Elsewhere it would join
+    the bounds other citations state on the output, or stand for citations
+    that leave it open: ``image`` then gives that of all the values the
+    citations admit together, which applies with each bound on the output,
+    as a closed form may have a value beyond the range of the source
+    (y**2 at -1, for sqrt(x)). A relative bound on the source's output,
+    written on the inverse's, would join the bounds on the input the same
+    way: it is not carried among several citations.
+    """
+    solve_for, output = source.inputs[0].identifier, source.output.identifier
+    stating = [c.domains for c in source.citations if c.domains]
+    every = [d for domains in stating for d in domains]
+    several = len(stating) > 1
+    if several and any(output in d.at_most or output in d.at_least for d in every):
+        return None
+    bounding = any(output in d.bounds for d in every)
+    if (not several or not bounding) and all(
+        any(
+            solve_for in d.bounds
+            and np.isfinite(d.bounds[solve_for]).all()
+            and any(input_identifier in c.bounds for c in carried((d,)))
+            for d in domains
+        )
+        for domains in stating
+    ):
+        return [carried(c.domains) for c in source.citations]
+    reached = (
+        image() if any(solve_for in d.bounds for d in every) else (-math.inf, math.inf)
+    )
+    result = []
+    for citation in source.citations:
+        domains = carried(citation.domains, False)
+        if (
+            domains
+            and np.isfinite(reached).any()
+            and (not bounding or any(output in d.bounds for d in citation.domains))
+        ):
+            range_ = ValidityDomain(
+                citation.domains[0].basis,
+                MappingProxyType({input_identifier: reached}),
+                f"Carried by inversion from {source.key}: the values it takes "
+                "over its domains",
+                citation.domains[0].reference,
+            )
+            domains = (*domains, range_)
+        result.append(domains)
+    return result
+
+
+def _image(
+    formulation: Formulation, forward: Any, samples: Any, kinds: tuple[float, float]
+) -> tuple[float, float]:
+    """The interval of the values of a source, strictly monotonic, over the
+    values of its input the domains admit (:func:`_stated_and_physical`), an
+    end infinite where it is not known. ``samples`` are values admitted."""
+    (x,) = formulation.inputs
+    low, high = np.clip(_stated_and_physical(formulation, x.identifier), *kinds)
+    values = forward(samples)
+    valued = np.flatnonzero(np.isfinite(values))
+    if valued.size < 2:
+        return -math.inf, math.inf
+    first, last = valued[0], valued[-1]
+    increasing = values[last] > values[first]
+    ends = []
+    for end, inner, up in ((low, first, not increasing), (high, last, increasing)):
+        value = float(forward(np.array([end]))[0])
+        if math.isnan(value) and math.isfinite(end):
+            end = _toward_a_value(forward, float(end), float(samples[inner]))
+            value = float(forward(np.array([end]))[0])
+        # Beyond the values inside: unknown, or the other side of a pole.
+        if math.isnan(value) or (
+            value < values[inner] if up else value > values[inner]
+        ):
+            value = math.inf if up else -math.inf
+        ends.append(value)
+    return min(ends), max(ends)
 
 
 def _carried_domains(
@@ -1116,12 +1272,14 @@ def _carried_domains(
     forward: Any,
     shift: float,
     kinds: tuple[float, float],
+    imaged: bool = True,
 ) -> tuple[ValidityDomain, ...]:
     """The domains of the source, carried onto its inverse.
 
     The interval of the solved input becomes that of the inverse's output
     (shifted from K to degC or back when its unit changes); its image
-    through the function, when both its ends are finite, and a bound on the
+    through the function, when both its ends are finite and unless
+    ``imaged`` is false (:func:`_carried_citations`), and a bound on the
     source's output become an interval of the inverse's input. A tolerance
     goes with the bound of its variable (a difference, unchanged by the
     shift), and its image with the image of the interval. A relative bound between
@@ -1151,21 +1309,23 @@ def _carried_domains(
             bounds[output_identifier] = (low + shift, high + shift)
             if solve_for in domain.tolerance:
                 tolerance[output_identifier] = domain.tolerance[solve_for]
-            if np.isfinite(low) and np.isfinite(high):
+            if imaged and np.isfinite(low) and np.isfinite(high):
                 # The image of what the kinds admit of it: a pole may lie
                 # beyond (m / (1 - m) at a mass fraction of 1).
                 below, above = domain.tolerance.get(solve_for, (0.0, 0.0))
                 inner = np.clip([low, high], *kinds)
                 outer = np.clip([low - below, high + above], *kinds)
-                ends = sorted(float(v) for v in forward(inner))
-                wider = sorted(float(v) for v in forward(outer))
-                if np.isfinite(ends).all():
+                at_ends = np.asarray(forward(inner), dtype=float)
+                if np.isfinite(at_ends).all():
+                    beyond = np.asarray(forward(outer), dtype=float)
+                    # An end without a value beyond it is not widened.
+                    beyond = np.where(np.isfinite(beyond), beyond, at_ends)
+                    ends, wider = sorted(at_ends.tolist()), sorted(beyond.tolist())
                     bounds[input_identifier] = (ends[0], ends[1])
-                    if np.isfinite(wider).all():
-                        image_tolerance = (
-                            max(ends[0] - wider[0], 0.0),
-                            max(wider[1] - ends[1], 0.0),
-                        )
+                    image_tolerance = (
+                        max(ends[0] - wider[0], 0.0),
+                        max(wider[1] - ends[1], 0.0),
+                    )
                     if any(image_tolerance):
                         tolerance[input_identifier] = image_tolerance
         if source.output.identifier in domain.bounds:
@@ -1234,6 +1394,10 @@ class SolutionSet:
         - ``"outside"``: solutions, all outside the validity domains
           retained (``outside="nan"``);
         - ``"undefined"``: the target is NaN, or beyond a scale conversion.
+
+        Later versions may add states, for sets these do not represent (more
+        than two solutions): code that reads them treats one it does not
+        know as a set it cannot represent.
     low, high : pint.Quantity
         The ends of the set, in the output's unit; NaN unless the state is
         ``"point"``, ``"interval"`` or ``"pair"``.

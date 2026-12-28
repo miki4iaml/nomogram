@@ -1153,6 +1153,198 @@ def test_the_default_search_joins_the_domains_of_the_citations() -> None:
 
 
 @pytest.mark.parametrize(
+    "tables",
+    [
+        # The image of a bound on t is no bound on y that a source states.
+        ("bounds = { t = [0.0, 1.0] }", "bounds = { y = [1.0, 20.0] }"),
+        # A value admitted where one citation leaves t open has no image to
+        # stand in.
+        ("bounds = { t = [0.0, inf] }", "bounds = { t = [-5.0, 1.0] }"),
+        ("bounds = { t = [-inf, -2.0], y = [-8.0, 9.0] }", "bounds = { t = [0, 3] }"),
+        # Each has an image: carried, as from one citation.
+        ("bounds = { t = [0.0, 1.0] }", "bounds = { t = [3.0, 4.0] }"),
+        ("bounds = { t = [0.0, 3.0], y = [1.0, 20.0] }",),
+        # A relative bound on y holds for its own citation only.
+        ("bounds = { t = [0.0, 1.0] }", 'at_most = { y = "t" }'),
+    ],
+)
+def test_an_inverse_admits_what_the_citations_admit(tables: tuple[str, ...]) -> None:
+    f = one_input("2 * t", *tables)
+    t = np.linspace(-6.0, 12.0, 73)
+    y = 2 * t
+    outside = f.outside_mask({"t": t, "y": y})
+    assert outside.any()
+    assert not outside.all()
+    expected = np.where(outside, np.nan, t)
+    found = inverse(f, search=(-6.0, 12.0))
+    relative = "at_most" in "".join(tables)
+    assert isinstance(found, NumericalInverse if relative else Formulation)
+    np.testing.assert_allclose(found.evaluate(y=Q_(y, "")).magnitude, expected)
+
+
+@pytest.mark.parametrize(
+    ("expression", "tables", "beyond"),
+    [
+        ("1 - sqrt(t)", ("t = [0.0, 4.0]", "t = [1.0, inf]"), (3.0,)),
+        ("sqrt(t)", ("t = [0.0, 4.0]", "t = [1.0, inf]"), (-1.0,)),
+        ("sqrt(t)", ("t = [0.0, inf]",), (-1.0,)),
+        ("sqrt(t)", ("t = [0.0, 4.0]", "y = [-5.0, 5.0]"), (-1.0, 3.0)),
+        ("sqrt(t)", ("t = [0.0, inf]", "y = [-5.0, 1.8]"), (-1.0, 1.9)),
+    ],
+)
+def test_a_closed_form_has_no_value_beyond_the_range_of_its_source(
+    expression: str, tables: tuple[str, ...], beyond: tuple[float, ...]
+) -> None:
+    f = one_input(expression, *(f"bounds = {{ {table} }}" for table in tables))
+    found = inverse(f, method="symbolic")
+    inside = f.evaluate(t=Q_(2.25, ""))
+    assert found.evaluate(y=inside).magnitude == pytest.approx(2.25)
+    assert np.isnan(found.evaluate(y=Q_(np.array(beyond), "")).magnitude).all()
+
+
+def test_a_pole_at_an_end_leaves_the_image_open_there() -> None:
+    # 1 / (1 - t) comes to 1 from above: -inf, where floats give +inf at 1.
+    tables = ("bounds = { t = [1.0, 3.0] }", "bounds = { t = [2.0, inf] }")
+    f = one_input("1 / (1 - t)", *tables)
+    found = inverse(f, method="symbolic")
+    t = Q_(np.array([1.001, 1.5, 2.5, 50.0]), "")
+    np.testing.assert_allclose(found.evaluate(y=f.evaluate(t=t)).magnitude, t.magnitude)
+    assert np.isnan(found.evaluate(y=Q_(1.0, "")).magnitude)
+
+
+def test_a_relative_bound_among_citations_is_said_to_refuse_the_closed_form() -> None:
+    f = one_input("2 * t", "bounds = { t = [0.0, 1.0] }", 'at_most = { y = "t" }')
+    with pytest.raises(InversionError, match="bounds y relative to t"):
+        inverse(f, method="symbolic")
+
+
+@pytest.mark.parametrize("other", ["[6.0, 9.0]", "[6.0, inf]"])
+def test_a_tolerance_is_kept_at_one_end_without_a_value_at_the_other(
+    other: str,
+) -> None:
+    # The square root has no value at -0.1.
+    first = "bounds = { t = [0.0, 4.0] }\ntolerance = { t = 0.1 }"
+    f = one_input("sqrt(t)", first, f"bounds = {{ t = {other} }}")
+    back = inverse(f, method="symbolic").evaluate(y=Q_([2.02, 2.03, -1.0], ""))
+    np.testing.assert_allclose(back.magnitude, [4.0804, np.nan, np.nan])
+
+
+def composed(part: str, whole: str = "") -> Formulation:
+    """y = g(u(t)), u = 2 t with the domains ``part``, y with ``whole``."""
+
+    def table(key: str, body: str) -> str:
+        head = f"[[formulations.{key}.citations"
+        return f'\n{head}]]\nreference = "src"\n' + (
+            f'{head}.domains]]\n{body}\ncriterion = "c"\n' if body else ""
+        )
+
+    def variable(name: str) -> str:
+        return (
+            f'{{ identifier = "{name}", kind = "DimensionlessRatio", '
+            f'unit = "UNITLESS", description = "{name}" }}'
+        )
+
+    text = f"""
+[references.src]
+authors = "Author, A."
+title = "A title"
+status = "verified"
+
+[formulations.u]
+label = "u"
+expression = "2 * t"
+fixed_units = true
+output = {variable("u")}
+inputs = [{variable("t")}]
+{table("u", part)}
+[formulations.g]
+label = "g"
+expression = "u + 1"
+fixed_units = true
+output = {variable("y")}
+inputs = [{variable("u")}]
+
+[formulations.f]
+label = "f"
+composition = {{ outer = "g", inner = {{ u = "u" }} }}
+{table("f", whole)}
+"""
+    return load_catalog([text]).formulations["f"]
+
+
+@pytest.mark.parametrize(
+    ("part", "whole", "kind"),
+    [
+        ("bounds = { t = [0.0, 1.0] }", "", NumericalInverse),
+        # A domain stated for the composition replaces that of its part.
+        (
+            "bounds = { t = [0.0, 1.0] }",
+            "bounds = { t = [-2.0, 3.0] }",
+            Formulation,
+        ),
+        ("", "", Formulation),
+    ],
+)
+def test_an_inverse_keeps_the_domains_of_the_parts(
+    part: str, whole: str, kind: type
+) -> None:
+    f = composed(part, whole)
+    found = inverse(f)
+    assert isinstance(found, kind)
+    t = np.linspace(-4.0, 4.0, 33)
+    y = 2 * t + 1
+    expected = np.where(f.outside_mask({"t": t, "y": y}), np.nan, t)
+    np.testing.assert_allclose(
+        found.evaluate(y=Q_(y, "")).magnitude, expected, atol=1e-12
+    )
+
+
+def test_a_closed_form_that_would_leave_out_the_domains_of_a_part_is_refused() -> None:
+    with pytest.raises(InversionError, match="leave out the domains of u, which f"):
+        inverse(composed("bounds = { t = [0.0, 1.0] }"), method="symbolic")
+
+
+def test_the_richardson_number_of_dyer_and_hicks_inverts_within_its_parts() -> None:
+    f = catalog().formulations["dyer_hicks1970_richardson_number_unstable"]
+    found = invert(f, "zeta", output=f.inputs[0], input=f.output)
+    assert isinstance(found, NumericalInverse)
+    assert found.search == (-1.0, -0.01)
+    back = found.evaluate(Ri=Q_([-3.0, -0.5, -0.005, 0.5], "")).magnitude
+    np.testing.assert_allclose(back, [np.nan, -0.5, np.nan, np.nan])
+
+
+def test_the_image_of_a_bound_is_carried_where_it_says_what_the_source_says() -> None:
+    def on_y(*tables: str) -> list[Any]:
+        found = inverse(one_input("2 * t", *tables))
+        assert isinstance(found, Formulation)
+        return [d.bounds.get("y") for c in found.citations for d in c.domains]
+
+    first = "bounds = { t = [0.0, 1.0] }"
+    assert on_y(first, "bounds = { t = [3.0, 4.0] }") == [(0.0, 2.0), (6.0, 8.0)]
+    assert on_y(first, "bounds = { y = [1.0, 9.0] }") == [
+        None,
+        (1.0, 9.0),
+        (0.0, 2.0),
+    ]
+    assert on_y(first, "bounds = { t = [3.0, inf] }") == [
+        None,
+        (0.0, math.inf),
+        None,
+        (0.0, math.inf),
+    ]
+
+
+def test_the_fit_of_schumann_inverts_within_the_bounds_of_its_output() -> None:
+    f = catalog().formulations["schumann1996_maximum_threshold_temperature_fit"]
+    found = invert(f, "G", output=f.inputs[0], input=f.output)
+    slopes = Q_(np.array([0.24, 0.25, 22.7, 23.0]), "Pa/K")
+    temperatures = f.evaluate(G=slopes, outside="ignore")
+    back = found.evaluate(T_LM=temperatures).to("Pa/K").magnitude
+    assert np.isnan(f.evaluate(G=slopes).magnitude).tolist() == [1, 0, 0, 1]
+    assert np.isnan(back).tolist() == [1, 0, 0, 1]
+
+
+@pytest.mark.parametrize(
     ("key", "search", "value"),
     [
         ("goff1957_ice", (173.15, 273.16), Q_(175.0, "K")),
