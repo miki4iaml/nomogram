@@ -475,6 +475,9 @@ They do not guarantee that:
   branch of a piecewise definition: one hidden in a function, as in
   x + sqrt(x²) below 0, or due to rounding, as tanh(x), equal to 1 in
   floats beyond about 19, gives one point of it, as one solution;
+- a closed form keeps to the range of its source where no domain bounds
+  the input: the inverse of sqrt(x), without a domain, is y², which has
+  a value at y = −1 too;
 - a monotonicity proven sees a jump that the derivative does not show:
   SymPy simplifies that of atan(sin(x)/cos(x)) to 1, and the function is
   called increasing across x = π/2, where it falls from π/2 to −π/2.
