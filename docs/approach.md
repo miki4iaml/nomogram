@@ -463,14 +463,21 @@ They do not guarantee that:
   pieces smaller than a millionth of the residual's change around it is
   taken for a root; a double root on a finite end counts once where the
   curvature of the residual changes within 2⁻²⁰ of the end's scale (a
-  kink, a pole); and a double root is known only to about the square
+  kink, a pole); at a junction that moves with an input, a residual
+  that reaches zero on one side only and jumps back to the sign it had
+  before, its slope keeping its direction, has a root there that goes
+  unseen; and a double root is known only to about the square
   root of that precision (some 4 × 10⁻⁶ K for the threshold of contrail
   formation at and near liquid saturation, where it gives the end of its
   interval, T_LM, as long as the residual there is zero to the precision
   of the data);
 - a numerical inverse sees a plateau of its source only as a constant
   branch of a piecewise definition: one hidden in a function, as in
-  x + sqrt(x²) below 0, gives one of its ends, as one solution.
+  x + sqrt(x²) below 0, or due to rounding, as tanh(x), equal to 1 in
+  floats beyond about 19, gives one point of it, as one solution;
+- a monotonicity proven sees a jump that the derivative does not show:
+  SymPy simplifies that of atan(sin(x)/cos(x)) to 1, and the function is
+  called increasing across x = π/2, where it falls from π/2 to −π/2.
 
 ## Contributing to this effort
 

@@ -1072,7 +1072,9 @@ def _symbolic(
         # a change from K to degC; the numerical inverse keeps it.
         return none
 
-    def carried(domains: tuple[ValidityDomain, ...]) -> tuple[ValidityDomain, ...]:
+    def carried(
+        domains: tuple[ValidityDomain, ...], imaged: bool = True
+    ) -> tuple[ValidityDomain, ...]:
         return _carried_domains(
             domains,
             formulation,
@@ -1081,7 +1083,13 @@ def _symbolic(
             forward,
             shift,
             kinds,
+            imaged,
         )
+
+    stated = _carried_citations(formulation, input.identifier, carried)
+    if stated is None:
+        # The numerical inverse applies the domains of the source itself.
+        return none
 
     return Formulation(
         key=key,
@@ -1096,16 +1104,47 @@ def _symbolic(
         citations=tuple(
             replace(
                 citation,
-                domains=carried(citation.domains),
+                domains=domains,
                 # The output carries the scale of the solved variable.
                 scales=MappingProxyType({}),
             )
-            for citation in formulation.citations
+            for citation, domains in zip(formulation.citations, stated, strict=True)
         ),
         note=f"Derived by symbolic inversion of {formulation.key}.",
         matches=(),
         derivation=Derivation(formulation.key, "symbolic inversion", solve_for),
     )
+
+
+def _carried_citations(
+    source: Formulation,
+    input_identifier: str,
+    carried: Callable[..., tuple[ValidityDomain, ...]],
+) -> list[tuple[ValidityDomain, ...]] | None:
+    """The domains of each citation, carried onto the inverse so that it
+    admits the values the source admits; None where no such domains exist.
+
+    Citations combine by union on the source's input, and apart from it on
+    its output. The image of a bound on the input repeats, on the source's
+    output, what the bound says already: it is carried where one citation
+    alone states domains, or where each has an image and none bounds the
+    output. Elsewhere it would join the bounds other citations state on the
+    output, or stand for citations that leave it open. A relative bound on
+    the source's output, written on the inverse's, would join the bounds on
+    the input the same way: it is not carried among several citations.
+    """
+    output = source.output.identifier
+    stating = [c.domains for c in source.citations if c.domains]
+    every = [d for domains in stating for d in domains]
+    if len(stating) > 1:
+        if any(output in d.at_most or output in d.at_least for d in every):
+            return None
+        images = [carried(domains) for domains in stating]
+        if any(output in d.bounds for d in every) or not all(
+            any(input_identifier in d.bounds for d in domains) for domains in images
+        ):
+            return [carried(c.domains, False) for c in source.citations]
+    return [carried(c.domains) for c in source.citations]
 
 
 def _carried_domains(
@@ -1116,12 +1155,14 @@ def _carried_domains(
     forward: Any,
     shift: float,
     kinds: tuple[float, float],
+    imaged: bool = True,
 ) -> tuple[ValidityDomain, ...]:
     """The domains of the source, carried onto its inverse.
 
     The interval of the solved input becomes that of the inverse's output
     (shifted from K to degC or back when its unit changes); its image
-    through the function, when both its ends are finite, and a bound on the
+    through the function, when both its ends are finite and unless
+    ``imaged`` is false (:func:`_carried_citations`), and a bound on the
     source's output become an interval of the inverse's input. A tolerance
     goes with the bound of its variable (a difference, unchanged by the
     shift), and its image with the image of the interval. A relative bound between
@@ -1151,7 +1192,7 @@ def _carried_domains(
             bounds[output_identifier] = (low + shift, high + shift)
             if solve_for in domain.tolerance:
                 tolerance[output_identifier] = domain.tolerance[solve_for]
-            if np.isfinite(low) and np.isfinite(high):
+            if imaged and np.isfinite(low) and np.isfinite(high):
                 # The image of what the kinds admit of it: a pole may lie
                 # beyond (m / (1 - m) at a mass fraction of 1).
                 below, above = domain.tolerance.get(solve_for, (0.0, 0.0))
@@ -1234,6 +1275,10 @@ class SolutionSet:
         - ``"outside"``: solutions, all outside the validity domains
           retained (``outside="nan"``);
         - ``"undefined"``: the target is NaN, or beyond a scale conversion.
+
+        Later versions may add states, for sets these do not represent (more
+        than two solutions): code that reads them treats one it does not
+        know as a set it cannot represent.
     low, high : pint.Quantity
         The ends of the set, in the output's unit; NaN unless the state is
         ``"point"``, ``"interval"`` or ``"pair"``.

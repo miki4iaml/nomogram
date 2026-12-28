@@ -1153,6 +1153,58 @@ def test_the_default_search_joins_the_domains_of_the_citations() -> None:
 
 
 @pytest.mark.parametrize(
+    "tables",
+    [
+        # The image of a bound on t is no bound on y that a source states.
+        ("bounds = { t = [0.0, 1.0] }", "bounds = { y = [1.0, 20.0] }"),
+        # A value admitted where one citation leaves t open has no image to
+        # stand in.
+        ("bounds = { t = [0.0, inf] }", "bounds = { t = [-5.0, 1.0] }"),
+        ("bounds = { t = [-inf, -2.0], y = [-8.0, 9.0] }", "bounds = { t = [0, 3] }"),
+        # Each has an image: carried, as from one citation.
+        ("bounds = { t = [0.0, 1.0] }", "bounds = { t = [3.0, 4.0] }"),
+        ("bounds = { t = [0.0, 3.0], y = [1.0, 20.0] }",),
+        # A relative bound on y holds for its own citation only.
+        ("bounds = { t = [0.0, 1.0] }", 'at_most = { y = "t" }'),
+    ],
+)
+def test_an_inverse_admits_what_the_citations_admit(tables: tuple[str, ...]) -> None:
+    f = one_input("2 * t", *tables)
+    t = np.linspace(-6.0, 12.0, 73)
+    y = 2 * t
+    outside = f.outside_mask({"t": t, "y": y})
+    assert outside.any()
+    assert not outside.all()
+    expected = np.where(outside, np.nan, t)
+    found = inverse(f, search=(-6.0, 12.0))
+    relative = "at_most" in "".join(tables)
+    assert isinstance(found, NumericalInverse if relative else Formulation)
+    np.testing.assert_allclose(found.evaluate(y=Q_(y, "")).magnitude, expected)
+
+
+def test_the_image_of_a_bound_is_carried_where_it_says_what_the_source_says() -> None:
+    def on_y(*tables: str) -> list[Any]:
+        found = inverse(one_input("2 * t", *tables))
+        assert isinstance(found, Formulation)
+        return [d.bounds.get("y") for c in found.citations for d in c.domains]
+
+    first = "bounds = { t = [0.0, 1.0] }"
+    assert on_y(first, "bounds = { t = [3.0, 4.0] }") == [(0.0, 2.0), (6.0, 8.0)]
+    assert on_y(first, "bounds = { y = [1.0, 9.0] }") == [None, (1.0, 9.0)]
+    assert on_y(first, "bounds = { t = [3.0, inf] }") == [None, None]
+
+
+def test_the_fit_of_schumann_inverts_within_the_bounds_of_its_output() -> None:
+    f = catalog().formulations["schumann1996_maximum_threshold_temperature_fit"]
+    found = invert(f, "G", output=f.inputs[0], input=f.output)
+    slopes = Q_(np.array([0.24, 0.25, 22.7, 23.0]), "Pa/K")
+    temperatures = f.evaluate(G=slopes, outside="ignore")
+    back = found.evaluate(T_LM=temperatures).to("Pa/K").magnitude
+    assert np.isnan(f.evaluate(G=slopes).magnitude).tolist() == [1, 0, 0, 1]
+    assert np.isnan(back).tolist() == [1, 0, 0, 1]
+
+
+@pytest.mark.parametrize(
     ("key", "search", "value"),
     [
         ("goff1957_ice", (173.15, 273.16), Q_(175.0, "K")),

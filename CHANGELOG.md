@@ -202,7 +202,15 @@ and this project adheres to
     changes;
   - the tolerance of a domain is admitted by the inverse as by its source;
   - domains that admit no value refuse a numerical inverse too, without
-    `search`.
+    `search`;
+  - a closed form admits the values its source admits where several
+    citations state domains. The image of a bound on the input joined the
+    bounds other citations state on the output: the inverse of
+    `schumann1996_maximum_threshold_temperature_fit` accepted temperatures
+    up to 0.25 K beyond the -60 to -10 degC of Schumann (2000). It also
+    stood for the citations that leave the input open, whose values came
+    out as NaN. A relative bound on the output, among several citations,
+    leaves the inverse numerical.
 
   The refusals say where a closed form was checked when no domain bounds
   the unknown, and why there is none when a search interval is asked for.
