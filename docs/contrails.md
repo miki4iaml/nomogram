@@ -103,7 +103,9 @@ at I2 (`schumann1996_plume_ice_saturation_end_temperature`), −58.77 °C.
 In ambient air supersaturated over liquid water, L2 does not exist, nor
 I2 in air supersaturated over ice: the plume never leaves saturation, and
 the result is NaN, with a warning. Table 3 prints −32.4, −27.9, −58.0 and
-−58.8 °C: L2 lies 0.07 K above it, the others within its rounding.
+−58.8 °C: L2 lies 0.07 K above it, the others within its rounding. That
+of the inputs explains the gap: −59.03 °C, 42.15 % and 1.4895 Pa/K, which
+round to those printed, give the whole column.
 
 ## Along the standard atmosphere
 
