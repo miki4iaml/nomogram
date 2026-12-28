@@ -267,6 +267,10 @@ units = { z_0 = "M", z_1 = "M" }
 assumptions = ["The flux of potential refractivity is constant with height between the sea surface and z_1 (appendix A, before equation A-8)."]
 
 [[formulations.paulus1989_evaporation_duct_height_stable.citations.domains]]
+bounds = { L = [0, inf] }
+criterion = "Neutral and stable conditions, 0 <= Ri_b <= 1 (step 4, p. 5); L', a positive length times Ri_b (p. 7), has its sign."
+
+[[formulations.paulus1989_evaporation_duct_height_stable.citations.domains]]
 bounds = { delta = [0, 40] }
 criterion = "Limits of the output of the model (Table 1): an evaporation duct height from 0 to 40 m; the model gives none above, limiting it to 40 m (step 6)."
 
@@ -313,6 +317,10 @@ note = "Step 5, p. 6; B from A-15 and psi from A-16 (p. A-3); A-14 writes 4 a/L'
 notation = { delta = '\delta', Delta_N_p = '\Delta N_p', L = "L'", Psi_H = '\psi', beta = '\beta' }
 units = { z_0 = "M", z_1 = "M" }
 assumptions = ["The flux of potential refractivity is constant with height between the sea surface and z_1 (appendix A, before equation A-8)."]
+
+[[formulations.paulus1989_evaporation_duct_height_unstable.citations.domains]]
+bounds = { L = [-inf, 0] }
+criterion = "Unstable conditions, Ri_b < 0 (step 5, p. 6); L', a positive length times Ri_b (p. 7), has its sign."
 
 [[formulations.paulus1989_evaporation_duct_height_unstable.citations.domains]]
 bounds = { delta = [0, 40] }

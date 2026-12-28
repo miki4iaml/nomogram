@@ -188,7 +188,9 @@ class Monotonicity:
         than :data:`JUNCTION_TOLERANCE`: the largest step, relative to the
         value, by the input's value at the junction. The published
         coefficients of a standard atmosphere join its branches so, to
-        about 1e-5.
+        about 1e-5. For a numerical inverse whose source is not proven
+        monotonic, those found by comparing the values either side of
+        each junction, with an infinite width.
     widths : mapping of float to float
         For each junction of ``steps``, the width of the interval of the
         input within which a value of the step is reached twice: the step
@@ -867,7 +869,8 @@ def _junction(
         )
         if found == 1:
             return 0.0, (), 0.0
-        if found is None:
+        if found is None or size.xreplace(dict(constants)) == 0:
+            # No bound, or a step back from 0, which has no relative size.
             return None
         largest = _largest(
             _interval_function(rest, (size, -step / size), constants), others, budget

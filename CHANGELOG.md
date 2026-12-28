@@ -136,9 +136,22 @@ and this project adheres to
 - The domain of the gradient functions of Dyer and Hicks (1970) goes from
   z/L = -1 to 0, no longer to -0.01, the first value of their table: the
   source takes them as 1 in neutral conditions and integrates them from 0.
+- **Incompatible**: five more formulations given for one regime give NaN
+  in the other by default: the gradient function of Fleagle and Businger
+  (1980) for Ri > 0, the two of Long (1984) for eta < 0, and the
+  evaporation duct heights of Paulus (1989) for an Obukhov length of the
+  other sign.
 
 ### Fixed
 
+- `invert` compares the values either side of each junction of a
+  piecewise source where the proof of monotonicity does not conclude: a
+  step back that its samples jumped over went unseen, and one of two
+  solutions, or none, was given without a warning.
+- `NumericalInverse.evaluate` gave a value for a target within a jump
+  small beside the range of the source over the search interval (from 1
+  to 1.5 where the source reaches 10⁸ further on); it now gives NaN with
+  a `RootWarning`.
 - A `System` no longer converges beside two solutions that have just met
   and vanished, where the residual is small but not zero: it converges
   where each residual is a few roundings of its terms (`TOLERANCE`, 8

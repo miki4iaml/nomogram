@@ -1184,3 +1184,10 @@ def test_another_input_from_0_does_not_exhaust_the_budget() -> None:
     weiss = catalog().formulations["weiss_price1980_vapour_pressure"]
     verdict = monotonicity(weiss, "T", {"T": (273.0, 313.0), "S": (0.0, 40.0)})
     assert (verdict.status, verdict.direction) == ("proven", "increasing")
+
+
+def test_a_step_back_from_zero_has_no_relative_size() -> None:
+    # ln(t) is 0 at the junction, ln(p) either side of 0 beyond it.
+    f = one("ln(piecewise((t, t < 1), (p, t >= 1)))", f"{T}, {P}")
+    verdict = monotonicity(f, "t", {"t": (0.5, 3.0), "p": (0.5, 2.0)})
+    assert verdict.status == "unproven"

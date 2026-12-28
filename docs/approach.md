@@ -226,7 +226,10 @@ instead the width accepted on the solved variable, in its unit
 71 km junction, which 10 cm refuses). Within an accepted step, a target
 has two solutions, about `widths` apart (the step over the smaller slope
 at the junction, which slopes that fall further away may widen):
-`solutions()` gives both (below), and `evaluate` either.
+`solutions()` gives both (below), and `evaluate` either. Where the proof
+does not conclude, samples decide, and the values either side of each
+junction are compared all the same: a step beyond 10⁻⁴ of the value is
+refused whatever `step_back` says, its width not being measured.
 
 The same proof is open to the caller:
 `nomogram.monotonicity.monotonicity(formulation, input, over)` says
@@ -477,8 +480,8 @@ They do not guarantee that:
   x + sqrt(x²) below 0, or due to rounding, as tanh(x), equal to 1 in
   floats beyond about 19, gives one point of it, as one solution;
 - a closed form keeps to the range of its source where no domain bounds
-  the input: the inverse of sqrt(x), without a domain, is y², which has
-  a value at y = −1 too;
+  the input, or where one leaves it unbounded on a side: the inverse of
+  sqrt(x), without a domain, is y², which has a value at y = −1 too;
 - a monotonicity proven sees a jump that the derivative does not show:
   SymPy simplifies that of atan(sin(x)/cos(x)) to 1, and the function is
   called increasing across x = π/2, where it falls from π/2 to −π/2.
