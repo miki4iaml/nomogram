@@ -163,8 +163,9 @@ point t_d = f⁻¹(e):
   t_d = B ln(e/C) / (A − ln(e/C)), with no hand-written formula. None is
   sought, as SymPy could search without end, where the unknown stands
   both under a function or in an exponent and outside of any, as in
-  T^(3/2) / (T + b·10^(−c/T)), or solves a
-  quartic that does not reduce to quadratics. The
+  T^(3/2) / (T + b·10^(−c/T)), unless its logarithm alone is left once
+  those of both sides are taken (a log-normal density), or solves a
+  quartic other than a biquadratic one. The
   monotonicity is proven over the smallest interval holding the values
   the validity domains admit on the unknown (the domains of one citation
   together, within the physical domains); an open end is checked as far
