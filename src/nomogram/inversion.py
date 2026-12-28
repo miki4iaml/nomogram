@@ -544,12 +544,40 @@ def _replacing(formulation: Formulation) -> bool:
     )
 
 
+def _holding_over(branch: Formulation, piece: Any) -> bool:
+    """Whether the domains of a branch, on its input alone, hold over the
+    whole interval of the condition it is used on."""
+    ends = piece.low, piece.high
+    if not all(end.is_number for end in ends):
+        return False
+    low, high = (float(end) for end in ends)
+    return not _with_domains(branch) and all(
+        set(d.bounds) == {piece.variable.name}
+        and not d.at_most
+        and not d.at_least
+        and d.bounds[piece.variable.name][0] <= low
+        and high <= d.bounds[piece.variable.name][1]
+        for d in branch.domains
+    )
+
+
 def _with_domains(formulation: Formulation) -> tuple[Formulation, ...]:
     """The formulations a source is made of (called, composed, its
-    branches) that have domains of their own which apply to it."""
+    branches) that have domains of their own which apply to it; a branch
+    whose domains hold wherever its condition does adds none (the regime it
+    is written for, z/L <= 0 below 0)."""
+    from nomogram.expression import _pieces
+
     replaced = _replacing(formulation)
     used = [p.formulation for p in formulation.parts]
-    used += [b.formulation for b in formulation.branches]
+    if formulation.branches:
+        names = [v.identifier for v in formulation.inputs]
+        pieces = _pieces(formulation.sympy_expression, names)
+        used += [
+            branch.formulation
+            for branch, piece in zip(formulation.branches, pieces, strict=True)
+            if not _holding_over(branch.formulation, piece)
+        ]
     return tuple(
         f
         for f in used

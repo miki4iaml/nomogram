@@ -128,7 +128,8 @@ def test_sheba_limits_and_its_domain_stated_on_the_bulk_richardson_number() -> N
         "grachev2007_profile_function_heat_stable",
     ):
         f = F[key]
-        assert not any(c.domains for c in f.citations)
+        bounds = [dict(d.bounds) for c in f.citations for d in c.domains]
+        assert bounds == [{"zeta": (0.0, math.inf)}]
         assert any("RiB" in a.text for a in f.assumptions)
 
 
@@ -343,3 +344,27 @@ def test_the_new_entries_are_found() -> None:
         "webb1970_gradient_function_heat_stable",
         "beljaars1992_bulk_richardson_number_lowest_level",
     } <= cited
+
+
+# --- The regime a function is given for ---------------------------------------
+
+
+@pytest.mark.parametrize(
+    "key",
+    sorted(
+        k
+        for k, f in F.items()
+        if (k.endswith(("_stable", "_unstable")) or k == "businger1971_keyps")
+        and any(v.kind == "StabilityParameter" for v in f.inputs)
+    ),
+)
+def test_a_function_of_one_regime_gives_nothing_in_the_other(key: str) -> None:
+    # Their sources give them for z/L > 0 or z/L < 0.
+    f = F[key]
+    (zeta,) = f.inputs
+    sign = 1.0 if key.endswith("_stable") else -1.0
+    name = zeta.identifier
+    inside: dict[str, Any] = {name: Q_(sign * 0.1, "")}
+    beyond: dict[str, Any] = {name: Q_(-sign * 0.1, "")}
+    assert np.isfinite(f.evaluate(**inside).magnitude)
+    assert np.isnan(f.evaluate(**beyond).magnitude)

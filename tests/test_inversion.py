@@ -1308,9 +1308,20 @@ def test_the_richardson_number_of_dyer_and_hicks_inverts_within_its_parts() -> N
     f = catalog().formulations["dyer_hicks1970_richardson_number_unstable"]
     found = invert(f, "zeta", output=f.inputs[0], input=f.output)
     assert isinstance(found, NumericalInverse)
-    assert found.search == (-1.0, -0.01)
+    assert found.search == (-1.0, 0.0)
     back = found.evaluate(Ri=Q_([-3.0, -0.5, -0.005, 0.5], "")).magnitude
-    np.testing.assert_allclose(back, [np.nan, -0.5, np.nan, np.nan])
+    np.testing.assert_allclose(back, [np.nan, -0.5, -0.005, np.nan])
+
+
+def test_the_regime_of_a_branch_keeps_its_closed_form() -> None:
+    # Each branch holds for its regime, which is its condition too.
+    f = catalog().formulations["fairall1978_gradient_function_heat"]
+    assert all(b.formulation.domains for b in f.branches)
+    found = invert(f, "zeta", output=f.inputs[0], input=f.output)
+    assert isinstance(found, Formulation)
+    zeta = np.array([-2.0, -0.1, 0.1, 2.0])
+    given = {f.output.identifier: f.evaluate(zeta=Q_(zeta, ""))}
+    np.testing.assert_allclose(found.evaluate(**given).magnitude, zeta)
 
 
 def test_the_image_of_a_bound_is_carried_where_it_says_what_the_source_says() -> None:

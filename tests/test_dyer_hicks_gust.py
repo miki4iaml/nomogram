@@ -77,12 +77,18 @@ def test_the_forms_approximate_table_1_to_within_a_few_per_cent() -> None:
 
 
 def test_their_stated_domain_bounds_the_forms_by_default() -> None:
-    zeta = Q_([-2.0, -0.5, -0.005], ONE)
+    # -0.01 is the first value of Table 1, no limit: up to 0, neutral.
+    zeta = Q_([-2.0, -0.5, 0.005], ONE)
+    near = Q_([-0.005, 0.0], ONE)
+    np.testing.assert_allclose(
+        value("ecmwf_ifs_gradient_function_heat_unstable", zeta=near),
+        [1.08**-0.5, 1.0],
+    )
     with pytest.warns(UserWarning, match="2 value"):
         warned = value(
             "ecmwf_ifs_gradient_function_heat_unstable", zeta=zeta, outside="warn"
         )
-    np.testing.assert_allclose(warned, (1 + 16 * np.array([2.0, 0.5, 0.005])) ** -0.5)
+    np.testing.assert_allclose(warned, (1 + 16 * np.array([2.0, 0.5, -0.005])) ** -0.5)
     bounded = value("ecmwf_ifs_gradient_function_heat_unstable", zeta=zeta)
     assert np.isnan(bounded[[0, 2]]).all()
     assert bounded[1] == pytest.approx(1 / 3)
@@ -92,7 +98,7 @@ def test_their_stated_domain_bounds_the_forms_by_default() -> None:
         if c.reference == "dyer_hicks1970"
         for d in c.domains
     ]
-    assert domains == [{"zeta": (-1.0, -0.01)}]
+    assert domains == [{"zeta": (-1.0, 0.0)}]
 
 
 def test_the_gradient_richardson_number_equals_z_over_l() -> None:

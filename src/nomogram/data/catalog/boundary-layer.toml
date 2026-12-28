@@ -685,8 +685,8 @@ note = "Summary (p. 715) and section 6 (p. 718), with k = 0.41: the form Businge
 notation = { Phi_M = '\Phi_M', zeta = 'z/L' }
 
 [[formulations.ecmwf_ifs_gradient_function_momentum_unstable.citations.domains]]
-bounds = { zeta = [-1.0, -0.01] }
-criterion = "Approximates the values of their Table 1, measured at Hay and Gurley for z/L from -0.01 to -1.0, to within a few per cent (summary, p. 715; section 6, p. 718)."
+bounds = { zeta = [-1.0, 0] }
+criterion = "Approximates the values of their Table 1, measured at Hay and Gurley for z/L from -0.01 to -1.0, to within a few per cent (summary, p. 715; section 6, p. 718). Up to 0: -0.01 is the first value of the table, not a limit of the formula, which gives 1 in neutral conditions, as the source assumes at -0.001 (p. 717), and the source integrates its functions from 0 (p. 718). Beyond -1 it doubts the framework itself (pp. 717 and 718)."
 
 [[formulations.ecmwf_ifs_gradient_function_momentum_unstable.citations]]
 reference = "long1984"
@@ -744,8 +744,8 @@ note = "Summary (p. 715) and section 6 (p. 718), with k = 0.41; the same form fo
 notation = { Phi_H = '\Phi_H', zeta = 'z/L' }
 
 [[formulations.ecmwf_ifs_gradient_function_heat_unstable.citations.domains]]
-bounds = { zeta = [-1.0, -0.01] }
-criterion = "Approximates the values of their Table 1, measured at Hay and Gurley for z/L from -0.01 to -1.0, to within a few per cent (summary, p. 715; section 6, p. 718)."
+bounds = { zeta = [-1.0, 0] }
+criterion = "Approximates the values of their Table 1, measured at Hay and Gurley for z/L from -0.01 to -1.0, to within a few per cent (summary, p. 715; section 6, p. 718). Up to 0: -0.01 is the first value of the table, not a limit of the formula, which gives 1 in neutral conditions, as the source assumes at -0.001 (p. 717), and the source integrates its functions from 0 (p. 718). Beyond -1 it doubts the framework itself (pp. 717 and 718)."
 
 [[formulations.ecmwf_ifs_gradient_function_heat_unstable.citations]]
 reference = "long1984"
@@ -819,6 +819,10 @@ equation = "3.23"
 notation = { Phi_H = '\Phi_{\mathrm{H}}', zeta = '\zeta' }
 assumptions = ["Stable conditions, zeta = z/L > 0 (section 3.2.2 (ii)).", "The same function for specific humidity, Phi_Q = Phi_H."]
 
+[[formulations.ecmwf_ifs_gradient_function_heat_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable conditions, zeta = z/L > 0, the regime the source gives it for (section 3.2.2 (ii))."
+
 [formulations.businger1971_keyps]
 label = "Gradient function for momentum, KEYPS formula (Businger et al. 1971)"
 expression = "Phi_M**4 - gamma_1 * zeta * Phi_M**3 == 1"
@@ -842,6 +846,10 @@ note = "p. 184."
 notation = { Phi_M = '\phi_m', zeta = '\zeta', gamma_1 = '\gamma_1' }
 assumptions = ["Unstable conditions: the formula is 'intended for unstable conditions' (p. 184)."]
 
+[[formulations.businger1971_keyps.citations.domains]]
+bounds = { zeta = [-inf, 0] }
+criterion = "Unstable conditions: the formula is 'intended for unstable conditions' (p. 184)."
+
 [formulations.businger1971_gradient_function_heat_unstable]
 label = "Gradient function for heat, unstable conditions, normalized (Businger et al. 1971)"
 expression = "(1 - 9 * zeta) ** (-1 / 2)"
@@ -859,6 +867,10 @@ equation = "12"
 note = "p. 185, the Businger-Dyer form with gamma_4 = 9."
 notation = { Phi_H = '\phi_h/\phi_h(0)', zeta = '\zeta' }
 assumptions = ["Unstable conditions (p. 185)."]
+
+[[formulations.businger1971_gradient_function_heat_unstable.citations.domains]]
+bounds = { zeta = [-inf, 0] }
+criterion = "Unstable conditions, the regime the source fits it in (p. 185)."
 
 [[formulations.businger1971_gradient_function_heat_unstable.citations]]
 reference = "long1984"
@@ -883,6 +895,10 @@ equation = "1.6"
 note = "p. 9: a composite of tower data suggests it, according to Carl et al. (1973)."
 notation = { Phi_M = '\varphi_m', zeta = 'z/L' }
 assumptions = ["Unstable conditions, -z/L >= 0 (p. 9)."]
+
+[[formulations.carl1973_gradient_function_momentum_unstable.citations.domains]]
+bounds = { zeta = [-inf, 0] }
+criterion = "Unstable conditions, -z/L >= 0 (p. 9)."
 
 [[formulations.carl1973_gradient_function_momentum_unstable.citations]]
 reference = "carl1973"
@@ -995,6 +1011,10 @@ note = "p. 329."
 notation = { Phi_M = '\varphi_m', zeta = '\zeta', a_m = 'a_m', b_m = 'b_m' }
 assumptions = ["Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows."]
 
+[[formulations.grachev2007_gradient_function_momentum_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable conditions: functions that 'should fit the SHEBA data reasonably well for the entire range of zeta > 0' (p. 328)."
+
 [formulations.grachev2007_gradient_function_heat_stable]
 label = "Gradient function for heat, stable conditions, SHEBA (Grachev et al. 2007)"
 expression = "1 + (a_h * zeta + b_h * zeta**2) / (1 + c_h * zeta + zeta**2)"
@@ -1013,6 +1033,10 @@ equation = "9b"
 note = "p. 329."
 notation = { Phi_H = '\varphi_h', zeta = '\zeta', a_h = 'a_h', b_h = 'b_h', c_h = 'c_h' }
 assumptions = ["Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows."]
+
+[[formulations.grachev2007_gradient_function_heat_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable conditions: functions that 'should fit the SHEBA data reasonably well for the entire range of zeta > 0' (p. 328)."
 
 [formulations.grachev2007_profile_function_momentum_stable]
 label = "Profile function for momentum, stable conditions, SHEBA (Grachev et al. 2007)"
@@ -1033,6 +1057,10 @@ note = "p. 330."
 notation = { Psi_M = '\Psi_m', zeta = '\zeta', a_m = 'a_m', b_m = 'b_m' }
 assumptions = ["Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows."]
 
+[[formulations.grachev2007_profile_function_momentum_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable conditions: functions that 'should fit the SHEBA data reasonably well for the entire range of zeta > 0' (p. 328)."
+
 [formulations.grachev2007_profile_function_heat_stable]
 label = "Profile function for heat, stable conditions, SHEBA (Grachev et al. 2007)"
 expression = "-b_h / 2 * ln(1 + c_h * zeta + zeta**2) + (-a_h / sqrt(c_h**2 - 4) + b_h * c_h / (2 * sqrt(c_h**2 - 4))) * (ln((2 * zeta + c_h - sqrt(c_h**2 - 4)) / (2 * zeta + c_h + sqrt(c_h**2 - 4))) - ln((c_h - sqrt(c_h**2 - 4)) / (c_h + sqrt(c_h**2 - 4))))"
@@ -1051,6 +1079,10 @@ equation = "13"
 note = "p. 330."
 notation = { Psi_H = '\Psi_h', zeta = '\zeta', a_h = 'a_h', b_h = 'b_h', c_h = 'c_h' }
 assumptions = ["Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows."]
+
+[[formulations.grachev2007_profile_function_heat_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable conditions: functions that 'should fit the SHEBA data reasonably well for the entire range of zeta > 0' (p. 328)."
 
 [formulations.cheng_brutsaert2005_profile_function_momentum_stable]
 label = "Profile function for momentum, stable conditions (Cheng and Brutsaert 2005)"
@@ -1157,6 +1189,10 @@ equation = "3.4"
 note = "p. 421, phi_m = phi_h; the function the review recommends over snow and ice."
 notation = { Phi_M = '\phi_m', zeta = '\zeta' }
 
+[[formulations.holtslag_debruin1988_gradient_function_momentum_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable stratification, zeta >= 0: a function 'specially adapted for very stable stratification' (p. 421)."
+
 [[formulations.holtslag_debruin1988_gradient_function_momentum_stable.citations]]
 reference = "holtslag_debruin1988"
 note = "As Andreas (2002) quotes it."
@@ -1177,6 +1213,10 @@ reference = "andreas2002"
 equation = "3.4"
 note = "p. 421, phi_m = phi_h."
 notation = { Phi_H = '\phi_h', zeta = '\zeta' }
+
+[[formulations.holtslag_debruin1988_gradient_function_heat_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable stratification, zeta >= 0: a function 'specially adapted for very stable stratification' (p. 421)."
 
 [[formulations.holtslag_debruin1988_gradient_function_heat_stable.citations]]
 reference = "holtslag_debruin1988"
@@ -1199,6 +1239,10 @@ equation = "3.5a"
 note = "p. 422."
 notation = { Phi_M = '\phi_m', zeta = '\zeta' }
 
+[[formulations.beljaars_holtslag1991_gradient_function_momentum_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable stratification, zeta >= 0: a 'slightly altered' version of the function of Holtslag and De Bruin for very stable stratification (p. 422)."
+
 [[formulations.beljaars_holtslag1991_gradient_function_momentum_stable.citations]]
 reference = "beljaars_holtslag1991"
 note = "As Andreas (2002) quotes it."
@@ -1219,6 +1263,10 @@ reference = "andreas2002"
 equation = "3.5b"
 note = "p. 422."
 notation = { Phi_H = '\phi_h', zeta = '\zeta' }
+
+[[formulations.beljaars_holtslag1991_gradient_function_heat_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable stratification, zeta >= 0: a 'slightly altered' version of the function of Holtslag and De Bruin for very stable stratification (p. 422)."
 
 [[formulations.beljaars_holtslag1991_gradient_function_heat_stable.citations]]
 reference = "beljaars_holtslag1991"
@@ -1267,6 +1315,10 @@ note = "p. 20."
 notation = { Phi_H = '\phi_\theta', zeta = '\zeta' }
 assumptions = ["Stable conditions (p. 20)."]
 
+[[formulations.businger1985_gradient_function_heat_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable conditions, the range the source gives it for (p. 20)."
+
 [formulations.businger1985_profile_function_momentum_stable]
 label = "Profile function for momentum, stable conditions, log-linear (Businger 1985)"
 expression = "-4.7 * zeta"
@@ -1284,6 +1336,10 @@ note = "p. 22, psi_1."
 notation = { Psi_M = '\psi_1', zeta = '\zeta' }
 assumptions = ["Stable conditions (p. 22)."]
 
+[[formulations.businger1985_profile_function_momentum_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable conditions, the range the source gives it for (p. 22)."
+
 [formulations.businger1985_profile_function_heat_stable]
 label = "Profile function for heat, stable conditions, log-linear (Businger 1985)"
 expression = "-4.7 * zeta"
@@ -1300,6 +1356,10 @@ reference = "businger1985"
 note = "p. 22, psi_2."
 notation = { Psi_H = '\psi_2', zeta = '\zeta' }
 assumptions = ["Stable conditions (p. 22)."]
+
+[[formulations.businger1985_profile_function_heat_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable conditions, the range the source gives it for (p. 22)."
 
 # --- COARE 3.6 -------------------------------------------------------------
 # As coded (psiu_26, psit_26 of coare36vn_zrf_et.py, commit bd1cac8),
@@ -1324,6 +1384,10 @@ note = "psiu_26, zeta < 0 (lines 770 to 776)."
 notation = { Psi_M = '\psi_u', zeta = '\zeta' }
 assumptions = ["Unstable conditions, zeta < 0."]
 
+[[formulations.coare36_profile_function_momentum_unstable.citations.domains]]
+bounds = { zeta = [-inf, 0] }
+criterion = "Unstable conditions, zeta < 0, where the code takes it (psiu_26)."
+
 [formulations.coare36_profile_function_momentum_stable]
 label = "Profile function for momentum, stable conditions (COARE 3.6)"
 expression = "-(a * zeta + b * (zeta - c / d) * exp(-d * zeta) + b * c / d)"
@@ -1342,6 +1406,10 @@ note = "psiu_26, zeta >= 0 (lines 764 to 769)."
 notation = { Psi_M = '\psi_u', zeta = '\zeta' }
 assumptions = ["Stable conditions, zeta >= 0."]
 
+[[formulations.coare36_profile_function_momentum_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable conditions, zeta >= 0, where the code takes it (psiu_26)."
+
 [formulations.coare36_profile_function_heat_unstable]
 label = "Profile function for heat and humidity, unstable conditions (COARE 3.6)"
 expression = "(1 - zeta**2 / (1 + zeta**2)) * 2 * ln((1 + (1 - 15 * zeta) ** 0.5) / 2) + zeta**2 / (1 + zeta**2) * (1.5 * ln((1 + (1 - 34.15 * zeta) ** 0.3333 + ((1 - 34.15 * zeta) ** 0.3333)**2) / 3) - sqrt(3) * atan((1 + 2 * (1 - 34.15 * zeta) ** 0.3333) / sqrt(3)) + pi / sqrt(3))"
@@ -1359,6 +1427,10 @@ note = "psit_26, zeta < 0 (lines 751 to 757)."
 notation = { Psi_H = '\psi_t', zeta = '\zeta' }
 assumptions = ["Unstable conditions, zeta < 0."]
 
+[[formulations.coare36_profile_function_heat_unstable.citations.domains]]
+bounds = { zeta = [-inf, 0] }
+criterion = "Unstable conditions, zeta < 0, where the code takes it (psit_26)."
+
 [formulations.coare36_profile_function_heat_stable]
 label = "Profile function for heat and humidity, stable conditions (COARE 3.6)"
 expression = "-((1 + 0.6667 * zeta) ** 1.5 + 0.6667 * (zeta - 14.28) * exp(-0.35 * zeta) + 8.525)"
@@ -1375,6 +1447,10 @@ reference = "coare36"
 note = "psit_26, zeta >= 0 (lines 749 and 750)."
 notation = { Psi_H = '\psi_t', zeta = '\zeta' }
 assumptions = ["Stable conditions, zeta >= 0."]
+
+[[formulations.coare36_profile_function_heat_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable conditions, zeta >= 0, where the code takes it (psit_26)."
 
 [formulations.coare36_profile_function_momentum]
 label = "Profile function for momentum, unstable then stable conditions (COARE 3.6)"
@@ -1413,6 +1489,10 @@ equation = "38"
 note = "p. 20: 'the stable range may be approximated by' it."
 notation = { Ri = '\mathrm{Ri}', zeta = '\zeta' }
 assumptions = ["Stable conditions (p. 20)."]
+
+[[formulations.businger1985_gradient_richardson_number_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable conditions, the range the source gives it for (p. 20)."
 
 [formulations.fleagle_businger1980_gradient_function_momentum_unstable]
 label = "Gradient function for momentum from the gradient Richardson number, unstable conditions (Fleagle and Businger 1980)"
@@ -1524,6 +1604,10 @@ equation = "3.22"
 notation = { Psi_M = '\Psi_{\mathrm{M}}', zeta = '\zeta' }
 assumptions = ["Unstable conditions, zeta = z/L < 0 (section 3.2.2 (i))."]
 
+[[formulations.ecmwf_ifs_profile_function_momentum_unstable.citations.domains]]
+bounds = { zeta = [-inf, 0] }
+criterion = "Unstable conditions, zeta = z/L < 0, the regime the source gives it for (section 3.2.2 (i))."
+
 [[formulations.ecmwf_ifs_profile_function_momentum_unstable.citations]]
 reference = "paulson1970"
 note = "As the IFS quotes it."
@@ -1557,6 +1641,10 @@ reference = "ecmwf_ifs_cy49r1"
 equation = "3.22"
 notation = { Psi_H = '\Psi_{\mathrm{H}}', zeta = '\zeta' }
 assumptions = ["Unstable conditions, zeta = z/L < 0 (section 3.2.2 (i)).", "The same function for specific humidity, Psi_Q = Psi_H."]
+
+[[formulations.ecmwf_ifs_profile_function_heat_unstable.citations.domains]]
+bounds = { zeta = [-inf, 0] }
+criterion = "Unstable conditions, zeta = z/L < 0, the regime the source gives it for (section 3.2.2 (i))."
 
 [[formulations.ecmwf_ifs_profile_function_heat_unstable.citations]]
 reference = "paulson1970"
@@ -1594,6 +1682,10 @@ equation = "3.24"
 notation = { Psi_M = '\Psi_{\mathrm{M}}', zeta = '\zeta' }
 assumptions = ["Stable conditions, zeta = z/L > 0 (section 3.2.2 (ii))."]
 
+[[formulations.ecmwf_ifs_profile_function_momentum_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable conditions, zeta = z/L > 0, the regime the source gives it for (section 3.2.2 (ii))."
+
 [[formulations.ecmwf_ifs_profile_function_momentum_stable.citations]]
 reference = "holtslag_debruin1988"
 note = "As the IFS quotes it, modified for a critical flux Richardson number at large zeta."
@@ -1619,6 +1711,10 @@ reference = "ecmwf_ifs_cy49r1"
 equation = "3.24"
 notation = { Psi_H = '\Psi_{\mathrm{H}}', zeta = '\zeta' }
 assumptions = ["Stable conditions, zeta = z/L > 0 (section 3.2.2 (ii)).", "The same function for specific humidity, Psi_Q = Psi_H."]
+
+[[formulations.ecmwf_ifs_profile_function_heat_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable conditions, zeta = z/L > 0, the regime the source gives it for (section 3.2.2 (ii))."
 
 [[formulations.ecmwf_ifs_profile_function_heat_stable.citations]]
 reference = "holtslag_debruin1988"

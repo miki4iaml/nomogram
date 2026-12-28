@@ -1287,9 +1287,9 @@ coefficients = {{ c = 0.6 }}
 def test_a_domain_reached_two_levels_down_counts() -> None:
     from nomogram.catalog import _reaches_domain
 
-    # The relative humidity calls the saturation in moist air, a
-    # composition whose domain is that of Sonntag (1990).
-    f = CATALOG.formulations["wmo_relative_humidity_from_dew_point"]
+    # The friction velocity calls the profile function, defined by branches
+    # whose domains are those of the stable and the unstable regime.
+    f = CATALOG.formulations["coare36_friction_velocity"]
     assert not f.domains
     assert not any(p.formulation.domains for p in f.parts)
     assert _reaches_domain(f)
