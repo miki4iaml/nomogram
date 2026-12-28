@@ -132,10 +132,11 @@ is read on the formulation (`domains`), criterion and tolerance
 included, and the
 formulation is found by its variables, the output a domain bounds among
 them. Likewise the bounds of a kind are read on the kind
-(`Catalog.bounds_of`), which a search finds by its names, and the rank
-of the root an implicit equation gives (`root`) on the formulation
-(`Formulation.root_rank`): the points L1 and L2 of a contrail are found
-by their kinds, `search(implicit=True)` and their names.
+(`Catalog.bounds_of`), which a search finds by its names, and the
+crossing of the root an implicit equation gives (`root`) on the
+formulation (`Formulation.root_crossing`): the points L1, L2, I1 and I2 of
+a contrail are found by their kinds, `search(implicit=True)` and their
+names.
 An entry is given by its reference `section.key`, as an entry a search
 found, or, for a formulation, as the formulation itself
 (`c.uses(c.formulations_of("RelativeHumidity")[0])`).

@@ -197,9 +197,10 @@ def _canonical(formulation: Formulation, *, keep_coefficients: bool) -> str:
 
     Inputs are renamed by quantity kind and unit; when several share both,
     every order is tried and the smallest text kept, so that the result
-    does not depend on the identifiers chosen by the source. The rank of
-    the root an implicit equation gives enters the text only where it is
-    written, so that the other texts stay as they were.
+    does not depend on the identifiers chosen by the source. The crossing
+    of the root an implicit equation gives enters the text only where it is
+    written, so that the other texts stay as they were; it is that of the
+    writing kept, reversed with its sign.
     """
     expr = _numbers(formulation, keep_coefficients=keep_coefficients)
     # The residual of an implicit equation, of either sign: a == b and
@@ -210,18 +211,25 @@ def _canonical(formulation: Formulation, *, keep_coefficients: bool) -> str:
         writings.append(sympy.expand(-expr))
         base[sympy.Symbol(formulation.output.identifier, real=True)] = sympy.Symbol("y")
     groups = _input_groups(formulation)
-    texts: list[str] = []
+    crossing = formulation.root_crossing
+    reverse = {"rising": "falling", "falling": "rising"}
+    ways = [""] * len(writings)
+    if crossing is not None:
+        ways = [f"|root crossing {w}" for w in (crossing, reverse[crossing])]
+    texts: list[tuple[str, str]] = []
     for orders in itertools.product(
         *(itertools.permutations(groups[k]) for k in sorted(groups))
     ):
         renaming = dict(base)
         for index, name in enumerate(n for order in orders for n in order):
             renaming[sympy.Symbol(name, real=True)] = sympy.Symbol(f"x{index}")
-        texts += [str(sympy.srepr(w.xreplace(renaming))) for w in writings]
+        texts += [
+            (str(sympy.srepr(w.xreplace(renaming))), way)
+            for w, way in zip(writings, ways, strict=True)
+        ]
+    text, way = min(texts)
     head = _head(formulation, keep_coefficients=keep_coefficients)
-    if formulation.root_rank is not None:
-        head += f"|root rank {formulation.root_rank}"
-    return head + "|" + min(texts)
+    return f"{head}{way}|{text}"
 
 
 def _expression(formulation: Formulation) -> Any:
@@ -352,8 +360,9 @@ def signature(formulation: Formulation) -> str:
     6.1120 are the same number); SymPy's own simplifications apply (a
     coefficient C gives ``exp(ln(C) + x) = C * exp(x)``). Two forms equal
     only after further algebra (``A * t / (B + t)`` and
-    ``A - A * B / (B + t)``) have different signatures. The rank of the
-    root of an implicit equation enters it, where it is written.
+    ``A - A * B / (B + t)``) have different signatures. The crossing of
+    the root of an implicit equation enters it, where it is written, that of
+    the members swapped being the reverse.
     """
     text = _canonical(formulation, keep_coefficients=True)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -363,7 +372,7 @@ def form(formulation: Formulation) -> str:
     """A fingerprint of the form alone: coefficients and constants left aside.
 
     Equal for the Magnus forms of Sonntag, Bolton or Alduchov and Eskridge,
-    which differ only by their coefficients. The rank of the root of an
+    which differ only by their coefficients. The crossing of the root of an
     implicit equation enters it, where it is written, as in :func:`signature`.
     """
     text = _canonical(formulation, keep_coefficients=False)

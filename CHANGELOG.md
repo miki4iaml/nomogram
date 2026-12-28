@@ -29,28 +29,29 @@ and this project adheres to
   class `Plateau`) and the jumps forward at junctions (`jumps`, in the
   direction of the branches proven), even when the proof does not
   conclude.
-- An implicit equation with several roots may give one by its rank,
-  `root = { rank = n }` in the catalog (`Formulation.root_rank`): the
-  n-th from the bottom of the interval searched, a double root counting
-  for two, on an end of the interval too, NaN and a `RootWarning` where
-  there are fewer, where the residual is zero over a stretch, which is
-  not counted, or where it is undefined inside a bracket. The loader
-  refuses a rank where the output has no lower bound to count from. The
-  rank enters the signature of the formulation only where it is
-  written, and its rendering says it. In a system, such an equation is
-  solved for that root, its derivatives -h_x / h_y there; `monotonicity`
-  does not try it, its root passing from one branch to another. The
-  version of the catalog format stays 2, and the catalog page states
-  when it changes.
-- Equation 13 of Schumann (1996): the temperatures at which the plume of
-  a contrail reaches water saturation, L1, and leaves it, L2, the second
-  and first roots above the ambient temperature
+- An implicit equation with several roots may give one by its crossing,
+  `root = { crossing = "rising" }` or `"falling"` in the catalog
+  (`Formulation.root_crossing`): the root where left − right goes from
+  below zero to above, or from above to below, as the unknown grows, a
+  double root being both; NaN and a `RootWarning` where there is none, or
+  several, where the residual is zero over a stretch or undefined inside
+  a bracket. A root that disappears is not replaced by the next one, as a
+  count from the bottom would do. The crossing enters the signature of
+  the formulation only where it is written, that of the equation with its
+  members swapped being the reverse, and its rendering says it. In a
+  system, such an equation is solved for that root, its derivatives
+  -h_x / h_y there; `monotonicity` does not try it. The version of the
+  catalog format stays 2, and the catalog page states when it changes.
+- Equations 13 and 14 of Schumann (1996): the temperatures at which the
+  plume of a contrail reaches water saturation, L1, and leaves it, L2
   (`schumann1996_plume_water_saturation_onset_temperature`,
-  `schumann1996_plume_water_saturation_end_temperature`), each of its own
+  `schumann1996_plume_water_saturation_end_temperature`), and those at
+  which it reaches ice saturation, I1, and leaves it, I2
+  (`schumann1996_plume_ice_saturation_onset_temperature`,
+  `schumann1996_plume_ice_saturation_end_temperature`), each of its own
   kind of the catalog; the page on contrails takes them from the catalog.
-  L2 exists only up to water saturation of the ambient air (U ≤ 1, its
-  physical domain): beyond, the first root is L1, which L2 gives by
-  default, without a warning, and NaN with `basis="physical"`.
+  L2 does not exist in ambient air supersaturated over liquid water, nor
+  I2 in air supersaturated over ice: NaN, with a `RootWarning`.
 
 ### Changed
 

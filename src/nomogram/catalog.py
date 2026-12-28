@@ -38,7 +38,7 @@ from importlib.resources import files
 from itertools import pairwise
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, TypeGuard, cast
+from typing import TYPE_CHECKING, Any, TypeGuard, cast, get_args
 
 import pint
 import sympy
@@ -68,6 +68,7 @@ from nomogram.model import (
     ConstantNature,
     ConventionalScale,
     CrossCheck,
+    Crossing,
     Derivation,
     DomainBasis,
     Formulation,
@@ -375,16 +376,17 @@ class Catalog:
         return self._in_order(used_by(self, entry))
 
 
-def _root_rank(where: str, table: Any) -> int | None:
-    """The rank of the root an implicit equation gives, ``root = { rank = n }``
-    (:attr:`~nomogram.model.Formulation.root_rank`)."""
+def _root_crossing(where: str, table: Any) -> Crossing | None:
+    """The crossing of the root an implicit equation gives,
+    ``root = { crossing = "rising" }``
+    (:attr:`~nomogram.model.Formulation.root_crossing`)."""
     if table is None:
         return None
-    rank = _fields(where, table, ("rank",))["rank"]
-    if isinstance(rank, bool) or not isinstance(rank, int) or rank < 1:
-        msg = f"{where}.rank: expected a whole number of 1 or more, not {rank!r}"
+    crossing = _fields(where, table, ("crossing",))["crossing"]
+    if crossing not in get_args(Crossing):
+        msg = f"{where}.crossing: expected 'rising' or 'falling', not {crossing!r}"
         raise CatalogError(msg)
-    return rank
+    return cast("Crossing", crossing)
 
 
 def _fields(
@@ -2218,7 +2220,7 @@ class _Builder:
             noted_assumptions=self.assumptions(
                 f"{where}.assumptions", f["assumptions"]
             ),
-            root_rank=_root_rank(f"{where}.root", f["root"]),
+            root_crossing=_root_crossing(f"{where}.root", f["root"]),
         )
         self.check(where, formulation)
         return formulation
@@ -2864,7 +2866,7 @@ class _Builder:
             noted_assumptions=self.assumptions(
                 f"{where}.assumptions", f["assumptions"]
             ),
-            root_rank=_root_rank(f"{where}.root", f["root"]),
+            root_crossing=_root_crossing(f"{where}.root", f["root"]),
         )
         _check_passed_units(where, formulation)
         self.check(where, formulation)
@@ -3608,22 +3610,9 @@ class _Builder:
     @staticmethod
     def check(where: str, formulation: Formulation) -> None:
         _check_relative_bounds(where, formulation)
-        if formulation.root_rank is not None and not formulation.implicit:
+        if formulation.root_crossing is not None and not formulation.implicit:
             msg = f"{where}.root: an explicit formulation has one value, no root to choose"
             raise CatalogError(msg)
-        if formulation.root_rank is not None:
-            # Below an open end, the sweep stops at 10^12 times the scale: a
-            # rank counted from there would depend on it.
-            low, _ = formulation._search_interval(None)
-            above = any(side != "most" for _, side in formulation._relative_ends)
-            if low == -math.inf and not above:
-                msg = (
-                    f"{where}.root: a rank counts from the bottom of the interval "
-                    "searched, and the output has none: give it a lower bound, in "
-                    "a physical domain (bounds or at_least) or in its kind; a "
-                    "domain stated by a source does not bound the search"
-                )
-                raise CatalogError(msg)
         names = formulation.names
         duplicates = sorted({n for n in names if names.count(n) > 1})
         if formulation.output.identifier in names:
@@ -3741,10 +3730,12 @@ class _Builder:
             fingerprint = signature(formulation)
             if fingerprint in seen:
                 first = seen[fingerprint]
-                ranked = ", and rank of the root" if formulation.root_rank else ""
+                crossed = (
+                    ", and crossing of the root" if formulation.root_crossing else ""
+                )
                 msg = (
                     f"formulations.{key}: identical to formulations.{first} (same "
-                    f"expression, coefficients, quantity kinds and units{ranked}); "
+                    f"expression, coefficients, quantity kinds and units{crossed}); "
                     f"add a citation to {first} instead"
                 )
                 raise CatalogError(msg)

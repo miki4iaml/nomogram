@@ -608,20 +608,30 @@ criterion = "c"
     found = formulation()._every_root({"x": np.array(x)}, None)
     assert roots_of(found) == [pytest.approx(roots, abs=1e-14)]
     assert found.double.tolist() == [bool(twice) for twice in double]
-    ranks = []
-    for rank in (1, 2, 3):
-        ranked = formulation(f"root = {{ rank = {rank} }}")
+    # The crossings: of two neighbouring simple roots of a residual that is
+    # continuous, opposite; a double root touches zero, both ways. Taking
+    # one gives its root where it is alone.
+    ways = {}
+    for way in ("rising", "falling"):
+        crossed = formulation(f'root = {{ crossing = "{way}" }}')
+        every = crossed._every_root({"x": np.array(x)}, None)
+        assert every.crossing is not None
+        ways[way] = every.crossing.tolist()
+        wanted = (_roots.RISING if way == "rising" else _roots.FALLING, _roots.TOUCHING)
+        taken = [
+            r
+            for r, c in zip(roots, every.crossing.tolist(), strict=True)
+            if c in wanted
+        ]
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RootWarning)
-            value = ranked.evaluate(x=Q_(x, ""))
-        ranks.append(float(value.magnitude))
-    expected = [
-        root
-        for root, twice in zip(roots, double, strict=True)
-        for _ in range(1 + twice)
-    ]
-    assert ranks[: len(expected)] == pytest.approx(expected, abs=1e-14)
-    assert all(math.isnan(value) for value in ranks[len(expected) :])
+            value = float(crossed.evaluate(x=Q_(x, "")).magnitude)
+        if len(taken) == 1:
+            assert value == pytest.approx(taken[0], abs=1e-14)
+        else:
+            assert math.isnan(value)
+    assert ways["rising"] == ways["falling"]
+    assert [c == _roots.TOUCHING for c in ways["rising"]] == [bool(d) for d in double]
 
 
 @pytest.mark.parametrize("kink", [1e-300, 1e-200])
@@ -704,7 +714,8 @@ def test_two_roots_either_side_of_a_moving_kink_in_one_cell(d: float) -> None:
     assert found.status == _roots.SEVERAL
     assert roots_of(found) == [pytest.approx([M - d, M + d / 2], abs=1e-12)]
     first = around_m(
-        "vee(z = y - m) == d", 'calls = { vee = "vee" }\nroot = { rank = 1 }'
+        "vee(z = y - m) == d",
+        'calls = { vee = "vee" }\nroot = { crossing = "falling" }',
     )
     assert first.evaluate(m=Q_(M, ""), d=Q_(d, "")).magnitude == pytest.approx(
         M - d, abs=1e-12
@@ -808,43 +819,35 @@ def test_a_root_on_each_side_of_a_kink_where_one_side_reaches_zero(
     # One side reaches 0 at the kink, the other jumps from -0.05 there and
     # crosses 0 further: the root at the float beside the kink does not
     # close the bracket of the other side. h changes sign across the kink:
-    # two simple roots, so no third rank.
+    # two simple roots, one of each crossing.
     called = VEE.replace("piecewise((-z, z < 0), (2 * z, z >= 0))", piece)
     f = around_m("vee(z = y - m) == d", 'calls = { vee = "vee" }', called)
     found = f._every_root({"m": np.array(M), "d": np.array(0.0)}, None)
     assert found.status == _roots.SEVERAL
     assert roots_of(found) == [pytest.approx(roots, abs=1e-12)]
     assert found.double.tolist() == [False, False]
-    for rank, root in ((1, roots[0]), (2, roots[1])):
-        ranked = around_m(
+    for way, root in (("falling", roots[0]), ("rising", roots[1])):
+        crossed = around_m(
             "vee(z = y - m) == d",
-            f'calls = {{ vee = "vee" }}\nroot = {{ rank = {rank} }}',
+            f'calls = {{ vee = "vee" }}\nroot = {{ crossing = "{way}" }}',
             called,
         )
-        value = ranked.evaluate(m=Q_(M, ""), d=Q_(0.0, ""))
+        value = crossed.evaluate(m=Q_(M, ""), d=Q_(0.0, ""))
         assert value.magnitude == pytest.approx(root, abs=1e-12)
-    third = around_m(
-        "vee(z = y - m) == d", 'calls = { vee = "vee" }\nroot = { rank = 3 }', called
-    )
-    with pytest.warns(RootWarning, match="fewer than 3 roots"):
-        assert math.isnan(third.evaluate(m=Q_(M, ""), d=Q_(0.0, "")).magnitude)
 
 
-def ranks_around_m(piece: str, d: float) -> list[float]:
-    """The roots of ranks 1 to 4 of vee(z = y - m) == d, vee the piece."""
+def crossings_around_m(piece: str, d: float) -> list[tuple[float, float]]:
+    """The roots of vee(z = y - m) == d, vee the piece, with their crossing."""
     called = VEE.replace("piecewise((-z, z < 0), (2 * z, z >= 0))", piece)
-    found = []
-    for rank in (1, 2, 3, 4):
-        ranked = around_m(
-            "vee(z = y - m) == d",
-            f'calls = {{ vee = "vee" }}\nroot = {{ rank = {rank} }}',
-            called,
-        )
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", RootWarning)
-            value = ranked.evaluate(m=Q_(M, ""), d=Q_(d, ""))
-        found.append(float(value.magnitude))
-    return found
+    f = around_m(
+        "vee(z = y - m) == d",
+        'calls = { vee = "vee" }\nroot = { crossing = "rising" }',
+        called,
+    )
+    found = f._every_root({"m": np.array(M), "d": np.array(d)}, None)
+    assert found.crossing is not None
+    every, crossing = found.every.tolist(), found.crossing.tolist()
+    return [(r, c) for r, c in zip(every, crossing, strict=True) if not math.isnan(r)]
 
 
 @pytest.mark.parametrize(
@@ -867,22 +870,26 @@ def ranks_around_m(piece: str, d: float) -> list[float]:
         ),
     ],
 )
-def test_the_ranks_about_a_kink_within_a_few_floats(
+def test_the_crossings_about_a_kink_within_a_few_floats(
     piece: str, ulps: float, near: float
 ) -> None:
     # Every float around the kink where the residual is zero to the
     # precision of the data is a root; a run of them is one, simple where
     # the residual has opposite signs on either side of it, double where it
     # has the same; the root beyond, at m + 2, is never lost.
-    first, second, third, fourth = ranks_around_m(piece, ulps * np.spacing(M))
+    found = crossings_around_m(piece, ulps * np.spacing(M))
     if near == M:
+        (first, touching), (last, falling) = found
         assert first == pytest.approx(M, abs=4 * np.spacing(M))
-        assert second == first
+        assert touching == _roots.TOUCHING
     else:
+        (first, down), (second, up), (last, falling) = found
         assert first == pytest.approx(near, abs=1e-12)
+        assert down == _roots.FALLING
         assert second == pytest.approx(M, abs=4 * np.spacing(M))
-    assert third == pytest.approx(M + 2, abs=1e-12)
-    assert math.isnan(fourth)
+        assert up == _roots.RISING
+    assert last == pytest.approx(M + 2, abs=1e-12)
+    assert falling == _roots.FALLING
 
 
 @pytest.mark.parametrize(("left", "right"), [(1.0, 2.0), (2.0, 1.0), (1.0, 1.0)])

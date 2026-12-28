@@ -316,11 +316,12 @@ nomogram does not choose between roots: it seeks the root where the
 physical domains on the output and the bounds of its kind allow (φm ≥ 0,
 the shear of a wind increasing with height, rules out the negative
 root), and returns it only if it is the one root there, unless the
-formulation states the rank of its root (`root = { rank = n }`, as for
-the two points where the plume of a contrail reaches and leaves water
-saturation): the n-th from the bottom of the interval searched, a double
-root counting for two. Otherwise, no root, several, fewer than the rank,
-a residual undefined around one, or one zero to the precision of the
+formulation states the crossing of its root
+(`root = { crossing = "rising" }`, as for the two points where the plume
+of a contrail reaches and leaves water saturation): the root where
+left − right rises, or falls, through zero as the unknown grows, a double
+root being both. Otherwise, no root, several, none or several of that
+crossing, a residual undefined around one, or one zero to the precision of the
 data over a whole stretch, the value is NaN and a warning says which.
 Every root is sought: between the samples of the residual, where it
 keeps its sign and its derivative changes it, the critical point (or
@@ -418,7 +419,7 @@ They guarantee that:
   that falls within a gap where its source jumps forward, `solutions()`
   giving the set; within a step back, one of its two solutions;
 - the root of an implicit equation is the one root in the interval
-  searched, or the root of the rank its formulation states, or NaN with
+  searched, or that of the crossing its formulation states, or NaN with
   a warning;
 - the solution of a system by Newton's method satisfies each of its
   equations to 8 machine epsilons, relative to the size of its terms

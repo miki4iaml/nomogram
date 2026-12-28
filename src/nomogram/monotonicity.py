@@ -45,8 +45,8 @@ keep its sign there too, without which the root could pass from one
 branch of the solutions to another: that box holds more than the
 solutions, so a change of sign there does not refute, and the result is
 then unproven; a piecewise implicit equation is not tried,
-nor one that gives the root of a rank, which passes from one branch of
-the solutions to another where a lower root appears or disappears.
+nor one that gives the root of a crossing, whose equation has several
+roots: h_y takes both signs over the box.
 """
 
 from __future__ import annotations
@@ -373,10 +373,10 @@ def _prove(
         residual = _numeric_exponents(left - formulation._member_factor * right, values)
         if residual.has(sympy.Piecewise):
             return _unproven("a piecewise implicit equation is not tried")
-        if formulation.root_rank is not None:
+        if formulation.root_crossing is not None:
             return _unproven(
-                "the root of a rank passes from one branch to another, "
-                "which bounds of -h_x / h_y do not see"
+                "an equation with several roots, of which it gives that of a "
+                "crossing, is not tried"
             )
         sign, _, reason = _sign_of(
             residual, symbols, variable, symbols[0], box, budget, constants

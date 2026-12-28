@@ -48,6 +48,8 @@ CONTRAIL = [
     "ContrailThresholdTemperatureWithRespectToIce",
     "ContrailPlumeWaterSaturationOnsetTemperature",
     "ContrailPlumeWaterSaturationEndTemperature",
+    "ContrailPlumeIceSaturationOnsetTemperature",
+    "ContrailPlumeIceSaturationEndTemperature",
     "ContrailCriticalTemperatureAtFixedMixing",
     "ContrailCriticalRelativeHumidity",
 ]

@@ -1,11 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Miki
 # SPDX-License-Identifier: BSD-3-Clause
-"""The root of a rank: ``root = { rank = n }``.
+"""The root of a crossing: ``root = { crossing = "rising" }``.
 
-An implicit equation with several roots gives the n-th from the bottom of
-the interval searched, a double root counting for two. Its first client:
-equation 13 of Schumann (1996), the points L1 and L2 where the diluting
-plume of a contrail reaches and leaves water saturation.
+An implicit equation with several roots gives that where left - right goes
+from below zero to above as the unknown grows (rising), or from above to
+below (falling), a double root being both. Its first clients: equations 13
+and 14 of Schumann (1996), the points L1, L2, I1 and I2 where the diluting
+plume of a contrail reaches and leaves saturation over water and over ice.
 """
 
 import dataclasses
@@ -30,7 +31,11 @@ CATALOG = with_families(("contrail",))
 F = CATALOG.formulations
 L1 = F["schumann1996_plume_water_saturation_onset_temperature"]
 L2 = F["schumann1996_plume_water_saturation_end_temperature"]
+I1 = F["schumann1996_plume_ice_saturation_onset_temperature"]
+I2 = F["schumann1996_plume_ice_saturation_end_temperature"]
 KEROSENE = Q_(1.49, "Pa/K")
+RISING = 'root = { crossing = "rising" }'
+FALLING = 'root = { crossing = "falling" }'
 
 SOURCE = """
 [references.src]
@@ -40,7 +45,7 @@ status = "verified"
 """
 
 
-def cubic(rank: str, expression: str = "(y - 1) * (y - 2) * (y - 3) == x") -> str:
+def pair(root: str, expression: str = "(y - 1) * (y - 3) == x") -> str:
     return (
         SOURCE
         + f"""
@@ -48,7 +53,7 @@ def cubic(rank: str, expression: str = "(y - 1) * (y - 2) * (y - 3) == x") -> st
 label = "f"
 expression = "{expression}"
 fixed_units = true
-{rank}
+{root}
 citations = [{{ reference = "src" }}]
 output = {{ identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }}
 inputs = [{{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", description = "x" }}]
@@ -60,223 +65,255 @@ criterion = "Where the roots are."
     )
 
 
-# --- The key and its rank ---------------------------------------------------
+# --- The key and its crossing -----------------------------------------------
 
 
-@pytest.mark.parametrize(("rank", "root"), [(1, 1.0), (2, 2.0), (3, 3.0)])
-def test_each_rank_gives_its_root(rank: int, root: float) -> None:
-    f = load_catalog([cubic(f"root = {{ rank = {rank} }}")]).formulations["f"]
-    assert f.root_rank == rank
+def value_of(entry: str, x: float = 0.0) -> float:
+    """The value of an entry at x, no warning allowed."""
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        found = f.evaluate(x=Q_(0.0, ""))
-    assert found.magnitude == pytest.approx(root, rel=1e-12)
+        found = load_catalog([entry]).formulations["f"].evaluate(x=Q_(x, ""))
+    return float(found.magnitude)
 
 
-def test_fewer_roots_than_the_rank_give_nan_and_say_so() -> None:
-    f = load_catalog([cubic("root = { rank = 4 }")]).formulations["f"]
-    with pytest.warns(RootWarning, match="fewer than 4 roots"):
-        found = f.evaluate(x=Q_(np.array([0.0, 0.0]), ""))
-    assert np.isnan(found.magnitude).all()
+@pytest.mark.parametrize(
+    ("expression", "rising", "falling"),
+    [
+        ("(y - 1) * (y - 3) == x", 3.0, 1.0),
+        # The crossing is that of left - right as written.
+        ("x == (y - 1) * (y - 3)", 1.0, 3.0),
+        # A root on the bottom of the interval, read on its inner side.
+        ("y * (y - 3) == x", 3.0, 0.0),
+        ("y * (3 - y) == x", 0.0, 3.0),
+        # And on its top.
+        ("(y - 3) * (y - 10) == x", 10.0, 3.0),
+        # A kink on the root: the slope jumps there, the crossing does not.
+        (
+            "piecewise((3 - y, y < 3), (5 * (3 - y), 3 <= y < 5), (y - 15, y >= 5)) == x",
+            None,
+            3.0,
+        ),
+    ],
+)
+def test_each_crossing_gives_its_root(
+    expression: str, rising: float | None, falling: float
+) -> None:
+    for root, value in ((RISING, rising), (FALLING, falling)):
+        entry = pair(root, expression)
+        f = load_catalog([entry]).formulations["f"]
+        assert f.root_crossing == ("rising" if root == RISING else "falling")
+        if value is not None:
+            assert value_of(entry) == pytest.approx(value, abs=1e-12)
 
 
-def test_a_stretch_gives_no_root_of_any_rank() -> None:
-    # At x = 0 the residual is 0 over [1, 2]: the stretch is not listed, so
-    # no root counted from the bottom is known there.
+def test_a_triple_root_has_a_crossing_where_its_slope_is_zero() -> None:
+    entry = pair(RISING, "(y - 3)**3 == x")
+    assert value_of(entry) == pytest.approx(3.0, abs=1e-5)
+    with pytest.warns(RootWarning, match="no root where left - right is falling"):
+        found = (
+            load_catalog([pair(FALLING, "(y - 3)**3 == x")])
+            .formulations["f"]
+            .evaluate(x=Q_(0.0, ""))
+        )
+    assert math.isnan(found.magnitude)
+
+
+def test_no_root_of_the_crossing_gives_nan_and_says_so() -> None:
+    # The lower root leaves the interval at x > 3: the other does not take
+    # its place, which a count from the bottom would let it do.
+    f = load_catalog([pair(FALLING)]).formulations["f"]
+    with pytest.warns(RootWarning, match="2 with no root where left - right is fal"):
+        found = f.evaluate(x=Q_(np.array([0.0, 3.5, 4.0]), "")).magnitude
+    assert found[0] == pytest.approx(1.0, abs=1e-12)
+    assert np.isnan(found[1:]).all()
+    assert value_of(pair(RISING), 3.5) == pytest.approx(2 + 4.5**0.5, rel=1e-12)
+
+
+def test_several_roots_of_the_crossing_give_nan_and_say_so() -> None:
+    cubic = "(y - 1) * (y - 2) * (y - 3) == x"
+    f = load_catalog([pair(RISING, cubic)]).formulations["f"]
+    with pytest.warns(RootWarning, match="several roots where left - right is rising"):
+        assert math.isnan(f.evaluate(x=Q_(0.0, "")).magnitude)
+    assert value_of(pair(FALLING, cubic)) == pytest.approx(2.0, rel=1e-12)
+    # search= narrows the interval to one of the two.
+    found = f.evaluate(x=Q_(0.0, ""), search=(2.5, 10.0))
+    assert found.magnitude == pytest.approx(3.0, rel=1e-12)
+
+
+def test_a_pole_between_two_roots_leaves_them_the_same_crossing() -> None:
+    # h rises through both roots and jumps from +inf to -inf at the pole
+    # between them, y = 5: the rule that two neighbouring roots cross in
+    # opposite directions holds for a continuous residual only.
+    f = load_catalog([pair(RISING, "(y - 3) * (y - 7) / (y - 5) == x")])
+    with pytest.warns(RootWarning, match="several roots where left - right is rising"):
+        assert math.isnan(f.formulations["f"].evaluate(x=Q_(0.0, "")).magnitude)
+
+
+def test_a_stretch_gives_no_root_of_any_crossing() -> None:
+    # At x = 0 the residual is 0 over [1, 2]: the stretch is not listed.
     expression = "piecewise((y - 1, y < 1), (0, 1 <= y <= 2), (y - 2, y > 2)) == x"
-    f = load_catalog([cubic("root = { rank = 1 }", expression)]).formulations["f"]
+    f = load_catalog([pair(RISING, expression)]).formulations["f"]
     with pytest.warns(RootWarning, match="1 with a residual zero .* over a whole"):
         found = f.evaluate(x=Q_(np.array([-0.5, 0.0, 0.5]), ""))
     assert found.magnitude[[0, 2]].tolist() == pytest.approx([0.5, 2.5])
     assert np.isnan(found.magnitude[1])
 
 
-@pytest.mark.parametrize(("rank", "root"), [(1, 1.0), (2, 1.0), (3, 3.0)])
-def test_a_double_root_counts_for_two_ranks(rank: int, root: float) -> None:
-    entry = cubic(f"root = {{ rank = {rank} }}", "(y - 1)**2 * (y - 3) == x")
-    f = load_catalog([entry]).formulations["f"]
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        found = f.evaluate(x=Q_(0.0, ""))
-    assert found.magnitude == pytest.approx(root, abs=1e-7)
+@pytest.mark.parametrize("root", [RISING, FALLING])
+def test_a_double_root_crosses_both_ways(root: str) -> None:
+    assert value_of(pair(root, "(y - 1)**2 == x")) == pytest.approx(1.0, abs=1e-7)
 
 
-def test_without_a_rank_several_roots_still_give_nan() -> None:
-    f = load_catalog([cubic("")]).formulations["f"]
-    assert f.root_rank is None
-    with pytest.warns(RootWarning, match="several roots"):
+def test_without_a_crossing_several_roots_still_give_nan() -> None:
+    f = load_catalog([pair("")]).formulations["f"]
+    assert f.root_crossing is None
+    with pytest.warns(RootWarning, match="several roots: narrow"):
         assert math.isnan(f.evaluate(x=Q_(0.0, "")).magnitude)
 
 
 @pytest.mark.parametrize(
-    ("rank", "message"),
+    ("root", "message"),
     [
-        ("root = { rank = 0 }", "whole number of 1 or more, not 0"),
-        ("root = { rank = 1.5 }", "not 1.5"),
-        ("root = { rank = true }", "not True"),
-        ('root = { rank = "1" }', "not '1'"),
-        ("root = { rank = 1, sign = 1 }", "unknown keys: sign"),
-        ("root = { }", "missing keys: rank"),
+        ('root = { crossing = "up" }', "expected 'rising' or 'falling', not 'up'"),
+        ("root = { crossing = 1 }", "not 1"),
+        ('root = { crossing = ["rising"] }', "not \\['rising'\\]"),
+        ('root = { crossing = "rising", rank = 1 }', "unknown keys: rank"),
+        ("root = { rank = 1 }", "unknown keys: rank"),
+        ("root = { }", "missing keys: crossing"),
         ("root = 1", "expected a table"),
     ],
 )
-def test_a_rank_is_a_whole_number_of_one_or_more(rank: str, message: str) -> None:
+def test_a_crossing_is_rising_or_falling(root: str, message: str) -> None:
     with pytest.raises(CatalogError, match=message):
-        load_catalog([cubic(rank)])
+        load_catalog([pair(root)])
 
 
-@pytest.mark.parametrize("rank", [0, -1, 1.5, 2.0, True, "1"])
-def test_a_rank_set_without_the_loader_is_checked_at_evaluation(rank: Any) -> None:
-    f = load_catalog([cubic("root = { rank = 1 }")]).formulations["f"]
-    wrong = dataclasses.replace(f, root_rank=rank)
-    with pytest.raises(ValueError, match="whole number of 1 or more"):
+@pytest.mark.parametrize("crossing", ["up", 1, True, ""])
+def test_a_crossing_set_without_the_loader_is_checked_at_evaluation(
+    crossing: Any,
+) -> None:
+    f = load_catalog([pair(RISING)]).formulations["f"]
+    wrong = dataclasses.replace(f, root_crossing=crossing)
+    with pytest.raises(ValueError, match="must be 'rising' or 'falling'"):
         wrong.evaluate(x=Q_(0.0, ""))
 
 
-@pytest.mark.parametrize("rank", [np.int64(2), np.int32(1)])
-def test_a_rank_of_numpy_is_a_whole_number(rank: Any) -> None:
-    written = load_catalog([cubic(f"root = {{ rank = {int(rank)} }}")])
-    f = written.formulations["f"]
-    given = dataclasses.replace(f, root_rank=rank)
-    assert given.evaluate(x=Q_(0.0, "")) == f.evaluate(x=Q_(0.0, ""))
-
-
 def test_an_explicit_formulation_has_no_root_to_choose() -> None:
-    entry = cubic("root = { rank = 1 }", "x + 1")
+    entry = pair(RISING, "x + 1")
     with pytest.raises(CatalogError, match="explicit formulation has one value"):
         load_catalog([entry])
 
 
-def test_a_residual_undefined_in_a_bracket_gives_no_root_of_any_rank() -> None:
+def test_a_residual_undefined_in_a_bracket_gives_no_root_of_any_crossing() -> None:
     # A root at 2, then a bracket where the square root is undefined, near 6:
-    # the roots above are not known, nor the ranks counted from the bottom.
+    # the other roots are not known.
     expression = "(y - 2) * (y - 6) + 1e-30 * sqrt((y - 6)**2 - 1e-12) == x"
-    for rank in (1, 2):
-        f = load_catalog([cubic(f"root = {{ rank = {rank} }}", expression)])
+    for root in (RISING, FALLING):
+        f = load_catalog([pair(root, expression)]).formulations["f"]
         with pytest.warns(RootWarning, match="residual undefined inside the bracket"):
-            found = f.formulations["f"].evaluate(x=Q_(0.0, ""))
+            found = f.evaluate(x=Q_(0.0, ""))
         assert math.isnan(found.magnitude)
 
 
-def ranked(kind: str, unit: str, domains: str, cited: str) -> str:
-    """An entry of rank 1, with physical ``domains`` and domains stated by
-    its source (``cited``)."""
-    return (
-        SOURCE
-        + f"""
-[formulations.f]
-label = "f"
-expression = "(y - 1) * (y - 2) * (y - 3) == x"
-fixed_units = true
-root = {{ rank = 1 }}
-output = {{ identifier = "y", kind = "{kind}", unit = "{unit}", description = "y" }}
-inputs = [{{ identifier = "x", kind = "{kind}", unit = "{unit}", description = "x" }}]
-{domains}
-[[formulations.f.citations]]
-reference = "src"
-{cited}
-"""
+def test_a_crossing_needs_no_bottom() -> None:
+    # Nothing is counted: the interval may be open below.
+    entry = pair(FALLING).replace(
+        "bounds = { y = [0.0, 10.0] }", "bounds = { x = [-1.0, 1.0] }"
     )
+    assert value_of(entry) == pytest.approx(1.0, rel=1e-12)
 
 
-ONE = ("DimensionlessRatio", "UNITLESS")
-PHYSICAL = '[[formulations.f.domains]]\n{} = {{ y = {} }}\ncriterion = "c"\n'
-STATED = '[[formulations.f.citations.domains]]\nbounds = { y = [0.0, 10.0] }\ncriterion = "c"\n'
+def second(entry: str) -> str:
+    """The same entry under another key, its reference left out."""
+    return entry.replace("[formulations.f", "[formulations.g").replace(SOURCE, "")
 
 
-@pytest.mark.parametrize(
-    ("kind", "domains", "cited"),
-    [
-        (ONE, PHYSICAL.format("bounds", "[-1.0, 1.0]").replace("y =", "x ="), ""),
-        # A domain its source states does not bound the search.
-        (ONE, "", STATED),
-        # Below the input only: no bottom.
-        (ONE, PHYSICAL.format("at_most", '"x"'), ""),
-    ],
-)
-def test_a_rank_needs_a_bottom_to_count_from(
-    kind: tuple[str, str], domains: str, cited: str
-) -> None:
-    with pytest.raises(CatalogError, match="a rank counts from the bottom"):
-        load_catalog([ranked(*kind, domains, cited)])
+def test_crossings_of_one_equation_load_together_and_one_twice_does_not() -> None:
+    both = load_catalog([pair(RISING), second(pair(FALLING))]).formulations
+    assert (both["f"].root_crossing, both["g"].root_crossing) == ("rising", "falling")
+    with pytest.raises(CatalogError, match="units, and crossing of the root"):
+        load_catalog([pair(RISING), second(pair(RISING))])
 
 
-@pytest.mark.parametrize(
-    ("kind", "domains"),
-    [
-        # The bounds of its kind: a thermodynamic temperature is positive.
-        (("ThermodynamicTemperature", "K"), ""),
-        (ONE, PHYSICAL.format("at_least", '"x"')),
-        (ONE, PHYSICAL.format("bounds", "[0.0, 10.0]")),
-    ],
-)
-def test_a_bottom_comes_from_a_physical_domain_or_the_kind(
-    kind: tuple[str, str], domains: str
-) -> None:
-    f = load_catalog([ranked(*kind, domains, "")]).formulations["f"]
-    assert f.root_rank == 1
+def test_the_members_swapped_reverse_the_crossing() -> None:
+    swapped = "x == (y - 1) * (y - 3)"
+    assert value_of(pair(RISING)) == value_of(pair(FALLING, swapped))
+    # One root of one equation, written twice: a duplicate.
+    with pytest.raises(CatalogError, match="units, and crossing of the root"):
+        load_catalog([pair(RISING), second(pair(FALLING, swapped))])
+    both = load_catalog([pair(RISING), second(pair(RISING, swapped))]).formulations
+    assert signature(both["f"]) != signature(both["g"])
 
 
-def test_ranks_of_one_equation_load_together_and_a_rank_twice_does_not() -> None:
-    first = cubic("root = { rank = 1 }")
-    second = cubic("root = { rank = 2 }").replace("[formulations.f", "[formulations.g")
-    pair = load_catalog([first, second.replace(SOURCE, "")])
-    assert (pair.formulations["f"].root_rank, pair.formulations["g"].root_rank) == (
-        1,
-        2,
-    )
-    again = cubic("root = { rank = 1 }").replace("[formulations.f", "[formulations.g")
-    with pytest.raises(CatalogError, match="units, and rank of the root"):
-        load_catalog([first, again.replace(SOURCE, "")])
-
-
-def test_the_monotonicity_of_a_rank_is_not_tried() -> None:
-    # The root of rank 1 jumps from x + 3 down to x where x enters [0, 10].
+def test_the_monotonicity_of_a_crossing_is_not_tried() -> None:
     from nomogram.monotonicity import monotonicity
 
     expression = "(y - x) * (y - x - 3) == 0"
-    f = load_catalog([cubic("root = { rank = 1 }", expression)]).formulations["f"]
+    f = load_catalog([pair(RISING, expression)]).formulations["f"]
     found = monotonicity(f, "x", {"x": (-1.0, 1.0), "y": (0.0, 10.0)})
     assert (found.status, found.direction) == ("unproven", None)
-    assert "the root of a rank" in found.method
+    assert "that of a crossing" in found.method
 
 
 def test_the_rendering_says_which_root() -> None:
-    assert "The root of rank 2, counted from the bottom" in L1.render().markdown
-    assert "The root of rank 1, counted from the bottom" in L2.render().markdown
+    assert "goes from below zero to above" in L1.render().markdown
+    assert "goes from above zero to below" in L2.render().markdown
     assert (
-        "root of rank"
+        "left - right"
         not in F["schumann1996_threshold_temperature_liquid"].render().markdown
     )
 
 
-def test_both_points_are_found_by_their_kind_by_implicit_and_by_name() -> None:
-    for f in (L1, L2):
+def test_the_points_are_found_by_their_kind_by_implicit_and_by_name() -> None:
+    for f in (L1, L2, I1, I2):
         assert f in CATALOG.search(kind=f.output.kind).formulations
         assert f in CATALOG.search(implicit=True).formulations
     assert L1 in CATALOG.search("L1").formulations
     assert L2 in CATALOG.search("L2").formulations
+    assert I1 in CATALOG.search("I1").formulations
+    assert I2 in CATALOG.search("I2").formulations
 
 
-def test_the_rank_enters_the_signature_only_where_written() -> None:
-    plain = load_catalog([cubic("")]).formulations["f"]
-    first = load_catalog([cubic("root = { rank = 1 }")]).formulations["f"]
-    second = load_catalog([cubic("root = { rank = 2 }")]).formulations["f"]
-    assert len({signature(plain), signature(first), signature(second)}) == 3
+def test_the_crossing_enters_the_signature_only_where_written() -> None:
+    plain, rising, falling = (
+        load_catalog([pair(root)]).formulations["f"] for root in ("", RISING, FALLING)
+    )
+    assert len({signature(plain), signature(rising), signature(falling)}) == 3
     head, body = _canonical(plain, keep_coefficients=True).rsplit("|", 1)
-    assert "root rank" not in head + body
-    ranked = _canonical(first, keep_coefficients=True)
-    assert ranked == f"{head}|root rank 1|{body}"
+    assert "root crossing" not in head + body
+    crossed = {_canonical(f, keep_coefficients=True) for f in (rising, falling)}
+    assert crossed == {
+        f"{head}|root crossing {w}|{body}" for w in ("rising", "falling")
+    }
 
 
-# --- Equation 13 of Schumann (1996): L1 and L2 ------------------------------
+# --- Equations 13 and 14 of Schumann (1996) ---------------------------------
 
 TABLE_3: dict[str, Any] = {"T_E": Q_(-59.0, "degC"), "U": Q_(0.42, ""), "G": KEROSENE}
 
 
-def test_both_points_are_loaded_without_a_duplicate() -> None:
-    assert (L1.root_rank, L2.root_rank) == (2, 1)
-    assert signature(L1) != signature(L2)
+def test_the_points_are_loaded_without_a_duplicate() -> None:
+    assert [f.root_crossing for f in (L1, L2)] == ["rising", "falling"]
+    assert [f.root_crossing for f in (I1, I2)] == ["rising", "falling"]
+    assert len({signature(f) for f in (L1, L2, I1, I2)}) == 4
+
+
+@pytest.mark.parametrize(
+    ("slope", "printed"),
+    [
+        (1.49, {"I1": -27.9, "L1": -32.4, "I2": -58.8}),  # L2 below
+        (2.31, {"I1": -21.8, "L1": -25.3, "L2": -58.4, "I2": -58.9}),
+        (3.82, {"I1": -14.7, "L1": -17.1, "L2": -58.6, "I2": -58.9}),
+    ],
+)
+def test_the_three_fuels_of_table_3(slope: float, printed: dict[str, float]) -> None:
+    """Kerosene, methane and hydrogen, at -59 degC and 42 %, to a tenth."""
+    points = {"L1": L1, "L2": L2, "I1": I1, "I2": I2}
+    for name, value in printed.items():
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            found = points[name].evaluate(**{**TABLE_3, "G": Q_(slope, "Pa/K")})
+        assert found.to("degC").magnitude == pytest.approx(value, abs=0.05), name
 
 
 def test_the_points_of_table_3() -> None:
@@ -332,7 +369,7 @@ def _oracle(u: float, g: float) -> tuple[Any, Any]:
     return t_lm, t_lc
 
 
-def test_where_the_two_points_meet_both_ranks_give_the_tangent_point() -> None:
+def test_where_the_two_points_meet_both_give_the_tangent_point() -> None:
     t_lm, t_lc = _oracle(0.42, 1.49)
     values: dict[str, Any] = {
         "T_E": Q_(float(t_lc), "K"),
@@ -344,12 +381,12 @@ def test_where_the_two_points_meet_both_ranks_give_the_tangent_point() -> None:
         onset = L1.evaluate(**values).to("K").magnitude
         end = L2.evaluate(**values).to("K").magnitude
     # The rounded T_E leaves two roots some 4e-7 K apart, a double root to
-    # the precision of the data: both ranks give the critical point, T_LM.
+    # the precision of the data: both points are the critical point, T_LM.
     assert onset == pytest.approx(float(t_lm), abs=1e-7)
     assert end == pytest.approx(float(t_lm), abs=1e-7)
 
 
-def test_a_double_root_on_an_end_counts_for_two_whatever_the_rounding() -> None:
+def test_a_double_root_on_an_end_crosses_both_ways_whatever_the_rounding() -> None:
     # exp(y) - exp(x) = G (y - x) above y = x, at x = ln G: the line is
     # tangent to exp at the bottom end, where h is 0 exactly and h_y only
     # rounding, positive or negative with G.
@@ -360,7 +397,7 @@ def test_a_double_root_on_an_end_counts_for_two_whatever_the_rounding() -> None:
 label = "f"
 expression = "exp(y) - exp(x) == G * (y - x)"
 fixed_units = true
-root = { rank = 2 }
+root = { crossing = "rising" }
 citations = [{ reference = "src" }]
 output = { identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }
 inputs = [
@@ -382,8 +419,8 @@ criterion = "Above the point of the line."
         warnings.simplefilter("error")
         found = f.evaluate(x=Q_(x, ""), G=Q_(g, ""))
     assert found.magnitude.tolist() == x.tolist()
-    # Off the tangent, the end is a simple root, and the second is the other
-    # crossing.
+    # Off the tangent, the end is a simple root, falling, and the rising
+    # one lies above it.
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         other = f.evaluate(x=Q_(x - 0.5, ""), G=Q_(g, "")).magnitude
@@ -405,7 +442,7 @@ criterion = "Above the point of the line."
 def test_an_end_where_the_curvature_does_not_hold_is_a_simple_root(
     expression: str, other: float
 ) -> None:
-    f = load_catalog([cubic("root = { rank = 2 }", expression)]).formulations["f"]
+    f = load_catalog([pair(FALLING, expression)]).formulations["f"]
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         found = f.evaluate(x=Q_(0.0, "")).magnitude
@@ -414,8 +451,8 @@ def test_an_end_where_the_curvature_does_not_hold_is_a_simple_root(
 
 def test_an_end_where_the_residual_varies_faster_is_a_simple_root() -> None:
     # The exponential of the test above on a scale of 1e-9, off the tangent:
-    # the curvature at the end changes over the step, and the second root is
-    # the other crossing.
+    # the curvature at the end changes over the step, and the rising root
+    # lies above the end.
     text = (
         SOURCE
         + """
@@ -423,7 +460,7 @@ def test_an_end_where_the_residual_varies_faster_is_a_simple_root() -> None:
 label = "f"
 expression = "exp(y / 1e-9) - exp(x / 1e-9) == G * (y - x) / 1e-9"
 fixed_units = true
-root = { rank = 2 }
+root = { crossing = "rising" }
 citations = [{ reference = "src" }]
 output = { identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }
 inputs = [
@@ -446,7 +483,7 @@ criterion = "Above the point of the line."
     assert (other > x).all()
 
 
-def test_beside_a_double_root_on_the_end_the_pair_counts_for_two_ranks() -> None:
+def test_beside_a_double_root_on_the_end_each_crossing_has_its_root() -> None:
     # U = 1 and T_E just below T_LM: T_E and the other root, some 2d above,
     # lie in the band where h stays within rounding of 0, one double root on
     # the end; rounding may list the other root or the critical point apart.
@@ -455,10 +492,23 @@ def test_beside_a_double_root_on_the_end_the_pair_counts_for_two_ranks() -> None
     d = np.geomspace(1e-9, 5e-6, 40)
     t_lm = t_lm_of.evaluate(G=Q_(g, "Pa/K")).to("K").magnitude
     slope = np.repeat(g, d.size)
-    t_e = np.repeat(t_lm, d.size) - np.tile(d, g.size)
+    gap = np.tile(d, g.size)
+    t_e = np.repeat(t_lm, d.size) - gap
     found = L1._every_root({"T_E": t_e, "U": np.ones(t_e.size), "G": slope}, None)
-    ranks = np.where(np.isnan(found.every), 0, np.where(found.double, 2, 1)).sum(-1)
-    assert ranks.tolist() == [2] * t_e.size
+    roots = np.where(np.isnan(found.every), 0, np.where(found.double, 2, 1)).sum(-1)
+    assert roots.tolist() == [2] * t_e.size
+    values: dict[str, Any] = {
+        "T_E": Q_(t_e, "K"),
+        "U": Q_(1.0, ""),
+        "G": Q_(slope, "Pa/K"),
+    }
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        onset = L1.evaluate(**values).to("K").magnitude
+        end = L2.evaluate(**values).to("K").magnitude
+    assert (end <= onset).all()
+    assert (np.abs(end - t_e) <= 3 * gap + 1e-6).all()
+    assert (np.abs(onset - t_e) <= 3 * gap + 1e-6).all()
 
 
 def test_saturated_ambient_air_at_the_threshold_gives_both_points_there() -> None:
@@ -480,9 +530,9 @@ def test_saturated_ambient_air_at_the_threshold_gives_both_points_there() -> Non
     assert end.to("K").magnitude == pytest.approx(expected, abs=1e-9)
 
 
-def test_one_simple_root_gives_no_second() -> None:
+def test_the_root_of_the_other_crossing_is_not_taken() -> None:
     # The interval searched stops between L2 and L1.
-    with pytest.warns(RootWarning, match="fewer than 2 roots"):
+    with pytest.warns(RootWarning, match="no root where left - right is rising"):
         onset = L1.evaluate(**TABLE_3, search=(200.0, 230.0))
     assert math.isnan(onset.magnitude)
     end = L2.evaluate(**TABLE_3, search=(200.0, 230.0)).to("degC").magnitude
@@ -490,9 +540,9 @@ def test_one_simple_root_gives_no_second() -> None:
 
 
 def test_air_warmer_than_the_threshold_gives_no_point() -> None:
-    warm: dict[str, Any] = {**TABLE_3, "T_E": Q_(-45.0, "degC")}
-    for f, reason in ((L1, "fewer than 2 roots"), (L2, "with no root in the")):
-        with pytest.warns(RootWarning, match=reason):
+    warm: dict[str, Any] = {**TABLE_3, "T_E": Q_(-39.0, "degC")}
+    for f in (L1, L2, I1, I2):
+        with pytest.warns(RootWarning, match=f"left - right is {f.root_crossing}"):
             assert math.isnan(f.evaluate(**warm).magnitude)
 
 
@@ -506,19 +556,79 @@ def test_at_liquid_saturation_the_plume_leaves_it_at_the_ambient_point() -> None
 
 def test_in_air_supersaturated_over_water_l2_does_not_exist() -> None:
     wet: dict[str, Any] = {**TABLE_3, "U": Q_(1.01, "")}
-    # The physical domain of L2 leaves it out; L1 is then the only root.
-    assert math.isnan(L2.evaluate(**wet, basis="physical").magnitude)
-    with pytest.warns(RootWarning, match="fewer than 2 roots"):
-        assert math.isnan(L1.evaluate(**wet).magnitude)
-    # Under the default evaluation, the first root is L1: the limit of a
-    # rank counted from the bottom, which the note of L2 states.
-    assert L2.evaluate(**wet).to("K").magnitude > 235.0
+    # L1 is then the only root: a count from the bottom would give it for L2.
+    with pytest.warns(RootWarning, match="no root where left - right is falling"):
+        assert math.isnan(L2.evaluate(**wet).magnitude)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert L1.evaluate(**wet).to("K").magnitude > 235.0
 
 
-# --- Where the rank goes -----------------------------------------------------
+def test_in_air_supersaturated_over_ice_i2_does_not_exist() -> None:
+    # At -59 degC, ice saturation is at U = 0.56 or so: below water
+    # saturation, the plume leaves the latter at L2 but never the former.
+    icy: dict[str, Any] = {**TABLE_3, "U": Q_(0.8, "")}
+    with pytest.warns(RootWarning, match="no root where left - right is falling"):
+        assert math.isnan(I2.evaluate(**icy).magnitude)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        onset, water, end = (f.evaluate(**icy).to("K").magnitude for f in (I1, L1, L2))
+    assert onset > water > end
 
 
-def test_the_derivative_at_the_second_root_is_that_of_the_equation() -> None:
+@pytest.mark.parametrize(("onset", "end"), [(L1, L2), (I1, I2)])
+def test_drawn_ambient_air_gives_the_points_of_a_bisection(
+    onset: Any, end: Any
+) -> None:
+    """h is convex above T_E: about its minimum, where its slope is 0, each
+    side holds one root at most, which a bisection finds or shows absent."""
+    draw = np.random.default_rng(1996)
+    t_e = draw.uniform(200.0, 235.0, 2000)
+    u = draw.uniform(0.0, 1.3, 2000)
+    g = draw.uniform(0.8, 5.0, 2000)
+    ice = onset is I1
+    p_liq = F["schumann2012_saturation_vapour_pressure_liquid"]
+    p_ice = F["schumann2012_saturation_vapour_pressure_ice"]
+    curve = p_ice if ice else p_liq
+    of = "ice" if ice else "liquid"
+    lowest = F[f"schumann1996_maximum_threshold_temperature_{of}"]
+
+    def pressure(entry: Any, t: np.ndarray) -> np.ndarray:
+        found = entry.evaluate(T=Q_(t, "K"), outside="ignore")
+        return np.asarray(found.to("Pa").magnitude)
+
+    e_e = u * pressure(p_liq, t_e)
+    t_m = lowest.evaluate(G=Q_(g, "Pa/K")).to("K").magnitude
+    t_m = np.maximum(t_m, t_e)
+
+    def h(t: np.ndarray) -> np.ndarray:
+        return np.asarray(pressure(curve, t) - e_e - g * (t - t_e))
+
+    def bisect(low: np.ndarray, high: np.ndarray) -> np.ndarray:
+        absent = np.sign(h(low)) * np.sign(h(high)) >= 0
+        side = np.sign(h(low))
+        for _ in range(60):
+            middle = 0.5 * (low + high)
+            same = np.sign(h(middle)) == side
+            low, high = np.where(same, middle, low), np.where(same, high, middle)
+        return np.where(absent, np.nan, 0.5 * (low + high))
+
+    top = np.full_like(t_e, 273.16 if ice else 330.0)
+    expected = ((onset, bisect(t_m, top)), (end, bisect(t_e, t_m)))
+    for f, oracle in expected:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RootWarning)
+            found = f.evaluate(
+                T_E=Q_(t_e, "K"), U=Q_(u, ""), G=Q_(g, "Pa/K"), outside="ignore"
+            )
+        assert 200 < np.isfinite(oracle).sum() < 2000
+        assert found.to("K").magnitude == pytest.approx(oracle, abs=1e-6, nan_ok=True)
+
+
+# --- Where the crossing goes -------------------------------------------------
+
+
+def test_the_derivative_at_the_rising_root_is_that_of_the_equation() -> None:
     """-h_x / h_y at L1, against a central difference of evaluate."""
     left, right = L1.equation_members
     residual = left - L1._member_factor * right
@@ -539,7 +649,7 @@ def test_the_derivative_at_the_second_root_is_that_of_the_equation() -> None:
     assert exact < 0  # L1 is the higher root: warmer air brings it down.
 
 
-def test_a_composition_keeps_the_rank() -> None:
+def test_a_composition_keeps_the_crossing() -> None:
     slope = F["schumann1996_mixing_line_slope"]
     kerosene: dict[str, Any] = {
         "EI": Q_(1.25, "kg/kg"),
@@ -577,8 +687,8 @@ reference = "src"
 
 
 @pytest.mark.parametrize("start", [213.0, 216.0, 250.0])
-def test_a_system_keeps_the_rank_of_its_root(start: float) -> None:
-    """Started at L2, Newton's method would find L2; the root of rank 2 is
+def test_a_system_keeps_the_crossing_of_its_root(start: float) -> None:
+    """Started at L2, Newton's method would find L2; the rising root is
     found as a function of its inputs, its derivatives -h_x / h_y."""
     documents = [*bundled_documents("contrail"), LOOP]
     ambient = load_catalog(documents).formulations["ambient"]
@@ -618,13 +728,13 @@ FOLD = (
 label = "p3"
 expression = "y**3 - 3*y == x"
 fixed_units = true
-root = { rank = RANK }
+root = { crossing = "CROSSING" }
 citations = [{ reference = "src" }]
 output = { identifier = "y", kind = "DimensionlessRatio", unit = "UNITLESS", description = "y" }
 inputs = [{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", description = "x" }]
 
 [[formulations.p3.domains]]
-bounds = { y = [-5.0, 5.0] }
+bounds = { y = [LOW, HIGH] }
 criterion = "Where the roots are."
 
 [formulations.line]
@@ -642,16 +752,28 @@ inputs = [
 )
 
 
+#: The three branches of y^3 - 3 y = x: the crossing of each and an interval
+#: that holds no other branch of that crossing.
+BRANCHES = {
+    "lower": ("rising", -5.0, 0.0),
+    "middle": ("falling", -5.0, 5.0),
+    "upper": ("rising", 0.0, 5.0),
+}
+
+
 def around_the_fold(
-    rank: int, start: float, lines: list[tuple[float, float]]
+    branch: str, start: float, lines: list[tuple[float, float]]
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """The status of the loop of x = c + k y and y^3 - 3 y = x, the root of
-    that rank, for each line (c, k), from that start, with the oracle: the
-    root of that rank by numpy, a double root twice."""
-    formulations = load_catalog([FOLD.replace("RANK", str(rank))]).formulations
+    that branch, for each line (c, k), from that start, with the oracle: the
+    root of that branch by numpy, |y| = 1 being where two of them meet."""
+    crossing, low, high = BRANCHES[branch]
+    entry = FOLD.replace("CROSSING", crossing)
+    entry = entry.replace("LOW", str(low)).replace("HIGH", str(high))
+    formulations = load_catalog([entry]).formulations
     system = System(
         "fold",
-        "A loop through the fold of a rank",
+        "A loop through the fold of a branch",
         (Equation(formulations["line"]), Equation(formulations["p3"])),
         start={"y": "0"},
     )
@@ -665,15 +787,19 @@ def around_the_fold(
     oracle = np.full(c.size, np.nan)
     for i in np.flatnonzero(np.isfinite(y)):
         roots = np.roots([1.0, 0.0, -3.0, -(c[i] + k[i] * y[i])])
-        oracle[i] = np.sort(roots[np.abs(roots.imag) <= 1e-6].real)[rank - 1]
+        real = np.sort(roots[np.abs(roots.imag) <= 1e-6].real)
+        ends = {"lower": (-5, -1), "middle": (-1, 1), "upper": (1, 5)}[branch]
+        there = real[(real >= ends[0] - 1e-3) & (real <= ends[1] + 1e-3)]
+        assert there.size, (branch, real)
+        oracle[i] = there[np.argmin(np.abs(there - y[i]))]
     return np.asarray(solution.status), y, oracle
 
 
 @pytest.mark.parametrize(
-    ("rank", "start", "lines"),
+    ("branch", "start", "lines"),
     [
         (
-            1,
+            "lower",
             1.5,
             [
                 (2.0172700340411955, -0.4515999208772078),
@@ -681,9 +807,9 @@ def around_the_fold(
                 (1.8500033938582607, -0.5250891978419494),
             ],
         ),
-        (2, -1.5, [(2.3785852338582467, 0.3572940949341591)]),
+        ("middle", -1.5, [(2.3785852338582467, 0.3572940949341591)]),
         (
-            2,
+            "middle",
             1.5,
             [
                 (-1.1463867262039973, -0.5523090267473234),
@@ -691,7 +817,7 @@ def around_the_fold(
             ],
         ),
         (
-            3,
+            "upper",
             -1.5,
             [
                 (-2.035705331169736, -0.45885576855874455),
@@ -699,7 +825,7 @@ def around_the_fold(
             ],
         ),
         (
-            3,
+            "upper",
             0.0,
             [
                 (-1.762602849344737, -0.287357885970184),
@@ -708,34 +834,33 @@ def around_the_fold(
         ),
     ],
 )
-def test_a_loop_through_the_fold_of_a_rank_converges_only_on_a_solution(
-    rank: int, start: float, lines: list[tuple[float, float]]
+def test_a_loop_through_the_fold_of_a_branch_converges_only_on_a_solution(
+    branch: str, start: float, lines: list[tuple[float, float]]
 ) -> None:
-    """Near x = -2 or 2, the root of a rank of y^3 - 3 y = x turns double
+    """Near x = -2 or 2, a branch of the roots of y^3 - 3 y = x turns double
     and its derivative grows without bound: it must not hide a residual
     of order 1 (these lines once converged where no solution is)."""
-    status, y, oracle = around_the_fold(rank, start, lines)
+    status, y, oracle = around_the_fold(branch, start, lines)
     converged = status == CONVERGED
     assert y[converged] == pytest.approx(oracle[converged], abs=1e-6)
     assert np.isnan(y[status != CONVERGED]).all()
 
 
 @pytest.mark.parametrize(
-    ("rank", "start", "lines"),
+    ("branch", "start", "lines"),
     [
-        (
-            1,
-            -1.5,
-            [(2.517375, 0.5), (1.677375, -0.3), (2.504699, 0.5), (1.699697, -0.3)],
-        ),
-        (2, -0.5, [(1.707625, -0.3)]),
+        ("lower", -1.5, [(2.517375, 0.5), (2.504699, 0.5)]),
+        # From y = -1.5, x would be past the fold, where the branch has no
+        # root: no value to start from.
+        ("lower", -0.5, [(1.677375, -0.3), (1.699697, -0.3)]),
+        ("middle", -0.5, [(1.707625, -0.3)]),
     ],
 )
-def test_a_loop_near_the_fold_of_a_rank_still_converges(
-    rank: int, start: float, lines: list[tuple[float, float]]
+def test_a_loop_near_the_fold_of_a_branch_still_converges(
+    branch: str, start: float, lines: list[tuple[float, float]]
 ) -> None:
     # Solutions within 0.001 to 0.15 of the fold at y = -1: the residual of
-    # the rank is measured on its values, which converge all the same.
-    status, y, oracle = around_the_fold(rank, start, lines)
+    # the crossing is measured on its values, which converge all the same.
+    status, y, oracle = around_the_fold(branch, start, lines)
     assert (status == CONVERGED).all()
     assert y == pytest.approx(oracle, abs=1e-6)
