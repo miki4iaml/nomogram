@@ -421,8 +421,9 @@ They guarantee that:
   searched, or the root of the rank its formulation states, or NaN with
   a warning;
 - the solution of a system by Newton's method satisfies each of its
-  equations to 10⁻¹², relative to the size of its terms (10⁻⁸ where the
-  rounding of terms that nearly cancel stops it), or is NaN with a
+  equations to 8 machine epsilons, relative to the size of its terms
+  (10⁻⁸ where the rounding of terms that nearly cancel stops it, the step
+  left below 10⁻¹⁰ of each unknown), or is NaN with a
   warning; the passes of a fixed point report their residual
   (`Solution.residual`) and do not test it;
 - the Python examples of the README and of the guides run (those of the

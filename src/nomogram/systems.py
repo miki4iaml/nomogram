@@ -30,10 +30,12 @@ no equation gives are the **inputs** of the system.
   converges when every residual, relative to the size of its terms (the
   values on each side, and the first-order contribution of each variable,
   but for the root of a rank), is below :data:`TOLERANCE`, a few
-  roundings of its terms, or below :data:`FLOOR` where no step lowers it
-  further and the step Newton's method still asks for is below
-  :data:`STEP`: beside two solutions that have just met and vanished, the
-  residual is as small, but the step is not. The unknown of an implicit
+  roundings of its terms, or below :data:`FLOOR` where the step Newton's
+  method still asks for is below :data:`STEP`, twice in a row or once
+  where no step lowers the residual further: beside two solutions that
+  have just met and vanished, the residual is as small, but the step is
+  not (but for an extreme curvature, a million times that of the unknown
+  squared). The unknown of an implicit
   equation stays where :meth:`~nomogram.model.Formulation.evaluate` seeks
   its root (the physical domains on its output, the bounds of its kind,
   and its relative bounds, such as T_LC <= T_LM). Where a residual is
@@ -115,12 +117,13 @@ __all__ = [
 #: its terms: 8 machine epsilons, as for the root of an implicit equation.
 TOLERANCE = 8.0 * float(np.finfo(float).eps)
 
-#: Largest relative residual accepted where no step lowers it further: the
-#: rounding of terms that nearly cancel.
+#: Largest relative residual accepted where only rounding is left to lower:
+#: that of terms that nearly cancel.
 FLOOR = 1e-8
 
 #: Largest step of Newton's method, relative to each unknown, for a residual
-#: accepted up to :data:`FLOOR`.
+#: accepted up to :data:`FLOOR`. A solution so close to 0 that rounding moves
+#: it by more is refused: its digits are lost.
 STEP = 1e-10
 
 #: Newton steps, by default, before a set of values is not converged.
@@ -969,6 +972,8 @@ class _Run:
         outside where its root is sought (its relative bounds left aside
         unless ``relative_bounds``)."""
         undefined = np.array([], dtype=int)
+        # Rows whose last step was already at the rounding of the unknowns.
+        near = np.zeros(len(x), dtype=bool)
         for step in range(most + 1):
             if not active.size:
                 break
@@ -1012,13 +1017,21 @@ class _Run:
             if not rows.size:
                 break
             delta = np.linalg.solve(matrix, -residual[..., None])[..., 0]
+            small = (np.abs(delta) <= STEP * np.abs(x[rows])).all(axis=1)
+            small &= left[rows] <= FLOOR
+            # Twice in a row: the steps only follow the rounding of the
+            # residual, which may keep falling by less and less.
+            again = small & near[rows]
+            near[rows] = small
+            status[rows[again]] = CONVERGED
+            rows, delta, small = rows[~again], delta[~again], small[~again]
+            residual, terms = residual[~again], terms[~again]
+            if not rows.size:
+                break
             accepted = self._line_search(
                 x, rows, delta, residual, terms, relative_bounds
             )
-            # Where no step lowers the residual, x has not moved.
-            stalled = rows[~accepted]
-            settled = (np.abs(delta) <= STEP * np.abs(x[rows])).all(axis=1)[~accepted]
-            status[stalled[settled & (left[stalled] <= FLOOR)]] = CONVERGED
+            status[rows[~accepted & small]] = CONVERGED
             active = rows[accepted]
         return undefined
 

@@ -24,7 +24,7 @@ import numpy as np
 import nomogram as nomo
 from nomogram.catalog import catalog
 from nomogram.model import Notation
-from nomogram.systems import ConvergenceWarning
+from nomogram.systems import TOLERANCE, ConvergenceWarning
 from nomogram.units import Q_
 
 mpl.use("Agg")  # render to a file, without a display
@@ -179,7 +179,7 @@ def main(output: str) -> None:
         linestyle="--",
         label="passes of the code (fixed point)",
     )
-    axes.axhline(1e-12, color="grey", linewidth=1, label="tolerance, 1e-12")
+    axes.axhline(TOLERANCE, color="grey", linewidth=1, label="tolerance")
     label = nomo.display.axis_label
     axes.set_xlabel(label("Newton steps, or passes", None, "", options=documentation))
     axes.set_ylabel(label("Median relative residual", None, "", options=documentation))

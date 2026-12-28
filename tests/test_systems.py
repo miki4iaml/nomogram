@@ -330,6 +330,21 @@ def test_two_solutions_that_have_vanished_never_converge() -> None:
     assert np.isnan(np.asarray(solution["y"].magnitude)).all()
 
 
+def test_a_residual_at_its_rounding_converges() -> None:
+    # y = a + ln(1 + y) / 2: the rounding of 1 + y leaves a residual above 8
+    # epsilons of y, which steps keep lowering by less and less.
+    f = formulations(
+        entry("fx", "ln(1 + y)", "x", ["y"]), entry("fy", "a + x / 2", "y", ["x", "a"])
+    )
+    system = System("s", "s", (Equation(f["fx"]), Equation(f["fy"])), start={"y": "a"})
+    a = np.append(np.logspace(-5, 0, 400), 0.0004763419719494039)
+    solution = system.evaluate(a=Q_(a, "dimensionless"))
+    assert (np.asarray(solution.status) == CONVERGED).all()
+    assert int(np.max(solution.iterations)) < 10
+    y = np.asarray(solution["y"].magnitude)
+    assert y - np.log1p(y) / 2 == pytest.approx(a, rel=1e-10)
+
+
 def test_the_root_found_depends_on_the_start() -> None:
     # y = y**2: 0 and 1, each found from a start near it.
     system = System(
