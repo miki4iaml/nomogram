@@ -360,25 +360,16 @@ def test_main_reports_errors(
     assert "error: not found in the source" in capsys.readouterr().err
 
 
-def test_cf_names_of_scales_are_extracted(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("names_of", ["SCALE_CF_NAMES", "LOCAL_KIND_CF_NAMES"])
+def test_cf_names_outside_the_kinds_of_qudt_are_extracted(
+    names_of: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     kinds = dict(extract_semantics.KINDS)
     kinds["ThermodynamicTemperature"] = kinds["ThermodynamicTemperature"]._replace(
         cf_standard_names=()
     )
     monkeypatch.setattr(extract_semantics, "KINDS", kinds)
-    monkeypatch.setattr(extract_semantics, "SCALE_CF_NAMES", ("air_temperature",))
-    names = run()["cf_standard_names"]
-    assert isinstance(names, dict)
-    assert "air_temperature" in names
-
-
-def test_cf_names_of_local_kinds_are_extracted(monkeypatch: pytest.MonkeyPatch) -> None:
-    kinds = dict(extract_semantics.KINDS)
-    kinds["ThermodynamicTemperature"] = kinds["ThermodynamicTemperature"]._replace(
-        cf_standard_names=()
-    )
-    monkeypatch.setattr(extract_semantics, "KINDS", kinds)
-    monkeypatch.setattr(extract_semantics, "LOCAL_KIND_CF_NAMES", ("air_temperature",))
+    monkeypatch.setattr(extract_semantics, names_of, ("air_temperature",))
     names = run()["cf_standard_names"]
     assert isinstance(names, dict)
     assert "air_temperature" in names

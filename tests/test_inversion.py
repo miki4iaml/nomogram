@@ -63,11 +63,18 @@ def test_formulations_without_closed_form_invert_numerically(key: str) -> None:
 
 @pytest.mark.parametrize("formulation", SATURATION, ids=lambda f: f.key)
 def test_round_trip_through_the_dew_point(formulation: Formulation) -> None:
+    (temperature,) = formulation.inputs
     temperatures = Q_(np.array([0.5, 20.0, 40.0]), "degC")
-    arguments: dict[str, Any] = {formulation.inputs[0].identifier: temperatures}
-    vapour = formulation.evaluate(outside="ignore", **arguments)
-    back = dew_point(formulation).evaluate(e=vapour, outside="ignore")
+    arguments: dict[str, Any] = {temperature.identifier: temperatures}
+    vapour = formulation.evaluate(outside="ignore", **arguments).to("hPa")
+    inverse = dew_point(formulation)
+    back = inverse.evaluate(e=vapour, outside="ignore")
     assert back.to("degC").magnitude == pytest.approx([0.5, 20.0, 40.0], abs=1e-6)
+    # And the other way, f(f^-1(e)) = e, between those values.
+    grid = Q_(np.linspace(vapour.magnitude[0], vapour.magnitude[-1], 9), "hPa")
+    arguments = {temperature.identifier: inverse.evaluate(e=grid, outside="ignore")}
+    again = formulation.evaluate(outside="ignore", **arguments)
+    assert again.to("hPa").magnitude == pytest.approx(grid.magnitude, rel=1e-9)
 
 
 def test_a_quantity_equation_keeps_the_unit_of_its_temperature() -> None:
@@ -797,23 +804,6 @@ def test_only_domains_bounding_the_unknown_are_carried() -> None:
     ]
 
 
-@pytest.mark.parametrize("formulation", SATURATION, ids=lambda f: f.key)
-def test_forward_of_the_inverse_gives_back_the_vapour_pressure(
-    formulation: Formulation,
-) -> None:
-    # f(f^-1(e)) = e, on vapour pressures of ordinary air.
-    arguments: dict[str, Any] = {
-        formulation.inputs[0].identifier: Q_(np.array([2.0, 10.0, 30.0]), "degC")
-    }
-    vapour = formulation.evaluate(outside="ignore", **arguments).to("hPa")
-    grid = Q_(np.linspace(vapour.magnitude[0], vapour.magnitude[-1], 9), "hPa")
-    dew = dew_point(formulation).evaluate(e=grid, outside="ignore")
-    again = formulation.evaluate(
-        outside="ignore", **{formulation.inputs[0].identifier: dew}
-    )
-    assert again.to("hPa").magnitude == pytest.approx(grid.magnitude, rel=1e-9)
-
-
 ICE = CATALOG.formulations_of("SaturationVapourPressureOverIce")
 FROST_POINT = Variable("t_f", "CelsiusTemperature", "DEG_C", "Frost point temperature")
 
@@ -1229,8 +1219,9 @@ def test_a_tolerance_is_kept_at_one_end_without_a_value_at_the_other(
     np.testing.assert_allclose(back.magnitude, [4.0804, np.nan, np.nan])
 
 
-def composed(part: str, whole: str = "") -> Formulation:
-    """y = g(u(t)), u = 2 t with the domains ``part``, y with ``whole``."""
+def composed(part: str, whole: str = "", bind: str = "") -> Formulation:
+    """y = g(u(t)), u = 2 t with the domains ``part``, y with ``whole``;
+    ``bind`` renames t."""
 
     def table(key: str, body: str) -> str:
         head = f"[[formulations.{key}.citations"
@@ -1266,7 +1257,7 @@ inputs = [{variable("u")}]
 
 [formulations.f]
 label = "f"
-composition = {{ outer = "g", inner = {{ u = "u" }} }}
+composition = {{ outer = "g", inner = {{ u = "u" }}{bind} }}
 {table("f", whole)}
 """
     return load_catalog([text]).formulations["f"]
@@ -1297,6 +1288,13 @@ def test_an_inverse_keeps_the_domains_of_the_parts(
     np.testing.assert_allclose(
         found.evaluate(y=Q_(y, "")).magnitude, expected, atol=1e-12
     )
+
+
+def test_the_domains_of_a_part_bound_the_search_under_the_name_given() -> None:
+    f = composed("bounds = { t = [0.0, 1.0] }", bind=', bind = { t = "v" }')
+    found = invert(f, "v", output=f.inputs[0], input=f.output)
+    assert isinstance(found, NumericalInverse)
+    assert found.search == (0.0, 1.0)
 
 
 def test_a_closed_form_that_would_leave_out_the_domains_of_a_part_is_refused() -> None:

@@ -244,9 +244,16 @@ def test_the_two_forms_of_the_reduction_to_sea_level() -> None:
 
 
 def test_the_reference_atmosphere_of_itu_r_p835() -> None:
-    heights = Q_([0.0, 11.0, 20.0, 84.852], "km")
-    temperature = FORMULATIONS["itu_r_p835_temperature"].evaluate(H=heights)
-    assert temperature.magnitude == pytest.approx([288.15, 216.65, 216.65, 186.946])
+    # Equations 2a to 2g, inside each layer and at its top.
+    heights = Q_([0.0, 5.0, 11.0, 15.0, 20.0, 26.0, 32.0, 40.0], "km")
+    temperature = FORMULATIONS["itu_r_p835_temperature"]
+    assert temperature.evaluate(H=heights).magnitude == pytest.approx(
+        [288.15, 255.65, 216.65, 216.65, 216.65, 222.65, 228.65, 251.05]
+    )
+    heights = Q_([47.0, 49.0, 51.0, 60.0, 71.0, 78.0, 84.852], "km")
+    assert temperature.evaluate(H=heights).magnitude == pytest.approx(
+        [270.65, 270.65, 270.65, 245.45, 214.65, 200.65, 186.946]
+    )
     pressure = FORMULATIONS["itu_r_p835_pressure"]
     assert pressure.evaluate(H=Q_(0.0, "km")).magnitude == pytest.approx(1013.25)
     # The source's layers meet with small jumps: 3a ends at 226.3206 hPa,
@@ -255,6 +262,30 @@ def test_the_reference_atmosphere_of_itu_r_p835() -> None:
     start = pressure.evaluate(H=Q_(11.000001, "km")).magnitude
     assert end == pytest.approx(226.3206, abs=1e-4)
     assert 0 < (start - end) / end < 2e-5
+
+
+@pytest.mark.parametrize(
+    ("key", "low", "high", "unit", "over"),
+    [
+        ("itu_r_p835_temperature", 0.0, 84.852, "km", 84.86),
+        ("itu_r_p835_pressure", 0.0, 84.852, "km", 84.86),
+        ("iso2533_temperature", -5.0, 80.0, "km", 80.01),
+        ("iso2533_pressure", -1450.0, 47000.0, "m", 47001.0),
+        ("iso2533_pressure_altitude", 1.10906, 1200.0, "hPa", 1200.1),
+    ],
+)
+def test_the_layers_of_a_standard_atmosphere_leave_no_gap(
+    key: str, low: float, high: float, unit: str, over: float
+) -> None:
+    f = FORMULATIONS[key]
+    (variable,) = f.inputs
+
+    def at(values: Any) -> Any:
+        arguments: dict[str, Any] = {variable.identifier: Q_(values, unit)}
+        return f.evaluate(outside="ignore", **arguments).magnitude
+
+    assert np.isfinite(at(np.linspace(low, high, 3001))).all()
+    assert np.isnan(at(over))
 
 
 def test_a_layer_of_p835_is_the_general_form_of_the_us_standard_atmosphere() -> None:
@@ -749,8 +780,8 @@ def test_a_scale_height_is_a_length_but_no_vertical_coordinate() -> None:
 @pytest.mark.parametrize(
     ("height", "printed"),
     # ISO 2533, Table 4; Addendum 2 extrapolates the troposphere to -5 km.
-    [(-5.0, 320.65), (-2.0, 301.15), (0.0, 288.15), (11.0, 216.65), (47.0, 270.65)]
-    + [(71.0, 214.65), (80.0, 196.65)],
+    [(-5.0, 320.65), (-2.0, 301.15), (0.0, 288.15), (11.0, 216.65), (20.0, 216.65)]
+    + [(32.0, 228.65), (47.0, 270.65), (51.0, 270.65), (71.0, 214.65), (80.0, 196.65)],
 )
 def test_the_iso_temperature_follows_table_4(height: float, printed: float) -> None:
     temperature = CATALOG.formulations["iso2533_temperature"]

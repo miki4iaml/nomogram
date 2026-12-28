@@ -247,6 +247,32 @@ def test_coare_blends_its_forms_and_steps_at_neutral() -> None:
     assert float(convective) == pytest.approx(expected, rel=1e-6)
 
 
+@pytest.mark.parametrize(
+    ("key", "computed"),
+    [
+        (
+            "coare36_profile_function_heat",  # psit_26
+            [4.312012537651, 2.715066387682, 1.865359407661, 0.815481895143]
+            + [0.1355025629062, -0.004524, -0.2528566079203, -2.352432164051]
+            + [-11.08974878258, -62.79738765988],
+        ),
+        (
+            "coare36_profile_function_momentum",  # psiu_26
+            [3.267555629493, 1.807134725247, 1.110420860116, 0.4419904998778]
+            + [0.06886081356322, 0.0, -0.2577183624259, -2.38489973169]
+            + [-9.852312623595, -24.71819377985],
+        ),
+    ],
+)
+def test_the_profile_functions_of_coare_give_the_values_of_the_code(
+    key: str, computed: list[float]
+) -> None:
+    # Computed with the two functions of the code itself (the Python version
+    # at the commit the reference cites).
+    zeta = [-20.0, -3.0, -1.0, -0.2, -0.02, 0.0, 0.05, 0.5, 3.0, 20.0]
+    np.testing.assert_allclose(value(key, zeta=zeta), computed, rtol=1e-11, atol=1e-14)
+
+
 # --- Bulk Richardson number of the lowest level (Beljaars 1992) --------------------
 
 
