@@ -437,6 +437,51 @@ inputs = [{ identifier = "x", kind = "DimensionlessRatio", unit = "UNITLESS", de
         f.evaluate(x=Q_(1e-3, ""), search=(0.0, 10.0))
 
 
+@pytest.mark.parametrize("sloped", [True, False])
+@pytest.mark.parametrize("junction", [5.55, math.sqrt(2.0), 1e-3])
+def test_a_crossing_at_a_continuous_junction(junction: float, sloped: bool) -> None:
+    # exp(y) = x, x its value at the junction within a few floats: no sample
+    # may give an exact zero, and h changes sign between two floats.
+    x = math.exp(junction) * (1.0 + np.arange(-40, 41) * 2.0**-53)
+    found = _roots.solve(
+        lambda y, x: (np.exp(y), x),
+        [x],
+        0.0,
+        10.0,
+        slope=(lambda y, _: np.exp(y)) if sloped else None,
+        junctions=[junction],
+    )
+    assert (found.status == _roots.ONE).all()
+    assert not found.double.any()
+    assert found.value == pytest.approx(np.full(x.size, junction), rel=1e-12, abs=1e-14)
+
+
+def test_a_jump_across_zero_at_a_junction_is_no_root() -> None:
+    above = np.logspace(-9, 1, 41)
+    found = _roots.solve(
+        lambda y, a: (np.where(y < 5.55, y - 5.55 - 1e-7, y - 5.55 + a), 0 * y),
+        [above],
+        0.0,
+        10.0,
+        slope=lambda y, _: 0 * y + 1.0,
+        junctions=[5.55],
+    )
+    assert (found.status == _roots.NONE).all()
+
+
+def test_no_root_where_a_power_vanishes_beside_a_junction_at_0() -> None:
+    # y^1.5 is 0 at the float beside 0, though not zero for y > 0.
+    found = _roots.solve(
+        lambda y, x: (np.where(y <= 0, 1.0, np.abs(y) ** 1.5), x),
+        [np.array([0.0])],
+        -10.0,
+        10.0,
+        slope=lambda y, _: np.where(y <= 0, 0.0, 1.5 * np.sqrt(np.abs(y))),
+        junctions=[0.0],
+    )
+    assert (found.status == _roots.NONE).all()
+
+
 @pytest.mark.parametrize("junction", [0.0, 5.55, 1e-3])
 def test_the_roots_of_two_pieces_beside_a_fixed_jump(junction: float) -> None:
     # Two lines meet at a junction with a jump, from 1e-6 to 1 off zero on
@@ -478,6 +523,9 @@ def test_the_roots_of_two_pieces_beside_a_fixed_jump(junction: float) -> None:
     assert (found.status[one] == _roots.ONE).all()
     expected = np.where(held[0], roots[0], roots[1])[one]
     assert found.value[one] == pytest.approx(expected, abs=1e-12)
+    both = number == 2
+    assert found.every[both] == pytest.approx(roots[:, both].T, abs=1e-12)
+    assert not found.double.any()
 
 
 @pytest.mark.parametrize(

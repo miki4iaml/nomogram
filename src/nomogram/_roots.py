@@ -64,7 +64,9 @@ around it where the residual stays that small is then that double root.
 Two roots whose middle satisfies the criterion are one, valued at the end,
 the exact zero of the grid or the critical point among them, in that
 order, else at their middle, and double where it holds a critical point or
-two changes of sign (an exact zero of the grid counting one): an end
+two changes of sign (an exact zero of the grid counting one, zeros at a
+junction and the floats beside it one or two together, by the signs of h
+around them): an end
 beside one crossing is otherwise a simple root, the other root lying
 beyond the end. A run of roots that holds both ends of the interval
 searched, or two exact zeros of the grid where the slope is 0 too, is no
@@ -152,8 +154,9 @@ def grid(low: float, high: float, junctions: Iterable[float] = ()) -> np.ndarray
     end and roots of very different magnitudes are both reached; an open
     end is swept geometrically up to 10^12 times the scale of the anchor.
     The ``junctions`` of pieces inside are samples too, with the float on
-    either side of each: h may jump there, and the root of a piece that ends
-    at the junction lie anywhere up to it.
+    either side of each (:data:`RESOLUTION` away from one next to 0, where
+    the floats are so small that powers of them vanish): h may jump there,
+    and the root of a piece that ends at the junction lie anywhere up to it.
     """
     exponents = np.arange(
         DECADES[0], DECADES[1] + 1.0 / SAMPLES_PER_DECADE, 1.0 / SAMPLES_PER_DECADE
@@ -173,7 +176,12 @@ def grid(low: float, high: float, junctions: Iterable[float] = ()) -> np.ndarray
     if low < 0.0 < high:
         parts += [np.array([0.0]), geometric(0.0, 1.0), geometric(0.0, -1.0)]
     at = np.array([j for j in junctions if math.isfinite(j)], dtype=float)
-    parts += [at, np.nextafter(at, -np.inf), np.nextafter(at, np.inf)]
+    near = np.abs(at) < RESOLUTION
+    parts += [
+        at,
+        np.where(near, at - RESOLUTION, np.nextafter(at, -np.inf)),
+        np.where(near, at + RESOLUTION, np.nextafter(at, np.inf)),
+    ]
     samples = np.unique(np.concatenate(parts))
     return samples[(samples >= low) & (samples <= high)]
 
@@ -548,7 +556,12 @@ def _block(
     with np.errstate(invalid="ignore"):
         change = finite[:, :-1] & finite[:, 1:] & (sign[:, :-1] * sign[:, 1:] < 0)
     r, j = np.nonzero(change)
-    brackets.append((r, samples[j], samples[j + 1], h[r, j], h[r, j + 1], 0.0))
+    # Between a junction and the float beside it, nothing is left to narrow
+    # and the residual cannot collapse: the precision of the data alone tells
+    # a crossing from a jump (the scale of the bracket set aside, infinite).
+    beside = samples[j + 1] == np.nextafter(samples[j], np.inf)
+    scale = np.where(beside, np.inf, 0.0)
+    brackets.append((r, samples[j], samples[j + 1], h[r, j], h[r, j + 1], scale))
     slope = None
     if equation.slope is not None:
         slope = _residual(equation.bounded_slope, x, column)
@@ -649,7 +662,7 @@ def _weights(
         first = np.flatnonzero(again & ~np.append(False, again[:-1])) - 1
         last = np.flatnonzero(again & ~np.append(again[1:], False))
         near = [a[rows[first]] for a in args]
-        step = np.spacing(np.maximum(np.abs(values[first]), RESOLUTION))
+        step = np.spacing(np.abs(values[first]))
         before, _ = _sign_beyond(equation, near, values[first], -1.0, step)
         after, _ = _sign_beyond(equation, near, values[last], 1.0, step)
         with np.errstate(invalid="ignore"):
@@ -949,7 +962,7 @@ def _across_a_jump(
             [v[reach] for v in inputs],
             end[reach],
             toward,
-            np.spacing(np.maximum(scales, RESOLUTION)),
+            np.spacing(scales),
         )
     for k in range(4):
         with np.errstate(invalid="ignore"):
