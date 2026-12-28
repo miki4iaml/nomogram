@@ -914,23 +914,28 @@ def test_an_implicit_equation_is_proven_over_the_unknown_too() -> None:
 
 
 @pytest.mark.parametrize(
-    ("expression", "unknown", "input"),
+    ("expression", "unknown", "input", "why"),
     [
-        # The derivative of each root is 1, but y = t + pi / 3 leaves the
-        # interval at its top while y = t - pi / 3 enters at 0.
-        ("cos(y - t) == 0.5", (0.0, 2.0), (0.0, 1.5)),
-        ("sin(y - t) == 0.5", (0.0, 3.5), (0.0, 3.0)),
+        # The derivative of each root is 1, but one leaves the interval at
+        # its top while another enters at 0: from t + pi / 3 to t - pi / 3,
+        # from t + 5 pi / 6 to t + pi / 6.
+        ("cos(y - t) == 0.5", (0.0, 2.0), (0.0, 1.5), "h_y takes both signs"),
+        ("sin(y - t) == 0.5", (0.0, 2.0), (-1.5, 1.0), "h_y takes both signs"),
+        # A pole of a part of h, and a jump whose slope SymPy simplifies to 1.
+        ("atan(1 / (y - t)) == 0.5", (0.0, 3.0), (0.0, 3.0), "the sign of h_y"),
+        ("atan(sin(y) / cos(y)) == t", (0.0, 3.0), (-1.0, 1.0), "the sign of h_y"),
     ],
 )
 def test_a_root_passing_to_another_branch_is_not_proven(
     expression: str,
     unknown: tuple[float, float],
     input: tuple[float, float],
+    why: str,
 ) -> None:
     f = one(expression)
     found = monotonicity(f, "t", {"t": input, "y": unknown})
     assert (found.status, found.direction) == ("unproven", None)
-    assert "h_y takes both signs" in found.method
+    assert why in found.method
 
 
 @pytest.mark.parametrize(
