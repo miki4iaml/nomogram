@@ -168,13 +168,17 @@ point t_d = f⁻¹(e):
   quartic other than a biquadratic one. The
   monotonicity is proven over the smallest interval holding the values
   the validity domains admit on the unknown (the domains of one citation
-  together, within the physical domains); an open end is checked as far
+  together, widened by their tolerance, within the physical domains and
+  the bounds of its kind where they bound it on both sides); an end they
+  leave open is that of the values whose image the domains on the output
+  admit, as a grid finds them, or else is checked as far
   as the ordinary values of the input (5 to 35 in its unit, 278.15 to
-  308.15 K) and at least as far beyond the other end as they are wide,
+  308.15 K, those degrees in rad) and at least as far beyond the other end as they are wide,
   and as far as the interval searched; without a domain, over those
   values and the interval searched. Domains that admit no value, or a
-  single one, give no closed form, nor, in `"auto"` without an interval
-  searched, a numerical inverse. The solution is picked on samples taken there, and
+  single one, give no closed form, nor, without an interval searched, a
+  numerical inverse, which searches by default the same interval where
+  domains bound the unknown on both sides. The solution is picked on samples taken there, and
   the monotonicity checked on samples where no proof concludes, as for
   each branch of a piecewise definition (below); a closed form whose
   domains leave an end open is checked that far only.
@@ -323,8 +327,15 @@ left − right rises, or falls, through zero as the unknown grows, a double
 root being both. Otherwise, no root, several, none or several of that
 crossing, a residual undefined around one, or one zero to the precision of the
 data over a whole stretch, the value is NaN and a warning says which.
-Every root is sought: between the samples of the residual, where it
-keeps its sign and its derivative changes it, the critical point (or
+The roots are sought between the samples of a grid, a search and not a
+proof. For a residual continuous over the interval, with a finite
+derivative but at the junctions of its pieces, every root is found where
+the residual turns at most once between two neighbouring samples, a
+factor of 10^(1/16) or a 63rd of a finite interval apart. Two turns there,
+a pole or a cusp may hide a root without a warning: a domain, or
+`search=`, narrows the interval, and the grid with it
+([limits](catalog.md#implicit-equations)). Between two samples, where the
+residual keeps its sign and its derivative changes it, the critical point (or
 the kink where the derivative jumps, as at a junction that moves with
 an input) tells whether two roots lie on either side of it, and a point
 where the residual is zero to the precision of the data (within 8

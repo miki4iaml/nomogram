@@ -105,6 +105,7 @@ from nomogram.model import (
     _check_options,
     _converted_bounds,
     _flag_beyond,
+    _kind_bounds_on_scale,
 )
 from nomogram.monotonicity import JUNCTION_TOLERANCE, Monotonicity, monotonicity
 from nomogram.semantics import semantic_catalog
@@ -157,7 +158,7 @@ _SAMPLES = 2001
 #: validity domains leave both ends open; beyond an end they bound, an open
 #: end reaches these values and at least as far as they are wide (the
 #: search interval only widens the check): 5 to 35 in the input's unit
-#: (degC for a temperature), 278.15 to 308.15 in K.
+#: (degC for a temperature), 278.15 to 308.15 in K, those degrees in rad.
 _ORDINARY = (5.0, 35.0)
 
 #: Name of the offset coefficient, 273.15 K, added when the result changes
@@ -243,25 +244,6 @@ def _forward(formulation: Formulation, expr: Any = None) -> Any:
         return np.broadcast_to(result, np.shape(x))
 
     return forward
-
-
-def _bounds(formulation: Formulation, solve_for: str) -> tuple[float, float] | None:
-    """Intersection of the stated domains on the input, if any and finite.
-
-    An open end (a domain from 0 to inf) cannot be searched: the caller
-    gives the interval then.
-    """
-    stated = [
-        d.bounds[solve_for]
-        for d in formulation.domains
-        if d.basis.value == "stated" and solve_for in d.bounds
-    ]
-    if not stated:
-        return None
-    low, high = max(low for low, _ in stated), min(high for _, high in stated)
-    if not (np.isfinite(low) and np.isfinite(high)):
-        return None
-    return low, high
 
 
 def _offset(source_unit: str, target_unit: str) -> float:
@@ -500,25 +482,27 @@ def _branch_direction(
     )
 
 
-def _admitted(formulation: Formulation, solve_for: str) -> tuple[float, float]:
-    """The smallest interval of the input holding every value its validity
-    domains admit, an end possibly infinite: the union of the domains its
-    citations state, each citation's applying together, within its
-    physical domains; ``(-inf, inf)`` without any; empty (``low > high``)
-    where they admit no value."""
+def _stated_and_physical(
+    formulation: Formulation, identifier: str
+) -> tuple[float, float]:
+    """The smallest interval of a variable holding every value the validity
+    domains admit, an end possibly infinite: the union of the domains the
+    citations state, each citation's applying together and widened by its
+    tolerance, within the physical domains; ``(-inf, inf)`` without any;
+    empty (``low > high``) where they admit no value."""
     low, high = -np.inf, np.inf
     stated = []
     stating = False
     for citation in formulation.citations:
         bounds = [
-            d.bounds[solve_for]
+            (d.bounds[identifier], d.tolerance.get(identifier, (0.0, 0.0)))
             for d in citation.domains
-            if d.basis.value == "stated" and solve_for in d.bounds
+            if d.basis.value == "stated" and identifier in d.bounds
         ]
         if bounds:
             stating = True
-            start = max(float(b[0]) for b in bounds)
-            stop = min(float(b[1]) for b in bounds)
+            start = max(float(b[0]) - tolerance[0] for b, tolerance in bounds)
+            stop = min(float(b[1]) + tolerance[1] for b, tolerance in bounds)
             # Domains of one citation that do not meet admit no value.
             if start <= stop:
                 stated.append((start, stop))
@@ -526,33 +510,147 @@ def _admitted(formulation: Formulation, solve_for: str) -> tuple[float, float]:
         low = min((start for start, _ in stated), default=np.inf)
         high = max((stop for _, stop in stated), default=-np.inf)
     for d in formulation.domains:
-        if d.basis.value == "physical" and solve_for in d.bounds:
-            low = max(low, float(d.bounds[solve_for][0]))
-            high = min(high, float(d.bounds[solve_for][1]))
+        if d.basis.value == "physical" and identifier in d.bounds:
+            low = max(low, float(d.bounds[identifier][0]))
+            high = min(high, float(d.bounds[identifier][1]))
     return low, high
 
 
-def _check_window(
+def _kind_interval(variable: Variable) -> tuple[float, float]:
+    """The bounds of a variable's kind in its unit, open without any, and on
+    a conventional scale, onto which a bound may not be carried (100 % of
+    salt has no Practical Salinity)."""
+    scale = variable.scale
+    bounds = _kind_bounds_on_scale(variable)
+    if bounds is None or not (scale is None or scale.is_reference):
+        return -math.inf, math.inf
+    return bounds
+
+
+def _within_kinds(
+    interval: tuple[float, float], variables: Iterable[Variable]
+) -> tuple[float, float]:
+    """An interval cut by the bounds of the kinds of variables that are
+    bounded on both sides (a mass fraction, 0 to 1). One bound alone (0 K, no
+    negative pressure) says nothing of the values met, and is left to
+    :func:`_check_window`."""
+    low, high = interval
+    for variable in variables:
+        bounds = _kind_interval(variable)
+        if np.isfinite(bounds).all():
+            low, high = max(low, bounds[0]), min(high, bounds[1])
+    return low, high
+
+
+def _admitted(
     formulation: Formulation,
     solve_for: str,
+    output: Variable | None = None,
+    input: Variable | None = None,
+) -> tuple[float, float]:
+    """The smallest interval of the input holding every value admitted by
+    the validity domains (:func:`_stated_and_physical`) and by the bounds of
+    the kinds bounded on both sides, an end possibly infinite; empty
+    (``low > high``) where they admit no value.
+
+    Where the domains leave an end open, that of the values whose image the
+    domains on the source's output admit (:func:`_reaching`). ``output``
+    and ``input`` are the variables of the inverse, whose kinds may be
+    narrower than those of the source's.
+    """
+    (x,) = formulation.inputs
+    y = formulation.output
+    solved = [x] if output is None else [x, replace(output, unit=x.unit)]
+    low, high = _stated_and_physical(formulation, solve_for)
+    low, high = _within_kinds((low, high), solved)
+    if low > high or (np.isfinite(low) and np.isfinite(high)):
+        return low, high
+    image = _within_kinds(
+        _stated_and_physical(formulation, y.identifier),
+        [y] if input is None else [y, input],
+    )
+    if image[0] > image[1] or not np.isfinite(image).any():
+        return low, high
+    first, last = _reaching(_forward(formulation), (low, high), image)
+    return (
+        low if np.isfinite(low) else first,
+        high if np.isfinite(high) else last,
+    )
+
+
+def _reaching(
+    forward: Any, interval: tuple[float, float], image: tuple[float, float]
+) -> tuple[float, float]:
+    """The smallest interval of an input holding the values whose image lies
+    in ``image``, as the grid of the solver of implicit equations sees them:
+    an end stays open where the image is still inside at the end of the
+    sweep, and the interval as it is where the grid sees no such value (a
+    narrow top between two samples escapes)."""
+    points = grid(*interval)
+
+    def side(x: Any) -> Any:
+        """-1 below ``image``, 1 above, 0 inside, NaN without a value."""
+        y = np.asarray(forward(x), dtype=float)
+        where = np.where(y < image[0], -1.0, np.where(y > image[1], 1.0, 0.0))
+        return np.where(np.isfinite(y), where, np.nan)
+
+    def end(samples: Any, open_end: float) -> float | None:
+        """The first value inside, from the first of the samples."""
+        sides = side(samples)
+        inside = sides == 0
+        # The image passes over the interval between two samples.
+        over = np.append(sides[:-1] * sides[1:] == -1, False)
+        found = np.flatnonzero(inside | over)
+        if not found.size:
+            return None
+        k = int(found[0])
+        if inside[k]:
+            if k == 0:
+                return open_end
+            out, within = float(samples[k - 1]), float(samples[k])
+        else:
+            out, within = float(samples[k]), float(samples[k + 1])
+        start = side(np.array(out))
+        for _ in range(200):
+            middle = 0.5 * (out + within)
+            if middle in (out, within):
+                break
+            here = side(np.array(middle))
+            if here == start or (np.isnan(here) and np.isnan(start)):
+                out = middle
+            else:
+                within = middle
+        return within
+
+    low, high = interval
+    first, last = end(points, low), end(points[::-1], high)
+    if first is None or last is None:
+        return interval
+    return first, last
+
+
+def _check_window(
+    admitted: tuple[float, float],
     search: tuple[float, float] | None,
-    unit: str,
+    variable: Variable,
 ) -> tuple[float, float]:
     """The finite interval of the input on which a closed form is checked:
-    where its validity domains admit values (:func:`_admitted`), an
+    where values are admitted (:func:`_admitted`), an
     infinite end checked as far as ordinary values (:data:`_ORDINARY`) and
     at least as far beyond the other end as they are wide, and further
     where ``search``
     reaches: the search interval widens the check, never narrows it, so
-    that an infinite end is checked only that far. Empty (``low > high``)
-    where the domains admit no value, a single point where they admit
-    one."""
-    low, high = _admitted(formulation, solve_for)
-    if low > high:
+    that an infinite end is checked only that far, and no further than the
+    bounds of the kind of ``variable``, the input. Empty (``low > high``)
+    where no value is admitted, a single point where one is."""
+    low, high = admitted
+    if low > high or (np.isfinite(low) and np.isfinite(high)):
         return low, high
-    first, last = (v + (273.15 if unit == "K" else 0.0) for v in _ORDINARY)
-    if np.isfinite(low) and np.isfinite(high):
-        return low, high
+    first, last = _ORDINARY
+    if variable.unit == "K":
+        first, last = first + 273.15, last + 273.15
+    elif variable.unit == "RAD":
+        first, last = math.radians(first), math.radians(last)
     if np.isfinite(low):
         start, stop = low, max(last, low + last - first)
     elif np.isfinite(high):
@@ -564,6 +662,9 @@ def _check_window(
             start = min(start, float(search[0]))
         if not np.isfinite(high) and np.isfinite(search[1]):
             stop = max(stop, float(search[1]))
+    bounds = _kind_interval(variable)
+    if max(start, bounds[0]) < min(stop, bounds[1]):
+        start, stop = max(start, bounds[0]), min(stop, bounds[1])
     return start, stop
 
 
@@ -864,6 +965,28 @@ def _closed_form_of_pieces(
     return f"{PIECEWISE}({', '.join(texts)})", coefficients
 
 
+def _nowhere(formulation: Formulation, interval: tuple[float, float]) -> str:
+    """What the domains admit, where that is no interval of values."""
+    solve_for = formulation.inputs[0].identifier
+    which = (
+        "no value of it"
+        if interval[0] > interval[1]
+        else f"only {solve_for} = {float(interval[0])!r}"
+    )
+    return f"the validity domains of {formulation.key} admit {which}"
+
+
+def _left_open(solve_for: str, admitted: tuple[float, float]) -> str:
+    """Where a refused closed form was checked, where no domain says it."""
+    if np.isfinite(admitted).all():
+        return ""
+    return (
+        f"; without a validity domain that bounds {solve_for} on both sides, "
+        "it is checked on ordinary values: a domain that keeps the source "
+        "monotonic gives the closed form"
+    )
+
+
 def _symbolic(
     formulation: Formulation,
     solve_for: str,
@@ -872,11 +995,12 @@ def _symbolic(
     key: str,
     label: str,
     window: tuple[float, float],
+    admitted: tuple[float, float],
 ) -> Formulation | str:
     """The closed-form inverse, or why there is none.
 
-    No closed form where the validity domains admit no interval of values
-    (:func:`_check_window`). Without a piecewise definition, the solution
+    No closed form where no interval of values is ``admitted``
+    (:func:`_admitted`). Without a piecewise definition, the solution
     is picked on samples inside ``window``, and a closed form found is kept
     only if the source is strictly monotonic over the window
     (:func:`_not_monotonic`); otherwise a single solution of
@@ -888,15 +1012,7 @@ def _symbolic(
 
     none = f"no closed form found for {solve_for}"
     if not window[0] < window[1]:
-        which = (
-            "no value of it"
-            if window[0] > window[1]
-            else f"only {solve_for} = {float(window[0])!r}"
-        )
-        return (
-            f"no closed form for {solve_for}: the validity domains of "
-            f"{formulation.key} admit {which}"
-        )
+        return f"no closed form for {solve_for}: {_nowhere(formulation, window)}"
     samples = _check_samples(window)
     if formulation.sympy_expression.has(sympy.Piecewise):
         found = _closed_form_of_pieces(
@@ -905,7 +1021,7 @@ def _symbolic(
             output,
             input,
             window,
-            _admitted(formulation, solve_for),
+            admitted,
         )
     else:
         found = _closed_form(
@@ -920,7 +1036,7 @@ def _symbolic(
         if why:
             return (
                 f"the closed form found for {solve_for} is refused, "
-                f"{formulation.key} being {why}"
+                f"{formulation.key} being {why}{_left_open(solve_for, admitted)}"
             )
     if found is None:
         return none
@@ -983,7 +1099,7 @@ def _carried_domains(
     through the function, when both its ends are finite, and a bound on the
     source's output become an interval of the inverse's input. A tolerance
     goes with the bound of its variable (a difference, unchanged by the
-    shift); the image of an interval takes none. A relative bound between
+    shift), and its image with the image of the interval. A relative bound between
     the source's input and output keeps its meaning under the new names,
     written on the inverse's output.
     """
@@ -1004,6 +1120,7 @@ def _carried_domains(
                     relative[side][new_bounded] = new_bounding
         bounds: dict[str, tuple[float, float]] = {}
         tolerance: dict[str, tuple[float, float]] = {}
+        image_tolerance = (0.0, 0.0)
         if solve_for in domain.bounds:
             low, high = domain.bounds[solve_for]
             bounds[output_identifier] = (low + shift, high + shift)
@@ -1012,18 +1129,30 @@ def _carried_domains(
             if np.isfinite(low) and np.isfinite(high):
                 ends = sorted(float(v) for v in forward(np.array([low, high])))
                 bounds[input_identifier] = (ends[0], ends[1])
+                below, above = domain.tolerance.get(solve_for, (0.0, 0.0))
+                wider = sorted(
+                    float(v) for v in forward(np.array([low - below, high + above]))
+                )
+                if np.isfinite(wider).all():
+                    image_tolerance = (
+                        max(ends[0] - wider[0], 0.0),
+                        max(wider[1] - ends[1], 0.0),
+                    )
+                if any(image_tolerance):
+                    tolerance[input_identifier] = image_tolerance
         if source.output.identifier in domain.bounds:
             low, high = domain.bounds[source.output.identifier]
             ends_tolerance = domain.tolerance.get(source.output.identifier, (0.0, 0.0))
             if input_identifier in bounds:
                 image = bounds[input_identifier]
-                # The tolerance of an end goes only where the source's bound wins.
+                # The tolerance of an end goes with the bound that wins.
                 ends_tolerance = (
-                    ends_tolerance[0] if low >= image[0] else 0.0,
-                    ends_tolerance[1] if high <= image[1] else 0.0,
+                    ends_tolerance[0] if low >= image[0] else image_tolerance[0],
+                    ends_tolerance[1] if high <= image[1] else image_tolerance[1],
                 )
                 low, high = max(low, image[0]), min(high, image[1])
             bounds[input_identifier] = (low, high)
+            tolerance.pop(input_identifier, None)
             if any(ends_tolerance):
                 tolerance[input_identifier] = ends_tolerance
         if not bounds and not relative["most"] and not relative["least"]:
@@ -2202,14 +2331,18 @@ def invert(
         back next to the ends, sampled as many times, the ends included
         where it is finite) over the smallest interval
         holding the values its validity domains admit on x: the domains
-        its citations state (those of one citation apply together),
-        within its physical domains. An infinite end is checked as far
+        its citations state (those of one citation apply together, widened
+        by their tolerance),
+        within its physical domains and the bounds of its kind where they
+        bound it on both sides; where these leave an end open, the values
+        of x whose image the domains on y admit, as a grid finds them. An
+        infinite end is checked as far
         as ordinary values (5 to 35 in the unit of the input, 278.15 to
-        308.15 in K) and at least as far beyond the other end as they
+        308.15 in K, those degrees in rad) and at least as far beyond the other end as they
         are wide, and further where ``search`` reaches; without a domain,
         over those values and ``search``. Where the domains admit no
-        value of x, or a single one, there is none, and ``"auto"``
-        without ``search`` raises an error. The solution is picked on
+        value of x, or a single one, there is none, and every method
+        raises an error without ``search``. The solution is picked on
         samples inside that interval. A piecewise definition has a
         closed form only if each branch is strictly monotonic on its
         interval (an infinite end checked at least as far beyond the
@@ -2222,7 +2355,8 @@ def invert(
         (:data:`~nomogram.monotonicity.JUNCTION_TOLERANCE`).
     search : (float, float), optional
         Interval of x searched by numerical inversion, in x's unit;
-        defaults to the source's stated validity domain. It must be
+        defaults to the interval described above, that of every value
+        admitted, where validity domains bound x on both sides. It must be
         increasing, and the source monotonic over it, in the wide sense,
         and not constant: :meth:`NumericalInverse.solutions` gives the
         interval of a constant branch.
@@ -2284,18 +2418,29 @@ def invert(
     )
     key = key or f"{formulation.key}_inverse"
     label = label or f"Inverse of: {formulation.label}"
-    interval = search or _bounds(formulation, solve_for)
+    admitted = _admitted(formulation, solve_for, output, input)
+    # Bounds of kinds or a domain on y alone reach far beyond the values met:
+    # the caller says where to search.
+    bounded = np.isfinite(_stated_and_physical(formulation, solve_for)).all()
+    interval = search or (admitted if bounded else None)
+    refused = ""
+    if search is None and not admitted[0] < admitted[1]:
+        subject = "no closed form" if method == "symbolic" else "no inverse"
+        msg = (
+            f"{formulation.key}: {subject} for {solve_for}: "
+            f"{_nowhere(formulation, admitted)}"
+        )
+        raise InversionError(msg)
     if method != "numerical":
-        window = _check_window(formulation, solve_for, search, source_input.unit)
-        closed = _symbolic(formulation, solve_for, output, input, key, label, window)
+        window = _check_window(admitted, search, source_input)
+        closed = _symbolic(
+            formulation, solve_for, output, input, key, label, window, admitted
+        )
         if isinstance(closed, Formulation):
             return closed
-        # Without a search interval, the domains are all a numerical
-        # inverse would search.
-        nowhere = not window[0] < window[1]
-        if method == "symbolic" or (nowhere and search is None):
+        if method == "symbolic":
             msg = f"{formulation.key}: {closed}"
-            if not nowhere and f"{PIECEWISE}(" in formulation.expression:
+            if window[0] < window[1] and f"{PIECEWISE}(" in formulation.expression:
                 msg += (
                     " (a piecewise definition needs each branch strictly "
                     "monotonic on its interval, all in one direction, with a "
@@ -2303,10 +2448,11 @@ def invert(
                     "that do not overlap)"
                 )
             raise InversionError(msg)
+        refused = f" ({closed})"
     if interval is None:
         msg = (
             f"{formulation.key} states no finite validity domain on {solve_for}: "
-            "give a search interval for numerical inversion"
+            f"give a search interval for numerical inversion{refused}"
         )
         raise InversionError(msg)
     low, high = float(interval[0]), float(interval[1])
@@ -2353,7 +2499,9 @@ def dew_point(
         temperature for a quantity equation.
     """
     temperature = formulation.inputs[0]
-    if search is None and _bounds(formulation, temperature.identifier) is None:
+    output = Variable("t_d", "DewPointTemperature", "DEG_C", "Dew point temperature")
+    domains = _stated_and_physical(formulation, temperature.identifier)
+    if search is None and not np.isfinite(domains).all():
         # A search interval only, not a validity domain.
         search = DEW_POINT_SEARCH_CELSIUS
         if temperature.unit == "K":
@@ -2361,7 +2509,7 @@ def dew_point(
     return invert(
         formulation,
         temperature.identifier,
-        output=Variable("t_d", "DewPointTemperature", "DEG_C", "Dew point temperature"),
+        output=output,
         input=Variable(
             "e", "VapourPressure", formulation.output.unit, "Vapour pressure"
         ),
