@@ -127,6 +127,13 @@ and this project adheres to
 
 ### Fixed
 
+- `invert` answers for a formulation whose unknown stands both under a
+  function or in an exponent and outside of any, or solves a quartic
+  that does not reduce to quadratics: SymPy searched for a closed form
+  without end, for the thermal conductivity of ISO 2533 and the stable
+  gradient function of Grachev et al. (2007) in the catalog. No closed
+  form is sought there any longer, and the inverse is numerical; the
+  closed forms of the catalog are unchanged.
 - The note and the criterion of the critical temperature of Appleman
   (1953) blamed the pole of the saturation mixing ratio for a NaN at
   100 hPa and a temperature rise of 60 K: the search tells the pole from

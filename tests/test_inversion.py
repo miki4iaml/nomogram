@@ -665,6 +665,52 @@ def test_a_solver_recursing_without_end_falls_back_to_the_numerical_inverse(
     assert isinstance(fallback, NumericalInverse)
 
 
+@pytest.mark.parametrize(
+    ("key", "unit", "search"),
+    [
+        # A quartic in the cube root of 1 + zeta, whose radicals SymPy
+        # simplified without end.
+        ("grachev2007_gradient_function_momentum_stable", "", (0.0, 10.0)),
+        # T outside of the exponent and inside: SymPy searched without end.
+        ("iso2533_thermal_conductivity", "K", (200.0, 350.0)),
+    ],
+)
+def test_no_closed_form_is_sought_without_end(
+    key: str, unit: str, search: tuple[float, float]
+) -> None:
+    source = FORMULATIONS[key]
+    (x,) = source.inputs
+    inverse = invert(source, x.identifier, output=x, input=source.output, search=search)
+    assert isinstance(inverse, NumericalInverse)
+    values = np.linspace(*search, 7)[1:-1]
+    arguments: dict[str, Any] = {x.identifier: Q_(values, unit)}
+    images: dict[str, Any] = {
+        source.output.identifier: source.evaluate(outside="ignore", **arguments)
+    }
+    back = inverse.evaluate(outside="ignore", **images)
+    assert back.magnitude == pytest.approx(values, rel=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("expression", "mixes"),
+    [
+        ("x*exp(x)", True),
+        ("x**1.5/(x + b*10**(-c/x))", True),
+        ("sqrt(x + ln(x))", True),
+        ("C*exp(A*x/(B + x))", False),
+        ("a + b*ln(x) + c*ln(x)**2", False),
+        ("a*x*(1 + x)**(1/3)/(1 + b*x)", False),
+        ("x*exp(a)", False),
+    ],
+)
+def test_an_unknown_under_a_function_and_outside(expression: str, mixes: bool) -> None:
+    from nomogram.expression import parse_expression
+    from nomogram.inversion import _mixes
+
+    parsed = parse_expression(expression, ("x", "a", "b", "c", "A", "B", "C"))
+    assert _mixes(parsed, sympy.Symbol("x", real=True)) is mixes
+
+
 def test_forced_symbolic_without_closed_form_is_refused() -> None:
     with pytest.raises(InversionError, match="no closed form"):
         dew_point(FORMULATIONS["sonntag1990"], method="symbolic")
