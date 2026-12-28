@@ -250,7 +250,7 @@ standard name applies. Drawn by protee
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/kinds-contrail-dark.svg">
-  <img alt="The kinds of the family contrail: the threshold temperatures and the points where the plume reaches and leaves water saturation specializing Temperature, the two slopes of saturation specializing the slope of a saturation vapour pressure of QUDT, the slope of the mixing line of QUDT, the contrail factor and the moisture available per degree specializing Inverse Temperature, and the efficiency, the heating value and two ratios with their QUDT parents and Wikidata items" src="images/kinds-contrail.svg">
+  <img alt="The kinds of the family contrail: the threshold temperatures and the points where the plume reaches and leaves saturation, over water and over ice, specializing Temperature, the two slopes of saturation specializing the slope of a saturation vapour pressure of QUDT, the slope of the mixing line of QUDT, the contrail factor and the moisture available per degree specializing Inverse Temperature, and the efficiency, the heating value and two ratios with their QUDT parents and Wikidata items" src="images/kinds-contrail.svg">
 </picture>
 
 The trade terms "contrail factor" (C in K⁻¹ for Schumann 2000, G in Pa/K

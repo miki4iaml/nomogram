@@ -142,8 +142,9 @@ instance a maximum deviation of 0.384 % from three reference
 formulations between -40 and 50 °C, for Alduchov and Eskridge). A
 domain that suits a given application is the user's business.
 
-Outside its domain, a formulation returns **NaN by default**, which
-leaves gaps in plots instead of silently extrapolating. It can also
+Outside the domain its source states, a formulation returns **NaN by
+default**, which leaves gaps in plots instead of silently extrapolating;
+`basis="physical"` or `"all"` applies its physical domains. It can also
 warn, raise, or compute anyway (for comparisons): this is a parameter,
 never a hidden choice.
 

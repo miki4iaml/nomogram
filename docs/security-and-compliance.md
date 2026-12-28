@@ -49,7 +49,7 @@ to a fixed, verifiable text.
 | Input data | Data is plain TOML and JSON, read by the standard library; no serialized Python objects. Formulas are read by a whitelist parser, also tested on random texts; `eval`, `sympify` and `parse_expr` are banned from the code by a blocking rule. |
 | Dependencies | Four direct dependencies (mpmath, numpy, pint, sympy), under permissive licences; matplotlib as an option. |
 | Approach | DevSecOps principles applied from planning to publication on PyPI, with the security features GitHub offers public repositories (section 12). |
-| Development | Protected branches, mandatory review, signed and verified commits, blocking automated checks, code analysis (CodeQL), secret detection. |
+| Development | Protected branches, changes through pull requests only, signed and verified commits, blocking automated checks, code analysis (CodeQL), secret detection. |
 | Alerts | 63 Dependabot alerts, 62 fixed, one open for lack of a fixed release, none on a run-time dependency; 2 CodeQL alerts, in tests, fixed before merging; no secret detected (section 5.5). |
 | Publication | Single build, attestations of provenance (SLSA Build Level 2) and of the software bill of materials (SBOM), publication without a stored token, after human approval. |
 | Licences and sources | BSD-3-Clause code; third-party data attributed; every formulation is tied to its source, or declared derived by nomogram. |
@@ -176,7 +176,7 @@ identically in continuous integration [public:
   ([check_image_metadata.py](../scripts/check_image_metadata.py));
 - format of commit messages (Conventional Commits).
 
-**Tests** [public]: 3,824 tests as of 28 December 2026, run on the full,
+**Tests** [public]: 3,839 tests as of 28 December 2026, run on the full,
 blocking matrix; branch coverage measured (99 % as of 28 December
 2026), with a floor of 80 % required in every configuration.
 
@@ -205,7 +205,9 @@ failure can be replayed. They are not coverage-guided fuzzing.
 - **Dependencies**: Dependabot alerts and security updates; grouped
   version updates, once a month, proposed no earlier than seven days
   after their release, so that a compromised release is more likely to
-  be caught before adoption. Security updates follow neither the month
+  be caught before adoption. The minor versions of SymPy and mpmath,
+  which the results depend on, are left out and come by a pull request
+  of their own. Security updates follow neither the month
   nor the seven days: they come as soon as an advisory concerns a
   dependency [public: [dependabot.yml](../.github/dependabot.yml)].
 - **Secrets**: secret scanning and push protection [administrator].
@@ -221,8 +223,9 @@ failure can be replayed. They are not coverage-guided fuzzing.
 ### 5.4 Coding agents
 
 The project uses coding agents (artificial intelligence assistants).
-Every contribution is reviewed and signed by a human, who is accountable
-for it. The instruction files of these agents are treated as code:
+Every contribution made with them is accepted by a human, who is
+accountable for it, on reading its diff or against acceptance criteria
+set beforehand, and its commits are signed. The instruction files of these agents are treated as code:
 maintainer's review, integrity check, and contributions from others read
 as diffs, never run in an environment where an agent works [public:
 [CONTRIBUTING.md](../.github/CONTRIBUTING.md#coding-agents)].

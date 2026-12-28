@@ -503,7 +503,7 @@ carries it.
     Obukhov length, the friction velocity, the roughness lengths, the
     stability parameter, the bulk Richardson number; and it had none for
     a kinematic flux (dimension Θ L T⁻¹, the virtual temperature flux of
-    the Obukhov length) until 3.5.4 (point 25). CF 95 names the first
+    the Obukhov length) until 3.5.4 (point 25). CF names the first
     three. nomogram declares them under `Length`, `Speed` and
     `DimensionlessRatio`, and writes the Obukhov length from the
     surface-layer scales `u_*`, `s_*`, `q_*` rather than from a flux. `quantitykind:RichardsonConstant` is the constant of

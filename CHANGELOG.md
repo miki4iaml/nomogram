@@ -20,14 +20,15 @@ statement that there is not exactly one. Three results:
   one of its ends.
 - An implicit equation with two roots gives the one its source means, by
   the direction in which the residual crosses zero there: the plume of a
-  contrail reaches water saturation at one temperature and leaves it at
-  a lower one, equations 13 and 14 of Schumann (1996). Where that root
+  contrail reaches saturation at one temperature and leaves it at a
+  lower one, over liquid water (equation 13 of Schumann, 1996) and over
+  ice (equation 14). Where that root
   does not exist, the answer is NaN, never the other root.
 - A formulation given by its source for one regime answers in that
-  regime only: 28 functions of z/L, stable or unstable, give NaN in the
+  regime only: 33 formulations, stable or unstable, give NaN in the
   other one.
 
-Four changes are **incompatible**, marked below.
+Six changes are **incompatible**, marked below.
 
 ### Added
 
@@ -52,25 +53,32 @@ Four changes are **incompatible**, marked below.
 
 - **Incompatible**: `NumericalInverse.evaluate` gives NaN and a
   `RootWarning` where the solutions form an interval, no longer one of
-  its ends; `solutions()` gives the interval. This concerns the
-  mixed-phase fraction of the IFS, the profile coefficient of Paulus
-  (1989) and the Charnock coefficients of Fairall et al. (2003) and
-  COARE 3.6.
+  its ends; `solutions()` gives the interval. This concerns any source
+  with a constant branch, such as the mixed-phase fraction of the IFS,
+  the isothermal layers of the standard atmospheres, and roughness
+  lengths and Charnock coefficients of COARE.
 - **Incompatible**: `monotonicity` says `"proven"` for a function with
   constant branches too; `strict` tells the difference.
 - **Incompatible**: `invert` refuses an empty or reversed search
   interval.
-- **Incompatible**: 28 functions of z/L given by their sources for one
-  regime, stable or unstable, give NaN in the other one;
-  `outside="ignore"` still computes them.
-- An implicit equation finds two roots closer than the step of its grid,
-  and gives NaN and a `RootWarning`, "several roots", where it said "no
-  root" or gave one of them. Its evaluation takes two to three times as
-  long.
+- **Incompatible**: 33 formulations given by their sources for one
+  regime, stable or unstable, give NaN in the other one: 28 functions of
+  z/L, the gradient functions of Fleagle and Businger (1980) and Long
+  (1984), and the evaporation duct heights of Paulus (1989).
+  `outside="ignore"` still computes the explicit ones.
+- **Incompatible**: an implicit equation finds two roots closer than the
+  step of its grid, and gives NaN and a `RootWarning`, "several roots",
+  where it gave one of them or said "no root" (the threshold temperature
+  of Schumann (1996) at saturation, for a T_LM that does not match the
+  slope G). Its evaluation takes two to three times as long.
+- **Incompatible**: `invert` follows the domains of its source, those of
+  several citations and of the formulations it calls included. The
+  inverse of `dyer_hicks1970_richardson_number_unstable` is now
+  numerical, with no closed form, and stops at z/L = -1; that of
+  `iso2533_temperature`, not monotonic with height, raises an error
+  without a `search` interval, where it covered -2 to 2 km only.
 - The gradient functions of Dyer and Hicks (1970) hold from z/L = -1 to
-  0, no longer to -0.01, the first value of their table; the enhancement
-  factor of the WMO Guide has a physical domain, a pressure never
-  negative.
+  0, no longer to -0.01, the first value of their table.
 - QUDT 3.5.5 and the CF standard name table 96 replace 3.5.4 and 95.
   `MixingLineSlope` and `SaturationVapourPressureSlope`, provisional until
   now, are QUDT's; no provisional kind is left.
@@ -81,19 +89,16 @@ Four changes are **incompatible**, marked below.
   over the values its domains admit: a dome, such as the density of fresh
   water around 4 °C, gave NaN without a warning for values with two
   solutions.
-- `invert` follows the domains of its source, those of several citations
-  and of the formulations it calls included. In the catalog, the inverses
-  of `goff1957_ice` and `wmo2008_ice` cover their whole domains; those of
-  `schumann1996_maximum_threshold_temperature_fit` and
-  `dyer_hicks1970_richardson_number_unstable` no longer answer beyond
-  theirs; that of `iso2533_temperature`, not monotonic with height, needs
-  a `search` interval.
+- The inverse of `goff1957_ice` covers its whole domain, 173.15 to
+  273.16 K; that of `schumann1996_maximum_threshold_temperature_fit` no
+  longer answers beyond its own.
 - `invert` no longer searches without end for some closed forms (the
   thermal conductivity of ISO 2533, the stable gradient function of
   Grachev et al. 2007): their inverses are numerical.
 - `NumericalInverse.evaluate` gave a wrong value, or NaN, for some targets
   at a junction between branches or within a gap, and for solutions far
-  smaller than the search interval.
+  smaller than the search interval. `invert` missed a step back at a
+  junction where the proof of monotonicity does not conclude.
 - An implicit equation finds a double root, where its residual touches
   zero without crossing it: the threshold temperature of Schumann (1996)
   at saturation is exactly T_LM. It no longer loses a root next to a fixed
@@ -104,8 +109,6 @@ Four changes are **incompatible**, marked below.
   jump across a pole, a branch that holds at one point only, a root of an
   implicit equation that passes to another. Its verdict no longer depends
   on the scale of the units.
-- The note of the critical temperature of Appleman (1953) gave a wrong
-  reason for its NaN at 100 hPa and a temperature rise of 60 K.
 
 ## [0.11.0] - 2026-12-01
 
