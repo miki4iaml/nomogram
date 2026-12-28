@@ -22,7 +22,7 @@ from bundled_catalog import bundled_documents, with_families
 
 from nomogram.catalog import CatalogError, load_catalog
 from nomogram.comparison import compose
-from nomogram.model import RootWarning
+from nomogram.model import OutOfDomainError, RootWarning
 from nomogram.relations import _canonical, signature
 from nomogram.systems import CONVERGED, Equation, System
 from nomogram.units import Q_
@@ -104,6 +104,9 @@ def test_each_crossing_gives_its_root(
         assert f.root_crossing == ("rising" if root == RISING else "falling")
         if value is not None:
             assert value_of(entry) == pytest.approx(value, abs=1e-12)
+        else:
+            with pytest.warns(RootWarning, match="no root where left - right"):
+                assert math.isnan(f.evaluate(x=Q_(0.0, "")).magnitude)
 
 
 def test_a_triple_root_has_a_crossing_where_its_slope_is_zero() -> None:
@@ -881,3 +884,19 @@ def test_a_loop_near_the_fold_of_a_branch_still_converges(
     status, y, oracle = around_the_fold(branch, start, lines)
     assert (status == CONVERGED).all()
     assert y == pytest.approx(oracle, abs=1e-6)
+
+
+def test_the_end_of_water_saturation_needs_air_not_supersaturated() -> None:
+    # The domain U <= 1, physical, says why there is no L2 above it.
+    air: dict[str, Any] = {"T_E": Q_(214.15, "K"), "U": Q_(1.01, ""), "G": KEROSENE}
+    with pytest.raises(OutOfDomainError, match="outside its physical domain"):
+        L2.evaluate(**air, basis="physical", outside="raise")
+
+
+def test_a_steep_line_reaches_ice_saturation_above_no_triple_point() -> None:
+    # At -59 degC and U = 42 %, the mixing line of 11 Pa/K crosses the
+    # curve over ice above 273.16 K, where there is no ice: no root.
+    air: dict[str, Any] = {"T_E": Q_(214.15, "K"), "U": Q_(0.42, "")}
+    assert 268.0 < I1.evaluate(**air, G=Q_(10.0, "Pa/K")).magnitude < 273.16
+    with pytest.warns(RootWarning, match="no root"):
+        assert math.isnan(I1.evaluate(**air, G=Q_(11.0, "Pa/K")).magnitude)

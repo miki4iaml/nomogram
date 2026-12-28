@@ -177,7 +177,7 @@ All sections are optional; a key may be defined in one file only.
   strict inequality is not written. A bound on the output states its
   `criterion`. A domain stated by a source belongs to its citation; so
   does the regime it gives a function for (stable, z/L > 0, or unstable,
-  z/L < 0). A physical domain takes no `tolerance`.
+  z/L < 0), stated on the input the source writes it with (z/L, Ri, L). A physical domain takes no `tolerance`.
 - **Relative bounds**: a domain may bound a variable by another variable
   of the formulation, an input or the output, in the same unit and on the
   same scale, those its citations state included (an output on none

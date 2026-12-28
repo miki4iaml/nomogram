@@ -385,12 +385,48 @@ def test_the_new_entries_are_found() -> None:
     ),
 )
 def test_a_function_of_one_regime_gives_nothing_in_the_other(key: str) -> None:
-    # Their sources give them for z/L > 0 or z/L < 0.
+    # Their sources give them for z/L > 0 or z/L < 0, z/L = 0 included.
     f = F[key]
     (zeta,) = f.inputs
     sign = 1.0 if key.endswith("_stable") else -1.0
     name = zeta.identifier
     inside: dict[str, Any] = {name: Q_(sign * 0.1, "")}
     beyond: dict[str, Any] = {name: Q_(-sign * 0.1, "")}
+    neutral: dict[str, Any] = {name: Q_(0.0, "")}
+    assert np.isfinite(f.evaluate(**inside).magnitude)
+    assert np.isfinite(f.evaluate(**neutral).magnitude)
+    assert np.isnan(f.evaluate(**beyond).magnitude)
+
+
+@pytest.mark.parametrize(
+    ("key", "inside", "beyond"),
+    [
+        (
+            "fleagle_businger1980_gradient_function_momentum_unstable",
+            {"Ri": Q_(-0.1, "")},
+            {"Ri": Q_(0.05, "")},
+        ),
+        ("long1984_gust_momentum", {"eta": Q_(0.1, "")}, {"eta": Q_(-0.1, "")}),
+        ("long1984_gust_heat", {"eta": Q_(0.1, "")}, {"eta": Q_(-0.1, "")}),
+        (
+            "paulus1989_evaporation_duct_height_stable",
+            {"Delta_N_p": Q_(-10.0, "ppm"), "L": Q_(1000.0, "m")},
+            {"Delta_N_p": Q_(-10.0, "ppm"), "L": Q_(-1000.0, "m")},
+        ),
+        (
+            "paulus1989_evaporation_duct_height_unstable",
+            {"Delta_N_p": Q_(-30.0, "ppm"), "L": Q_(-50.0, "m"), "Psi_H": Q_(0.5, "")},
+            {"Delta_N_p": Q_(-30.0, "ppm"), "L": Q_(500.0, "m"), "Psi_H": Q_(0.5, "")},
+        ),
+    ],
+)
+def test_a_regime_stated_on_another_input_bounds_it(
+    key: str, inside: dict[str, Any], beyond: dict[str, Any]
+) -> None:
+    # On Ri, on eta = -gamma z/L, or on the sign of L.
+    f = F[key]
     assert np.isfinite(f.evaluate(**inside).magnitude)
     assert np.isnan(f.evaluate(**beyond).magnitude)
+    if not f.implicit:
+        # The bound refuses it, not the formula.
+        assert np.isfinite(f.evaluate(**beyond, outside="ignore").magnitude)

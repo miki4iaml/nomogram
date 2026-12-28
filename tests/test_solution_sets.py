@@ -528,6 +528,69 @@ def stepping(expression: str, search: tuple[float, float]) -> NumericalInverse:
     )
 
 
+#: Steep before a junction at 1.01, where it reaches 50.41, and not proven
+#: monotonic: the rounding of its apex at 0.3, the end of the search.
+STEEP = "piecewise((((x - 0.3) / 0.1) ** 2, x <= 1.01), ({after} + x, x > 1.01))"
+
+
+def test_a_step_back_is_seen_where_the_proof_fails() -> None:
+    # From 50.41 back to 49.01, which samples alone jump over: 50 is
+    # reached twice, at 1.0071 and 2.
+    source = defined(STEEP.format(after=48))
+    assert monotonicity(source, "x", (0.3, 100.0)).status == "unproven"
+    for step_back in (None, math.inf):
+        with pytest.raises(InversionError, match=r"steps back by 0\.0278 .*x = 1\.01"):
+            inverse(source, search=(0.3, 100.0), step_back=step_back)
+
+
+def test_a_small_step_back_without_a_proof_gives_both_solutions() -> None:
+    # From 50.41 back to 50.408, 4e-5 of the value.
+    found = inverse(defined(STEEP.format(after=49.398)), search=(0.3, 100.0))
+    verdict = found.monotonicity
+    assert verdict is not None
+    assert verdict.status == "unproven"
+    assert dict(verdict.steps) == pytest.approx({1.01: 0.002 / 50.41})
+    assert dict(verdict.widths) == {1.01: math.inf}
+    solved = found.solutions(y=Q_(50.409, "K"))
+    assert solved.state == "pair"
+    low, high = 0.3 + 0.1 * math.sqrt(50.409), 1.011
+    assert solved.low.magnitude == pytest.approx(low, rel=1e-12)
+    assert solved.high.magnitude == pytest.approx(high, rel=1e-12)
+
+
+def test_a_jump_is_listed_where_the_proof_fails() -> None:
+    found = inverse(defined(STEEP.format(after=59)), search=(0.3, 100.0))
+    verdict = found.monotonicity
+    assert verdict is not None
+    assert dict(verdict.jumps) == pytest.approx({1.01: 9.6})
+    solved = sets(found, 50.0, 55.0, 61.0)
+    assert list(solved.state) == ["point", "empty", "point"]
+
+
+@pytest.mark.parametrize("top", [5.0, 20.0, 40.0])
+def test_a_jump_small_beside_the_range_leaves_a_gap(top: float) -> None:
+    # From 1 to 1.5 at x = 1, whatever the values reached far from there:
+    # 5e8 at 20, 5e17 at 40.
+    source = defined(
+        "piecewise((x, x <= 1), (x + 0.5, 1 < x < 2), (2.5 * exp(x - 2), x >= 2))"
+    )
+    found = inverse(source, search=(0.0, top), method="numerical")
+    solved = sets(found, 1.0, 1.25, 1.75)
+    assert list(solved.state) == ["point", "empty", "point"]
+    with pytest.warns(RootWarning, match="jumps forward"):
+        assert math.isnan(found.evaluate(y=Q_(1.25, "K")).magnitude)
+
+
+def test_the_rounding_of_a_continuous_junction_is_no_jump() -> None:
+    # 0.1 x - 0.3 is 5.6e-17 at 3, not 0: the branches meet all the same.
+    source = defined("piecewise((0.1 * x - 0.3, x <= 3), (0.2 * x - 0.6, x > 3))")
+    found = inverse(source, search=(0.0, 10.0), method="numerical")
+    targets = (0.0, 1e-17, 3e-17, 1e-16)
+    solved = sets(found, *targets)
+    assert list(solved.state) == ["point"] * len(targets)
+    assert solved.low.magnitude == pytest.approx(3.0, rel=1e-12)
+
+
 def test_a_plateau_with_a_point_across_a_step_back() -> None:
     # Constant at 101 up to 100, then from 100.5 rising again: 101 is
     # reached on the plateau and once more beyond the junction.

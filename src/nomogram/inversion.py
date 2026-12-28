@@ -814,6 +814,117 @@ def _end_stepping_back(
     return None
 
 
+def _split(source: Formulation) -> tuple[Any, ...] | None:
+    """The piecewise definitions of a source of one input, outer first,
+    with their branches, the values of the coefficients and constants by
+    symbol, and the input's symbol; None where a condition cannot be
+    split."""
+    import sympy
+
+    nodes = [
+        n
+        for n in sympy.preorder_traversal(source.sympy_expression)
+        if isinstance(n, sympy.Piecewise)
+    ]
+    identifier = source.inputs[0].identifier
+    try:
+        pieces = [_pieces(node, [identifier]) for node in nodes]
+    except ExpressionError:
+        return None
+    pairs = [(c.identifier, c.value) for c in source.coefficients]
+    pairs += [(k.identifier, k.value) for k in source.constants]
+    values = {sympy.Symbol(name, real=True): value for name, value in pairs}
+    return nodes, pieces, values, sympy.Symbol(identifier, real=True)
+
+
+def _junction_points(definitions: tuple[Any, ...] | None) -> Any:
+    """The finite ends of the conditions of the branches :func:`_split`
+    gives, sorted; None for None."""
+    if definitions is None:
+        return None
+    _, pieces, values, _ = definitions
+    ends = {
+        float(end.xreplace(values))
+        for branches in pieces
+        for piece in branches
+        for end in (piece.low, piece.high)
+    }
+    return np.array(sorted(e for e in ends if math.isfinite(e)))
+
+
+def _checked_on_samples(
+    formulation: Formulation,
+    solve_for: str,
+    interval: tuple[float, float],
+    verdict: Monotonicity,
+) -> Monotonicity:
+    """An unproven verdict checked on samples, or an error.
+
+    Between junctions, no sample may go against the direction of the ends
+    beyond the rounding. At a junction, which samples alone may miss next
+    to a steep branch, the values either side are compared: a step back
+    beyond :data:`STEP_BACK_TOLERANCE` of the value is refused, a smaller
+    one listed in ``steps``, its width not measured (infinite), a jump
+    forward in ``jumps``.
+    """
+    low, high = interval
+    where = f"over [{low!r}, {high!r}]"
+    known = None if formulation.implicit else _junction_points(_split(formulation))
+    cuts = [float(c) for c in (() if known is None else known) if low < c < high]
+    points = np.union1d(grid(low, high, cuts), np.linspace(low, high, _SAMPLES))
+    values = _forward(formulation)(points)
+    # A junction that no branch holds has no value: its sides are judged.
+    held = np.isfinite(values) | ~np.isin(points, cuts)
+    points, values = points[held], values[held]
+    undefined = int(np.sum(~np.isfinite(values)))
+    if undefined:
+        msg = (
+            f"{formulation.key} is undefined at {undefined} of {points.size} "
+            f"samples {where}: give a search interval where it is defined"
+        )
+        raise InversionError(msg)
+    overall = float(np.sign(values[-1] - values[0]))
+    noise = 1e-9 * float(np.max(np.abs(values)))
+    moves = overall * np.diff(values)
+    steps, jumps = {}, dict(verdict.jumps)
+    for cut in cuts:
+        before = int(np.searchsorted(points, cut, side="left")) - 1
+        after = int(np.searchsorted(points, cut, side="right"))
+        # Between the sides, the junction's own value: judged here.
+        moves[before:after] = 0.0
+        size = max(abs(float(values[before])), abs(float(values[after])))
+        across = values[before : after + 1]
+        moved = overall * float(across[-1] - across[0])
+        back = -min(0.0, moved, float(np.min(overall * np.diff(across))))
+        if back > JUNCTION_TOLERANCE * size:
+            share = back / size
+            if share > STEP_BACK_TOLERANCE:
+                msg = (
+                    f"{formulation.key} is not monotonic in {solve_for} {where}: "
+                    f"it steps back by {share:.3g} of its value at {solve_for} = "
+                    f"{cut!r}, beyond STEP_BACK_TOLERANCE ({verdict.method}, so "
+                    "that step_back does not apply): give a search interval "
+                    "where it is"
+                )
+                raise InversionError(msg)
+            steps[cut] = share
+        elif moved > JUNCTION_TOLERANCE * size:
+            jumps.setdefault(cut, moved)
+    if overall == 0 or np.any(moves < -noise):
+        msg = (
+            f"{formulation.key} is not monotonic in {solve_for} {where} on "
+            f"{points.size} samples: give a search interval where it is"
+        )
+        raise InversionError(msg)
+    return replace(
+        verdict,
+        method=f"{verdict.method}; monotonic on {points.size} samples",
+        steps=MappingProxyType(steps),
+        widths=MappingProxyType(dict.fromkeys(steps, math.inf)),
+        jumps=MappingProxyType(jumps),
+    )
+
+
 def _checked_monotonicity(
     formulation: Formulation,
     solve_for: str,
@@ -827,8 +938,8 @@ def _checked_monotonicity(
     ``step_back`` on the input, and at each end of the interval that is no
     such junction a value that does not step back, beyond
     :data:`STEP_BACK_TOLERANCE`, from that at the float next to it inside;
-    otherwise checked on samples, which a step back beyond the rounding
-    refutes, as does a sample where the source is undefined.
+    otherwise checked on samples and at its junctions
+    (:func:`_checked_on_samples`).
 
     Raises
     ------
@@ -906,25 +1017,7 @@ def _checked_monotonicity(
             f"({verdict.method}, at {at}): give a search interval where it is"
         )
         raise InversionError(msg)
-    points = np.union1d(grid(low, high), np.linspace(low, high, _SAMPLES))
-    values = _forward(formulation)(points)
-    undefined = int(np.sum(~np.isfinite(values)))
-    if undefined:
-        msg = (
-            f"{formulation.key} is undefined at {undefined} of {points.size} "
-            f"samples {where}: give a search interval where it is defined"
-        )
-        raise InversionError(msg)
-    overall = np.sign(values[-1] - values[0])
-    noise = 1e-9 * float(np.max(np.abs(values)))
-    if overall != 0 and not np.any(overall * np.diff(values) < -noise):
-        method = f"{verdict.method}; monotonic on {points.size} samples"
-        return replace(verdict, method=method)
-    msg = (
-        f"{formulation.key} is not monotonic in {solve_for} {where} on "
-        f"{points.size} samples: give a search interval where it is"
-    )
-    raise InversionError(msg)
+    return _checked_on_samples(formulation, solve_for, interval, verdict)
 
 
 def _image_condition(
@@ -1940,41 +2033,36 @@ class NumericalInverse:
 
     @cached_property
     def _definitions(self) -> tuple[Any, ...] | None:
-        """The piecewise definitions of the source, outer first, with their
-        branches, the values of the coefficients and constants by symbol,
-        and the input's symbol; None where a condition cannot be split."""
-        import sympy
-
-        expression = self.source.sympy_expression
-        nodes = [
-            n
-            for n in sympy.preorder_traversal(expression)
-            if isinstance(n, sympy.Piecewise)
-        ]
-        identifier = self.source.inputs[0].identifier
-        try:
-            pieces = [_pieces(node, [identifier]) for node in nodes]
-        except ExpressionError:
-            return None
-        pairs = [(c.identifier, c.value) for c in self.source.coefficients]
-        pairs += [(k.identifier, k.value) for k in self.source.constants]
-        values = {sympy.Symbol(name, real=True): value for name, value in pairs}
-        return nodes, pieces, values, sympy.Symbol(identifier, real=True)
+        """The piecewise definitions of the source, as :func:`_split` gives them."""
+        return _split(self.source)
 
     @cached_property
     def _junctions(self) -> Any:
         """The finite ends of the conditions of the branches, sorted; None
         where a condition cannot be split."""
-        if self._definitions is None:
-            return None
-        _, pieces, values, _ = self._definitions
-        ends = {
-            float(end.xreplace(values))
-            for branches in pieces
-            for piece in branches
-            for end in (piece.low, piece.high)
-        }
-        return np.array(sorted(e for e in ends if math.isfinite(e)))
+        return _junction_points(self._definitions)
+
+    @cached_property
+    def _jumps(self) -> tuple[Any, Any]:
+        """The junctions where the source jumps forward by more than
+        ``COLLAPSE`` of its value there, sorted, and that share of the
+        value: a jump small beside the range over the search interval is
+        one all the same. Next to a zero of the source, where the rounding
+        of terms that cancel is a large share of the value, a jump no
+        larger than the change over a relative step of
+        ``JUNCTION_TOLERANCE`` on the input is that rounding."""
+        forward = _forward(self.source)
+        cuts, scales = [], []
+        for cut, jump in sorted(self._verdict.jumps.items()):
+            near = np.array([np.nextafter(cut, -np.inf), np.nextafter(cut, np.inf)])
+            at_near = forward(near)
+            aside = near + JUNCTION_TOLERANCE * abs(cut) * np.array([-1.0, 1.0])
+            rounding = float(np.max(np.abs(forward(aside) - at_near)))
+            scale = COLLAPSE * float(np.max(np.abs(at_near)))
+            if jump > scale and not jump <= rounding:
+                cuts.append(cut)
+                scales.append(scale)
+        return np.array(cuts), np.array(scales)
 
     def _branch_at(self, point: float) -> Any:
         """The source's expression at a value of its input, each piecewise
@@ -2066,7 +2154,8 @@ class NumericalInverse:
         ``tolerance`` of them, relative. Within a gap where the source jumps
         forward, the bisection ends on the jump: the source changes over the
         last bracket more than ``COLLAPSE`` times the range of its finite
-        values over the search interval, and the bracket holds an end of
+        values over the search interval (of its value there, at a junction
+        where it is known to jump), and the bracket holds an end of
         the conditions of its branches, or a side without value, or the
         change is more than four times that over either bracket of the same
         width at least a float away, as a source steep but continuous does
@@ -2085,7 +2174,13 @@ class NumericalInverse:
             grid = forward(np.linspace(*self._valued, 101))
             grid = grid[np.isfinite(grid)]
             whole = np.array([grid.min(), grid.max()] if grid.size else [0.0, 0.0])
-        scale = COLLAPSE * abs(float(whole[1] - whole[0]))
+        scale: Any = COLLAPSE * abs(float(whole[1] - whole[0]))
+        cuts, shares = self._jumps
+        if cuts.size:
+            first = np.searchsorted(cuts, below)
+            held = first < np.searchsorted(cuts, above, side="right")
+            own = shares[np.minimum(first, cuts.size - 1)]
+            scale = np.where(held, np.minimum(own, scale), scale)
         with np.errstate(invalid="ignore"):
             at_below, at_above = forward(below), forward(above)
             width = above - below
@@ -2588,7 +2683,9 @@ def invert(
         interval of x within which a target in the step has two solutions
         (``monotonicity.widths``), the step divided by the slope there.
         By default, a step back is accepted up to
-        :data:`STEP_BACK_TOLERANCE` of the value.
+        :data:`STEP_BACK_TOLERANCE` of the value, as it is whatever this
+        option where the source is not proven monotonic between its
+        junctions: the width is then not measured.
 
     Returns
     -------

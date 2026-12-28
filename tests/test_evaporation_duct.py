@@ -141,8 +141,8 @@ def test_a_height_above_40_m_is_outside_the_domain_of_table_1() -> None:
     assert math.isnan(duct_height(20, t_sk, t_sk, 0.10 * e_0, e_0, outside="nan"))
     with pytest.warns(ValidityWarning, match="outside its stated domain"):
         duct_height(20, t_sk, t_sk, 0.10 * e_0, e_0, outside="warn")
-    domain = F["paulus1989_evaporation_duct_height_stable"].citations[0].domains[0]
-    assert dict(domain.bounds) == {"delta": (0.0, 40.0)}
+    domains = F["paulus1989_evaporation_duct_height_stable"].citations[0].domains
+    assert {"delta": (0.0, 40.0)} in [dict(d.bounds) for d in domains]
 
 
 def test_the_pieces_of_the_fits_meet() -> None:

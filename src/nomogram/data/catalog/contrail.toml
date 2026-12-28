@@ -9,7 +9,8 @@
 # threshold temperatures and the threshold temperatures over liquid water
 # and over ice, exact (implicit equations) and fitted, the critical
 # relative humidity, the points where the plume reaches and leaves water
-# saturation (equation 13), and the systems that chain them.
+# saturation (equation 13) and ice saturation (equation 14), and the
+# systems that chain them.
 # Hand-written, validated when loaded by nomogram.catalog. Entries whose
 # details were not checked against the source carry status = "to-confirm".
 
@@ -634,7 +635,7 @@ expression = "p_ice(T=T_I1) - U * p_liq(T=T_E) == G * (T_I1 - T_E)"
 calls = { p_ice = "schumann2012_saturation_vapour_pressure_ice", p_liq = "schumann2012_saturation_vapour_pressure_liquid" }
 fixed_units = true
 root = { crossing = "rising" }
-note = "The mixing line through the ambient air, of slope G, crosses the saturation vapour pressure curve over ice twice where the ambient air is colder than the threshold temperature T_IC and not supersaturated over ice (Schumann 1996, p. 11): the plume reaches ice saturation at I1, before water saturation, and leaves it at I2, U being the relative humidity over liquid water. Equation 14 gives both; I1 is where e_I(T) - e_E - G (T - T_E) rises through zero, the steeper saturation curve passing above the mixing line. In ambient air supersaturated over ice, the plume reaches ice saturation at I1 and never leaves it. Where the ambient air is at T_IC, the two points meet at T_IM, a double root, which both give; warmer, there is no root and the result is NaN with a RootWarning. With A1 and A2 of Schumann (2012)."
+note = "The mixing line through the ambient air, of slope G, crosses the saturation vapour pressure curve over ice twice where the ambient air is colder than the threshold temperature T_IC and not supersaturated over ice (Schumann 1996, p. 11): the plume reaches ice saturation at I1, before water saturation, and leaves it at I2, U being the relative humidity over liquid water. Equation 14 gives both; I1 is where e_I(T) - e_E - G (T - T_E) rises through zero, the steeper saturation curve passing above the mixing line. In ambient air supersaturated over ice, the plume reaches ice saturation at I1 and never leaves it. Where the ambient air is at T_IC, the two points meet at T_IM, a double root, which both give; warmer, there is no root and the result is NaN with a RootWarning, as where a steep mixing line crosses the curve above the triple point only (G beyond about 10.3 Pa/K for ambient air at -59 degC and U = 42 %), where there is no ice. With A1 and A2 of Schumann (2012)."
 output = { identifier = "T_I1", kind = "ContrailPlumeIceSaturationOnsetTemperature", unit = "K", description = "Temperature at which a contrail plume reaches ice saturation" }
 inputs = [
   { identifier = "T_E", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the ambient air" },
