@@ -29,8 +29,8 @@ ONE = "dimensionless"
 def solve(
     members: object, low: float, high: float, *inputs: object
 ) -> tuple[np.ndarray, np.ndarray]:
-    roots, status = _roots.solve(members, list(inputs), low, high)  # type: ignore[arg-type]
-    return np.atleast_1d(roots), np.atleast_1d(status)
+    found = _roots.solve(members, list(inputs), low, high)  # type: ignore[arg-type]
+    return np.atleast_1d(found.value), np.atleast_1d(found.status)
 
 
 # --- The solver ------------------------------------------------------------
@@ -92,7 +92,8 @@ def test_a_bracket_is_narrowed_in_a_few_evaluations() -> None:
         return np.exp(y) + y, c
 
     c = np.linspace(2.0, 50.0, 100)
-    roots, status = _roots.solve(members, [c], 0.0, 10.0)
+    found = _roots.solve(members, [c], 0.0, 10.0)
+    roots, status = found.value, found.status
     assert (status == _roots.ONE).all()
     np.testing.assert_allclose(np.exp(roots) + roots, c, rtol=1e-15)
     grid = _roots.grid(0.0, 10.0).size * c.size
@@ -347,14 +348,15 @@ def test_keyps_is_the_exact_inverse_of_its_explicit_form() -> None:
     # zeta = (phi^4 - 1)/(gamma_1 phi^3) is explicit in zeta.
     phi = np.linspace(0.2, 5.0, 25)
     zeta = (phi**4 - 1) / (9.0 * phi**3)
-    back = KEYPS.evaluate(zeta=Q_(zeta, ONE)).magnitude
+    # The source intends it for unstable conditions; the equation goes on.
+    back = KEYPS.evaluate(zeta=Q_(zeta, ONE), outside="ignore").magnitude
     np.testing.assert_allclose(back, phi, rtol=1e-12)
 
 
 def test_keyps_slope_at_neutral_and_its_departure_from_equation_8() -> None:
     # The slope at zeta = 0 is gamma_1/4 = 2.25 (p. 184).
     h = 1e-6
-    ends = KEYPS.evaluate(zeta=Q_([-h, h], ONE)).magnitude
+    ends = KEYPS.evaluate(zeta=Q_([-h, h], ONE), outside="ignore").magnitude
     assert (ends[1] - ends[0]) / (2 * h) == pytest.approx(2.25, rel=1e-6)
     # KEYPS departs from equation 8 by +4.7 % at -0.1, -12.2 % at -2.5.
     zeta = Q_([-0.1, -2.5], ONE)
@@ -396,7 +398,7 @@ def test_keyps_is_written_as_printed_and_found_as_an_implicit_equation() -> None
 def test_keyps_has_no_warning_where_it_has_one_root() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        KEYPS.evaluate(zeta=Q_(np.linspace(-5.0, 0.5, 30), ONE))
+        KEYPS.evaluate(zeta=Q_(np.linspace(-5.0, 0.5, 30), ONE), outside="ignore")
 
 
 def test_the_catalog_guide_shows_keyps_as_written_in_the_catalog() -> None:
@@ -569,7 +571,7 @@ def test_keyps_has_its_stable_root_too() -> None:
     zeta = np.geomspace(1.0, 1e6, 400)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        phi = KEYPS.evaluate(zeta=Q_(zeta, ONE)).magnitude
+        phi = KEYPS.evaluate(zeta=Q_(zeta, ONE), outside="ignore").magnitude
     np.testing.assert_allclose((phi**4 - 1) / (9 * phi**3), zeta, rtol=1e-12)
 
 
@@ -834,14 +836,18 @@ def test_the_output_names_no_option_and_the_indicator_counts_keyps() -> None:
     implicit = [f for f in F.values() if f.implicit]
     bounded = [f.key for f in implicit if _bounded_unknown(f)]
     line = (
-        "  implicit equations with their unknown bounded by a physical domain"
-        f" or its kind: {len(bounded)} of {len(implicit)}"
+        "  implicit equations with their unknown bounded by a physical domain,"
+        f" a relative bound or its kind: {len(bounded)} of {len(implicit)}"
     )
     assert line in stats(CATALOG).splitlines()
     assert "businger1971_keyps" in bounded
     # The Obukhov length of IFS 3.25 is bounded by neither: its root is
     # unique, Ri_b(L) monotonic on either side of neutral.
     assert "ecmwf_ifs_obukhov_length_from_bulk_richardson_number" not in bounded
+    # A relative bound alone, by an input, bounds the unknown too.
+    relative = '\n[[formulations.f.domains]]\nat_most = { y = "x" }\ncriterion = "c"\n'
+    assert _bounded_unknown(load("y**3 + a * y == x", relative).formulations["f"])
+    assert not _bounded_unknown(load("y**3 + a * y == x").formulations["f"])
 
 
 def test_an_approximation_of_an_implicit_equation_is_verified() -> None:

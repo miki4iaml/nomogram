@@ -437,10 +437,21 @@ def test_every_branch_is_checked_far_from_0() -> None:
 
 
 def test_a_domain_without_0_is_carried_and_said() -> None:
+    # That of Dyer and Hicks holds 0, where the integral starts.
     derived = profile_function(F["ecmwf_ifs_gradient_function_momentum_unstable"])
-    assert {d.bounds["zeta"] for d in derived.domains} == {(-1.0, -0.01)}
+    assert {d.bounds["zeta"] for d in derived.domains} == {(-1.0, 0.0)}
     assert derived.note is not None
-    assert "does not hold zeta = 0.0" in derived.note
+    assert "does not hold" not in derived.note
+    without = profile_function(
+        with_domains(
+            "1 + 5 * zeta",
+            "[[formulations.f.citations.domains]]\n"
+            'bounds = { zeta = [0.01, 1.0] }\ncriterion = "c"',
+        )
+    )
+    assert {d.bounds["zeta"] for d in without.domains} == {(0.01, 1.0)}
+    assert without.note is not None
+    assert "does not hold zeta = 0.0" in without.note
     citation = derived.citations[0]
     assert (citation.equation, citation.accuracy) == (None, None)
     assert citation.note is not None

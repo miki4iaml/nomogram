@@ -38,7 +38,7 @@ from importlib.resources import files
 from itertools import pairwise
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, TypeGuard, cast
+from typing import TYPE_CHECKING, Any, TypeGuard, cast, get_args
 
 import pint
 import sympy
@@ -68,6 +68,7 @@ from nomogram.model import (
     ConstantNature,
     ConventionalScale,
     CrossCheck,
+    Crossing,
     Derivation,
     DomainBasis,
     Formulation,
@@ -373,6 +374,19 @@ class Catalog:
         from nomogram.search import used_by
 
         return self._in_order(used_by(self, entry))
+
+
+def _root_crossing(where: str, table: Any) -> Crossing | None:
+    """The crossing of the root an implicit equation gives,
+    ``root = { crossing = "rising" }``
+    (:attr:`~nomogram.model.Formulation.root_crossing`)."""
+    if table is None:
+        return None
+    crossing = _fields(where, table, ("crossing",))["crossing"]
+    if crossing not in get_args(Crossing):
+        msg = f"{where}.crossing: expected 'rising' or 'falling', not {crossing!r}"
+        raise CatalogError(msg)
+    return cast("Crossing", crossing)
 
 
 def _fields(
@@ -2143,6 +2157,7 @@ class _Builder:
                 "nature",
                 "conditions",
                 "assumptions",
+                "root",
             ),
         )
         output = self.variable(f"{where}.output", f["output"])
@@ -2205,6 +2220,7 @@ class _Builder:
             noted_assumptions=self.assumptions(
                 f"{where}.assumptions", f["assumptions"]
             ),
+            root_crossing=_root_crossing(f"{where}.root", f["root"]),
         )
         self.check(where, formulation)
         return formulation
@@ -2627,6 +2643,7 @@ class _Builder:
                 "keywords",
                 "conditions",
                 "assumptions",
+                "root",
             ),
         )
         if f["conditions"] is not None and not isinstance(f["conditions"], str):
@@ -2849,6 +2866,7 @@ class _Builder:
             noted_assumptions=self.assumptions(
                 f"{where}.assumptions", f["assumptions"]
             ),
+            root_crossing=_root_crossing(f"{where}.root", f["root"]),
         )
         _check_passed_units(where, formulation)
         self.check(where, formulation)
@@ -3592,6 +3610,9 @@ class _Builder:
     @staticmethod
     def check(where: str, formulation: Formulation) -> None:
         _check_relative_bounds(where, formulation)
+        if formulation.root_crossing is not None and not formulation.implicit:
+            msg = f"{where}.root: an explicit formulation has one value, no root to choose"
+            raise CatalogError(msg)
         names = formulation.names
         duplicates = sorted({n for n in names if names.count(n) > 1})
         if formulation.output.identifier in names:
@@ -3709,10 +3730,13 @@ class _Builder:
             fingerprint = signature(formulation)
             if fingerprint in seen:
                 first = seen[fingerprint]
+                crossed = (
+                    ", and crossing of the root" if formulation.root_crossing else ""
+                )
                 msg = (
                     f"formulations.{key}: identical to formulations.{first} (same "
-                    "expression, coefficients, quantity kinds and units); add a "
-                    f"citation to {first} instead"
+                    f"expression, coefficients, quantity kinds and units{crossed}); "
+                    f"add a citation to {first} instead"
                 )
                 raise CatalogError(msg)
             seen[fingerprint] = key
@@ -4291,7 +4315,10 @@ def _indicators(loaded: Catalog) -> list[tuple[str, str, int, int]]:
         ),
         (
             stated,
-            "implicit equations with their unknown bounded by a physical domain or its kind",
+            (
+                "implicit equations with their unknown bounded by a physical domain, "
+                "a relative bound or its kind"
+            ),
             sum(_bounded_unknown(f) for f in implicit),
             len(implicit),
         ),
@@ -4355,10 +4382,12 @@ def _indicators(loaded: Catalog) -> list[tuple[str, str, int, int]]:
 def _bounded_unknown(formulation: Formulation) -> bool:
     """Whether objective bounds choose the root of an implicit equation.
 
-    A physical domain on its output, or the bounds of the output's kind.
+    A physical domain on its output, a relative bound of it by an input
+    (T_LC <= T_LM), or the bounds of the output's kind.
     """
     output = formulation.output.identifier
     bounded = any(output in d.bounds for d in formulation.physical_domains)
+    bounded = bounded or bool(formulation._relative_ends)
     return bounded or formulation.output.kind_bounds is not None
 
 

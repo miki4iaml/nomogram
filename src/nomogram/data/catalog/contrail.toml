@@ -8,7 +8,9 @@
 # vapour, the slope of the mixing line, the contrail factor, the maximum
 # threshold temperatures and the threshold temperatures over liquid water
 # and over ice, exact (implicit equations) and fitted, the critical
-# relative humidity, and the systems that chain them.
+# relative humidity, the points where the plume reaches and leaves water
+# saturation (equation 13) and ice saturation (equation 14), and the
+# systems that chain them.
 # Hand-written, validated when loaded by nomogram.catalog. Entries whose
 # details were not checked against the source carry status = "to-confirm".
 
@@ -115,6 +117,26 @@ description = "T_IM (Schumann 1996): the temperature at which the mixing line of
 label = "Threshold Temperature of Contrail Formation with respect to Ice"
 specialization_of = "Temperature"
 description = "T_IC (Schumann 1996): the highest ambient temperature at which the mixing line of the exhaust reaches ice saturation, for the relative humidity of the ambient air over water (equation 12); equal to T_IM where the ambient air at T_IM is just saturated with respect to ice, below it where it is not. A point at which a saturation vapour pressure is evaluated."
+
+[kinds.ContrailPlumeWaterSaturationOnsetTemperature]
+label = "Temperature at which a Contrail Plume Reaches Water Saturation"
+specialization_of = "Temperature"
+description = "T_L1 (Schumann 1996): the temperature at which the exhaust plume, cooling as it mixes with the ambient air along the mixing line, reaches saturation over liquid water (point L1, equation 13); the higher of the two points where the mixing line through the ambient air crosses the saturation vapour pressure curve over liquid water. A point at which a saturation vapour pressure is evaluated. Not the threshold temperature, an ambient temperature."
+
+[kinds.ContrailPlumeWaterSaturationEndTemperature]
+label = "Temperature at which a Contrail Plume Leaves Water Saturation"
+specialization_of = "Temperature"
+description = "T_L2 (Schumann 1996): the temperature at which the plume, mixing further towards the ambient air, leaves saturation over liquid water (point L2, equation 13); the lower of the two crossings, the ambient temperature itself at liquid saturation (U = 1). A point at which a saturation vapour pressure is evaluated."
+
+[kinds.ContrailPlumeIceSaturationOnsetTemperature]
+label = "Temperature at which a Contrail Plume Reaches Ice Saturation"
+specialization_of = "Temperature"
+description = "T_I1 (Schumann 1996): the temperature at which the exhaust plume, cooling as it mixes with the ambient air along the mixing line, reaches saturation over ice (point I1, equation 14), before it reaches water saturation; the higher of the two points where the mixing line through the ambient air crosses the saturation vapour pressure curve over ice. A point at which a saturation vapour pressure is evaluated. Not the threshold temperature with respect to ice, an ambient temperature."
+
+[kinds.ContrailPlumeIceSaturationEndTemperature]
+label = "Temperature at which a Contrail Plume Leaves Ice Saturation"
+specialization_of = "Temperature"
+description = "T_I2 (Schumann 1996): the temperature at which the plume, mixing further towards the ambient air, leaves saturation over ice (point I2, equation 14); the lower of the two crossings, the ambient temperature itself where the ambient air is just saturated over ice. In ambient air supersaturated over ice, it does not exist. A point at which a saturation vapour pressure is evaluated."
 
 [kinds.ContrailCriticalRelativeHumidity]
 label = "Critical Relative Humidity of Contrail Formation"
@@ -553,6 +575,118 @@ equation = "12"
 note = "p. 10; Table 3 (p. 13) prints T_IC = -45.7, -41.8 and -37.1 degC for G = 1.49, 2.31 and 3.82 Pa/K at U = 42 % (Table 2)."
 notation = { T_IC = 'T_\mathrm{IC}', T_IM = 'T_\mathrm{IM}' }
 
+[formulations.schumann1996_plume_water_saturation_onset_temperature]
+label = "Temperature at which a contrail plume reaches water saturation (Schumann 1996)"
+expression = "p_liq(T=T_L1) - U * p_liq(T=T_E) == G * (T_L1 - T_E)"
+calls = { p_liq = "schumann2012_saturation_vapour_pressure_liquid" }
+fixed_units = true
+root = { crossing = "rising" }
+note = "The mixing line through the ambient air, of slope G, crosses the saturation vapour pressure curve over liquid water twice where the ambient air is colder than the threshold temperature T_LC (Schumann 1996, p. 11): the plume reaches water saturation at L1 and leaves it at L2, between which a contrail forms. Equation 13 gives both; L1 is where e_L(T) - e_E - G (T - T_E) rises through zero, the steeper saturation curve passing above the mixing line. Above U = 1, the ambient air supersaturated over liquid water, the plume reaches water saturation at L1 and never leaves it. Where the ambient air is at T_LC, the two points meet at T_LM, a double root, which both give, at U = 1 too, where T_LC = T_LM is the ambient temperature; warmer, there is no root and the result is NaN with a RootWarning, except at U = 1, where the plume reaches saturation at T_E only. With A1 of Schumann (2012)."
+output = { identifier = "T_L1", kind = "ContrailPlumeWaterSaturationOnsetTemperature", unit = "K", description = "Temperature at which a contrail plume reaches water saturation" }
+inputs = [
+  { identifier = "T_E", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the ambient air" },
+  { identifier = "U", kind = "RelativeHumidity", unit = "UNITLESS", description = "Relative humidity of the ambient air over liquid water" },
+  { identifier = "G", kind = "MixingLineSlope", unit = "PA-PER-K", description = "Slope of the mixing line" },
+]
+keywords = ["contrail", "mixing line", "water saturation"]
+
+[[formulations.schumann1996_plume_water_saturation_onset_temperature.domains]]
+at_least = { T_L1 = "T_E" }
+criterion = "The plume, a mixture of exhaust and ambient air, is never colder than the ambient air: its crossings of the saturation curve lie between the exhaust and the ambient point."
+
+[[formulations.schumann1996_plume_water_saturation_onset_temperature.citations]]
+reference = "schumann1996"
+equation = "13"
+note = "p. 11; Table 3 (p. 13) prints T_L1 = -32.4 degC for kerosene (G = 1.49 Pa/K) in ambient air at T_E = -59 degC and U = 42 % (Table 2)."
+notation = { T_L1 = 'T_\mathrm{L1}', T_E = 'T_\mathrm{E}' }
+
+[formulations.schumann1996_plume_water_saturation_end_temperature]
+label = "Temperature at which a contrail plume leaves water saturation (Schumann 1996)"
+expression = "p_liq(T=T_L2) - U * p_liq(T=T_E) == G * (T_L2 - T_E)"
+calls = { p_liq = "schumann2012_saturation_vapour_pressure_liquid" }
+fixed_units = true
+root = { crossing = "falling" }
+note = "The mixing line through the ambient air, of slope G, crosses the saturation vapour pressure curve over liquid water twice where the ambient air is colder than the threshold temperature T_LC (Schumann 1996, p. 11): the plume reaches water saturation at L1 and leaves it at L2, between which a contrail forms. Equation 13 gives both; L2 is where e_L(T) - e_E - G (T - T_E) falls through zero, T_E itself at U = 1. Above U = 1, the ambient air supersaturated over liquid water, the plume never leaves water saturation: L2 does not exist, and the result is NaN with a RootWarning. Where the ambient air is at T_LC, the two points meet at T_LM, a double root, which both give, at U = 1 too, where T_LC = T_LM is the ambient temperature; warmer, there is no such root and the result is NaN with a RootWarning. With A1 of Schumann (2012)."
+output = { identifier = "T_L2", kind = "ContrailPlumeWaterSaturationEndTemperature", unit = "K", description = "Temperature at which a contrail plume leaves water saturation" }
+inputs = [
+  { identifier = "T_E", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the ambient air" },
+  { identifier = "U", kind = "RelativeHumidity", unit = "UNITLESS", description = "Relative humidity of the ambient air over liquid water" },
+  { identifier = "G", kind = "MixingLineSlope", unit = "PA-PER-K", description = "Slope of the mixing line" },
+]
+keywords = ["contrail", "mixing line", "water saturation"]
+
+[[formulations.schumann1996_plume_water_saturation_end_temperature.domains]]
+at_least = { T_L2 = "T_E" }
+criterion = "The plume, a mixture of exhaust and ambient air, is never colder than the ambient air: its crossings of the saturation curve lie between the exhaust and the ambient point."
+
+[[formulations.schumann1996_plume_water_saturation_end_temperature.domains]]
+bounds = { U = [0.0, 1.0] }
+criterion = "Ambient air supersaturated with respect to liquid water does not last, its excess condensing; the source considers U up to liquid saturation, where T_LC = T_LM, without stating it as a bound. Above it, the plume never leaves water saturation: L2 does not exist."
+
+[[formulations.schumann1996_plume_water_saturation_end_temperature.citations]]
+reference = "schumann1996"
+equation = "13"
+note = "p. 11; Table 3 (p. 13) prints T_L2 = -58.0 degC for kerosene (G = 1.49 Pa/K) in ambient air at T_E = -59 degC and U = 42 % (Table 2); the equation gives -57.93 degC there, 0.07 K above, which the rounding of these inputs explains (-59.03 degC, 42.15 % and 1.4895 Pa/K give -58.0 degC)."
+notation = { T_L2 = 'T_\mathrm{L2}', T_E = 'T_\mathrm{E}' }
+
+[formulations.schumann1996_plume_ice_saturation_onset_temperature]
+label = "Temperature at which a contrail plume reaches ice saturation (Schumann 1996)"
+expression = "p_ice(T=T_I1) - U * p_liq(T=T_E) == G * (T_I1 - T_E)"
+calls = { p_ice = "schumann2012_saturation_vapour_pressure_ice", p_liq = "schumann2012_saturation_vapour_pressure_liquid" }
+fixed_units = true
+root = { crossing = "rising" }
+note = "The mixing line through the ambient air, of slope G, crosses the saturation vapour pressure curve over ice twice where the ambient air is colder than the threshold temperature T_IC and not supersaturated over ice (Schumann 1996, p. 11): the plume reaches ice saturation at I1, before water saturation, and leaves it at I2, U being the relative humidity over liquid water. Equation 14 gives both; I1 is where e_I(T) - e_E - G (T - T_E) rises through zero, the steeper saturation curve passing above the mixing line. In ambient air supersaturated over ice, the plume reaches ice saturation at I1 and never leaves it. Where the ambient air is at T_IC, the two points meet at T_IM, a double root, which both give; warmer, there is no root and the result is NaN with a RootWarning, as where a steep mixing line crosses the curve above the triple point only (G beyond about 10.3 Pa/K for ambient air at -59 degC and U = 42 %), where there is no ice. With A1 and A2 of Schumann (2012)."
+output = { identifier = "T_I1", kind = "ContrailPlumeIceSaturationOnsetTemperature", unit = "K", description = "Temperature at which a contrail plume reaches ice saturation" }
+inputs = [
+  { identifier = "T_E", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the ambient air" },
+  { identifier = "U", kind = "RelativeHumidity", unit = "UNITLESS", description = "Relative humidity of the ambient air over liquid water" },
+  { identifier = "G", kind = "MixingLineSlope", unit = "PA-PER-K", description = "Slope of the mixing line" },
+]
+keywords = ["contrail", "mixing line", "ice saturation"]
+
+[[formulations.schumann1996_plume_ice_saturation_onset_temperature.domains]]
+at_least = { T_I1 = "T_E" }
+criterion = "The plume, a mixture of exhaust and ambient air, is never colder than the ambient air: its crossings of the saturation curve lie between the exhaust and the ambient point."
+
+[[formulations.schumann1996_plume_ice_saturation_onset_temperature.domains]]
+bounds = { T_I1 = [0.0, 273.16] }
+criterion = "The saturation curve over ice holds below the triple point of water, 273.16 K; the Sonntag form of the curve, extrapolated far above it, would cross the mixing line again."
+
+[[formulations.schumann1996_plume_ice_saturation_onset_temperature.citations]]
+reference = "schumann1996"
+equation = "14"
+note = "p. 11, with e_E = U e_L(T_E); Table 3 (p. 13) prints T_I1 = -27.9, -21.8 and -14.7 degC for G = 1.49, 2.31 and 3.82 Pa/K in ambient air at T_E = -59 degC and U = 42 % (Table 2)."
+notation = { T_I1 = 'T_\mathrm{I1}', T_E = 'T_\mathrm{E}' }
+
+[formulations.schumann1996_plume_ice_saturation_end_temperature]
+label = "Temperature at which a contrail plume leaves ice saturation (Schumann 1996)"
+expression = "p_ice(T=T_I2) - U * p_liq(T=T_E) == G * (T_I2 - T_E)"
+calls = { p_ice = "schumann2012_saturation_vapour_pressure_ice", p_liq = "schumann2012_saturation_vapour_pressure_liquid" }
+fixed_units = true
+root = { crossing = "falling" }
+note = "The mixing line through the ambient air, of slope G, crosses the saturation vapour pressure curve over ice twice where the ambient air is colder than the threshold temperature T_IC and not supersaturated over ice (Schumann 1996, p. 11): the plume reaches ice saturation at I1, before water saturation, and leaves it at I2, U being the relative humidity over liquid water. Equation 14 gives both; I2 is where e_I(T) - e_E - G (T - T_E) falls through zero, T_E itself where the ambient air is just saturated over ice. In ambient air supersaturated over ice, the plume never leaves ice saturation: I2 does not exist, and the result is NaN with a RootWarning. Where the ambient air is at T_IC, the two points meet at T_IM, a double root, which both give; warmer, there is no root and the result is NaN with a RootWarning. With A1 and A2 of Schumann (2012)."
+output = { identifier = "T_I2", kind = "ContrailPlumeIceSaturationEndTemperature", unit = "K", description = "Temperature at which a contrail plume leaves ice saturation" }
+inputs = [
+  { identifier = "T_E", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the ambient air" },
+  { identifier = "U", kind = "RelativeHumidity", unit = "UNITLESS", description = "Relative humidity of the ambient air over liquid water" },
+  { identifier = "G", kind = "MixingLineSlope", unit = "PA-PER-K", description = "Slope of the mixing line" },
+]
+keywords = ["contrail", "mixing line", "ice saturation"]
+
+[[formulations.schumann1996_plume_ice_saturation_end_temperature.domains]]
+at_least = { T_I2 = "T_E" }
+criterion = "The plume, a mixture of exhaust and ambient air, is never colder than the ambient air: its crossings of the saturation curve lie between the exhaust and the ambient point."
+
+[[formulations.schumann1996_plume_ice_saturation_end_temperature.domains]]
+bounds = { T_I2 = [0.0, 273.16] }
+criterion = "The saturation curve over ice holds below the triple point of water, 273.16 K; the Sonntag form of the curve, extrapolated far above it, would cross the mixing line again."
+
+[[formulations.schumann1996_plume_ice_saturation_end_temperature.citations]]
+reference = "schumann1996"
+equation = "14"
+note = "p. 11, with e_E = U e_L(T_E); Table 3 (p. 13) prints T_I2 = -58.8, -58.9 and -58.9 degC for G = 1.49, 2.31 and 3.82 Pa/K in ambient air at T_E = -59 degC and U = 42 % (Table 2)."
+notation = { T_I2 = 'T_\mathrm{I2}', T_E = 'T_\mathrm{E}' }
+
 # --- Critical relative humidity ---------------------------------------
 
 [formulations.schumann2012_critical_relative_humidity]
@@ -645,7 +779,7 @@ label = "Critical temperature of contrail formation for a given mixing (Appleman
 expression = "f_w / 100 * 1000 * eps * e_w(T=T_c) / (p - e_w(T=T_c)) + C_A * dT == 1000 * eps * e_w(T=T_c + dT) / (p - e_w(T=T_c + dT))"
 calls = { e_w = "goff_gratch1946" }
 fixed_units = true
-note = "The ambient temperature at which the moisture available from the exhaust per degree (appleman1953_available_moisture) equals the moisture a saturated mixture needs per degree to stay saturated: the mixing ratio of the ambient air plus what the exhaust adds over the temperature rise Delta T is the saturation mixing ratio of the mixture. One root: the difference of the two members increases with T_c for f_w up to 100 %. Under the default evaluation, NaN below -50 degC, where the Goff-Gratch equation over water stops; Appleman's tables go down to -80 degC. Its highest value over Delta T is the threshold temperature of Figure 4. Where the boiling temperature of water at p, less Delta T, falls below 273.16 K (about 100 hPa with Delta T = 60 K), the pole of the saturation mixing ratio enters the interval searched and the equation gives NaN: search= narrows it."
+note = "The ambient temperature at which the moisture available from the exhaust per degree (appleman1953_available_moisture) equals the moisture a saturated mixture needs per degree to stay saturated: the mixing ratio of the ambient air plus what the exhaust adds over the temperature rise Delta T is the saturation mixing ratio of the mixture. One root: the difference of the two members increases with T_c for f_w up to 100 %. Under the default evaluation, NaN below -50 degC, where the Goff-Gratch equation over water stops; Appleman's tables go down to -80 degC. Its highest value over Delta T is the threshold temperature of Figure 4. Where the boiling temperature of water at p, less Delta T, falls below 273.16 K (below about 200 hPa with Delta T = 60 K), the pole of the saturation mixing ratio enters the interval searched: the members change sign there without a root, which the search tells apart; at 100 hPa and Delta T = 60 K, the one root lies near 178.5 K, below -50 degC."
 output = { identifier = "T_c", kind = "ContrailCriticalTemperatureAtFixedMixing", unit = "K", description = "Critical temperature of contrail formation for a given mixing", scale = "ipts48", scale_basis = "inferred-from-date" }
 inputs = [
   { identifier = "f_w", kind = "RelativeHumidity", unit = "PERCENT", description = "Relative humidity of the ambient air over water" },
@@ -662,7 +796,7 @@ assumptions = [
 
 [[formulations.appleman1953_critical_temperature_fixed_mixing.domains]]
 bounds = { T_c = [0.0, 273.16] }
-criterion = "The exhaust saturates the mixture only where the saturation mixing ratio rises by less than C_A = 0.0336 g/kg per degree, a necessary condition of the equation, the saturation mixing ratio being convex; below about 8000 hPa, this happens only below the triple point of water. The bound keeps the search for the root away from the boiling of water, where the saturation mixing ratio has a pole."
+criterion = "The exhaust saturates the mixture only where the saturation mixing ratio rises by less than C_A = 0.0336 g/kg per degree, a necessary condition of the equation, the saturation mixing ratio being convex; below about 8000 hPa, this happens only below the triple point of water. The bound leaves out the other roots of the equation, above it and without physical meaning (from just above the boiling point of water at p up to about 650 K, not always where f_w is below 10 %, and, below saturation, beyond 10^9 K); the pole of the saturation mixing ratio, where water boils, may lie below it and is no root."
 
 [[formulations.appleman1953_critical_temperature_fixed_mixing.citations]]
 reference = "appleman1953"

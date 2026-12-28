@@ -466,6 +466,16 @@ class Rendering:
             lines += ["", f"The coefficients hold for {', '.join(held)} only."]
         if formulation.nature is not None:
             lines += ["", _NATURES[formulation.nature]]
+        if formulation.root_crossing is not None:
+            way = {"rising": "below zero to above", "falling": "above zero to below"}
+            lines += [
+                "",
+                (
+                    "The root where left - right goes from "
+                    f"{way[formulation.root_crossing]} as the unknown grows, or "
+                    "touches zero."
+                ),
+            ]
         if formulation.conditions:
             lines += ["", f"Conditions: {formulation.conditions}"]
         if formulation.assumptions:

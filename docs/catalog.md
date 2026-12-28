@@ -30,6 +30,14 @@ can also be proposed through an issue (see the
   quoted by a review is entered as quoted, and the review is cited too.
   The document that gives a formula keeps its own rights: see
   [Rights of sources](../.github/CONTRIBUTING.md#rights-of-sources).
+- **A formula is not entered alone.** Whoever enters a formula from a
+  document also reads there the definitions and formulas of the
+  quantities it uses (its inputs, and the quantities they are computed
+  from), since the source may define them its own way. Each is entered
+  with it, or listed in an issue with what it needs (a solver, a
+  quantity kind) or why it cannot be entered (a statement without a
+  formula, bounds without numbers). A pull request enters what it can,
+  and says only what it does.
 - **Disagreements are recorded, not smoothed over.** When secondary
   sources differ (a constant, a year, an attribution), say so in the
   note.
@@ -98,6 +106,15 @@ Checked when loading:
   exact list;
 - the format is the current one.
 
+The version of the format (`format`) changes when a document it accepts
+would be refused, or read with another meaning: a key removed or
+renamed, a value read otherwise. A key added, optional, leaves it as it
+is, documents written before staying valid and meaning the same; a
+document that uses it needs a release of nomogram that reads it (the
+CHANGELOG says which): the crossing of a root (`root`, [Implicit
+equations](#implicit-equations)) was added within version 2, which a
+release that predates it refuses as an unknown key.
+
 `python -m nomogram.catalog describe FILE` prints the header a file
 needs, its requires computed from its entries.
 
@@ -119,9 +136,9 @@ All sections are optional; a key may be defined in one file only.
 |---|---|---|
 | `[catalog]` (one per file) | `name`, `format` | `label`, `requires`, `matches`, `keywords` |
 | `[references.<key>]` | `authors`, `title`, `status` (`verified`, `to-confirm`) | `year`, `container`, `doi`, `url`, `note`, `matches` |
-| `[formulations.<key>]` | `label`, `expression`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `nature`, `conditions`, `assumptions` |
+| `[formulations.<key>]` | `label`, `expression`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `nature`, `conditions`, `assumptions`, `root` (an implicit equation) |
 | `[formulations.<key>]`, composed | `label`, `composition` (`outer`, `inner`, optional `bind`) | `output`, `citations`, `note`, `matches`, `keywords` |
-| `[formulations.<key>]`, calling others | `label`, `expression`, `calls`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `conditions`, `assumptions` |
+| `[formulations.<key>]`, calling others | `label`, `expression`, `calls`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `conditions`, `assumptions`, `root` (an implicit equation) |
 | `[formulations.<key>]`, a derivative | `label`, `derivative` (`of`, `with_respect_to`, optional `order`), `output` | `citations`, `note`, `matches`, `keywords` |
 | `[constants.<key>]` | `identifier`, `value`, `unit`, `description`, `reference` | `nature`, `uncertainty`, `conditions`, `definition`, `constants`, `tolerance`, `note`, `matches` |
 | `[kinds.<Name>]` | `label`, `specialization_of` (a QUDT kind, or a kind of the catalog in any family loaded) | `description`, `matches`, `scale_type` (`ratio`, `interval`), `cf_standard_names` (from the frozen CF subset, with a canonical unit of the kind's dimension), `units` (units of the parent's dimension it takes besides the parent's), `bounds` (`{ low, high, unit, criterion }`, the values its definition admits) |
@@ -158,8 +175,9 @@ All sections are optional; a key may be defined in one file only.
   One end may be open, written `inf` (`{ z = [0, inf] }` for z ≥ 0);
   never both, a domain bounds at least one end. Bounds are closed: a
   strict inequality is not written. A bound on the output states its
-  `criterion`. A domain stated by a source belongs to its citation; a
-  physical domain takes no `tolerance`.
+  `criterion`. A domain stated by a source belongs to its citation; so
+  does the regime it gives a function for (stable, z/L > 0, or unstable,
+  z/L < 0), stated on the input the source writes it with (z/L, Ri, L). A physical domain takes no `tolerance`.
 - **Relative bounds**: a domain may bound a variable by another variable
   of the formulation, an input or the output, in the same unit and on the
   same scale, those its citations state included (an output on none
@@ -220,13 +238,17 @@ expression = "piecewise((0, T <= T_ice), (((T - T_ice) / (T_0 - T_ice)) ** 2, T_
   formulation: a condition on a value an inner part computes is refused.
 - **Inversion has a limit:** a piecewise definition is inverted branch by
   branch **only if each branch is strictly monotonic on its interval**
-  (nomogram proves it, or checks it on samples), has a closed form, and
-  the images of the intervals do not overlap; the inverse is then
+  (nomogram proves it, or checks it on samples), all in one direction,
+  has a closed form, and the images of the intervals follow one another
+  in their order without overlapping; the inverse is then
   piecewise too, its conditions being those images. A constant branch,
   such as the 0 and 1 of a mixed-phase fraction, has no inverse branch:
   its value has a whole interval of solutions. Otherwise the inverse is
-  numerical, and gives one end of such an interval (see
+  numerical: `solutions()` gives that interval, and `evaluate` NaN with
+  a warning there (see
   [the approach](approach.md#6-derived-formulations-are-checked-both-ways)).
+  Its terms (plateau, step back, solution set) are defined in
+  [the rosetta](rosetta.md#monotonicity-and-inverses).
 
 ### Implicit equations
 
@@ -262,20 +284,45 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   is converted to the unit of the left one; those of a numerical value
   equation are in the declared units.
 - **The root is sought numerically**, for each set of inputs, where the
-  physical domains on the output and the bounds of its kind allow (an
-  open end is swept up to 10¹² times the scale of the other one; on a
-  conventional scale other than the reference one, the bounds of the
-  kind are carried onto it). The residual is sampled, each change of
-  sign narrowed to adjacent floating point numbers (Chandrupatla 1997:
-  inverse quadratic interpolation where it is safe, halving otherwise),
-  and a root kept only
-  where the residual has fallen to a millionth of its value at the ends
-  of the bracket: across a jump between pieces it stays as large, at a
-  pole it grows. One root gives the value; none, several, or a residual
-  undefined inside a bracket give NaN and a `RootWarning` that counts
-  each case. Domains stated by sources apply to the root found, as to
-  any result (`outside=`); where the inputs lie outside them, the root
-  is not sought with `outside="nan"`, and `"raise"` raises first.
+  physical domains on the output, its relative bounds (taken exactly)
+  and the bounds of its kind allow (an open end is swept up to 10¹²
+  times the scale of the other one; on a conventional scale other than
+  the reference one, the bounds of the kind are carried onto it). The
+  residual h = left − right is sampled, each change of sign narrowed to
+  adjacent floating point numbers (Chandrupatla 1997: inverse quadratic
+  interpolation where it is safe, halving otherwise), and a root kept
+  only where the residual has fallen to a millionth of its value at the
+  ends of the bracket (or, cut from a cell of the grid at its critical
+  point, of that cell, where it is zero to the precision of the data or
+  within twice its slope times the spacing of floats): across a jump
+  between pieces it stays as large, at a pole it grows. Where h keeps
+  its sign across a cell of the grid and its derivative in the unknown,
+  which SymPy gives, changes sign, the critical point between is sought
+  the same way: two roots lie on either side where h changes sign
+  there. A point where h is zero to the precision of its data,
+  |left − right| ≤ 8 ε size, is a root without a change of sign: at a
+  finite end, a root, double where the critical point beside it, inside
+  or beyond the end, extrapolated from the slope there, is such a point
+  too, every root in the band around it then being that one; at a
+  critical point, a double root; two roots whose middle is such a
+  point, one root, double where it holds a critical point or two
+  changes of sign (an end beside one crossing is otherwise a simple
+  root, the other lying beyond the end). A residual zero to
+  that precision over a whole stretch (identically 0, or over the whole
+  interval searched, as when the search is narrower than the band where
+  a double root holds to that precision) is no root. The size sums
+  |p ∂h/∂p| over the inputs, coefficients and constants (0 where p is
+  0), and the magnitudes of the terms of both members. One
+  root, double or not, gives the value; none, several, such a stretch,
+  or a residual undefined inside a bracket give NaN and a `RootWarning`
+  that counts each case. The threshold temperature of contrail
+  formation at liquid saturation (U = 1) is the double root on the end
+  T_LM, exactly. Domains stated by sources apply to the root found, as
+  to any result (`outside=`); where the inputs lie outside them, the
+  root is not sought with `outside="nan"`, and `"raise"` raises first.
+  The terms of this search (zero to the precision of the data, double
+  root, stretch, critical point, kink, pole) are defined in
+  [the rosetta](rosetta.md#roots-of-an-implicit-equation).
 - **A physical domain on the output selects the root.** KEYPS has two
   real roots for every ζ, one negative: φm ≥ 0, the wind shear of a wind
   increasing with height, keeps the one the source means. Without such a
@@ -284,6 +331,57 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   validity domain: it narrows what the domains and the kind allow, never
   widens it, except the sweep of an open end. An explicit formulation
   refuses it.
+- **A crossing selects one of several roots**: with
+  `root = { crossing = "rising" }`, the equation gives the root where
+  left − right, as it is written, goes from below zero to above as the
+  unknown grows; with `"falling"`, from above to below. A double root,
+  where it touches zero, is both. No root of that crossing, several, a
+  residual zero over a stretch or undefined inside a bracket give NaN and
+  a `RootWarning`. The crossing is read on the sign of the residual on
+  either side of the root, clear of its rounding, rather than on its
+  slope, which jumps at a kink and is zero at a triple root. Equations 13
+  and 14 of Schumann (1996) give the points where the mixing line of a
+  contrail, through the ambient air, crosses the saturation curves: the
+  plume reaches saturation where the curve passes above the line (L1 over
+  liquid water, I1 over ice, rising) and leaves it where the curve falls
+  below (L2 and I2, falling)
+  (`schumann1996_plume_water_saturation_onset_temperature`):
+
+  ```toml
+  root = { crossing = "rising" }
+  ```
+
+  *Why a crossing rather than a rank.* Roots counted from the bottom
+  change number when one of them disappears: in ambient air
+  supersaturated over liquid water, L2 no longer exists, and the first
+  root is L1, a wrong value given without a word. The crossing belongs to
+  the root itself, and says that it is absent. The same confusion is known
+  in equations of state, where a liquid and a vapour density solve one
+  equation: "there is no root for the phase of interest at the specified
+  conditions (the only root is the wrong root)", write Topliss, Dimitrelis
+  and Prausnitz (1986), who reject a root by the sign of the slope of the
+  pressure there
+  ([*Computational aspects of a non-cubic equation of state for
+  phase-equilibrium calculations*](https://escholarship.org/uc/item/8zk06774),
+  LBL-22470). Solvers of differential equations choose the zeros of an
+  event the same way: the `direction` of SciPy's `solve_ivp` and of
+  MATLAB's event functions.
+
+  Between two neighbouring simple roots, a continuous residual keeps its
+  sign, so that their crossings are opposite: a crossing is enough for two
+  roots, not for the three of an S-shaped curve, two of which share it
+  (narrow the interval by a domain), nor for two roots on either side of a
+  pole. `root` is a table, so that another way of selecting a root may
+  join it.
+
+  The crossing enters the identity of the formulation (its signature): two
+  entries of one equation with different crossings are no duplicates, and
+  the signature of an entry without one stays as it was. In a system, such
+  an equation is solved for that root as a function of its inputs, its
+  derivatives −h_x/h_y there, so that Newton's method cannot reach another
+  root ([Systems of equations](#systems-of-equations)); the starting
+  values must be such that the root exists. `monotonicity` does not try
+  it. Its rendering (`render`) says which root it gives.
 - **Calls**: an implicit equation may call explicit formulations
   (`calls`, see [Formulations calling others](#formulations-calling-others))
   and pass its unknown in their arguments. Fairall et al. (1978) write
@@ -305,25 +403,36 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   as written (`written_members`).
 - **Duplicates**: two entries of one equation, members swapped or the
   unknown named otherwise, are refused at load, as for explicit
-  formulations.
+  formulations. The crossing of the root is part of the equation where
+  it is written, reversed when the members are swapped: an entry with a
+  crossing is no duplicate of the same equation without one, even where
+  it has one root only.
 - **Limits**: one unknown, the output. An implicit equation is solved
   for its output, not inverted (`invert` refuses it); it is no part of
   a composition, a call or a branch, and takes no part in a relation of
   equivalence or proportionality.
   `compare`, `partial` and `compose` pass no `search=`: an implicit
-  equation compared there needs its root selected by a physical domain
-  or its kind. Roots closer than the grid's step (a factor of 10^(1/16)
-  on the geometric grids, a 63rd of a finite interval on the linear one)
-  or a double root, without a change of sign, escape the search; a jump
-  smaller than a millionth of the residual's change across its bracket
-  is taken for a root. A root costs a few hundred evaluations of the
-  members: some 40 µs a point for KEYPS on a laptop, over a thousand
-  times an explicit form, which counts in a dense plot.
+  equation compared there needs its root selected by a physical domain,
+  its kind or its crossing. Two critical points in one cell of the grid (a factor of
+  10^(1/16) on the geometric grids, a 63rd of a finite interval on the
+  linear one; its ends count, where the slope is exactly 0 at both)
+  escape the search, as do two roots on either side of a pole in one
+  cell; a jump smaller than a millionth of the residual's change across
+  its bracket is taken for a root; the size of the terms
+  does not see a compensation buried under a function, such as the
+  terms of an exponent, so that the criterion of a zero may miss a root
+  of an end there by a few roundings. A root costs a few hundred
+  evaluations of the members and of the derivative: some 60 µs a point
+  for KEYPS on a laptop, two to three times a search of the changes of
+  sign alone and over a thousand times an explicit form, which counts
+  in a dense plot; the first evaluation compiles a derivative for each
+  input, coefficient and constant (one to two seconds for IFS 3.25).
 - `Formulation.implicit` tells an implicit equation, `equation_members`
   gives its two members, `written_members` the same with each call kept
-  as written; `search(implicit=True)` finds them, and the
-  indicators count those whose unknown a physical domain or its kind
-  bounds.
+  as written, `root_crossing` the crossing of its root;
+  `search(implicit=True)` finds them, and the
+  indicators count those whose unknown a physical domain, a relative
+  bound or its kind bounds.
 
 ### Composed formulations
 
@@ -675,6 +784,19 @@ assumptions = ["The specific heat of liquid water is taken as constant, its valu
   `search(assumption="ideal gas*")` finds the formulations that assume an
   ideal gas. The source an assumption refers to is linked to the
   formulation (`uses`, `used_by`) and found by `search(source=...)`.
+- **A source rarely restates the assumptions and approximations that
+  are classical in the trade it addresses**: in meteorology, an
+  approximate formula may hold only over a range of pressure the source
+  does not give, for a vapour pressure small beside the pressure
+  (e ≪ p), or near the surface. Look for these whenever a formula is
+  entered, and write them with their status.
+- **When an assumption makes a formula approximate, its deviation is
+  measured, never guessed**: by a relation `approximates` to the
+  formulation it approximates, when a source states the deviation
+  ([Relations](#relations)); otherwise by a comparison that nomogram
+  computes (`nomogram.comparison.compare`), which is an observation and
+  which a documentation page may show. Neither becomes a validity
+  domain.
 
 ### Formulations by branches
 
@@ -728,7 +850,12 @@ states:
   `[notations]` convention (`"wmo"`). The marks a source puts on a symbol
   are kept: the bar of a mean and the overline of a mean of a product,
   which sources of turbulence write to tell a mean from a fluctuation,
-  the hat of an estimate, a calligraphic letter (`L = '\mathcal{L}'`). A
+  the hat of an estimate, a calligraphic letter (`L = '\mathcal{L}'`).
+  When nomogram cannot print a mark yet, the notation goes without it,
+  the `note` of the citation names the mark the source writes, and an
+  issue asks for its support: a notation may use only the LaTeX
+  commands common to MathJax, KaTeX and matplotlib's mathtext
+  ([Which LaTeX](display.md#which-latex)), which the loader checks. A
   symbol is printed as given: one that adds or subtracts is written in
   parentheses, so that a product or a power keeps it whole
   (`U = '\left(\bar{u} - u_s\right)'`). A note, in plain text, writes the
@@ -756,8 +883,9 @@ states:
 A source cited for a domain or a unit must be one of the citations: the
 link is never implicit. **By default, domains of different citations
 combine by union** (a value is inside if one source says so); the
-domains of one citation apply together, and physical domains always
-apply. Bounds on the output combine apart from those on the inputs: the
+domains of one citation apply together. Physical domains combine with no
+citation: `basis="physical"` applies them alone, `basis="all"` with the
+stated ones. Bounds on the output combine apart from those on the inputs: the
 union runs on the inputs over the citations that bound them, and on the
 output over those that bound it, and a value is outside if either
 places it there. A source that only bounds the output thus never widens
@@ -996,6 +1124,15 @@ One rule keeps the kinds consistent over time, whoever adds them:
 - **The definition follows the source and keeps its qualifiers**
   (altimetric, thermodynamic, with respect to ice), with the article or
   equation it comes from.
+- **A symbol does not tell the quantity.** When a source writes a
+  symbol (T, T\*, q\*) without saying which quantity it stands for (a
+  temperature or a potential temperature, a specific humidity or a
+  mixing ratio), the kind follows what the source's text, units and
+  equations give, and a note says that the source is not explicit. The
+  earlier source it takes its formulas from is read, and the note
+  records what that source says. Look-alike quantities get sibling
+  kinds: the temperature scales of similarity theory written T\*, θ\* or
+  θv\* never feed one another, and each citation keeps its own notation.
 
 `search` finds a trade term by its term, and every meaning names its
 kind ([search.md](search.md)); [rosetta.md](rosetta.md#ambiguous-trade-terms)
@@ -1079,7 +1216,10 @@ matches = [
 ```
 
 `relation` is a SKOS relation (`exact`, `close`, `broad`, `narrow`) and
-`verified` the date the link was last checked.
+`verified` the date the link was last checked. A link belongs to the
+entry it identifies and is never copied to another: a variable has none
+of its own and takes that of its quantity kind
+([the rosetta](rosetta.md#external-links)).
 
 
 ## Relations
@@ -1209,7 +1349,7 @@ source (`method="fixed-point"`); see `nomogram.systems`.
 A chain without a loop, in which no equation reads a variable before the
 equation giving it, is a system too, with no unknown and no `start`: its
 equations are solved in order, an implicit one by the search of its root,
-its relative bounds included. The threshold temperature of contrail
+its relative bounds included, and its crossing where it has one. The threshold temperature of contrail
 formation from the slope of the mixing line and the humidity is one, its
 maximum first (Schumann 1996, equations 10 and 11).
 

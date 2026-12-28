@@ -32,7 +32,7 @@ SYSTEM = "coare36_surface_layer"
 #: The kinds of the branch drawn in docs/graphs.md.
 BRANCH = ["RelativeHumidity", "RelativeHumidityWithRespectToIce"]
 #: The kinds the family contrail adds, drawn in docs/contrails.md, with
-#: the provisional kinds it takes.
+#: the slope of the mixing line, a kind of QUDT it takes.
 CONTRAIL = [
     "OverallPropulsionEfficiency",
     "LowerHeatingValue",
@@ -46,6 +46,10 @@ CONTRAIL = [
     "ContrailMaximumThresholdTemperatureWithRespectToIce",
     "ContrailThresholdTemperature",
     "ContrailThresholdTemperatureWithRespectToIce",
+    "ContrailPlumeWaterSaturationOnsetTemperature",
+    "ContrailPlumeWaterSaturationEndTemperature",
+    "ContrailPlumeIceSaturationOnsetTemperature",
+    "ContrailPlumeIceSaturationEndTemperature",
     "ContrailCriticalTemperatureAtFixedMixing",
     "ContrailCriticalRelativeHumidity",
 ]

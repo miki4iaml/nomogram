@@ -181,9 +181,10 @@ def test_an_inversion_carries_the_tolerance_with_its_bound() -> None:
     assert domain.bounds["T"] == pytest.approx((273.15, 323.15))
     # A difference: the same in K as in degC.
     assert domain.tolerance["T"] == (0.5, 0.1)
-    # The source's bound on its output and the image of t coincide: the
-    # source's bound wins, with its tolerance.
-    assert domain.tolerance["e"] == (1.0, 1.0)
+    # The source's bound on its output and the image of t coincide: both
+    # hold, within 1 hPa and within the images of 0.5 K and 0.1 K, so that
+    # the narrower of the two tolerances is left at each end.
+    assert domain.tolerance["e"] == pytest.approx((1.0, 0.2))
     # 100.15 hPa gives 50.075 degC, within both tolerances; 100.5 hPa gives
     # 50.25 degC, beyond the 0.1 K of T though within the 1 hPa of e.
     assert not math.isnan(float(inverse.evaluate(e=Q_(100.15, "hPa")).magnitude))

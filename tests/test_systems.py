@@ -13,7 +13,12 @@ import numpy as np
 import pytest
 
 from nomogram.catalog import load_catalog
-from nomogram.model import Formulation, OutOfDomainError, ValidityWarning
+from nomogram.model import (
+    Formulation,
+    OutOfDomainError,
+    ScaleConversionError,
+    ValidityWarning,
+)
 from nomogram.systems import (
     CONVERGED,
     ITERATED,
@@ -313,6 +318,38 @@ def test_no_solution_gives_nan_and_a_warning() -> None:
     assert math.isnan(solution["y"].magnitude)
 
 
+def test_two_solutions_that_have_vanished_never_converge() -> None:
+    # y = y - (y - 1)^2 - e: 1 is a double solution for e = 0, and there is
+    # none for e > 0, however small the residual, e, at y = 1.
+    f = formulations(
+        entry("fx", "y", "x", ["y"]), entry("fy", "x - (x - 1)**2 - a", "y", ["x", "a"])
+    )
+    system = System("s", "s", (Equation(f["fx"]), Equation(f["fy"])), start={"y": "2"})
+    solution = system.evaluate(a=Q_(0.0, "dimensionless"))
+    assert solution.status == CONVERGED
+    assert one(solution["y"]) == pytest.approx(1.0, abs=1e-6)
+    a = Q_(np.logspace(-14, -4, 41), "dimensionless")
+    with pytest.warns(ConvergenceWarning):
+        solution = system.evaluate(a=a)
+    assert (np.asarray(solution.status) != CONVERGED).all()
+    assert np.isnan(np.asarray(solution["y"].magnitude)).all()
+
+
+def test_a_residual_at_its_rounding_converges() -> None:
+    # y = a + ln(1 + y) / 2: the rounding of 1 + y leaves a residual above 8
+    # epsilons of y, which steps keep lowering by less and less.
+    f = formulations(
+        entry("fx", "ln(1 + y)", "x", ["y"]), entry("fy", "a + x / 2", "y", ["x", "a"])
+    )
+    system = System("s", "s", (Equation(f["fx"]), Equation(f["fy"])), start={"y": "a"})
+    a = np.append(np.logspace(-5, 0, 400), 0.0004763419719494039)
+    solution = system.evaluate(a=Q_(a, "dimensionless"))
+    assert (np.asarray(solution.status) == CONVERGED).all()
+    assert int(np.max(solution.iterations)) < 10
+    y = np.asarray(solution["y"].magnitude)
+    assert y - np.log1p(y) / 2 == pytest.approx(a, rel=1e-10)
+
+
 def test_the_root_found_depends_on_the_start() -> None:
     # y = y**2: 0 and 1, each found from a start near it.
     system = System(
@@ -558,9 +595,12 @@ def test_an_implicit_unknown_stays_where_its_root_is_sought() -> None:
     assert keyps.evaluate(zeta=solution["zeta"]).magnitude == pytest.approx(
         phi, rel=1e-12
     )
-    with pytest.warns(ConvergenceWarning, match="1 undefined"):
-        outside = system.evaluate(start={"Phi_M": one(-3.0)}, z0=one(-0.1))
-    assert outside.status == UNDEFINED
+    # A first guess beyond where its root is sought starts the passes of
+    # the fixed point again, which seek the root there: the same solution,
+    # never the negative root.
+    outside = system.evaluate(start={"Phi_M": one(-3.0)}, z0=one(-0.1))
+    assert outside.status == CONVERGED
+    assert outside["Phi_M"].magnitude == pytest.approx(phi, rel=1e-12)
 
 
 def test_newton_steps_are_not_the_passes_of_the_source() -> None:
@@ -707,6 +747,18 @@ def test_scale_slopes_near_the_bounds_of_a_scale() -> None:
     assert back_slope == pytest.approx([1.0], abs=1e-3)
 
 
+def test_the_slope_of_a_conversion_at_both_ends_of_its_bounds() -> None:
+    from nomogram.systems import _slope
+
+    def square(value: np.ndarray) -> np.ndarray:
+        return np.where((value >= 1.0) & (value <= 3.0), value**2, np.nan)
+
+    # Nothing converts below 1 nor above 3: the slope is taken from within.
+    value = np.array([1.0, 2.0, 3.0])
+    slope = _slope(square, value, square(value))
+    assert slope == pytest.approx([2.0, 4.0, 6.0], abs=1e-5)
+
+
 def test_links_and_first_guesses_are_checked_when_built() -> None:
     with pytest.raises(ValueError, match="x given as DimensionlessRatio cannot feed"):
         System(
@@ -755,6 +807,37 @@ def test_a_nan_input_gives_nan_silently() -> None:
 def test_values_taken_as_they_are() -> None:
     system = linear()
     assert system.evaluate(scale="ignore", a=one(7.0), b=one(4.0)).status == CONVERGED
+
+
+def test_a_value_taken_as_it_is_must_be_written_as_its_scale_writes_it() -> None:
+    # Weiss and Price take a Practical Salinity, a bare number: 35 g/kg
+    # would be read as 0.035.
+    from bundled_catalog import with_families
+
+    document = SOURCE.replace("references.src", "references.test_source") + entry(
+        "excess",
+        "p - 0.01",
+        "d",
+        ["p"],
+        input_kinds={
+            "p": 'kind = "SaturationVapourPressureOverSeaWater", unit = "ATM"'
+        },
+    ).replace('reference = "src"', 'reference = "test_source"')
+    loaded = with_families(("sea-water",), document).formulations
+    weiss = loaded["weiss_price1980_vapour_pressure"]
+    p = weiss.output.identifier
+    system = System(
+        "sea",
+        "Two explicit equations",
+        (Equation(weiss), Equation(loaded["excess"], bind={"p": p})),
+        start={},
+    )
+    t = Q_(290.0, "K")
+    solved = system.evaluate(scale="ignore", T=t, S=one(35.0))
+    alone = weiss.evaluate(scale="ignore", T=t, S=one(35.0))
+    assert solved[p].magnitude == alone.magnitude
+    with pytest.raises(ScaleConversionError, match="S is taken as given"):
+        system.evaluate(scale="ignore", T=t, S=Q_(35.0, "g/kg"))
 
 
 # --- The systems of a catalog --------------------------------------------

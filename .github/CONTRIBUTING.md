@@ -49,6 +49,26 @@ These rules bind every contributor, whatever the tool used:
   stays short and within what the notice allows, the document is not
   reproduced.
 
+## Comparisons in the documentation
+
+When a page, a figure or a table compares formulations, the reference of
+the comparison is one that an institution designates, chosen after a
+review of the literature. The page lists the formulations in use and the
+institutions that designate them, and says where they differ or
+contradict one another, as the
+[rosetta stone of the vocabulary](../docs/rosetta.md) does for terms.
+The reference of a trade (WMO for meteorological measurements) is not
+taken by default: it is first compared with standards of wider scope
+(ISO, IAPWS...), and the page states where they disagree. The reference
+is checked to be within its validity domain at the points compared. A
+formulation an instrument maker uses is not the reference; when one is
+shown, the text names the institution's reference first.
+
+Each formulation is then given by its signed deviation from the
+reference ("deviates from the reference by +2.1 %"), never by a
+judgement such as "too strong": the reference is only the point of
+comparison, and a simplification a source assumes is not an error.
+
 ## Prerequisites
 
 - Python 3.12 or later.
@@ -75,6 +95,37 @@ the format `protee-node-link/0` (`tests/data/`), whose digest they
 check. protee, which owns the format and draws the graph figures of
 the documentation, is no dependency, not even a development one: the
 figures are drawn outside the lock (see [Commands](#commands)).
+
+## Adding a dependency
+
+No dependency is added without the maintainer's explicit approval
+(AGENTS.md). A proposal measures rather than assumes (metadata on PyPI,
+`uv tree`, a trial with `uvx` or `uv run --with`, without changing the
+project) and covers:
+
+1. **Need**: does the standard library, or a package already in
+   `uv.lock`, suffice? If so, stop there.
+2. **Licence**: the SPDX expression of its metadata, compatible with
+   BSD-3-Clause; a strong copyleft is stated explicitly.
+3. **Cost**: its transitive dependencies and its size, against the
+   structural constraint: the core installs on an offline workstation,
+   without heavy dependencies.
+4. **Portability**: wheels, or pure Python, for Windows, Linux and
+   macOS, and for every Python version of the CI matrix.
+5. **Health and security**: recent activity, number of maintainers,
+   security advisories (OSV), publisher; for a GitHub Action, a
+   verified publisher and a pin by commit SHA.
+6. **Placement**: the core, avoided unless strongly justified; an
+   extra, imported lazily inside the functions that need it, with an
+   explicit message when it is missing; the `dev` group for tooling,
+   preferably through a local `uv run --frozen` hook, so that `uv.lock`
+   stays the single source of versions.
+7. **Alternatives**: at least one, with its advantages and constraints.
+
+Once approved: `uv add`, with `--dev` or `--optional <extra>` as placed,
+and an explicit lower bound; `uv.lock` shows only the expected package
+and the transitive ones announced; a `CHANGELOG.md` entry if the change
+is visible to users.
 
 ## Local checks
 
@@ -303,7 +354,13 @@ rationale.
   package profile — pure Python, light dependencies, diverse target
   audiences — which makes integration cheap and portability a real
   concern. Do not align this matrix with that of a heavier repository
-  for the sake of uniformity: the package profile decides.
+  for the sake of uniformity: the package profile decides. The Python
+  versions in bugfix that the matrix does not cover yet (3.14 and 3.15
+  in December 2026) are tested apart, monthly and on demand, by the
+  `python-bugfix.yml` workflow: neither required nor run on pull
+  requests, it promises nothing and does not grow the CI; it warns
+  ahead of the version the matrix will take next, and its failures are
+  looked at with the monthly Dependabot updates.
 - **Contributor signatures**: a squash merge produces a commit signed
   by GitHub, which hides the commits of the pull request; the
   `signatures` CI job therefore requires each of them to be signed and
@@ -338,8 +395,11 @@ By participating, you agree to uphold it.
 
 ## Coding agents
 
-This project uses coding agents; every contribution is reviewed and
-signed by a human contributor. No tool attribution is added to commits
+This project uses coding agents; every contribution made with them is
+signed by a human contributor, who answers for it, and accepted before
+it is merged: on reading its diff, or against acceptance criteria that
+contributor set beforehand (checks green, scope respected, text clear).
+No tool attribution is added to commits
 or pull requests: the human signature commits the contributor,
 whatever the tool used.
 

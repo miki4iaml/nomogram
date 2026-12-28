@@ -7,7 +7,7 @@ sources below. Never edit it by hand.
 
 Quantity kinds and unit definitions are extracted from QUDT —
 Quantities, Units, Dimensions and Types, by QUDT.org
-(<https://qudt.org>), release 3.5.4, licensed under CC BY 4.0
+(<https://qudt.org>), release 3.5.5, licensed under CC BY 4.0
 (<https://creativecommons.org/licenses/by/4.0/>).
 
 Changes: a subset of quantity kinds and units was selected and
@@ -37,9 +37,9 @@ height); and, when QUDT lacks them, units (`LOCAL_UNITS`) and provisional
 kinds (`LOCAL_KINDS`, with the pull request that proposes each to QUDT,
 `pending`), written with `"iri": null`: one unit, g/(kg·K),
 `GM-PER-KiloGM-K`, for the moisture the exhaust of an aircraft adds per
-degree, and the two slopes of the criterion of contrail formation,
-`MixingLineSlope`, merged by QUDT and awaiting its next release, and
-`SaturationVapourPressureSlope`, pending its pull request.
+degree, and no provisional kind since QUDT 3.5.5, which holds the two
+slopes of the criterion of contrail formation, `MixingLineSlope` and
+`SaturationVapourPressureSlope`.
 
 ## UCUM codes
 
@@ -52,6 +52,6 @@ and License, Version 1.1 (<https://ucum.org/license>).
 ## CF standard names
 
 Standard names and canonical units are extracted from the
-[CF standard name table](https://cfconventions.org/Data/cf-standard-names/95/build/cf-standard-name-table.html)
-version 95, published under
+[CF standard name table](https://cfconventions.org/Data/cf-standard-names/96/build/cf-standard-name-table.html)
+version 96, published under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).

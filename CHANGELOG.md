@@ -8,6 +8,108 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-28
+
+Every solution of an inverse or of an implicit equation, or a plain
+statement that there is not exactly one. Three results:
+
+- An inverse gives the set of solutions of a target
+  (`NumericalInverse.solutions()`): a point, an interval, two points or
+  none. The liquid fraction of the IFS is 0 at every temperature below
+  250.16 K: `solutions()` gives that interval, where version 0.11 gave
+  one of its ends.
+- An implicit equation with two roots gives the one its source means, by
+  the direction in which the residual crosses zero there: the plume of a
+  contrail reaches saturation at one temperature and leaves it at a
+  lower one, over liquid water (equation 13 of Schumann, 1996) and over
+  ice (equation 14). Where that root
+  does not exist, the answer is NaN, never the other root.
+- A formulation given by its source for one regime answers in that
+  regime only: 33 formulations, stable or unstable, give NaN in the
+  other one.
+
+Six changes are **incompatible**, marked below.
+
+### Added
+
+- `NumericalInverse.solutions()` gives the set of solutions of each
+  target, a `SolutionSet`: a point, an interval (on a constant branch),
+  two points (across a small step back) or none.
+- An implicit equation may select its root by the direction in which the
+  residual crosses zero, `root = { crossing = "rising" }` or `"falling"`
+  (`Formulation.root_crossing`,
+  [the guide](docs/catalog.md#implicit-equations)).
+- Equations 13 and 14 of Schumann (1996): the temperatures at which the
+  plume of a contrail reaches and leaves saturation, over liquid water
+  and over ice (`schumann1996_plume_water_saturation_onset_temperature`
+  and three others).
+- `monotonicity` says whether the monotonicity proven is strict
+  (`strict`), and lists the constant branches (`plateaus`) and the jumps
+  between branches (`jumps`).
+- A workflow, monthly or on demand, tests Python 3.14 and 3.15 too; the
+  versions supported remain 3.12 and 3.13.
+
+### Changed
+
+- **Incompatible**: `NumericalInverse.evaluate` gives NaN and a
+  `RootWarning` where the solutions form an interval, no longer one of
+  its ends; `solutions()` gives the interval. This concerns any source
+  with a constant branch, such as the mixed-phase fraction of the IFS,
+  the isothermal layers of the standard atmospheres, and roughness
+  lengths and Charnock coefficients of COARE.
+- **Incompatible**: `monotonicity` says `"proven"` for a function with
+  constant branches too; `strict` tells the difference.
+- **Incompatible**: `invert` refuses an empty or reversed search
+  interval.
+- **Incompatible**: 33 formulations given by their sources for one
+  regime, stable or unstable, give NaN in the other one: 28 functions of
+  z/L, the gradient functions of Fleagle and Businger (1980) and Long
+  (1984), and the evaporation duct heights of Paulus (1989).
+  `outside="ignore"` still computes the explicit ones.
+- **Incompatible**: an implicit equation finds two roots closer than the
+  step of its grid, and gives NaN and a `RootWarning`, "several roots",
+  where it gave one of them or said "no root" (the threshold temperature
+  of Schumann (1996) at saturation, for a T_LM that does not match the
+  slope G). Its evaluation takes two to three times as long.
+- **Incompatible**: `invert` follows the domains of its source, those of
+  several citations and of the formulations it calls included. The
+  inverse of `dyer_hicks1970_richardson_number_unstable` is now
+  numerical, with no closed form, and stops at z/L = -1; that of
+  `iso2533_temperature`, not monotonic with height, raises an error
+  without a `search` interval, where it covered -2 to 2 km only.
+- The gradient functions of Dyer and Hicks (1970) hold from z/L = -1 to
+  0, no longer to -0.01, the first value of their table.
+- QUDT 3.5.5 and the CF standard name table 96 replace 3.5.4 and 95.
+  `MixingLineSlope` and `SaturationVapourPressureSlope`, provisional until
+  now, are QUDT's; no provisional kind is left.
+
+### Fixed
+
+- `invert` keeps a closed form only if the source is strictly monotonic
+  over the values its domains admit: a dome, such as the density of fresh
+  water around 4 °C, gave NaN without a warning for values with two
+  solutions.
+- The inverse of `goff1957_ice` covers its whole domain, 173.15 to
+  273.16 K; that of `schumann1996_maximum_threshold_temperature_fit` no
+  longer answers beyond its own.
+- `invert` no longer searches without end for some closed forms (the
+  thermal conductivity of ISO 2533, the stable gradient function of
+  Grachev et al. 2007): their inverses are numerical.
+- `NumericalInverse.evaluate` gave a wrong value, or NaN, for some targets
+  at a junction between branches or within a gap, and for solutions far
+  smaller than the search interval. `invert` missed a step back at a
+  junction where the proof of monotonicity does not conclude.
+- An implicit equation finds a double root, where its residual touches
+  zero without crossing it: the threshold temperature of Schumann (1996)
+  at saturation is exactly T_LM. It no longer loses a root next to a fixed
+  junction.
+- A `System` no longer converges where two solutions have just vanished,
+  nor beyond a relative bound of its unknown (T_LC ≤ T_LM).
+- `monotonicity` no longer proves monotonic some functions that are not: a
+  jump across a pole, a branch that holds at one point only, a root of an
+  implicit equation that passes to another. Its verdict no longer depends
+  on the scale of the units.
+
 ## [0.11.0] - 2026-12-01
 
 The graphs of the catalog, for the drawings of protee, and a fuller
@@ -2360,7 +2462,8 @@ First release.
 - Expressions accept `log10`, written `\log_{10}` in LaTeX.
 - README: usage example.
 
-[Unreleased]: https://github.com/miki4iaml/nomogram/compare/v0.11.0...develop
+[Unreleased]: https://github.com/miki4iaml/nomogram/compare/v0.12.0...develop
+[0.12.0]: https://github.com/miki4iaml/nomogram/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/miki4iaml/nomogram/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/miki4iaml/nomogram/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/miki4iaml/nomogram/compare/v0.8.0...v0.9.0

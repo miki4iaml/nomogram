@@ -1077,6 +1077,18 @@ def test_a_value_agrees_with_its_definition(fields: str) -> None:
     assert constant.definition is not None
 
 
+def test_a_definition_is_converted_to_the_unit_of_its_constant() -> None:
+    fields = (
+        'nature = "conventional"\nvalue = {}\n'
+        'definition = "R_v - R_d"\nconstants = ["R_d", "R_v"]'
+    )
+    # 461.5250 - 287.0597 = 174.4653 J/(kg K).
+    kilojoules = derived(fields.format("0.1744653"), "KiloJ-PER-KiloGM-K")
+    assert load_catalog([kilojoules]).constants["c"].value == 0.1744653
+    with pytest.raises(CatalogError, match=r"constants\.c"):
+        load_catalog([derived(fields.format("174.4653"), "KiloJ-PER-KiloGM-K")])
+
+
 @pytest.mark.parametrize(
     ("fields", "message"),
     [
@@ -1287,9 +1299,9 @@ coefficients = {{ c = 0.6 }}
 def test_a_domain_reached_two_levels_down_counts() -> None:
     from nomogram.catalog import _reaches_domain
 
-    # The relative humidity calls the saturation in moist air, a
-    # composition whose domain is that of Sonntag (1990).
-    f = CATALOG.formulations["wmo_relative_humidity_from_dew_point"]
+    # The friction velocity calls the profile function, defined by branches
+    # whose domains are those of the stable and the unstable regime.
+    f = CATALOG.formulations["coare36_friction_velocity"]
     assert not f.domains
     assert not any(p.formulation.domains for p in f.parts)
     assert _reaches_domain(f)
@@ -1304,8 +1316,8 @@ def test_stats_counts_the_indicators_of_the_design_goals() -> None:
         "2. Validity, scale and sources stated, never invented",
         "  formulations with a validity domain: 1 of 3",
         (
-            "  implicit equations with their unknown bounded by a physical domain"
-            " or its kind: 0 of 0"
+            "  implicit equations with their unknown bounded by a physical domain,"
+            " a relative bound or its kind: 0 of 0"
         ),
         "  inputs on a conventional scale with their scale recorded: 1 of 2",
         "  references checked against the source: 1 of 2",

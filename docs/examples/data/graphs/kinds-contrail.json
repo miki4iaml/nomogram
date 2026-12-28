@@ -5,7 +5,7 @@
   "format": "protee-node-link/0",
   "producer": {
    "name": "nomogram",
-   "version": "0.11.0"
+   "version": "0.12.0"
   },
   "language": "en",
   "prefixes": {
@@ -68,12 +68,6 @@
      "on": "node",
      "label": "nomogram kind",
      "description": "a kind QUDT lacks, declared by nomogram as a specialization of a QUDT kind or of a provisional one"
-    },
-    {
-     "id": "provisional",
-     "on": "node",
-     "label": "provisional kind",
-     "description": "a kind with no QUDT kind to specialize, admitted while a pull request adding it to QUDT is open, or merged and awaiting a QUDT release"
     }
    ]
   }
@@ -118,15 +112,15 @@
    "id": "kinds.MixingLineSlope",
    "label": "Mixing Line Slope",
    "type": "qudt:QuantityKind",
-   "origin": "provisional",
-   "nomogram:pending": "https://github.com/qudt/qudt-public-repo/pull/1621"
+   "origin": "qudt",
+   "iri": "http://qudt.org/vocab/quantitykind/MixingLineSlope"
   },
   {
    "id": "kinds.SaturationVapourPressureSlope",
    "label": "Saturation Vapour Pressure Slope",
    "type": "qudt:QuantityKind",
-   "origin": "provisional",
-   "nomogram:pending": "https://github.com/qudt/qudt-public-repo/pull/1622"
+   "origin": "qudt",
+   "iri": "http://qudt.org/vocab/quantitykind/SaturationVapourPressureSlope"
   },
   {
    "id": "kinds.SpecificEnergy",
@@ -194,6 +188,34 @@
   {
    "id": "kinds.ContrailThresholdTemperatureWithRespectToIce",
    "label": "Threshold Temperature of Contrail Formation with respect to Ice",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
+   "id": "kinds.ContrailPlumeWaterSaturationOnsetTemperature",
+   "label": "Temperature at which a Contrail Plume Reaches Water Saturation",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
+   "id": "kinds.ContrailPlumeWaterSaturationEndTemperature",
+   "label": "Temperature at which a Contrail Plume Leaves Water Saturation",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
+   "id": "kinds.ContrailPlumeIceSaturationOnsetTemperature",
+   "label": "Temperature at which a Contrail Plume Reaches Ice Saturation",
+   "type": "qudt:QuantityKind",
+   "origin": "nomogram",
+   "family": "contrail"
+  },
+  {
+   "id": "kinds.ContrailPlumeIceSaturationEndTemperature",
+   "label": "Temperature at which a Contrail Plume Leaves Ice Saturation",
    "type": "qudt:QuantityKind",
    "origin": "nomogram",
    "family": "contrail"
@@ -282,7 +304,7 @@
    "target": "http://www.wikidata.org/entity/Q11945244",
    "key": 0,
    "type": "skos:closeMatch",
-   "nomogram:verified": "2026-11-25"
+   "nomogram:verified": "2026-12-26"
   },
   {
    "source": "kinds.HeatingValue",
@@ -295,35 +317,35 @@
    "target": "http://www.wikidata.org/entity/Q107028650",
    "key": 0,
    "type": "skos:closeMatch",
-   "nomogram:verified": "2026-11-25"
+   "nomogram:verified": "2026-12-26"
   },
   {
    "source": "kinds.MassRatio",
    "target": "http://www.wikidata.org/entity/Q1563068",
    "key": 0,
    "type": "skos:closeMatch",
-   "nomogram:verified": "2026-11-25"
+   "nomogram:verified": "2026-12-26"
   },
   {
    "source": "kinds.SpecificEnergy",
    "target": "http://www.wikidata.org/entity/Q3023293",
    "key": 0,
    "type": "skos:closeMatch",
-   "nomogram:verified": "2026-11-25"
+   "nomogram:verified": "2026-12-26"
   },
   {
    "source": "kinds.SpecificEnergy",
    "target": "https://si-digital-framework.org/quantities/SENG",
    "key": 0,
    "type": "skos:exactMatch",
-   "nomogram:verified": "2026-11-25"
+   "nomogram:verified": "2026-12-26"
   },
   {
    "source": "kinds.Temperature",
    "target": "http://www.wikidata.org/entity/Q11466",
    "key": 0,
    "type": "skos:closeMatch",
-   "nomogram:verified": "2026-11-25"
+   "nomogram:verified": "2026-12-26"
   },
   {
    "source": "kinds.OverallPropulsionEfficiency",
@@ -376,6 +398,30 @@
   },
   {
    "source": "kinds.ContrailThresholdTemperatureWithRespectToIce",
+   "target": "kinds.Temperature",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.ContrailPlumeWaterSaturationOnsetTemperature",
+   "target": "kinds.Temperature",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.ContrailPlumeWaterSaturationEndTemperature",
+   "target": "kinds.Temperature",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.ContrailPlumeIceSaturationOnsetTemperature",
+   "target": "kinds.Temperature",
+   "key": 0,
+   "type": "qudt:specializationOf"
+  },
+  {
+   "source": "kinds.ContrailPlumeIceSaturationEndTemperature",
    "target": "kinds.Temperature",
    "key": 0,
    "type": "qudt:specializationOf"

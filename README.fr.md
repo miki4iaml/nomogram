@@ -29,9 +29,10 @@ chacune
 - **vérifiée** : dimensions et unités au chargement, équivalences
   prouvées symboliquement, monotonie prouvée par arithmétique
   d'intervalles, valeurs recoupées avec des références ;
-- **prête à l'emploi** : calculer, composer, inverser, dériver,
-  résoudre avec d'autres en système d'équations, tracer, comparer à ses
-  alternatives, et dessiner avec son système en graphe.
+- **prête à l'emploi** : calculer, composer, inverser (avec l'ensemble des
+  solutions quand il n'y en a pas exactement une), dériver, résoudre avec
+  d'autres en système d'équations, tracer, comparer à ses alternatives, et
+  dessiner avec son système en graphe.
 
 Conçu pour la confiance, pas pour la vitesse : montrer qu'un calcul est
 juste, et d'où il vient.
@@ -170,10 +171,10 @@ canoniques de la table des noms standard CF. Le paquet embarque un
 sous-ensemble de chaque source :
 
 - QUDT — Quantities, Units, Dimensions and Types, par QUDT.org
-  (<https://qudt.org>), version 3.5.4, sous licence
+  (<https://qudt.org>), version 3.5.5, sous licence
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ;
-- la [table des noms standard CF](https://cfconventions.org/Data/cf-standard-names/95/build/cf-standard-name-table.html),
-  version 95, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ;
+- la [table des noms standard CF](https://cfconventions.org/Data/cf-standard-names/96/build/cf-standard-name-table.html),
+  version 96, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ;
 - les codes UCUM des unités, tels que QUDT les donne : © Regenstrief
   Institute, Inc., [licence UCUM](https://ucum.org/license).
 

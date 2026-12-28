@@ -17,20 +17,31 @@ no equation gives are the **inputs** of the system.
 - ``method="newton"`` (default): Newton's method on the residuals of the
   unknowns, x - g(x) for an explicit equation, h for an implicit one (an
   implicit equation joins the unknowns of Newton's method even where it
-  gives an intermediate variable), damped by a backtracking line search
+  gives an intermediate variable; one that gives the root of a crossing,
+  :attr:`~nomogram.model.Formulation.root_crossing`, is solved for that root
+  instead, like an explicit equation, its derivatives -h_x / h_y there,
+  so that Newton's method cannot reach another root), damped by a
+  backtracking line search
   (Armijo) and vectorised over the values given. The chain rule assembles
   the Jacobian from the exact partial derivatives of each formulation,
   which SymPy derives and which are compiled once, and of each conversion
   of units; the slope of a conversion between conventional scales, a
   table or a polynomial, is a central difference. A set of values
   converges when every residual, relative to the size of its terms (the
-  values on each side, and the first-order contribution of each variable),
-  is below :data:`TOLERANCE`, or below :data:`FLOOR` where no step lowers
-  it further, at the rounding of its terms. The unknown of an implicit
+  values on each side, and the first-order contribution of each variable,
+  but for the root of a crossing), is below :data:`TOLERANCE`, a few
+  roundings of its terms, or below :data:`FLOOR` where the step Newton's
+  method still asks for is below :data:`STEP`, twice in a row or once
+  where no step lowers the residual further: beside two solutions that
+  have just met and vanished, the residual is as small, but the step is
+  not (but for an extreme curvature, a million times that of the unknown
+  squared). The unknown of an implicit
   equation stays where :meth:`~nomogram.model.Formulation.evaluate` seeks
-  its root (the physical domains on its output and the bounds of its
-  kind). Where a residual is undefined at the first guess, Newton's method
-  starts again from a few passes of the fixed point. Without convergence,
+  its root (the physical domains on its output, the bounds of its kind,
+  and its relative bounds, such as T_LC <= T_LM). Where a residual is
+  undefined at the first guess, or such an unknown lies beyond where its
+  root is sought, Newton's method starts again from a few passes of the
+  fixed point. Without convergence,
   with a singular Jacobian or a residual undefined, its results are NaN
   and a :class:`ConvergenceWarning` counts the sets of values by reason.
   Newton's method finds a solution near its start, the first guess the
@@ -74,6 +85,7 @@ from nomogram.model import (
     ScaleConversion,
     ValidityWarning,
     Variable,
+    _beyond_relative,
     _check_given,
     _check_options,
     _flag_beyond,
@@ -92,6 +104,7 @@ __all__ = [
     "OUTSIDE",
     "SINGULAR",
     "STATUS",
+    "STEP",
     "TOLERANCE",
     "UNDEFINED",
     "ConvergenceWarning",
@@ -101,12 +114,17 @@ __all__ = [
 ]
 
 #: Largest residual of a converged set of values, relative to the size of
-#: its terms.
-TOLERANCE = 1e-12
+#: its terms: 8 machine epsilons, as for the root of an implicit equation.
+TOLERANCE = 8.0 * float(np.finfo(float).eps)
 
-#: Largest relative residual accepted where no step lowers it further: the
-#: rounding of terms that nearly cancel.
+#: Largest relative residual accepted where only rounding is left to lower:
+#: that of terms that nearly cancel.
 FLOOR = 1e-8
+
+#: Largest step of Newton's method, relative to each unknown, for a residual
+#: accepted up to :data:`FLOOR`. A solution so close to 0 that rounding moves
+#: it by more is refused: its digits are lost.
+STEP = 1e-10
 
 #: Newton steps, by default, before a set of values is not converged.
 MAX_ITERATIONS = 50
@@ -135,7 +153,8 @@ _HALVINGS = 40
 _SINGULAR = 1e14
 
 #: Passes of the fixed point before Newton's method starts again, where a
-#: residual is undefined at the first guess.
+#: residual is undefined at the first guess, or an implicit unknown lies
+#: beyond where its root is sought.
 _RESTART = 3
 
 Method = Literal["newton", "fixed-point"]
@@ -145,8 +164,9 @@ class ConvergenceWarning(UserWarning):
     """A system was not solved for some sets of values: NaN there.
 
     Newton's method did not converge, met a singular Jacobian, a residual
-    undefined (a value beyond the domain of a function), or a first guess
-    outside where the root of an implicit equation is sought.
+    undefined (a value beyond the domain of a function), or an implicit
+    unknown outside where its root is sought, even after passes of the
+    fixed point.
     """
 
 
@@ -213,7 +233,10 @@ class Solution:
         :data:`NOT_CONVERGED`, :data:`SINGULAR`, :data:`UNDEFINED`
         (Newton's method), :data:`ITERATED` (the passes of a fixed point),
         or :data:`OUTSIDE` (inputs outside a domain, not solved);
-        :data:`STATUS` names them.
+        :data:`STATUS` names them. It speaks of the equations, not of the
+        validity of the result: a solution found outside a domain of an
+        equation is :data:`CONVERGED`, and its values NaN with
+        ``outside="nan"``.
     residual : numpy.ndarray of float
         The largest residual left, relative to the size of its terms.
     iterations : numpy.ndarray of int
@@ -597,11 +620,12 @@ class _Run:
         }
         # The unknowns of Newton's method: those of the system, then the
         # outputs of implicit equations, solved with them rather than for
-        # their roots at every step.
+        # their roots at every step, unless the equation gives the root of
+        # a crossing, which only a search for every root knows.
         self.unknowns = system.unknowns + tuple(
             e.output
             for e in system.equations
-            if e.formulation.implicit and e.output not in system.unknowns
+            if _joins(e.formulation) and e.output not in system.unknowns
         )
         self.computed = tuple(n for n in system.intermediates if n not in self.unknowns)
         self.links = {
@@ -695,10 +719,14 @@ class _Run:
         result, back = self.backs[i](raw)
         gradient = size = None
         if gradients is not None:
-            # An implicit equation never reaches here: it is an unknown.
+            # An implicit equation reaches here only with the crossing of
+            # its root; the others are unknowns.
             n = len(self.unknowns)
             gradient = np.zeros((rows.size, n))
-            partial = self._partials(formulation, taken, rows.size)
+            if formulation.implicit:
+                partial = self._root_partials(formulation, raw, taken, rows.size)
+            else:
+                partial = self._partials(formulation, taken, rows.size)
             size = np.zeros(rows.size)
             with np.errstate(all="ignore"):
                 for v in formulation.inputs:
@@ -758,6 +786,15 @@ class _Run:
                 for identifier, function in zip(identifiers, functions, strict=True)
             }
 
+    def _root_partials(
+        self, formulation: Formulation, y: Any, taken: Mapping[str, Any], size: int
+    ) -> dict[str, Any]:
+        """The partial derivatives of the root y of an implicit formulation,
+        -h_x / h_y at that root, in its units."""
+        h_y, h_x = self._members_derivatives(formulation, y, taken, size)
+        with np.errstate(all="ignore"):
+            return {name: -value / h_y for name, value in h_x.items()}
+
     def _members_derivatives(
         self, formulation: Formulation, y: Any, taken: Mapping[str, Any], size: int
     ) -> tuple[Any, dict[str, Any]]:
@@ -777,11 +814,14 @@ class _Run:
             ]
         return values[0], dict(zip(identifiers, values[1:], strict=True))
 
-    def state(self, x: Any, rows: Any, jacobian: bool) -> tuple[Any, ...]:
+    def state(
+        self, x: Any, rows: Any, jacobian: bool, relative_bounds: bool = True
+    ) -> tuple[Any, ...]:
         """At x: the residuals of the unknowns, the size of their terms, the
         Jacobian if asked, whether each implicit unknown lies where its root
-        is sought, every variable as the system holds it, and the values
-        each equation takes and gives."""
+        is sought (its relative bounds left aside unless ``relative_bounds``),
+        every variable as the system holds it, and the values each equation
+        takes and gives."""
         n = len(self.unknowns)
         known: dict[str, Any] = {}
         gradients: dict[str, Any] | None = {} if jacobian else None
@@ -805,9 +845,9 @@ class _Run:
         matrix = np.zeros((rows.size, n, n)) if jacobian else None
         for k, name in enumerate(self.unknowns):
             i = giver[name]
-            if self.system.equations[i].formulation.implicit:
+            if _joins(self.system.equations[i].formulation):
                 h, size, row, seen[i], here = self._implicit(
-                    i, k, x[:, k], known, gradients, rows
+                    i, k, x[:, k], known, gradients, rows, relative_bounds
                 )
                 residual[:, k], terms[:, k] = h, size
                 inside &= here
@@ -817,7 +857,12 @@ class _Run:
                 terms[:, k] = np.maximum(np.abs(x[:, k]), np.abs(given))
                 row = None
                 if gradient is not None:
-                    terms[:, k] = np.maximum(terms[:, k], size)
+                    # The root of a crossing counts the values on each side
+                    # only: its derivatives, -h_x / h_y, grow without bound
+                    # near a fold, where its root turns double, and would
+                    # hide any residual there.
+                    if not self.system.equations[i].formulation.implicit:
+                        terms[:, k] = np.maximum(terms[:, k], size)
                     row = -gradient
                     row[:, k] += 1.0
             if matrix is not None:
@@ -832,10 +877,12 @@ class _Run:
         known: Mapping[str, Any],
         gradients: Mapping[str, Any] | None,
         rows: Any,
+        relative_bounds: bool = True,
     ) -> tuple[Any, Any, Any, dict[str, Any], Any]:
         """The residual h of an implicit equation whose output is unknown k,
         the size of its terms, its row of the Jacobian, the values it takes
-        and gives, and whether the unknown lies where its root is sought."""
+        and gives, and whether the unknown lies where its root is sought
+        (its relative bounds left aside unless ``relative_bounds``)."""
         equation = self.system.equations[i]
         formulation = equation.formulation
         taken, slopes = self._taken(i, known, rows)
@@ -868,6 +915,10 @@ class _Run:
             size = np.maximum(size, linear)
         low, high = formulation._search_interval(None)
         inside = (y >= low) & (y <= high)
+        for index, side in formulation._relative_ends if relative_bounds else ():
+            # Exactly, as the search of its root takes it.
+            bound = taken[formulation.inputs[index].identifier]
+            inside &= ~_beyond_relative(y, bound, side, rounded=False)
         return first - second, size, row, {**taken, output.identifier: y}, inside
 
     def newton(self, first: Any, most: int, skip: Any) -> _Found:
@@ -875,9 +926,14 @@ class _Run:
 
         Where a residual is undefined at the first guess (an Obukhov length
         infinite where the first guess of the scales is 0, air and surface
-        alike), Newton's method starts again from a few passes of the fixed
-        point, which take the first guess a step along the source's own
-        procedure.
+        alike), or an implicit unknown lies beyond where its root is sought
+        (T_LC above T_LM), Newton's method starts again from a few passes
+        of the fixed point, which take the first guess a step along the
+        source's own procedure, and solve each implicit equation by the
+        search of its root. Where they give no value (a loop that is no
+        contraction takes U beyond 1), it starts again from the first
+        guess, the relative bounds left aside on the way and asked of the
+        solution.
         """
         x = first.copy()
         size = x.shape[0]
@@ -893,22 +949,46 @@ class _Run:
             moved = np.isfinite(x[undefined]).all(axis=1)
             status[undefined[moved]] = NOT_CONVERGED
             self._iterate(x, undefined[moved], status, left, steps, most)
+            lost = undefined[~moved]
+            if lost.size:
+                x[lost] = first[lost]
+                status[lost] = NOT_CONVERGED
+                self._iterate(x, lost, status, left, steps, most, relative_bounds=False)
+                solved = lost[status[lost] == CONVERGED]
+                if solved.size:
+                    inside = self.state(x[solved], solved, False)[3]
+                    status[solved[~inside]] = UNDEFINED
         return _Found(x, status, left, steps)
 
     def _iterate(
-        self, x: Any, active: Any, status: Any, left: Any, steps: Any, most: int
+        self,
+        x: Any,
+        active: Any,
+        status: Any,
+        left: Any,
+        steps: Any,
+        most: int,
+        relative_bounds: bool = True,
     ) -> Any:
         """Newton's steps on the rows given, in place; the rows whose
-        residual is undefined at their start."""
+        residual is undefined at their start, or whose implicit unknown lies
+        outside where its root is sought (its relative bounds left aside
+        unless ``relative_bounds``)."""
         undefined = np.array([], dtype=int)
+        # Rows whose last step was already at the rounding of the unknowns.
+        near = np.zeros(len(x), dtype=bool)
         for step in range(most + 1):
             if not active.size:
                 break
-            residual, terms, matrix, inside = self.state(x[active], active, True)[:4]
+            residual, terms, matrix, inside = self.state(
+                x[active], active, True, relative_bounds
+            )[:4]
             if step == 0:
                 # A first guess outside where an implicit equation's root is
-                # sought gives no solution there.
+                # sought gives no solution there: the passes of the fixed
+                # point start again from it.
                 status[active[~inside]] = UNDEFINED
+                undefined = active[~inside]
                 residual, terms, matrix = (
                     residual[inside],
                     terms[inside],
@@ -927,7 +1007,7 @@ class _Run:
             finite = np.isfinite(error) & np.isfinite(matrix).all(axis=(1, 2))
             status[active[~done & ~finite]] = UNDEFINED
             if step == 0:
-                undefined = active[~done & ~finite]
+                undefined = np.concatenate([undefined, active[~done & ~finite]])
             keep = ~done & finite
             if step == most or not keep.any():
                 break
@@ -940,9 +1020,21 @@ class _Run:
             if not rows.size:
                 break
             delta = np.linalg.solve(matrix, -residual[..., None])[..., 0]
-            accepted = self._line_search(x, rows, delta, residual, terms)
-            stalled = rows[~accepted]
-            status[stalled[left[stalled] <= FLOOR]] = CONVERGED
+            small = (np.abs(delta) <= STEP * np.abs(x[rows])).all(axis=1)
+            small &= left[rows] <= FLOOR
+            # Twice in a row: the steps only follow the rounding of the
+            # residual, which may keep falling by less and less.
+            again = small & near[rows]
+            near[rows] = small
+            status[rows[again]] = CONVERGED
+            rows, delta, small = rows[~again], delta[~again], small[~again]
+            residual, terms = residual[~again], terms[~again]
+            if not rows.size:
+                break
+            accepted = self._line_search(
+                x, rows, delta, residual, terms, relative_bounds
+            )
+            status[rows[~accepted & small]] = CONVERGED
             active = rows[accepted]
         return undefined
 
@@ -959,7 +1051,13 @@ class _Run:
         return np.stack([known[name] for name in self.unknowns], axis=1)
 
     def _line_search(
-        self, x: Any, rows: Any, delta: Any, residual: Any, terms: Any
+        self,
+        x: Any,
+        rows: Any,
+        delta: Any,
+        residual: Any,
+        terms: Any,
+        relative_bounds: bool = True,
     ) -> Any:
         """Halve each Newton step until it lowers the scaled residual enough
         (Armijo) and keeps each implicit unknown where its root is sought;
@@ -975,7 +1073,9 @@ class _Run:
                 break
             trial = start[todo] + factor[todo, None] * delta[todo]
             with np.errstate(all="ignore"):
-                found, _, _, inside = self.state(trial, rows[todo], jacobian=False)[:4]
+                found, _, _, inside = self.state(
+                    trial, rows[todo], False, relative_bounds
+                )[:4]
                 value = 0.5 * np.sum((found / safe[todo]) ** 2, axis=1)
             good = (
                 inside
@@ -1148,6 +1248,12 @@ def _link(
         return converted, _slope(convert_to, value, converted)
 
     return on_scale
+
+
+def _joins(formulation: Formulation) -> bool:
+    """Whether an equation joins the unknowns of Newton's method through its
+    residual: an implicit one, unless it gives the root of a crossing."""
+    return formulation.implicit and formulation.root_crossing is None
 
 
 def _back(output: Variable, scale: ScaleConversion) -> Callable[[Any], Any]:

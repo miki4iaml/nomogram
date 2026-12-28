@@ -189,6 +189,35 @@ def test_the_sea_state_roughness_of_the_ifs_and_its_limits() -> None:
     assert float(humidity) == pytest.approx(0.62 * nu / u_s, rel=1e-12)
 
 
+@pytest.mark.parametrize(("scalar", "alpha_i"), [("heat", 0.40), ("humidity", 0.62)])
+@pytest.mark.parametrize(
+    ("u_s", "z_b"), [(0.05, 0.0), (0.3, 1e-5), (0.3, 3e-4), (0.8, 2e-5)]
+)
+def test_the_sea_state_roughness_of_the_ifs_step_by_step(
+    scalar: str, alpha_i: float, u_s: float, z_b: float
+) -> None:
+    # Equations 3.30 to 3.32 as the source writes them, one after the other,
+    # where the entry holds them in one expression: z_m of both signs.
+    nu = CATALOG.constants["nu_ecmwf_ifs"].value
+    g_n = CATALOG.constants["g_n_cgpm1901"].value
+    z_m = 0.25 * (0.018 * u_s**2 / g_n - z_b)
+    z_nu = alpha_i * nu / u_s
+    root = math.sqrt(z_m**2 + (0.5 * z_nu) ** 2)
+    plus, minus = -(z_m + 0.5 * z_nu) + root, -(z_m + 0.5 * z_nu) - root
+
+    def f_zz(a: float, b: float) -> float:
+        return float(abs(a) ** ((z_m + a) / (a - b)))
+
+    found = evaluate(
+        f"ecmwf_ifs_roughness_length_{scalar}_sea_state",
+        u_s=Q_(u_s, "m/s"),
+        alpha_Ch=Q_(0.018, ""),
+        z_b=Q_(z_b, "m"),
+    )
+    expected = f_zz(plus, minus) * f_zz(minus, plus)
+    assert float(found) == pytest.approx(expected, rel=1e-9)
+
+
 def test_the_background_roughness_of_the_wave_model() -> None:
     g_n = CATALOG.constants["g_n_cgpm1901"].value
     alpha = evaluate(

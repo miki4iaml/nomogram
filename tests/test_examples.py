@@ -19,6 +19,7 @@ matplotlib.use("Agg")
 ROOT = Path(__file__).parents[1]
 SCRIPT = ROOT / "docs" / "examples" / "saturation_vapour_pressure.py"
 HUMIDITY = ROOT / "docs" / "examples" / "humidity_between_levels.py"
+ALOFT = ROOT / "docs" / "examples" / "humidity_aloft.py"
 READMES = [ROOT / "README.md", ROOT / "README.fr.md"]
 DISPLAY = ROOT / "docs" / "display.md"
 
@@ -33,8 +34,9 @@ def code_lines(block: str) -> list[str]:
     return [line for line in lines if line]
 
 
-def test_saturation_vapour_pressure_example_writes_its_plot(tmp_path: Path) -> None:
-    spec = importlib.util.spec_from_file_location("saturation_vapour_pressure", SCRIPT)
+@pytest.mark.parametrize("script", [SCRIPT, HUMIDITY, ALOFT], ids=lambda p: p.stem)
+def test_a_plain_example_writes_its_plot(script: Path, tmp_path: Path) -> None:
+    spec = importlib.util.spec_from_file_location(script.stem, script)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -118,17 +120,6 @@ def test_humidity_example_is_the_script_that_draws_the_image() -> None:
     shown = next(b for b in blocks if "plot_profiles(tables" in b)
     for line in code_lines(shown):
         assert any(line in candidate for candidate in script), line
-
-
-def test_humidity_example_writes_its_plot(tmp_path: Path) -> None:
-    spec = importlib.util.spec_from_file_location("humidity_between_levels", HUMIDITY)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    output = tmp_path / "plot.png"
-    module.main(str(output))
-    assert output.read_bytes().startswith(b"\x89PNG")
 
 
 def test_search_guide_code_runs() -> None:
@@ -220,7 +211,6 @@ reference = "my_family:src"
     assert "my_family:my_key" not in catalog().formulations
 
 
-ALOFT = ROOT / "docs" / "examples" / "humidity_aloft.py"
 ALOFT_GUIDE = ROOT / "docs" / "humidity-aloft.md"
 
 
@@ -229,17 +219,6 @@ def test_humidity_aloft_example_is_the_script_that_draws_the_image() -> None:
     (shown,) = python_blocks(ALOFT_GUIDE)
     for line in code_lines(shown):
         assert any(line in candidate for candidate in script), line
-
-
-def test_humidity_aloft_example_writes_its_plot(tmp_path: Path) -> None:
-    spec = importlib.util.spec_from_file_location("humidity_aloft", ALOFT)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    output = tmp_path / "plot.png"
-    module.main(str(output))
-    assert output.read_bytes().startswith(b"\x89PNG")
 
 
 def test_humidity_aloft_guide_gives_the_values_it_states() -> None:
@@ -504,6 +483,8 @@ def test_coare_guide_gives_the_values_it_states(
 ) -> None:
     import numpy as np
 
+    from nomogram.systems import TOLERANCE
+
     text = COARE_GUIDE.read_text(encoding="utf-8")
     # The equations of the table, in the order of the system, as nomogram
     # writes them in the notation of the page.
@@ -517,11 +498,10 @@ def test_coare_guide_gives_the_values_it_states(
     m, solution = coare_results["m"], coare_results["solution"]
     assert m["u"].size == 109
     assert round(float(m["u"][coare.EXAMPLE]), 1) == 12.1
-    # Three steps for most measurements, four at most.
+    # Three or four steps.
     steps = np.asarray(solution.iterations)
-    assert int(steps.max()) == 4
-    assert np.sum(steps == 3) > np.sum(steps == 4)
-    assert float(np.max(solution.residual)) <= 1e-12
+    assert (int(steps.min()), int(steps.max())) == (3, 4)
+    assert float(np.max(solution.residual)) <= TOLERANCE
     assert round(math.log10(coare_results["passes"][-1])) == -10
     for name, (column, _) in coare.COMPARED.items():
         largest, median = coare_results["deviations"][name]
@@ -595,6 +575,16 @@ def graph_documents() -> Any:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def test_the_figure_of_the_contrail_kinds_holds_every_kind_of_the_family(
+    graph_documents: Any,
+) -> None:
+    import tomllib
+
+    family = ROOT / "src" / "nomogram" / "data" / "catalog" / "contrail.toml"
+    declared = tomllib.loads(family.read_text(encoding="utf-8"))["kinds"]
+    assert set(declared) <= set(graph_documents.CONTRAIL)
 
 
 def test_documents_of_the_graph_figures_follow_the_catalog(

@@ -142,8 +142,9 @@ instance a maximum deviation of 0.384 % from three reference
 formulations between -40 and 50 °C, for Alduchov and Eskridge). A
 domain that suits a given application is the user's business.
 
-Outside its domain, a formulation returns **NaN by default**, which
-leaves gaps in plots instead of silently extrapolating. It can also
+Outside the domain its source states, a formulation returns **NaN by
+default**, which leaves gaps in plots instead of silently extrapolating;
+`basis="physical"` or `"all"` applies its physical domains. It can also
 warn, raise, or compute anyway (for comparisons): this is a parameter,
 never a hidden choice.
 
@@ -153,15 +154,42 @@ nomogram derives new formulations by symbolic computation. Inverting
 each saturation vapour pressure formulation e_s = f(T) gives the dew
 point t_d = f⁻¹(e):
 
-- **when SymPy finds a closed form**, it becomes a formulation of its
+- **when SymPy finds a closed form** and the source is strictly
+  monotonic, it becomes a formulation of its
   own, with an expression, its LaTeX, the validity domains carried over,
   and a record of its origin: the interval of the temperature becomes
   that of the dew point, the inverse's output, and its image through
   the function that of the vapour pressure, its input. The Magnus form
   gives back the classical dew point formula,
-  t_d = B ln(e/C) / (A − ln(e/C)), with no hand-written formula;
+  t_d = B ln(e/C) / (A − ln(e/C)), with no hand-written formula. None is
+  sought, as SymPy could search without end, where the unknown stands
+  both under a function or in an exponent and outside of any, as in
+  T^(3/2) / (T + b·10^(−c/T)), unless its logarithm alone is left once
+  those of both sides are taken (a log-normal density), or solves a
+  quartic other than a biquadratic one. The
+  monotonicity is proven over the smallest interval holding the values
+  the validity domains admit on the unknown (the domains of one citation
+  together, widened by their tolerance, within the physical domains and
+  the bounds of its kind where they bound it on both sides); an end they
+  leave open is that of the values whose image the domains on the output
+  admit, as a grid finds them, or else is checked as far
+  as the ordinary values of the input (5 to 35 in its unit, 278.15 to
+  308.15 K, those degrees in rad) and at least as far beyond the other end as they are wide,
+  and as far as the interval searched; without a domain, over those
+  values and the interval searched. Domains that admit no value, or a
+  single one, give no closed form, nor, without an interval searched, a
+  numerical inverse, which searches by default the same interval where
+  domains bound the unknown on both sides. The solution is picked on samples taken there, and
+  the monotonicity checked on samples where no proof concludes, as for
+  each branch of a piecewise definition (below); a closed form whose
+  domains leave an end open is checked that far only.
+  A source that rises
+  then falls, such as the density of fresh water around 4 °C, has two
+  solutions for most values, which a single closed form would not give;
 - **when there is none** (the IAPWS equation, Goff-Gratch...), the
-  inverse is solved numerically, and says so. It searches the validity
+  source is not strictly monotonic, or it is made of formulations with
+  domains of their own, which a closed form would leave out, the inverse
+  is solved numerically, and says so. It searches the validity
   domain a source states; when none does, or the domain is open on one
   side, nomogram does not choose the interval, the caller gives it
   (`search=`). This is not meant for production: it makes the
@@ -175,8 +203,10 @@ the interval searched, and nomogram **proves** it before solving, by
 interval arithmetic (mpmath's `iv`, whose bounds are rigorous): the
 derivative, bounded on sub-intervals halved until its bounds exclude
 zero, keeps one sign, and the function stays finite there (no pole).
-Where no proof concludes (a derivative that vanishes at a point, as
-that of x³ at 0), it checks samples: the grid of the solver of implicit
+A derivative bounded at zero on one side counts with that sign, so that
+x³ is proven increasing over [−1, 1]. Where no proof concludes (bounds
+too wide within the budget of sub-intervals, or a pole), it checks
+samples: the grid of the solver of implicit
 equations, geometric near each end and around zero, and 2001 evenly
 spaced points. A derivative that changes sign, proven or on the
 samples, refuses the inverse; the verdict goes with the inverse
@@ -195,36 +225,86 @@ width on the input (`steps`, `widths`). The inverse accepts a step up to
 instead the width accepted on the solved variable, in its unit
 (`step_back=`: an altitude within 20 cm, say, accepts the 10.3 cm of the
 71 km junction, which 10 cm refuses). Within an accepted step, a target
-has two solutions, at most `widths` apart, and the inverse gives either.
+has two solutions, about `widths` apart (the step over the smaller slope
+at the junction, which slopes that fall further away may widen):
+`solutions()` gives both (below), and `evaluate` either. Where the proof
+does not conclude, samples decide, and the values either side of each
+junction are compared all the same: a step beyond 10⁻⁴ of the value is
+refused whatever `step_back` says, its width not being measured.
 
 The same proof is open to the caller:
 `nomogram.monotonicity.monotonicity(formulation, input, over)` says
 whether a formulation is monotonic in one input over a box the caller
-chooses: proven, refuted (with a counterexample), or unproven, with its
-method. KEYPS, below, is proven increasing in ζ over −1000 ≤ ζ ≤ 0,
-with Φ_M from 10⁻³ to 10³. It is a property nomogram computes, with its
-box, never a validity domain.
+chooses: proven (in the wide sense: never decreasing, or never
+increasing), refuted (with a counterexample), or unproven, with its
+method. `strict` says whether the output varies with the input
+wherever the other inputs stand: no branch is constant, and, with
+several inputs, the derivative is bounded away from zero, which it may
+not be on a face of the box (p t is constant in t where p = 0). With one
+input, a branch that varies is an analytic function, whose derivative,
+proven of one sign, vanishes at isolated points only. The constant
+branches (`plateaus`) and the junctions where the value jumps forward,
+in the direction of the branches proven (`jumps`), are listed with the
+verdict, even when the proof does not conclude. KEYPS, below, is proven
+increasing in ζ over −1000 ≤ ζ ≤ 0, with Φ_M from 10⁻³ to 10³. It is a
+property nomogram computes, with its box, never a validity domain; its
+terms are defined in [the rosetta](rosetta.md#monotonicity-and-inverses).
 SymPy's `is_monotonic` does not serve: read in SymPy 1.14, it answers
 no for x³ over [−1, 1], and yes for a function that jumps down.
 
 A piecewise definition (over ice below 0 degC, over water above) is
 inverted branch by branch, with a clear limit: **each branch must be
-strictly monotonic on its interval**. nomogram proves it, or checks it
-on samples where no proof concludes, solves each branch, and takes the image of each interval as the
-condition of its inverse branch (e < 6.112 hPa, then e ≥ 6.112 hPa); a
-gap between two images, where no temperature gives the vapour pressure,
-has no inverse (NaN). A branch that is not strictly monotonic, has no
-closed form, or whose image overlaps another's makes the whole inverse
-numerical. Most formulas of the field meet the condition: saturation
-pressures, layers of a standard atmosphere. A constant branch does not:
-the 0 and 1 of a mixed-phase fraction are each reached on a whole
-interval of temperatures. The numerical inverse returns the end where
-the values below the target stop: 273.16 K for 1, the bottom of the
-interval of 1; and for 0, which no value lies below, the bottom of the
-interval searched (230 K when the search starts at 230 K), an answer
-that depends on that interval. Where a source jumps forward at a
-junction, the values in between have no solution: NaN, as for the
-symbolic inverse by branches, and a `RootWarning` that counts them.
+strictly monotonic on its interval**. nomogram proves it, an infinite
+end at least as far beyond the other as the interval checked is wide,
+or to its end, and no further than the values the domains admit where
+the branch holds an interval of them. Where no proof concludes, a proof
+over the parts next to the ends, which the samples leave out, and over
+the part between them may still refute it: a corner whose values exceed
+the largest float can spend the budget of the whole proof. Otherwise
+samples decide: strictly monotonic on them, and never stepping back in
+the parts next to the ends, sampled as many times, the ends included
+where the branch is finite; equal values pass there, which a slope
+vanishing at an end may round alike. A turn whose values all exceed the
+largest float, or that lies between two samples, escapes the check. The
+branches must all go in one direction, their images in the order of
+their intervals, so that the formulation is monotonic as a whole.
+nomogram solves each branch, and takes the image of each interval as
+the condition of its inverse branch (e < 6.112 hPa, then
+e ≥ 6.112 hPa); a gap between two images, where no temperature gives
+the vapour pressure, has no inverse (NaN). A branch that is not
+strictly monotonic, goes the other way, has no closed form, or whose
+image lies out of order or overlaps another's by more than the rounding
+by which the two sides of a continuous junction differ, makes the whole
+inverse numerical. Most formulas of the field meet the
+condition: saturation pressures, layers of a standard atmosphere. A
+constant branch does not: the 0 and 1 of a mixed-phase fraction are each
+reached on a whole interval of temperatures. The numerical inverse
+then gives the **set of solutions** of each target
+(`NumericalInverse.solutions()`, a `SolutionSet`): for 0, the interval
+of its branch, from 230 K when the
+search starts there to 250.16 K, closed at both ends as the conditions
+say, and marked as stopping at the end of the interval searched
+(`low_searched`), since the fraction stays 0 below; one point for a
+value between 0 and 1; two points within a step back it accepts at a
+junction, the junction itself a solution only of its own value where
+it takes that of neither side (a branch that holds only there); none
+beyond the image of the interval searched, or where the source jumps
+forward at a junction. A target is on a plateau when it
+equals its value within `PLATEAU_TOLERANCE` (10⁻¹², relative). The
+validity domains then cut each set (`outside="nan"`, by default): with
+a relative bound y ≤ x, the plateau y = 300 over [250, 300] keeps only
+its top, 300. `evaluate` gives a value where the set is one point, and
+one of the two within a step back; where the set is an interval, NaN
+with a `RootWarning` that points to `solutions()`, whatever the
+`outside` option. Where a source jumps forward, the values in between
+have no solution: NaN, as for the symbolic inverse by branches, and a
+`RootWarning` that counts them. A plateau whose value is
+reached again across a step back is not represented, nor are more than
+two solutions across several steps back: `solutions()` raises an error
+for that target, and `evaluate` gives NaN, with a `RootWarning`. A step
+next to a plateau has an infinite width on the input: no finite
+`step_back` accepts it, but the default relative tolerance does when it
+is small, as does `step_back=math.inf`.
 Every inverse is tested **both ways**, for every formulation over water
 (f(f⁻¹(e)) = e, below), and every formulation over ice through the
 frost point (f⁻¹(f(t)) = t):
@@ -244,17 +324,42 @@ of Businger et al. (1971), φm⁴ − γ₁ ζ φm³ = 1, is written as printed,
 nomogram does not choose between roots: it seeks the root where the
 physical domains on the output and the bounds of its kind allow (φm ≥ 0,
 the shear of a wind increasing with height, rules out the negative
-root), and returns it only if it is the one root there. Otherwise, no
-root, several, or a residual undefined around one, the value is NaN and
-a warning says which. Each bracket of a root is narrowed to adjacent
+root), and returns it only if it is the one root there, unless the
+formulation states the crossing of its root
+(`root = { crossing = "rising" }`, as for the two points where the plume
+of a contrail reaches and leaves water saturation): the root where
+left − right rises, or falls, through zero as the unknown grows, a double
+root being both. Otherwise, no root, several, none or several of that
+crossing, a residual undefined around one, or one zero to the precision of the
+data over a whole stretch, the value is NaN and a warning says which.
+The roots are sought between the samples of a grid, a search and not a
+proof. For a residual continuous over the interval, with a finite
+derivative but at the junctions of its pieces, every root is found where
+the residual turns at most once between two neighbouring samples, a
+factor of 10^(1/16) or a 63rd of a finite interval apart. Two turns there,
+a pole or a cusp may hide a root without a warning: a domain, or
+`search=`, narrows the interval, and the grid with it
+([limits](catalog.md#implicit-equations)). Between two samples, where the
+residual keeps its sign and its derivative changes it, the critical point (or
+the kink where the derivative jumps, as at a junction that moves with
+an input) tells whether two roots lie on either side of it, and a point
+where the residual is zero to the precision of the data (within 8
+machine epsilons of the size of its terms) is a root without a
+change of sign, double at a critical point, as the threshold of contrail
+formation at liquid saturation, where the mixing line touches the
+saturation curve. Each bracket of a root is narrowed to adjacent
 floats by Chandrupatla's method (1997: inverse quadratic interpolation
 where it is safe, halving otherwise). A root is kept where the residual
 falls, from the ends of its bracket, to a millionth of its size there:
-across
-a jump between pieces it does not fall, at a pole it grows. Solved this way, KEYPS is tested against its form
-explicit in ζ, ζ = (φm⁴ − 1)/(γ₁ φm³), to 10⁻¹², against the slope
-γ₁/4 = 2.25 at neutral the source gives (p. 184), and against the
-explicit formula it compares with (equation 8).
+across a jump between pieces it does not fall, at a pole it grows; cut
+from a cell of the grid at its critical point, it may fall from the
+ends of that cell instead, where it is zero to the precision of the
+data or within twice its slope times the spacing of floats (two roots
+near a sample of the grid). Solved this way, KEYPS is tested against
+its form explicit in ζ, ζ = (φm⁴ − 1)/(γ₁ φm³), to 10⁻¹², against the
+slope γ₁/4 = 2.25 at neutral the source gives (p. 184), and against the
+explicit formula it compares with (equation 8). The terms of the
+search are defined in [the rosetta](rosetta.md#roots-of-an-implicit-equation).
 
 Some sources iterate several coupled formulas until they agree: the
 surface layer of COARE 3.6 takes the friction velocity from the Obukhov
@@ -324,11 +429,18 @@ They guarantee that:
   monotonic, proven or found so on samples, or steps back only at
   junctions, by no more than `STEP_BACK_TOLERANCE` of its value (or
   `step_back` on the input);
+- a numerical inverse gives NaN, with a warning, for a target whose
+  solutions are a whole interval (a constant branch of a piecewise
+  definition, unless the validity domains cut it down to one point) or
+  that falls within a gap where its source jumps forward, `solutions()`
+  giving the set; within a step back, one of its two solutions;
 - the root of an implicit equation is the one root in the interval
-  searched, or NaN with a warning;
+  searched, or that of the crossing its formulation states, or NaN with
+  a warning;
 - the solution of a system by Newton's method satisfies each of its
-  equations to 10⁻¹², relative to the size of its terms (10⁻⁸ where the
-  rounding of terms that nearly cancel stops it), or is NaN with a
+  equations to 8 machine epsilons, relative to the size of its terms
+  (10⁻⁸ where the rounding of terms that nearly cancel stops it, the step
+  left below 10⁻¹⁰ of each unknown), or is NaN with a
   warning; the passes of a fixed point report their residual
   (`Solution.residual`) and do not test it;
 - the Python examples of the README and of the guides run (those of the
@@ -342,21 +454,38 @@ They do not guarantee that:
 - a formulation is physically meaningful outside its domain;
 - a numerical inverse is unique where the monotonicity of its source was
   found on samples only: between two samples, a turn goes unseen; nor
-  within a step back it accepts at a junction, where a target has two
-  solutions, at most `widths` apart;
+  which of the two solutions within a step back it accepts at a junction
+  `evaluate` gives (`solutions()` gives both);
 - the solution of a system is its only one: Newton's method finds the
   one near its start;
-- every root of an implicit equation is seen: two roots closer than the
-  step of the search grid, or a double root, where the residual does not
-  change sign, escape it, as does a root closer than 10⁻¹² times its
-  scale to the edge of a region where the residual is undefined, or
-  closer than about 10⁻⁹ of its value to a finite end of the interval
-  searched; and a jump between pieces smaller than a millionth
-  of the residual's change around it is taken for a root;
-- a numerical inverse gives the only solution where its source is
-  constant on part of the interval searched: a target equal to that
-  value has a whole interval of solutions, and the inverse gives one end
-  of it, or an end of the interval searched.
+- every root of an implicit equation is seen
+  ([the terms](rosetta.md#roots-of-an-implicit-equation)): two critical points of
+  the residual within one step of the search grid escape it, as does a
+  root closer than 10⁻¹² times its scale to the edge of a region where
+  the residual is undefined, other than a relative bound, or closer than
+  about 10⁻⁹ of its value to a finite end of the interval searched where
+  the residual is not zero to the precision of the data; a jump between
+  pieces smaller than a millionth of the residual's change around it is
+  taken for a root; a double root on a finite end counts once where the
+  curvature of the residual changes within 2⁻²⁰ of the end's scale (a
+  kink, a pole); at a junction that moves with an input, a residual
+  that reaches zero on one side only and jumps back to the sign it had
+  before, its slope keeping its direction, has a root there that goes
+  unseen; and a double root is known only to about the square
+  root of that precision (some 4 × 10⁻⁶ K for the threshold of contrail
+  formation at and near liquid saturation, where it gives the end of its
+  interval, T_LM, as long as the residual there is zero to the precision
+  of the data);
+- a numerical inverse sees a plateau of its source only as a constant
+  branch of a piecewise definition: one hidden in a function, as in
+  x + sqrt(x²) below 0, or due to rounding, as tanh(x), equal to 1 in
+  floats beyond about 19, gives one point of it, as one solution;
+- a closed form keeps to the range of its source where no domain bounds
+  the input, or where one leaves it unbounded on a side: the inverse of
+  sqrt(x), without a domain, is y², which has a value at y = −1 too;
+- a monotonicity proven sees a jump that the derivative does not show:
+  SymPy simplifies that of atan(sin(x)/cos(x)) to 1, and the function is
+  called increasing across x = π/2, where it falls from π/2 to −π/2.
 
 ## Contributing to this effort
 

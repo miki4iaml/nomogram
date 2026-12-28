@@ -296,8 +296,8 @@ def test_the_alternatives_of_the_maximum_threshold_temperature_are_found_togethe
     assert (
         "formulations.schumann1996_mixing_line_slope" in CATALOG.search("contrail").refs
     )
-    # A provisional kind, found by the pull request adding it to QUDT.
-    assert "kinds.MixingLineSlope" in CATALOG.search("1621").refs
+    # A provisional kind until QUDT 3.5.5, now QUDT's: found by its name.
+    assert "kinds.MixingLineSlope" in CATALOG.search("MixingLineSlope").refs
     # "Contrail factor": C for Schumann (2000), G for Gierens (2021).
     meanings = CATALOG.trade_terms["contrail_factor"].meanings
     assert [m.kind for m in meanings] == ["ContrailFactor", "MixingLineSlope"]
@@ -389,10 +389,11 @@ def test_the_root_of_equation_11_above_t_lm_is_left_out() -> None:
 def test_at_liquid_saturation_the_threshold_is_its_maximum() -> None:
     system = CATALOG.systems["schumann1996_threshold_temperature"]
     solution = system.evaluate(G=TABLE_3, U=Q_(1.0, ""))
-    # The double root is taken on the end, or found where the members
-    # cross within their rounding, about 1e-6 K below it.
-    assert solution["T_LC"].to("K").magnitude == pytest.approx(
-        solution["T_LM"].to("K").magnitude, abs=2e-6
+    # The double root lies on the end, where the residual is zero to the
+    # precision of the data: T_LM exactly.
+    assert (
+        solution["T_LC"].to("K").magnitude.tolist()
+        == solution["T_LM"].to("K").magnitude.tolist()
     )
 
 

@@ -12,16 +12,16 @@ neither rdflib nor any network access is needed then.
 Never edit ``semantics.json`` by hand: change the selection below and run
 the script again. Sources (download them into a local folder first):
 
-- QUDT 3.5.4 (CC BY 4.0),
-  ``https://raw.githubusercontent.com/qudt/qudt-public-repo/v3.5.4/src/main/rdf/``
+- QUDT 3.5.5 (CC BY 4.0),
+  ``https://raw.githubusercontent.com/qudt/qudt-public-repo/v3.5.5/src/main/rdf/``
   + ``vocab/quantitykinds/VOCAB_QUDT-QUANTITY-KINDS-ALL.ttl`` and
   ``vocab/unit/VOCAB_QUDT-UNITS-ALL.ttl``;
-- CF standard name table 95 (CC0 1.0),
-  ``https://cfconventions.org/Data/cf-standard-names/95/src/cf-standard-name-table.xml``.
+- CF standard name table 96 (CC0 1.0),
+  ``https://cfconventions.org/Data/cf-standard-names/96/src/cf-standard-name-table.xml``.
 
 Usage::
 
-    uv run python scripts/extract_semantics.py --qudt-version 3.5.4 \\
+    uv run python scripts/extract_semantics.py --qudt-version 3.5.5 \\
         --kinds VOCAB_QUDT-QUANTITY-KINDS-ALL.ttl \\
         --units VOCAB_QUDT-UNITS-ALL.ttl \\
         --cf cf-standard-name-table.xml \\
@@ -567,6 +567,16 @@ KINDS: dict[str, KindSpec] = {
     "Thrust": KindSpec("ratio", delta=False),
     "MassPerTime": KindSpec("ratio", delta=False),
     "MassFlowRate": KindSpec("ratio", delta=False),
+    # The slope G of the mixing line in a diagram of water vapour partial
+    # pressure versus temperature, in Pa/K (Schumann 1996, equation 8;
+    # Gierens 2021, equation 1), and de_s/dT, the slope of a saturation
+    # vapour pressure curve: the slope the mixing line takes at the
+    # threshold temperature of contrail formation (Schumann 1996, equation
+    # 10), the Delta of Penman-Monteith (FAO-56, equation 13, in kPa/K).
+    # Provisional kinds of nomogram until QUDT 3.5.5
+    # (qudt/qudt-public-repo#1621 and #1622).
+    "MixingLineSlope": KindSpec("ratio", delta=False),
+    "SaturationVapourPressureSlope": KindSpec("ratio", delta=False),
 }
 
 
@@ -584,39 +594,9 @@ class LocalUnit(NamedTuple):
 
 
 #: Provisional quantity kinds, by the local name the pull request adding
-#: them to QUDT gives them, with the reason.
-LOCAL_KINDS: dict[str, LocalKind] = {
-    # The slope G of the mixing line in a diagram of water vapour partial
-    # pressure versus temperature, along which the state of a mixture of two
-    # air masses lies when they mix isobarically; in the criterion of
-    # contrail formation, aircraft exhaust and ambient air, in Pa/K
-    # (Schumann 1996, equation 8; Gierens 2021, equation 1). Pa/K carries
-    # only PressureCoefficient in QUDT 3.5.4, (dp/dT) at constant volume,
-    # which G is not. Merged by QUDT on 2026-11-25, in no release yet: it
-    # stays until the release that holds it.
-    "MixingLineSlope": LocalKind(
-        label="Mixing Line Slope",
-        dimension_vector="A0E0L-1I0M1H-1T-2D0",
-        scale_type="ratio",
-        delta=False,
-        units=("PA-PER-K", "HectoPA-PER-K"),
-        pull_request="https://github.com/qudt/qudt-public-repo/pull/1621",
-        opened="2026-11-25",
-    ),
-    # de_s/dT, the slope of a saturation vapour pressure curve: the slope
-    # the mixing line takes at the threshold temperature of contrail
-    # formation (Schumann 1996, equation 10), the Delta of Penman-Monteith
-    # (FAO-56, equation 13, in kPa/K).
-    "SaturationVapourPressureSlope": LocalKind(
-        label="Saturation Vapour Pressure Slope",
-        dimension_vector="A0E0L-1I0M1H-1T-2D0",
-        scale_type="ratio",
-        delta=False,
-        units=("PA-PER-K", "HectoPA-PER-K", "KiloPA-PER-K"),
-        pull_request="https://github.com/qudt/qudt-public-repo/pull/1622",
-        opened="2026-11-25",
-    ),
-}
+#: them to QUDT gives them, with the reason. None since QUDT 3.5.5, which
+#: holds the last two (MixingLineSlope, SaturationVapourPressureSlope).
+LOCAL_KINDS: dict[str, LocalKind] = {}
 
 #: Units absent from QUDT, declared by nomogram, with the reason; written
 #: as QUDT writes its neighbours (PPM-PER-K, PERCENT-PER-M).
@@ -624,7 +604,7 @@ LOCAL_UNITS: dict[str, LocalUnit] = {
     # Gram of water per kilogram of air per kelvin: the moisture the exhaust
     # of an aircraft adds per degree of temperature rise, 0.0336 g kg-1 K-1
     # (Appleman 1953, p. 15), and the contrail factor of Schumann (2000,
-    # equation 14), 0.0292 g kg-1 K-1. QUDT 3.5.4 has J-, KiloJ- and
+    # equation 14), 0.0292 g kg-1 K-1. QUDT 3.5.5 has J-, KiloJ- and
     # MOL-PER-KiloGM-K, not this one; written as PPM-PER-K.
     "GM-PER-KiloGM-K": LocalUnit(
         label="Gram per Kilogram Kelvin",
@@ -707,7 +687,7 @@ UNITS: dict[str, str] = {
     # The vertical gradient of radio refractivity, in N-units per metre.
     "PPM-PER-M": "ppm/m",
     # The criterion of contrail formation: the slopes of the mixing line
-    # and of the saturation curves (provisional kinds), the thrust, the
+    # and of the saturation curves, the thrust, the
     # mass flow rate of the fuel, its heating value and the molar masses of
     # the emission index of water vapour (Schumann 1996, equation 29).
     "PA-PER-K": "Pa/K",

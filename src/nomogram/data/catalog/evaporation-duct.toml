@@ -51,7 +51,7 @@ note = "Read in the copy of the NPS archive (Calhoun), approved for public relea
 [kinds.EvaporationDuctHeight]
 label = "Evaporation Duct Height"
 specialization_of = "Height"
-bounds = { low = 0, high = inf, unit = "M", criterion = "A height above the sea surface, never negative; where there is no duct, there is no height (NaN), not 0." }
+bounds = { low = 0, high = inf, unit = "M", criterion = "A height above the sea surface, never negative; where there is no duct, there is no height (NaN), not 0; at the threshold of ducting, to the precision of the data, the height is that of the surface, 0." }
 description = "Height above the sea surface at which the modified refractivity M reaches its minimum, dM/dz = 0, the gradient of potential refractivity reaching its critical value (Paulus 1989, NOSC TD 1596, section 1.0); for propagation, a measure of the strength of the duct rather than a height below which an antenna must be (section 2.4)."
 
 [kinds.PotentialRadioRefractivity]
@@ -267,6 +267,10 @@ units = { z_0 = "M", z_1 = "M" }
 assumptions = ["The flux of potential refractivity is constant with height between the sea surface and z_1 (appendix A, before equation A-8)."]
 
 [[formulations.paulus1989_evaporation_duct_height_stable.citations.domains]]
+bounds = { L = [0, inf] }
+criterion = "Neutral and stable conditions, 0 <= Ri_b <= 1 (step 4, p. 5); L', a positive length times Ri_b (p. 7), has its sign."
+
+[[formulations.paulus1989_evaporation_duct_height_stable.citations.domains]]
 bounds = { delta = [0, 40] }
 criterion = "Limits of the output of the model (Table 1): an evaporation duct height from 0 to 40 m; the model gives none above, limiting it to 40 m (step 6)."
 
@@ -313,6 +317,10 @@ note = "Step 5, p. 6; B from A-15 and psi from A-16 (p. A-3); A-14 writes 4 a/L'
 notation = { delta = '\delta', Delta_N_p = '\Delta N_p', L = "L'", Psi_H = '\psi', beta = '\beta' }
 units = { z_0 = "M", z_1 = "M" }
 assumptions = ["The flux of potential refractivity is constant with height between the sea surface and z_1 (appendix A, before equation A-8)."]
+
+[[formulations.paulus1989_evaporation_duct_height_unstable.citations.domains]]
+bounds = { L = [-inf, 0] }
+criterion = "Unstable conditions, Ri_b < 0 (step 5, p. 6); L', a positive length times Ri_b (p. 7), has its sign."
 
 [[formulations.paulus1989_evaporation_duct_height_unstable.citations.domains]]
 bounds = { delta = [0, 40] }
@@ -380,6 +388,10 @@ note = "Appendix B, p. B-1; with the diffusivity ratio alpha_u = 1 of equation 8
 notation = { Phi_M = '\phi_U', zeta = '\xi' }
 assumptions = ["Unstable conditions, xi = Z/L < 0 (appendix B)."]
 
+[[formulations.fairall1978_gradient_function_momentum_unstable.citations.domains]]
+bounds = { zeta = [-inf, 0] }
+criterion = "Unstable conditions, xi = Z/L < 0 (appendix B)."
+
 [[formulations.fairall1978_gradient_function_momentum_unstable.citations]]
 reference = "businger1971"
 equation = "8"
@@ -407,6 +419,10 @@ reference = "fairall1978_nps"
 note = "Appendix B, p. B-1; with the diffusivity ratio alpha_u = 1 of equation 8 (p. 20)."
 notation = { Phi_M = '\phi_U', zeta = '\xi' }
 assumptions = ["Stable conditions, xi = Z/L > 0 (appendix B)."]
+
+[[formulations.fairall1978_gradient_function_momentum_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable conditions, xi = Z/L > 0 (appendix B)."
 
 [[formulations.fairall1978_gradient_function_momentum_stable.citations]]
 reference = "businger1971"
@@ -447,6 +463,10 @@ note = "Appendix B, p. B-1."
 notation = { Phi_H = '\phi_T', zeta = '\xi' }
 assumptions = ["Unstable conditions, xi = Z/L < 0 (appendix B).", "The same function for the water vapour mixing ratio, phi_q = phi_T, with alpha_q = alpha_T (p. 23)."]
 
+[[formulations.fairall1978_gradient_function_heat_unstable.citations.domains]]
+bounds = { zeta = [-inf, 0] }
+criterion = "Unstable conditions, xi = Z/L < 0 (appendix B)."
+
 [formulations.fairall1978_gradient_function_heat_stable]
 label = "Gradient function for heat and moisture, stable conditions (Fairall et al. 1978, after Businger et al.)"
 expression = "1 + 6.4 * zeta"
@@ -463,6 +483,10 @@ reference = "fairall1978_nps"
 note = "Appendix B, p. B-1."
 notation = { Phi_H = '\phi_T', zeta = '\xi' }
 assumptions = ["Stable conditions, xi = Z/L > 0 (appendix B).", "The same function for the water vapour mixing ratio, phi_q = phi_T, with alpha_q = alpha_T (p. 23)."]
+
+[[formulations.fairall1978_gradient_function_heat_stable.citations.domains]]
+bounds = { zeta = [0, inf] }
+criterion = "Stable conditions, xi = Z/L > 0 (appendix B)."
 
 [formulations.fairall1978_gradient_function_heat]
 label = "Gradient function for heat and moisture, unstable then stable conditions (Fairall et al. 1978)"
@@ -899,7 +923,7 @@ label = "Evaporation duct height from the scaling parameters, an implicit equati
 expression = "z_s == -(c_q * q_s - c_T * T_s) / (alpha_T * kappa * c) * phi_T(zeta=z_s / L)"
 calls = { phi_T = "fairall1978_gradient_function_heat" }
 fixed_units = true
-note = "Equation 25: the height where the gradient of equation 24 (fairall1978_vertical_refractivity_gradient) reaches the critical gradient -0.157 m-1, hence 0.125 = 0.157 - 0.032 m-1; the source solves it iteratively. Without ducting, 7.2 q_* - 1.3 T_* >= 0 (equation 26), the equation has no positive root: NaN."
+note = "Equation 25: the height where the gradient of equation 24 (fairall1978_vertical_refractivity_gradient) reaches the critical gradient -0.157 m-1, hence 0.125 = 0.157 - 0.032 m-1; the source solves it iteratively. Without ducting, 7.2 q_* - 1.3 T_* >= 0 (equation 26), the equation has no positive root: NaN; where 7.2 q_* - 1.3 T_* vanishes to the precision of the data, its root is the surface, 0 m."
 output = { identifier = "z_s", kind = "EvaporationDuctHeight", unit = "M", description = "Evaporation duct height" }
 inputs = [
   { identifier = "q_s", kind = "SurfaceLayerProfileScaleOfMixingRatio", unit = "GM-PER-KiloGM", description = "Scaling parameter of the water vapour mixing ratio" },
@@ -929,7 +953,7 @@ label = "Evaporation duct height from the scales, an implicit equation (Frederic
 expression = "z_s == -(c_q * q_s - c_T * T_s) * phi_s(zeta=z_s / L) / (k * c)"
 calls = { phi_s = "frederickson1994_gradient_function_scalar" }
 fixed_units = true
-note = "Equation 3, that of Fairall et al. (1978, equation 25) without their diffusivity ratio alpha_T, with k = 0.4 (equation 1); the source solves it iteratively. The coefficient 7.2 of Fairall et al. holds for q_* in g/kg, which the report does not write; its q_* is a scale of specific humidity (equation 1), theirs of mixing ratio. Without ducting, 7.2 q_* - 1.3 T_* >= 0, the equation has no positive root: NaN."
+note = "Equation 3, that of Fairall et al. (1978, equation 25) without their diffusivity ratio alpha_T, with k = 0.4 (equation 1); the source solves it iteratively. The coefficient 7.2 of Fairall et al. holds for q_* in g/kg, which the report does not write; its q_* is a scale of specific humidity (equation 1), theirs of mixing ratio. Without ducting, 7.2 q_* - 1.3 T_* >= 0, the equation has no positive root: NaN; where 7.2 q_* - 1.3 T_* vanishes to the precision of the data, its root is the surface, 0 m."
 output = { identifier = "z_s", kind = "EvaporationDuctHeight", unit = "M", description = "Evaporation duct height" }
 inputs = [
   { identifier = "q_s", kind = "SurfaceLayerProfileScaleOfSpecificHumidity", unit = "GM-PER-KiloGM", description = "Scale of specific humidity" },

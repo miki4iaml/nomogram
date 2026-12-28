@@ -28,9 +28,10 @@ nomogram does not hard-code functions: it catalogs formulas, each one
 - **checked**: dimensions and units on loading, equivalences proved
   symbolically, monotonicity proved by interval arithmetic, values
   cross-checked against references;
-- **ready to use**: compute, compose, invert, differentiate, solve with
-  others as a system of equations, plot, compare with its alternatives,
-  and draw with its system as a graph.
+- **ready to use**: compute, compose, invert (with the set of solutions
+  where there is not exactly one), differentiate, solve with others as a
+  system of equations, plot, compare with its alternatives, and draw with
+  its system as a graph.
 
 Built for trust, not for speed: to show that a calculation is right, and
 where it comes from.
@@ -165,10 +166,10 @@ their canonical units, from the CF standard name table. The package
 bundles a subset of each source:
 
 - QUDT — Quantities, Units, Dimensions and Types, by QUDT.org
-  (<https://qudt.org>), release 3.5.4, licensed under
+  (<https://qudt.org>), release 3.5.5, licensed under
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/);
-- the [CF standard name table](https://cfconventions.org/Data/cf-standard-names/95/build/cf-standard-name-table.html),
-  version 95, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/);
+- the [CF standard name table](https://cfconventions.org/Data/cf-standard-names/96/build/cf-standard-name-table.html),
+  version 96, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/);
 - the UCUM codes of the units, as QUDT gives them: © Regenstrief
   Institute, Inc., [UCUM License](https://ucum.org/license).
 

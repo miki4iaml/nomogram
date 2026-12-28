@@ -68,8 +68,8 @@ code or by Newton's method in nomogram. The figure is drawn from
 
 Solving the system means finding the five unknowns for which the
 thirteen equations hold together. nomogram finds them by Newton's
-method in three steps for most measurements, four at most, until every
-equation holds to 10⁻¹² of the size of its terms; the ten passes of the
+method in three or four steps, until every
+equation holds to a few roundings of its terms; the ten passes of the
 code stop at about 10⁻¹⁰.
 
 ![The median relative residual of the equations along the Newton steps and along the passes of the code](images/coare-system.png)

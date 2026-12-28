@@ -118,10 +118,9 @@ conditions use the identifiers of its expression (an input, coefficients,
 constants), already found as variables, coefficients and constants.
 A quantity kind is found by its name, label, CF standard names and
 links, and by its origin: `search("provisional")` finds the provisional
-kinds (`MixingLineSlope` and `SaturationVapourPressureSlope`, pending
-qudt/qudt-public-repo#1621 and #1622), and the number of the pull
-request adding one to QUDT finds it; the pull request itself is read on the kind
-(`Catalog.kinds[name].pending`).
+kinds (none since QUDT 3.5.5, which holds the last two), and the number
+of the pull request adding one to QUDT finds it; the pull request itself
+is read on the kind (`Catalog.kinds[name].pending`).
 Nor does an expression passed to a formulation called (`psi_H(zeta=z_t /
 L)`): `uses` links the caller to the formulation called, whose input
 does not become one of the caller's, so that `search(input=...)` does
@@ -133,7 +132,11 @@ is read on the formulation (`domains`), criterion and tolerance
 included, and the
 formulation is found by its variables, the output a domain bounds among
 them. Likewise the bounds of a kind are read on the kind
-(`Catalog.bounds_of`), which a search finds by its names.
+(`Catalog.bounds_of`), which a search finds by its names, and the
+crossing of the root an implicit equation gives (`root`) on the
+formulation (`Formulation.root_crossing`): the points L1, L2, I1 and I2 of
+a contrail are found by their kinds, `search(implicit=True)` and their
+names.
 An entry is given by its reference `section.key`, as an entry a search
 found, or, for a formulation, as the formulation itself
 (`c.uses(c.formulations_of("RelativeHumidity")[0])`).
@@ -159,7 +162,9 @@ its inputs (`nomogram.monotonicity.monotonicity`) is one. It adds no field
 and no name to the index: a search finds the formulation, by its kind or
 its names, and the function then answers for the box given. A numerical
 inverse carries the verdict of its source over the interval it searches
-(`NumericalInverse.monotonicity`). A profile function derived from a
+(`NumericalInverse.monotonicity`), and computes the set of solutions of
+each target on demand (`NumericalInverse.solutions`): nothing of either
+enters the index. A profile function derived from a
 gradient function (`nomogram.similarity`) is built on demand, like an
 inverse: a search finds the gradient function it comes from. So is the
 derivative `nomogram.differentiation.derivative` gives; a derivative
