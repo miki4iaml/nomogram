@@ -913,6 +913,46 @@ def test_an_implicit_equation_is_proven_over_the_unknown_too() -> None:
     assert found.status == "unproven"
 
 
+@pytest.mark.parametrize(
+    ("expression", "unknown", "input"),
+    [
+        # The derivative of each root is 1, but y = t + pi / 3 leaves the
+        # interval at its top while y = t - pi / 3 enters at 0.
+        ("cos(y - t) == 0.5", (0.0, 2.0), (0.0, 1.5)),
+        ("sin(y - t) == 0.5", (0.0, 3.5), (0.0, 3.0)),
+    ],
+)
+def test_a_root_passing_to_another_branch_is_not_proven(
+    expression: str,
+    unknown: tuple[float, float],
+    input: tuple[float, float],
+) -> None:
+    f = one(expression)
+    found = monotonicity(f, "t", {"t": input, "y": unknown})
+    assert (found.status, found.direction) == ("unproven", None)
+    assert "h_y takes both signs" in found.method
+
+
+@pytest.mark.parametrize(
+    ("expression", "unknown", "input", "direction"),
+    [
+        ("y ** 3 + y == t", (-5.0, 5.0), (0.0, 4.0), "increasing"),
+        ("y ** 2 + t ** 2 == 1", (0.1, 1.0), (0.1, 0.9), "decreasing"),
+        # h_y nil at an end of the interval of the unknown.
+        ("y ** 2 == t", (0.0, 3.0), (0.0, 4.0), "increasing"),
+        ("exp(-y) == t", (0.0, 5.0), (0.1, 0.9), "decreasing"),
+    ],
+)
+def test_a_root_on_one_branch_stays_proven(
+    expression: str,
+    unknown: tuple[float, float],
+    input: tuple[float, float],
+    direction: str,
+) -> None:
+    found = monotonicity(one(expression), "t", {"t": input, "y": unknown})
+    assert (found.status, found.direction) == ("proven", direction)
+
+
 def test_a_piecewise_implicit_equation_is_not_tried() -> None:
     f = one("y ** 3 + y == piecewise((t, t < 1), (2 * t, t >= 1))")
     found = monotonicity(f, "t", {"t": (0.0, 2.0), "y": (-10.0, 10.0)})

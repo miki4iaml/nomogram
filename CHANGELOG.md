@@ -127,6 +127,11 @@ and this project adheres to
 
 ### Fixed
 
+- `monotonicity` no longer calls proven the root of an implicit equation
+  that passes from one branch of the solutions to another, as that of
+  cos(y - x) = 0.5 where one root leaves the interval of the unknown
+  while another enters: the derivative of the equation in its unknown
+  must keep its sign too.
 - `invert` answers for a formulation whose unknown stands both under a
   function or in an exponent and outside of any, or solves a quartic
   that does not reduce to quadratics: SymPy searched for a closed form

@@ -40,9 +40,11 @@ other inputs. An end of the box where a branch ends belongs to the branch
 whose condition holds there: a junction too, on the input, and a face
 whose branch is proven, on another input. For an implicit
 equation h(y, x) = 0, the derivative of the output is -h_x / h_y,
-bounded over the whole box of the unknown and the inputs: that box holds
-more than the solutions, so a change of sign there does not refute, and
-the result is then unproven; a piecewise implicit equation is not tried,
+bounded over the whole box of the unknown and the inputs, and h_y must
+keep its sign there too, without which the root could pass from one
+branch of the solutions to another: that box holds more than the
+solutions, so a change of sign there does not refute, and the result is
+then unproven; a piecewise implicit equation is not tried,
 nor one that gives the root of a rank, which passes from one branch of
 the solutions to another where a lower root appears or disappears.
 """
@@ -380,7 +382,22 @@ def _prove(
             residual, symbols, variable, symbols[0], box, budget, constants
         )
         if sign == 1 or sign == -1:
-            method = f"{_METHOD} (-h_x / h_y, over the unknown too)"
+            # The sign of -h_x / h_y alone does not hold the root to one
+            # branch: the root of cos(y - x) = 0.5 may leave the interval of
+            # the unknown by one end while another enters by the other. With
+            # h_y of one sign too, there is one root at most, and h at each
+            # end of that interval is monotonic in x: a root that leaves by
+            # an end does not come back by the other.
+            slope, _, why = _sign_of(
+                residual, symbols, symbols[0], None, box, budget, constants
+            )
+            if slope != 1 and slope != -1:
+                return _unproven(
+                    "h_y takes both signs, the root may pass from one branch to another"
+                    if slope == 0
+                    else f"the sign of h_y, {why}"
+                )
+            method = f"{_METHOD} (-h_x / h_y and h_y, over the unknown too)"
             # -h_x / h_y may vanish over the whole curve of the solutions
             # for a value of another input: strict only where its bounds
             # exclude zero everywhere.
