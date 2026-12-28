@@ -175,8 +175,9 @@ All sections are optional; a key may be defined in one file only.
   One end may be open, written `inf` (`{ z = [0, inf] }` for z ≥ 0);
   never both, a domain bounds at least one end. Bounds are closed: a
   strict inequality is not written. A bound on the output states its
-  `criterion`. A domain stated by a source belongs to its citation; a
-  physical domain takes no `tolerance`.
+  `criterion`. A domain stated by a source belongs to its citation; so
+  does the regime it gives a function for (stable, z/L > 0, or unstable,
+  z/L < 0). A physical domain takes no `tolerance`.
 - **Relative bounds**: a domain may bound a variable by another variable
   of the formulation, an input or the output, in the same unit and on the
   same scale, those its citations state included (an output on none
@@ -882,8 +883,9 @@ states:
 A source cited for a domain or a unit must be one of the citations: the
 link is never implicit. **By default, domains of different citations
 combine by union** (a value is inside if one source says so); the
-domains of one citation apply together, and physical domains always
-apply. Bounds on the output combine apart from those on the inputs: the
+domains of one citation apply together. Physical domains combine with no
+citation: `basis="physical"` applies them alone, `basis="all"` with the
+stated ones. Bounds on the output combine apart from those on the inputs: the
 union runs on the inputs over the citations that bound them, and on the
 output over those that bound it, and a value is outside if either
 places it there. A source that only bounds the output thus never widens

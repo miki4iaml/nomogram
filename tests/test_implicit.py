@@ -348,14 +348,15 @@ def test_keyps_is_the_exact_inverse_of_its_explicit_form() -> None:
     # zeta = (phi^4 - 1)/(gamma_1 phi^3) is explicit in zeta.
     phi = np.linspace(0.2, 5.0, 25)
     zeta = (phi**4 - 1) / (9.0 * phi**3)
-    back = KEYPS.evaluate(zeta=Q_(zeta, ONE)).magnitude
+    # The source intends it for unstable conditions; the equation goes on.
+    back = KEYPS.evaluate(zeta=Q_(zeta, ONE), outside="ignore").magnitude
     np.testing.assert_allclose(back, phi, rtol=1e-12)
 
 
 def test_keyps_slope_at_neutral_and_its_departure_from_equation_8() -> None:
     # The slope at zeta = 0 is gamma_1/4 = 2.25 (p. 184).
     h = 1e-6
-    ends = KEYPS.evaluate(zeta=Q_([-h, h], ONE)).magnitude
+    ends = KEYPS.evaluate(zeta=Q_([-h, h], ONE), outside="ignore").magnitude
     assert (ends[1] - ends[0]) / (2 * h) == pytest.approx(2.25, rel=1e-6)
     # KEYPS departs from equation 8 by +4.7 % at -0.1, -12.2 % at -2.5.
     zeta = Q_([-0.1, -2.5], ONE)
@@ -397,7 +398,7 @@ def test_keyps_is_written_as_printed_and_found_as_an_implicit_equation() -> None
 def test_keyps_has_no_warning_where_it_has_one_root() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        KEYPS.evaluate(zeta=Q_(np.linspace(-5.0, 0.5, 30), ONE))
+        KEYPS.evaluate(zeta=Q_(np.linspace(-5.0, 0.5, 30), ONE), outside="ignore")
 
 
 def test_the_catalog_guide_shows_keyps_as_written_in_the_catalog() -> None:
@@ -570,7 +571,7 @@ def test_keyps_has_its_stable_root_too() -> None:
     zeta = np.geomspace(1.0, 1e6, 400)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        phi = KEYPS.evaluate(zeta=Q_(zeta, ONE)).magnitude
+        phi = KEYPS.evaluate(zeta=Q_(zeta, ONE), outside="ignore").magnitude
     np.testing.assert_allclose((phi**4 - 1) / (9 * phi**3), zeta, rtol=1e-12)
 
 

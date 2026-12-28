@@ -951,6 +951,11 @@ inputs = [
 ]
 coefficients = { f_0 = 1.0016, f_1 = 3.15e-6, f_2 = 0.074 }
 
+[[formulations.wmo_enhancement_factor.domains]]
+bounds = { p = [0, inf] }
+criterion = "The pressure of moist air, never negative: the atmospheric pressure is the weight of the air above, per unit area (section 3.1.1)."
+reference = "wmo2024"
+
 [[formulations.wmo_enhancement_factor.citations]]
 reference = "wmo2024"
 equation = "4.B.5"

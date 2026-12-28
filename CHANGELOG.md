@@ -125,6 +125,17 @@ and this project adheres to
 - `stats` counts a relative bound of the unknown of an implicit equation
   as a bound: "bounded by a physical domain, a relative bound or its
   kind"; no count of the catalog changes.
+- **Incompatible**: 28 functions of the stability parameter z/L given by
+  their sources for one regime, stable or unstable, give NaN in the other
+  by default: the source states it, `zeta = [0, inf]` or `[-inf, 0]`,
+  where only the assumptions of the entry said it
+  (`outside="ignore"` still computes them). Five of them, unstable, gain
+  a closed-form inverse for z/L. The enhancement factor
+  of the WMO Guide, `wmo_enhancement_factor`, has a physical domain, a
+  pressure never negative (`basis="physical"` or `"all"`).
+- The domain of the gradient functions of Dyer and Hicks (1970) goes from
+  z/L = -1 to 0, no longer to -0.01, the first value of their table: the
+  source takes them as 1 in neutral conditions and integrates them from 0.
 
 ### Fixed
 
