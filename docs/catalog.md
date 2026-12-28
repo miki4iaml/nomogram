@@ -30,6 +30,14 @@ can also be proposed through an issue (see the
   quoted by a review is entered as quoted, and the review is cited too.
   The document that gives a formula keeps its own rights: see
   [Rights of sources](../.github/CONTRIBUTING.md#rights-of-sources).
+- **A formula is not entered alone.** Whoever enters a formula from a
+  document also reads there the definitions and formulas of the
+  quantities it uses (its inputs, and the quantities they are computed
+  from), since the source may define them its own way. Each is entered
+  with it, or listed in an issue with what it needs (a solver, a
+  quantity kind) or why it cannot be entered (a statement without a
+  formula, bounds without numbers). A pull request enters what it can,
+  and says only what it does.
 - **Disagreements are recorded, not smoothed over.** When secondary
   sources differ (a constant, a year, an attribution), say so in the
   note.
@@ -238,6 +246,8 @@ expression = "piecewise((0, T <= T_ice), (((T - T_ice) / (T_0 - T_ice)) ** 2, T_
   numerical: `solutions()` gives that interval, and `evaluate` NaN with
   a warning there (see
   [the approach](approach.md#6-derived-formulations-are-checked-both-ways)).
+  Its terms (plateau, step back, solution set) are defined in
+  [the rosetta](rosetta.md#monotonicity-and-inverses).
 
 ### Implicit equations
 
@@ -309,6 +319,9 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   T_LM, exactly. Domains stated by sources apply to the root found, as
   to any result (`outside=`); where the inputs lie outside them, the
   root is not sought with `outside="nan"`, and `"raise"` raises first.
+  The terms of this search (zero to the precision of the data, double
+  root, stretch, critical point, kink, pole) are defined in
+  [the rosetta](rosetta.md#roots-of-an-implicit-equation).
 - **A physical domain on the output selects the root.** KEYPS has two
   real roots for every ζ, one negative: φm ≥ 0, the wind shear of a wind
   increasing with height, keeps the one the source means. Without such a
@@ -754,6 +767,19 @@ assumptions = ["The specific heat of liquid water is taken as constant, its valu
   `search(assumption="ideal gas*")` finds the formulations that assume an
   ideal gas. The source an assumption refers to is linked to the
   formulation (`uses`, `used_by`) and found by `search(source=...)`.
+- **A source rarely restates the assumptions and approximations that
+  are classical in the trade it addresses**: in meteorology, an
+  approximate formula may hold only over a range of pressure the source
+  does not give, for a vapour pressure small beside the pressure
+  (e ≪ p), or near the surface. Look for these whenever a formula is
+  entered, and write them with their status.
+- **When an assumption makes a formula approximate, its deviation is
+  measured, never guessed**: by a relation `approximates` to the
+  formulation it approximates, when a source states the deviation
+  ([Relations](#relations)); otherwise by a comparison that nomogram
+  computes (`nomogram.comparison.compare`), which is an observation and
+  which a documentation page may show. Neither becomes a validity
+  domain.
 
 ### Formulations by branches
 
@@ -807,7 +833,12 @@ states:
   `[notations]` convention (`"wmo"`). The marks a source puts on a symbol
   are kept: the bar of a mean and the overline of a mean of a product,
   which sources of turbulence write to tell a mean from a fluctuation,
-  the hat of an estimate, a calligraphic letter (`L = '\mathcal{L}'`). A
+  the hat of an estimate, a calligraphic letter (`L = '\mathcal{L}'`).
+  When nomogram cannot print a mark yet, the notation goes without it,
+  the `note` of the citation names the mark the source writes, and an
+  issue asks for its support: a notation may use only the LaTeX
+  commands common to MathJax, KaTeX and matplotlib's mathtext
+  ([Which LaTeX](display.md#which-latex)), which the loader checks. A
   symbol is printed as given: one that adds or subtracts is written in
   parentheses, so that a product or a power keeps it whole
   (`U = '\left(\bar{u} - u_s\right)'`). A note, in plain text, writes the
@@ -1075,6 +1106,15 @@ One rule keeps the kinds consistent over time, whoever adds them:
 - **The definition follows the source and keeps its qualifiers**
   (altimetric, thermodynamic, with respect to ice), with the article or
   equation it comes from.
+- **A symbol does not tell the quantity.** When a source writes a
+  symbol (T, T\*, q\*) without saying which quantity it stands for (a
+  temperature or a potential temperature, a specific humidity or a
+  mixing ratio), the kind follows what the source's text, units and
+  equations give, and a note says that the source is not explicit. The
+  earlier source it takes its formulas from is read, and the note
+  records what that source says. Look-alike quantities get sibling
+  kinds: the temperature scales of similarity theory written T\*, θ\* or
+  θv\* never feed one another, and each citation keeps its own notation.
 
 `search` finds a trade term by its term, and every meaning names its
 kind ([search.md](search.md)); [rosetta.md](rosetta.md#ambiguous-trade-terms)
@@ -1158,7 +1198,10 @@ matches = [
 ```
 
 `relation` is a SKOS relation (`exact`, `close`, `broad`, `narrow`) and
-`verified` the date the link was last checked.
+`verified` the date the link was last checked. A link belongs to the
+entry it identifies and is never copied to another: a variable has none
+of its own and takes that of its quantity kind
+([the rosetta](rosetta.md#external-links)).
 
 
 ## Relations
