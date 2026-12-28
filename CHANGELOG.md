@@ -212,6 +212,11 @@ and this project adheres to
     out as NaN. With a relative bound on the output, among several
     citations, there is no closed form, and the numerical inverse asks for
     a search interval where the domains leave the input open;
+  - a source that calls formulations, or is composed of them, has no
+    closed form when they have domains of their own, which it left out: the
+    inverse of `dyer_hicks1970_richardson_number_unstable`, now numerical,
+    accepted any z/L where its parts hold from -1 to -0.01. The default
+    search takes the domains of the formulations fed with the unknown;
   - the image of a tolerance is kept at one end of a domain where the
     source has no value beyond the other.
 

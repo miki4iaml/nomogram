@@ -185,9 +185,10 @@ point t_d = f⁻¹(e):
   A source that rises
   then falls, such as the density of fresh water around 4 °C, has two
   solutions for most values, which a single closed form would not give;
-- **when there is none** (the IAPWS equation, Goff-Gratch...), or the
-  source is not strictly monotonic, the inverse is solved numerically,
-  and says so. It searches the validity
+- **when there is none** (the IAPWS equation, Goff-Gratch...), the
+  source is not strictly monotonic, or it is made of formulations with
+  domains of their own, which a closed form would leave out, the inverse
+  is solved numerically, and says so. It searches the validity
   domain a source states; when none does, or the domain is open on one
   side, nomogram does not choose the interval, the caller gives it
   (`search=`). This is not meant for production: it makes the

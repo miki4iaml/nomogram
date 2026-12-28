@@ -1229,6 +1229,90 @@ def test_a_tolerance_is_kept_at_one_end_without_a_value_at_the_other(
     np.testing.assert_allclose(back.magnitude, [4.0804, np.nan, np.nan])
 
 
+def composed(part: str, whole: str = "") -> Formulation:
+    """y = g(u(t)), u = 2 t with the domains ``part``, y with ``whole``."""
+
+    def table(key: str, body: str) -> str:
+        head = f"[[formulations.{key}.citations"
+        return f'\n{head}]]\nreference = "src"\n' + (
+            f'{head}.domains]]\n{body}\ncriterion = "c"\n' if body else ""
+        )
+
+    def variable(name: str) -> str:
+        return (
+            f'{{ identifier = "{name}", kind = "DimensionlessRatio", '
+            f'unit = "UNITLESS", description = "{name}" }}'
+        )
+
+    text = f"""
+[references.src]
+authors = "Author, A."
+title = "A title"
+status = "verified"
+
+[formulations.u]
+label = "u"
+expression = "2 * t"
+fixed_units = true
+output = {variable("u")}
+inputs = [{variable("t")}]
+{table("u", part)}
+[formulations.g]
+label = "g"
+expression = "u + 1"
+fixed_units = true
+output = {variable("y")}
+inputs = [{variable("u")}]
+
+[formulations.f]
+label = "f"
+composition = {{ outer = "g", inner = {{ u = "u" }} }}
+{table("f", whole)}
+"""
+    return load_catalog([text]).formulations["f"]
+
+
+@pytest.mark.parametrize(
+    ("part", "whole", "kind"),
+    [
+        ("bounds = { t = [0.0, 1.0] }", "", NumericalInverse),
+        # A domain stated for the composition replaces that of its part.
+        (
+            "bounds = { t = [0.0, 1.0] }",
+            "bounds = { t = [-2.0, 3.0] }",
+            Formulation,
+        ),
+        ("", "", Formulation),
+    ],
+)
+def test_an_inverse_keeps_the_domains_of_the_parts(
+    part: str, whole: str, kind: type
+) -> None:
+    f = composed(part, whole)
+    found = inverse(f)
+    assert isinstance(found, kind)
+    t = np.linspace(-4.0, 4.0, 33)
+    y = 2 * t + 1
+    expected = np.where(f.outside_mask({"t": t, "y": y}), np.nan, t)
+    np.testing.assert_allclose(
+        found.evaluate(y=Q_(y, "")).magnitude, expected, atol=1e-12
+    )
+
+
+def test_a_closed_form_that_would_leave_out_the_domains_of_a_part_is_refused() -> None:
+    with pytest.raises(InversionError, match="leave out the domains of u, which f"):
+        inverse(composed("bounds = { t = [0.0, 1.0] }"), method="symbolic")
+
+
+def test_the_richardson_number_of_dyer_and_hicks_inverts_within_its_parts() -> None:
+    f = catalog().formulations["dyer_hicks1970_richardson_number_unstable"]
+    found = invert(f, "zeta", output=f.inputs[0], input=f.output)
+    assert isinstance(found, NumericalInverse)
+    assert found.search == (-1.0, -0.01)
+    back = found.evaluate(Ri=Q_([-3.0, -0.5, -0.005, 0.5], "")).magnitude
+    np.testing.assert_allclose(back, [np.nan, -0.5, np.nan, np.nan])
+
+
 def test_the_image_of_a_bound_is_carried_where_it_says_what_the_source_says() -> None:
     def on_y(*tables: str) -> list[Any]:
         found = inverse(one_input("2 * t", *tables))

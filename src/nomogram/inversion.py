@@ -488,8 +488,11 @@ def _stated_and_physical(
     """The smallest interval of a variable holding every value the validity
     domains admit, an end possibly infinite: the union of the domains the
     citations state, each citation's applying together and widened by its
-    tolerance, within the physical domains; ``(-inf, inf)`` without any;
-    empty (``low > high``) where they admit no value."""
+    tolerance, within the physical domains, and, unless the domains stated
+    replace theirs (:func:`_replacing`), within the same interval of each
+    formulation called or composed that takes the variable as it is;
+    ``(-inf, inf)`` without any; empty (``low > high``) where they admit no
+    value."""
     low, high = -np.inf, np.inf
     stated = []
     stating = False
@@ -513,7 +516,45 @@ def _stated_and_physical(
         if d.basis.value == "physical" and identifier in d.bounds:
             low = max(low, float(d.bounds[identifier][0]))
             high = min(high, float(d.bounds[identifier][1]))
+    if _replacing(formulation):
+        return low, high
+    computed = {part.computes for part in formulation.parts}
+    for part in formulation.parts:
+        for variable in part.formulation.inputs:
+            own = variable.identifier
+            if (
+                part.rename.get(own, own) == identifier
+                and own not in part.arguments
+                and not (part.computes is None and own in computed)
+            ):
+                start, stop = _stated_and_physical(part.formulation, own)
+                low, high = max(low, start), min(high, stop)
     return low, high
+
+
+def _replacing(formulation: Formulation) -> bool:
+    """Whether the domains a composed formulation, or one defined by
+    branches, states on its inputs replace those its parts state
+    (:meth:`Formulation.outside_mask`)."""
+    output = formulation.output.identifier
+    return not formulation.calls and any(
+        {*d.bounds, *d.at_most, *d.at_least} - {output}
+        for citation in formulation.citations
+        for d in citation.domains
+    )
+
+
+def _with_domains(formulation: Formulation) -> tuple[Formulation, ...]:
+    """The formulations a source is made of (called, composed, its
+    branches) that have domains of their own which apply to it."""
+    replaced = _replacing(formulation)
+    used = [p.formulation for p in formulation.parts]
+    used += [b.formulation for b in formulation.branches]
+    return tuple(
+        f
+        for f in used
+        if (f.physical_domains if replaced else f.domains) or _with_domains(f)
+    )
 
 
 def _kind_interval(variable: Variable) -> tuple[float, float]:
@@ -1025,6 +1066,14 @@ def _symbolic(
     none = f"no closed form found for {solve_for}"
     if not window[0] < window[1]:
         return f"no closed form for {solve_for}: {_nowhere(formulation, window)}"
+    called = _with_domains(formulation)
+    if called:
+        # The numerical inverse applies them, through the source itself.
+        return (
+            f"no closed form for {solve_for}: it would leave out the domains of "
+            f"{', '.join(dict.fromkeys(f.key for f in called))}, which "
+            f"{formulation.key} is made of"
+        )
     samples = _check_samples(window)
     if formulation.sympy_expression.has(sympy.Piecewise):
         found = _closed_form_of_pieces(
