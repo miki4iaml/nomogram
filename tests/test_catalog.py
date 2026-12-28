@@ -1077,6 +1077,18 @@ def test_a_value_agrees_with_its_definition(fields: str) -> None:
     assert constant.definition is not None
 
 
+def test_a_definition_is_converted_to_the_unit_of_its_constant() -> None:
+    fields = (
+        'nature = "conventional"\nvalue = {}\n'
+        'definition = "R_v - R_d"\nconstants = ["R_d", "R_v"]'
+    )
+    # 461.5250 - 287.0597 = 174.4653 J/(kg K).
+    kilojoules = derived(fields.format("0.1744653"), "KiloJ-PER-KiloGM-K")
+    assert load_catalog([kilojoules]).constants["c"].value == 0.1744653
+    with pytest.raises(CatalogError, match=r"constants\.c"):
+        load_catalog([derived(fields.format("174.4653"), "KiloJ-PER-KiloGM-K")])
+
+
 @pytest.mark.parametrize(
     ("fields", "message"),
     [

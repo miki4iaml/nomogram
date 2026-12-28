@@ -19,6 +19,7 @@ matplotlib.use("Agg")
 ROOT = Path(__file__).parents[1]
 SCRIPT = ROOT / "docs" / "examples" / "saturation_vapour_pressure.py"
 HUMIDITY = ROOT / "docs" / "examples" / "humidity_between_levels.py"
+ALOFT = ROOT / "docs" / "examples" / "humidity_aloft.py"
 READMES = [ROOT / "README.md", ROOT / "README.fr.md"]
 DISPLAY = ROOT / "docs" / "display.md"
 
@@ -33,8 +34,9 @@ def code_lines(block: str) -> list[str]:
     return [line for line in lines if line]
 
 
-def test_saturation_vapour_pressure_example_writes_its_plot(tmp_path: Path) -> None:
-    spec = importlib.util.spec_from_file_location("saturation_vapour_pressure", SCRIPT)
+@pytest.mark.parametrize("script", [SCRIPT, HUMIDITY, ALOFT], ids=lambda p: p.stem)
+def test_a_plain_example_writes_its_plot(script: Path, tmp_path: Path) -> None:
+    spec = importlib.util.spec_from_file_location(script.stem, script)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -118,17 +120,6 @@ def test_humidity_example_is_the_script_that_draws_the_image() -> None:
     shown = next(b for b in blocks if "plot_profiles(tables" in b)
     for line in code_lines(shown):
         assert any(line in candidate for candidate in script), line
-
-
-def test_humidity_example_writes_its_plot(tmp_path: Path) -> None:
-    spec = importlib.util.spec_from_file_location("humidity_between_levels", HUMIDITY)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    output = tmp_path / "plot.png"
-    module.main(str(output))
-    assert output.read_bytes().startswith(b"\x89PNG")
 
 
 def test_search_guide_code_runs() -> None:
@@ -220,7 +211,6 @@ reference = "my_family:src"
     assert "my_family:my_key" not in catalog().formulations
 
 
-ALOFT = ROOT / "docs" / "examples" / "humidity_aloft.py"
 ALOFT_GUIDE = ROOT / "docs" / "humidity-aloft.md"
 
 
@@ -229,17 +219,6 @@ def test_humidity_aloft_example_is_the_script_that_draws_the_image() -> None:
     (shown,) = python_blocks(ALOFT_GUIDE)
     for line in code_lines(shown):
         assert any(line in candidate for candidate in script), line
-
-
-def test_humidity_aloft_example_writes_its_plot(tmp_path: Path) -> None:
-    spec = importlib.util.spec_from_file_location("humidity_aloft", ALOFT)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    output = tmp_path / "plot.png"
-    module.main(str(output))
-    assert output.read_bytes().startswith(b"\x89PNG")
 
 
 def test_humidity_aloft_guide_gives_the_values_it_states() -> None:

@@ -65,6 +65,7 @@ def test_deviations_one_curve_per_formulation_with_domain_gaps(
     ax = plot_deviations(comparison)
     # One curve per formulation but the reference, plus the zero line.
     assert len(ax.lines) == len(SATURATION)
+    assert list(ax.lines[-1].get_ydata()) == [0.0, 0.0]
     curve = ax.lines[0].get_ydata()
     # -50 degC is outside the IAPWS domain: a gap, not a value.
     assert np.isnan(curve[0])

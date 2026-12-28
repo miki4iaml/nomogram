@@ -87,16 +87,26 @@ def test_the_three_forms_of_equation_25_agree() -> None:
 # --- Potential temperatures -------------------------------------------------------
 
 
-def test_the_potential_temperature_is_the_temperature_at_1000_hpa() -> None:
-    at_reference = value(
-        "bechtold2015_potential_temperature", "K", T=Q_(280, "K"), p=Q_(1000, "hPa")
-    )
+@pytest.mark.parametrize(
+    ("source", "kappa"), [("bechtold2015", KAPPA), ("metpy171", 2 / 7)]
+)
+def test_the_potential_temperature_is_the_temperature_at_1000_hpa(
+    source: str, kappa: float
+) -> None:
+    key = f"{source}_potential_temperature"
+    at_reference = value(key, "K", T=Q_(280, "K"), p=Q_(1000, "hPa"))
     assert at_reference == pytest.approx(280)
-    aloft = value(
-        "bechtold2015_potential_temperature", "K", T=Q_(250, "K"), p=Q_(500, "hPa")
-    )
-    assert aloft == pytest.approx(250 * 2**KAPPA)
-    assert KAPPA == pytest.approx(2 / 7, rel=1e-5)
+    aloft = value(key, "K", T=Q_(250, "K"), p=Q_(500, "hPa"))
+    assert aloft == pytest.approx(250 * 2**kappa)
+    assert kappa == pytest.approx(2 / 7, rel=1e-5)
+
+
+def test_the_temperature_from_the_potential_temperature_of_metpy() -> None:
+    inverse = "metpy171_temperature_from_potential_temperature"
+    at_reference = value(inverse, "K", theta=Q_(280, "K"), p=Q_(1000, "hPa"))
+    assert at_reference == pytest.approx(280)
+    aloft = value(inverse, "K", theta=Q_(280, "K"), p=Q_(500, "hPa"))
+    assert aloft == pytest.approx(280 * 0.5 ** (2 / 7))
 
 
 def test_the_virtual_potential_temperature_is_that_of_the_virtual_temperature() -> None:

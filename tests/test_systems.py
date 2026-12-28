@@ -13,7 +13,12 @@ import numpy as np
 import pytest
 
 from nomogram.catalog import load_catalog
-from nomogram.model import Formulation, OutOfDomainError, ValidityWarning
+from nomogram.model import (
+    Formulation,
+    OutOfDomainError,
+    ScaleConversionError,
+    ValidityWarning,
+)
 from nomogram.systems import (
     CONVERGED,
     ITERATED,
@@ -742,6 +747,18 @@ def test_scale_slopes_near_the_bounds_of_a_scale() -> None:
     assert back_slope == pytest.approx([1.0], abs=1e-3)
 
 
+def test_the_slope_of_a_conversion_at_both_ends_of_its_bounds() -> None:
+    from nomogram.systems import _slope
+
+    def square(value: np.ndarray) -> np.ndarray:
+        return np.where((value >= 1.0) & (value <= 3.0), value**2, np.nan)
+
+    # Nothing converts below 1 nor above 3: the slope is taken from within.
+    value = np.array([1.0, 2.0, 3.0])
+    slope = _slope(square, value, square(value))
+    assert slope == pytest.approx([2.0, 4.0, 6.0], abs=1e-5)
+
+
 def test_links_and_first_guesses_are_checked_when_built() -> None:
     with pytest.raises(ValueError, match="x given as DimensionlessRatio cannot feed"):
         System(
@@ -790,6 +807,37 @@ def test_a_nan_input_gives_nan_silently() -> None:
 def test_values_taken_as_they_are() -> None:
     system = linear()
     assert system.evaluate(scale="ignore", a=one(7.0), b=one(4.0)).status == CONVERGED
+
+
+def test_a_value_taken_as_it_is_must_be_written_as_its_scale_writes_it() -> None:
+    # Weiss and Price take a Practical Salinity, a bare number: 35 g/kg
+    # would be read as 0.035.
+    from bundled_catalog import with_families
+
+    document = SOURCE.replace("references.src", "references.test_source") + entry(
+        "excess",
+        "p - 0.01",
+        "d",
+        ["p"],
+        input_kinds={
+            "p": 'kind = "SaturationVapourPressureOverSeaWater", unit = "ATM"'
+        },
+    ).replace('reference = "src"', 'reference = "test_source"')
+    loaded = with_families(("sea-water",), document).formulations
+    weiss = loaded["weiss_price1980_vapour_pressure"]
+    p = weiss.output.identifier
+    system = System(
+        "sea",
+        "Two explicit equations",
+        (Equation(weiss), Equation(loaded["excess"], bind={"p": p})),
+        start={},
+    )
+    t = Q_(290.0, "K")
+    solved = system.evaluate(scale="ignore", T=t, S=one(35.0))
+    alone = weiss.evaluate(scale="ignore", T=t, S=one(35.0))
+    assert solved[p].magnitude == alone.magnitude
+    with pytest.raises(ScaleConversionError, match="S is taken as given"):
+        system.evaluate(scale="ignore", T=t, S=Q_(35.0, "g/kg"))
 
 
 # --- The systems of a catalog --------------------------------------------
