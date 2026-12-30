@@ -86,6 +86,16 @@ and this project adheres to
 - Six air masses down to the horizon, Kasten and Young (1989) among them,
   for the true or for the apparent zenith angle; the declination of
   Cooper (1969).
+- Family `multispectral`: the calibration of Landsat and Sentinel-2
+  images, from the digital number to a radiance, a reflectance or a
+  brightness temperature; the reflectance factor of Nicodemus et al.
+  (1977); seventeen spectral indices of vegetation, water, snow and fire,
+  the NDVI among them, each kind of index a kind of its own.
+- Family `land-surface-temperature`: the temperature of the land from
+  thermal images, by inversion of the radiative transfer, by single-channel
+  and mono-window algorithms and by split windows for Landsat 8 and GOES-R;
+  the emissivity of a surface and its vegetation area fraction from the
+  NDVI. The unit g/cm2 for a mass per area.
 - An input can name its spectral band (`Variable.band`, key `band` in the
   catalog), by the common names of STAC
   (`nomogram.semantics.SPECTRAL_BANDS`): the red and the near infrared of

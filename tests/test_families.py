@@ -40,6 +40,8 @@ def test_bundled_families_are_layered() -> None:
         "atmospheric-optics",
         "moonlight",
         "sky-radiation",
+        "multispectral",
+        "land-surface-temperature",
     }
     assert families["core"].requires == ()
     assert families["water-vapour"].requires == ("core",)
@@ -67,6 +69,11 @@ def test_bundled_families_are_layered() -> None:
     assert families["sky-radiation"].requires == (
         "boundary-layer",
         "surface-radiation",
+    )
+    assert families["multispectral"].requires == ("radiation", "sun-moon-geometry")
+    assert families["land-surface-temperature"].requires == (
+        "multispectral",
+        "sky-radiation",
     )
     humidity = families["humidity"]
     assert isinstance(humidity, Family)

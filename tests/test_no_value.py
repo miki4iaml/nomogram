@@ -181,6 +181,14 @@ def test_ignore_keeps_the_infinity_in_a_chain_too() -> None:
     assert found == {"y": math.inf, "z": 0.0}
 
 
+def test_the_index_of_a_vanishing_sum_has_no_value_in_a_system() -> None:
+    names = ("tucker1979_ndvi", "camps_valls2021_kndvi")
+    given = {"N": 0.02, "R": -0.02}
+    for key in names:
+        assert math.isnan(at(F[key], **given))
+    assert all(math.isnan(v) for v in solve(*(F[k] for k in names), **given).values())
+
+
 def test_an_infinity_an_inactive_piece_leaves_aside_removes_no_value() -> None:
     entries = (
         entry("y", "1 / x", "x"),
@@ -321,6 +329,8 @@ def test_an_inverse_keeps_the_end_excluded() -> None:
 
 
 HORIZON = {
+    "chander2009_toa_reflectance": "theta_s",
+    "landsat8_toa_reflectance": "theta_s",
     "plane_parallel_air_mass": "z",
     "direct_normal_shortwave_flux": "mu_0",
     "direct_transmittance_of_layer": "mu_0",

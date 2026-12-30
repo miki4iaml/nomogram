@@ -1,0 +1,840 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Temperature of the land seen in the thermal infrared: radiative transfer
+# in one band, algorithms in one and in two bands, emissivity from the
+# vegetation index.
+# Hand-written, validated when loaded by nomogram.catalog.
+
+[catalog]
+name = "land-surface-temperature"
+label = "Land surface temperature and emissivity from thermal images"
+format = 2
+requires = ["multispectral", "sky-radiation"]
+keywords = ["remote sensing", "satellite", "thermal infrared", "LST", "split window", "single channel", "Landsat", "GOES-R"]
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.LandSurfaceTemperature]
+label = "Land Surface Temperature"
+specialization_of = "ThermodynamicTemperature"
+description = "Temperature of the surface of the land as its thermal radiation shows it, once its emissivity and the atmosphere are corrected for: that of the top of the canopy, of the soil or of the snow in view, not that of the air. Not the brightness temperature, which corrects for neither."
+cf_standard_names = [
+  { name = "surface_temperature", relation = "broad", verified = 2026-12-29 },
+  { name = "surface_skin_temperature", relation = "close", verified = 2026-12-29 },
+]
+
+[kinds.EffectiveMeanAtmosphericTemperature]
+label = "Effective Mean Atmospheric Temperature"
+specialization_of = "ThermodynamicTemperature"
+description = "Temperature of a uniform atmosphere that would emit towards the sensor what the real one emits: lower than that of the air near the surface, from which it is estimated."
+
+[kinds.ThermalBandEmissivity]
+label = "Emissivity of a Surface in a Thermal Band"
+specialization_of = "Emissivity"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A ratio to the black body, the upper bound of thermal emission." }
+description = "Ratio of the radiation a surface emits in a band of the thermal infrared to that of the black body at its temperature; or the mean of the ratios of two bands. Not the emissivity over the whole thermal spectrum, which a longwave flux needs."
+cf_standard_names = [
+  { name = "surface_longwave_emissivity", relation = "broad", verified = 2026-12-29 },
+]
+
+[kinds.ThermalBandEmissivityDifference]
+label = "Difference of the Emissivities of Two Thermal Bands"
+specialization_of = "DimensionlessRatio"
+description = "Emissivity of a surface in the band near 11 um minus that in the band near 12 um."
+
+[kinds.VegetationAreaFraction]
+label = "Vegetation Area Fraction"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of an area." }
+description = "Part of a pixel that vegetation covers, seen from above (fractional vegetation cover, FVC, P_v)."
+cf_standard_names = [
+  { name = "vegetation_area_fraction", relation = "exact", verified = 2026-12-29 },
+]
+
+[kinds.UpwellingAtmosphericSpectralRadiance]
+label = "Upwelling Atmospheric Spectral Radiance"
+specialization_of = "SpectralRadiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2-MicroM-SR", criterion = "A radiant power emitted, never negative." }
+description = "Spectral radiance the atmosphere itself emits towards the sensor, in a thermal band (path radiance)."
+
+[kinds.DownwellingAtmosphericSpectralRadiance]
+label = "Downwelling Atmospheric Spectral Radiance"
+specialization_of = "SpectralRadiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2-MicroM-SR", criterion = "A radiant power emitted, never negative." }
+description = "Spectral radiance the atmosphere sends to the surface in a thermal band, as the mean over the sky: a radiance, the irradiance divided by pi steradians."
+
+[kinds.AtmosphericFunction1]
+label = "Atmospheric Function psi_1"
+specialization_of = "DimensionlessRatio"
+description = "One of the three functions by which the single-channel algorithm describes the atmosphere: the inverse of the transmittance."
+
+[kinds.AtmosphericFunction2]
+label = "Atmospheric Function psi_2"
+specialization_of = "SpectralRadiance"
+description = "One of the three functions by which the single-channel algorithm describes the atmosphere: minus the downwelling radiance, minus the upwelling radiance over the transmittance."
+
+[kinds.AtmosphericFunction3]
+label = "Atmospheric Function psi_3"
+specialization_of = "SpectralRadiance"
+description = "One of the three functions by which the single-channel algorithm describes the atmosphere: the downwelling radiance."
+
+[kinds.ViewZenithAngle]
+label = "View Zenith Angle"
+specialization_of = "ZenithAngle"
+bounds = { low = 0, high = 90, unit = "DEG", criterion = "A sensor above the horizon of the point seen." }
+description = "Angle, at the surface, between the vertical and the direction of the sensor."
+
+# --- References -------------------------------------------------------
+
+[references.cristobal2018]
+authors = "Cristobal, J.; Jimenez-Munoz, J. C.; Prakash, A.; Mattar, C.; Skokovic, D.; Sobrino, J. A."
+year = 2018
+title = "An improved single-channel method to retrieve land surface temperature from the Landsat-8 thermal band"
+container = "Remote Sensing 10, 431"
+doi = "10.3390/rs10030431"
+status = "verified"
+note = "Read: equations 1 to 11 and table 1. Open access, CC BY 4.0."
+
+[references.sekertekin_bonafoni2020]
+authors = "Sekertekin, A.; Bonafoni, S."
+year = 2020
+title = "Land surface temperature retrieval from Landsat 5, 7, and 8 over rural areas: assessment of different retrieval algorithms and emissivity models and toolbox implementation"
+container = "Remote Sensing 12, 294"
+doi = "10.3390/rs12020294"
+status = "verified"
+note = "Read: equations 1 to 21 and table 4. Open access, CC BY 4.0."
+
+[references.sajib_wang2020]
+authors = "Sajib, M. Q. U.; Wang, T."
+year = 2020
+title = "Estimation of land surface temperature in an agricultural region of Bangladesh from Landsat 8: intercomparison of four algorithms"
+container = "Sensors 20, 1778"
+doi = "10.3390/s20061778"
+status = "verified"
+note = "Read: equations 4 to 13, tables 2 and 3. Open access, CC BY 4.0."
+
+[references.du2015]
+authors = "Du, C.; Ren, H.; Qin, Q.; Meng, J.; Zhao, S."
+year = 2015
+title = "A practical split-window algorithm for estimating land surface temperature from Landsat 8 data"
+container = "Remote Sensing 7, 647-665"
+doi = "10.3390/rs70100647"
+status = "verified"
+note = "Read: equation 2 and table 1. Open access, CC BY 4.0."
+
+[references.ermida2020]
+authors = "Ermida, S. L.; Soares, P.; Mantas, V.; Goettsche, F.-M.; Trigo, I. F."
+year = 2020
+title = "Google Earth Engine open-source code for land surface temperature estimation from the Landsat series"
+container = "Remote Sensing 12, 1471"
+doi = "10.3390/rs12091471"
+status = "verified"
+note = "Read: equations 1 and 2, p. 4. Open access, CC BY 4.0."
+
+[references.goes_r_lst_atbd2012]
+authors = "Yu, Y.; Tarpley, D.; Xu, H."
+year = 2012
+title = "GOES-R Advanced Baseline Imager (ABI) algorithm theoretical basis document for land surface temperature, version 2.5"
+container = "NOAA NESDIS, Center for Satellite Applications and Research"
+url = "https://www.star.nesdis.noaa.gov/goesr/documents/ATBDs/Baseline/ATBD_GOES-R_LST_v2.5_Jul2012.pdf"
+status = "verified"
+note = "Read: table 3.4 (p. 29), table 3.5 (p. 30) and table 3.6 (p. 33). A work of the United States Government."
+
+[references.qin2001]
+authors = "Qin, Z.; Karnieli, A.; Berliner, P."
+year = 2001
+title = "A mono-window algorithm for retrieving land surface temperature from Landsat TM data and its application to the Israel-Egypt border region"
+container = "International Journal of Remote Sensing 22, 3719-3746"
+doi = "10.1080/01431160010006971"
+status = "to-confirm"
+note = "Not read."
+
+[references.jimenez_munoz2014]
+authors = "Jimenez-Munoz, J. C.; Sobrino, J. A.; Skokovic, D.; Mattar, C.; Cristobal, J."
+year = 2014
+title = "Land surface temperature retrieval methods from Landsat-8 thermal infrared sensor data"
+container = "IEEE Geoscience and Remote Sensing Letters 11, 1840-1843"
+doi = "10.1109/LGRS.2014.2312032"
+status = "to-confirm"
+note = "Not read."
+
+[references.carlson_ripley1997]
+authors = "Carlson, T. N.; Ripley, D. A."
+year = 1997
+title = "On the relation between NDVI, fractional vegetation cover, and leaf area index"
+container = "Remote Sensing of Environment 62, 241-252"
+doi = "10.1016/S0034-4257(97)00104-1"
+status = "to-confirm"
+note = "Not read."
+
+[references.van_de_griend_owe1993]
+authors = "van de Griend, A. A.; Owe, M."
+year = 1993
+title = "On the relationship between thermal emissivity and the normalized difference vegetation index for natural surfaces"
+container = "International Journal of Remote Sensing 14, 1119-1131"
+doi = "10.1080/01431169308904400"
+status = "to-confirm"
+note = "Not read."
+
+[references.valor_caselles1996]
+authors = "Valor, E.; Caselles, V."
+year = 1996
+title = "Mapping land surface emissivity from NDVI: application to European, African, and South American areas"
+container = "Remote Sensing of Environment 57, 167-184"
+doi = "10.1016/0034-4257(96)00039-9"
+status = "to-confirm"
+note = "Not read."
+
+[references.sobrino2008]
+authors = "Sobrino, J. A.; Jimenez-Munoz, J. C.; Soria, G.; Romaguera, M.; Guanter, L.; Moreno, J.; Plaza, A.; Martinez, P."
+year = 2008
+title = "Land surface emissivity retrieval from different VNIR and TIR sensors"
+container = "IEEE Transactions on Geoscience and Remote Sensing 46, 316-327"
+doi = "10.1109/TGRS.2007.904834"
+status = "to-confirm"
+note = "Not read."
+
+# --- One band: radiative transfer --------------------------------------
+
+[formulations.cristobal2018_sensor_radiance]
+label = "Radiance at the sensor of a surface seen through the atmosphere"
+expression = "(epsilon * B + (1 - epsilon) * L_down) * tau + L_up"
+fixed_units = false
+note = "For a clear sky, and a surface that reflects the radiation of the sky equally in every direction."
+output = { identifier = "L", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Spectral radiance at the sensor" }
+inputs = [
+  { identifier = "B", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Radiance of the black body at the temperature of the surface" },
+  { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Emissivity of the surface in the band" },
+  { identifier = "tau", kind = "Transmittance", unit = "UNITLESS", description = "Transmittance of the atmosphere" },
+  { identifier = "L_down", kind = "DownwellingAtmosphericSpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Downwelling radiance of the atmosphere" },
+  { identifier = "L_up", kind = "UpwellingAtmosphericSpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Upwelling radiance of the atmosphere" },
+]
+
+[[formulations.cristobal2018_sensor_radiance.citations]]
+reference = "cristobal2018"
+equation = "1"
+
+[[formulations.cristobal2018_sensor_radiance.citations]]
+reference = "sekertekin_bonafoni2020"
+equation = "7"
+
+[formulations.sekertekin2020_lst_radiative_transfer]
+label = "Land surface temperature, by inversion of the radiative transfer"
+expression = "K_2 / ln(K_1 * tau * epsilon / (L - L_up - tau * (1 - epsilon) * L_down) + 1)"
+fixed_units = false
+note = "The transmittance and the two radiances come from a radiative transfer code, for the profile of the day."
+output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
+inputs = [
+  { identifier = "L", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Spectral radiance at the sensor" },
+  { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Emissivity of the surface in the band" },
+  { identifier = "tau", kind = "Transmittance", unit = "UNITLESS", description = "Transmittance of the atmosphere" },
+  { identifier = "L_down", kind = "DownwellingAtmosphericSpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Downwelling radiance of the atmosphere" },
+  { identifier = "L_up", kind = "UpwellingAtmosphericSpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Upwelling radiance of the atmosphere" },
+  { identifier = "K_1", kind = "ThermalCalibrationConstantK1", unit = "W-PER-M2-MicroM-SR", description = "First constant of the band" },
+  { identifier = "K_2", kind = "ThermalCalibrationConstantK2", unit = "K", description = "Second constant of the band" },
+]
+
+[[formulations.sekertekin2020_lst_radiative_transfer.citations]]
+reference = "sekertekin_bonafoni2020"
+equation = "9"
+note = "With equation 8 for the radiance of the surface."
+
+# --- One band: single-channel algorithm --------------------------------
+
+[formulations.cristobal2018_lst_single_channel]
+label = "Land surface temperature, single-channel algorithm (Cristobal et al. 2018)"
+expression = "T_b + T_b ** 2 / (c_2 * L * (lambda_e ** 4 * L / c_1 + 1 / lambda_e)) * ((psi_1 * L + psi_2) / epsilon + psi_3 - L)"
+fixed_units = true
+note = "The Planck law made linear around the brightness temperature: gamma is the derivative of the temperature with respect to the radiance."
+output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
+inputs = [
+  { identifier = "T_b", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature at the sensor" },
+  { identifier = "L", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Spectral radiance at the sensor" },
+  { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Emissivity of the surface in the band" },
+  { identifier = "psi_1", kind = "AtmosphericFunction1", unit = "UNITLESS", description = "First atmospheric function" },
+  { identifier = "psi_2", kind = "AtmosphericFunction2", unit = "W-PER-M2-MicroM-SR", description = "Second atmospheric function" },
+  { identifier = "psi_3", kind = "AtmosphericFunction3", unit = "W-PER-M2-MicroM-SR", description = "Third atmospheric function" },
+  { identifier = "lambda_e", kind = "Wavelength", unit = "MicroM", description = "Effective wavelength of the band" },
+]
+coefficients = { c_1 = 119104000.0, c_2 = 14387.7 }
+
+[[formulations.cristobal2018_lst_single_channel.citations]]
+reference = "cristobal2018"
+equation = "3"
+note = "With equations 4 and 5 for gamma and delta. The effective wavelength of the band 10 of Landsat 8 is 10.904 um."
+
+[formulations.sekertekin2020_lst_single_channel]
+label = "Land surface temperature, single-channel algorithm, simplified"
+expression = "T_b + T_b ** 2 * lambda_e / (c_2 * L) * ((psi_1 * L + psi_2) / epsilon + psi_3 - L)"
+fixed_units = true
+note = "cristobal2018_lst_single_channel without a term of the Planck law: at 10.904 um and 300 K, gamma is larger by 1.2 %."
+output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
+inputs = [
+  { identifier = "T_b", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature at the sensor" },
+  { identifier = "L", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Spectral radiance at the sensor" },
+  { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Emissivity of the surface in the band" },
+  { identifier = "psi_1", kind = "AtmosphericFunction1", unit = "UNITLESS", description = "First atmospheric function" },
+  { identifier = "psi_2", kind = "AtmosphericFunction2", unit = "W-PER-M2-MicroM-SR", description = "Second atmospheric function" },
+  { identifier = "psi_3", kind = "AtmosphericFunction3", unit = "W-PER-M2-MicroM-SR", description = "Third atmospheric function" },
+  { identifier = "lambda_e", kind = "Wavelength", unit = "MicroM", description = "Effective wavelength of the band" },
+]
+coefficients = { c_2 = 14387.7 }
+
+[[formulations.sekertekin2020_lst_single_channel.citations]]
+reference = "sekertekin_bonafoni2020"
+equation = "2"
+note = "With equations 3 and 4, where b_gamma = c_2/lambda: 1256 K and 1277 K for the band 6 of Landsat 5 and 7, 1320 K and 1199 K for the bands 10 and 11 of Landsat 8."
+
+[formulations.cristobal2018_psi_1]
+label = "First atmospheric function, from the transmittance"
+expression = "1 / tau"
+fixed_units = false
+output = { identifier = "psi_1", kind = "AtmosphericFunction1", unit = "UNITLESS", description = "First atmospheric function" }
+inputs = [
+  { identifier = "tau", kind = "Transmittance", unit = "UNITLESS", description = "Transmittance of the atmosphere" },
+]
+
+[[formulations.cristobal2018_psi_1.citations]]
+reference = "cristobal2018"
+equation = "8"
+
+[[formulations.cristobal2018_psi_1.citations]]
+reference = "sekertekin_bonafoni2020"
+equation = "6"
+
+[formulations.cristobal2018_psi_2]
+label = "Second atmospheric function, from the radiances of the atmosphere"
+expression = "-L_down - L_up / tau"
+fixed_units = false
+output = { identifier = "psi_2", kind = "AtmosphericFunction2", unit = "W-PER-M2-MicroM-SR", description = "Second atmospheric function" }
+inputs = [
+  { identifier = "tau", kind = "Transmittance", unit = "UNITLESS", description = "Transmittance of the atmosphere" },
+  { identifier = "L_down", kind = "DownwellingAtmosphericSpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Downwelling radiance of the atmosphere" },
+  { identifier = "L_up", kind = "UpwellingAtmosphericSpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Upwelling radiance of the atmosphere" },
+]
+
+[[formulations.cristobal2018_psi_2.citations]]
+reference = "cristobal2018"
+equation = "9"
+
+[[formulations.cristobal2018_psi_2.citations]]
+reference = "sekertekin_bonafoni2020"
+equation = "6"
+
+[formulations.cristobal2018_psi_3]
+label = "Third atmospheric function, from the downwelling radiance"
+expression = "L_down"
+fixed_units = false
+output = { identifier = "psi_3", kind = "AtmosphericFunction3", unit = "W-PER-M2-MicroM-SR", description = "Third atmospheric function" }
+inputs = [
+  { identifier = "L_down", kind = "DownwellingAtmosphericSpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Downwelling radiance of the atmosphere" },
+]
+
+[[formulations.cristobal2018_psi_3.citations]]
+reference = "cristobal2018"
+equation = "10"
+
+[[formulations.cristobal2018_psi_3.citations]]
+reference = "sekertekin_bonafoni2020"
+equation = "6"
+
+[formulations.cristobal2018_psi_1_landsat8]
+label = "First atmospheric function of Landsat 8, from the water vapour and the air temperature"
+expression = "i * w ** 2 + h * T_a ** 2 + g * w + f * T_a + e * T_a ** 2 * w + d * T_a * w + c * T_a * w ** 2 + b * T_a ** 2 * w ** 2 + a"
+fixed_units = true
+note = "For the band 10 of Landsat 8. The land surface temperature it leads to has a root mean square error of 0.78 K on simulations with 0 to 6 g/cm2 of water and an emissivity of 1, and of 1.11 K from 3 to 6 g/cm2."
+output = { identifier = "psi_1", kind = "AtmosphericFunction1", unit = "UNITLESS", description = "First atmospheric function", band = "lwir11" }
+inputs = [
+  { identifier = "w", kind = "PrecipitableWater", unit = "GM-PER-CentiM2", description = "Precipitable water" },
+  { identifier = "T_a", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "its90", scale_basis = "inferred-from-date" },
+]
+coefficients = { a = 4.4729730361, b = -0.0000748260, c = 0.0466282124, d = 0.0231691781, e = -0.0000496173, f = -0.0262745276, g = -2.4523205637, h = 0.0000492124, i = -7.2121979375 }
+
+[[formulations.cristobal2018_psi_1_landsat8.citations]]
+reference = "cristobal2018"
+equation = "11"
+note = "Table 1. Fitted on 4714 profiles of a clear sky, seen from the vertical."
+
+[formulations.cristobal2018_psi_2_landsat8]
+label = "Second atmospheric function of Landsat 8, from the water vapour and the air temperature"
+expression = "i * w ** 2 + h * T_a ** 2 + g * w + f * T_a + e * T_a ** 2 * w + d * T_a * w + c * T_a * w ** 2 + b * T_a ** 2 * w ** 2 + a"
+fixed_units = true
+note = "For the band 10 of Landsat 8. The land surface temperature it leads to has a root mean square error of 0.78 K on simulations with 0 to 6 g/cm2 of water and an emissivity of 1, and of 1.11 K from 3 to 6 g/cm2."
+output = { identifier = "psi_2", kind = "AtmosphericFunction2", unit = "W-PER-M2-MicroM-SR", description = "Second atmospheric function", band = "lwir11" }
+inputs = [
+  { identifier = "w", kind = "PrecipitableWater", unit = "GM-PER-CentiM2", description = "Precipitable water" },
+  { identifier = "T_a", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "its90", scale_basis = "inferred-from-date" },
+]
+coefficients = { a = -30.3702785256, b = 0.0009118768, c = -0.5731956714, d = -0.7844419527, e = 0.0014080695, f = 0.2157797227, g = 106.5509303783, h = -0.0003760208, i = 89.6156888857 }
+
+[[formulations.cristobal2018_psi_2_landsat8.citations]]
+reference = "cristobal2018"
+equation = "11"
+note = "Table 1. Fitted on 4714 profiles of a clear sky, seen from the vertical."
+
+[formulations.cristobal2018_psi_3_landsat8]
+label = "Third atmospheric function of Landsat 8, from the water vapour and the air temperature"
+expression = "i * w ** 2 + h * T_a ** 2 + g * w + f * T_a + e * T_a ** 2 * w + d * T_a * w + c * T_a * w ** 2 + b * T_a ** 2 * w ** 2 + a"
+fixed_units = true
+note = "For the band 10 of Landsat 8. The land surface temperature it leads to has a root mean square error of 0.78 K on simulations with 0 to 6 g/cm2 of water and an emissivity of 1, and of 1.11 K from 3 to 6 g/cm2."
+output = { identifier = "psi_3", kind = "AtmosphericFunction3", unit = "W-PER-M2-MicroM-SR", description = "Third atmospheric function", band = "lwir11" }
+inputs = [
+  { identifier = "w", kind = "PrecipitableWater", unit = "GM-PER-CentiM2", description = "Precipitable water" },
+  { identifier = "T_a", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "its90", scale_basis = "inferred-from-date" },
+]
+coefficients = { a = -3.7618398628, b = -0.0001417749, c = 0.0911362208, d = 0.5453487543, e = -0.0009095018, f = 0.0418090158, g = -79.9583806096, h = -0.0001047275, i = -14.6595491055 }
+
+[[formulations.cristobal2018_psi_3_landsat8.citations]]
+reference = "cristobal2018"
+equation = "11"
+note = "Table 1. Fitted on 4714 profiles of a clear sky, seen from the vertical."
+
+[formulations.jimenez_munoz2014_psi_1_landsat8]
+label = "First atmospheric function of Landsat 8, from the water vapour (Jimenez-Munoz et al. 2014)"
+expression = "a * w ** 2 + b * w + c"
+fixed_units = true
+note = "For the band 10 of Landsat 8. On the simulations of Cristobal et al. (2018), a model of the water vapour alone has a root mean square error of 1.56 K, and 0.78 K with the air temperature."
+output = { identifier = "psi_1", kind = "AtmosphericFunction1", unit = "UNITLESS", description = "First atmospheric function", band = "lwir11" }
+inputs = [
+  { identifier = "w", kind = "PrecipitableWater", unit = "GM-PER-CentiM2", description = "Precipitable water" },
+]
+coefficients = { a = 0.04019, b = 0.02916, c = 1.01523 }
+
+[[formulations.jimenez_munoz2014_psi_1_landsat8.citations]]
+reference = "jimenez_munoz2014"
+
+[[formulations.jimenez_munoz2014_psi_1_landsat8.citations]]
+reference = "sajib_wang2020"
+equation = "10"
+note = "Quoted from Jimenez-Munoz et al. (2014)."
+
+[formulations.jimenez_munoz2014_psi_2_landsat8]
+label = "Second atmospheric function of Landsat 8, from the water vapour (Jimenez-Munoz et al. 2014)"
+expression = "a * w ** 2 + b * w + c"
+fixed_units = true
+note = "For the band 10 of Landsat 8. On the simulations of Cristobal et al. (2018), a model of the water vapour alone has a root mean square error of 1.56 K, and 0.78 K with the air temperature."
+output = { identifier = "psi_2", kind = "AtmosphericFunction2", unit = "W-PER-M2-MicroM-SR", description = "Second atmospheric function", band = "lwir11" }
+inputs = [
+  { identifier = "w", kind = "PrecipitableWater", unit = "GM-PER-CentiM2", description = "Precipitable water" },
+]
+coefficients = { a = -0.38333, b = -1.50294, c = 0.20324 }
+
+[[formulations.jimenez_munoz2014_psi_2_landsat8.citations]]
+reference = "jimenez_munoz2014"
+
+[[formulations.jimenez_munoz2014_psi_2_landsat8.citations]]
+reference = "sajib_wang2020"
+equation = "11"
+note = "Quoted from Jimenez-Munoz et al. (2014). The last coefficient has the sign of equation 11 and table 2; equation 9 prints a minus sign."
+
+[formulations.jimenez_munoz2014_psi_3_landsat8]
+label = "Third atmospheric function of Landsat 8, from the water vapour (Jimenez-Munoz et al. 2014)"
+expression = "a * w ** 2 + b * w + c"
+fixed_units = true
+note = "For the band 10 of Landsat 8. On the simulations of Cristobal et al. (2018), a model of the water vapour alone has a root mean square error of 1.56 K, and 0.78 K with the air temperature."
+output = { identifier = "psi_3", kind = "AtmosphericFunction3", unit = "W-PER-M2-MicroM-SR", description = "Third atmospheric function", band = "lwir11" }
+inputs = [
+  { identifier = "w", kind = "PrecipitableWater", unit = "GM-PER-CentiM2", description = "Precipitable water" },
+]
+coefficients = { a = 0.00918, b = 1.36072, c = -0.27514 }
+
+[[formulations.jimenez_munoz2014_psi_3_landsat8.citations]]
+reference = "jimenez_munoz2014"
+
+[[formulations.jimenez_munoz2014_psi_3_landsat8.citations]]
+reference = "sajib_wang2020"
+equation = "12"
+note = "Quoted from Jimenez-Munoz et al. (2014)."
+
+# --- One band: mono-window algorithm -----------------------------------
+
+[formulations.qin2001_lst_mono_window]
+label = "Land surface temperature, mono-window algorithm (Qin et al. 2001)"
+expression = "(a * (1 - epsilon * tau - (1 - tau) * (1 + (1 - epsilon) * tau)) + (b * (1 - epsilon * tau - (1 - tau) * (1 + (1 - epsilon) * tau)) + epsilon * tau + (1 - tau) * (1 + (1 - epsilon) * tau)) * T_b - (1 - tau) * (1 + (1 - epsilon) * tau) * T_m) / (epsilon * tau)"
+fixed_units = true
+note = "Developed for the band 6 of Landsat 5 (TM)."
+output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
+inputs = [
+  { identifier = "T_b", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature at the sensor", band = "lwir" },
+  { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Emissivity of the surface in the band", band = "lwir" },
+  { identifier = "tau", kind = "Transmittance", unit = "UNITLESS", description = "Transmittance of the atmosphere", band = "lwir" },
+  { identifier = "T_m", kind = "EffectiveMeanAtmosphericTemperature", unit = "K", description = "Effective mean temperature of the atmosphere" },
+]
+coefficients = { a = -67.355351, b = 0.458606 }
+
+[[formulations.qin2001_lst_mono_window.citations]]
+reference = "qin2001"
+
+[[formulations.qin2001_lst_mono_window.citations]]
+reference = "sekertekin_bonafoni2020"
+equation = "1"
+notation = { T_b = 'T', T_m = 'T_a' }
+
+# --- Two bands: split window -------------------------------------------
+
+[formulations.du2015_mean_emissivity]
+label = "Mean emissivity of two thermal bands"
+expression = "(epsilon_1 + epsilon_2) / 2"
+fixed_units = false
+output = { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Mean emissivity of the two bands" }
+inputs = [
+  { identifier = "epsilon_1", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Emissivity near 11 um", band = "lwir11" },
+  { identifier = "epsilon_2", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Emissivity near 12 um", band = "lwir12" },
+]
+
+[[formulations.du2015_mean_emissivity.citations]]
+reference = "du2015"
+note = "Under equation 2."
+
+[formulations.du2015_emissivity_difference]
+label = "Difference of the emissivities of two thermal bands"
+expression = "epsilon_1 - epsilon_2"
+fixed_units = false
+output = { identifier = "Delta_epsilon", kind = "ThermalBandEmissivityDifference", unit = "UNITLESS", description = "Emissivity near 11 um minus emissivity near 12 um" }
+inputs = [
+  { identifier = "epsilon_1", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Emissivity near 11 um", band = "lwir11" },
+  { identifier = "epsilon_2", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Emissivity near 12 um", band = "lwir12" },
+]
+
+[[formulations.du2015_emissivity_difference.citations]]
+reference = "du2015"
+note = "Under equation 2."
+
+[formulations.du2015_lst_range_1]
+label = "Land surface temperature of Landsat 8, split window, 0.0 to 2.5 g/cm2 of water (Du et al. 2015)"
+expression = "b_0 + (b_1 + b_2 * (1 - epsilon) / epsilon + b_3 * Delta_epsilon / epsilon ** 2) * (T_1 + T_2) / 2 + (b_4 + b_5 * (1 - epsilon) / epsilon + b_6 * Delta_epsilon / epsilon ** 2) * (T_1 - T_2) / 2 + b_7 * (T_1 - T_2) ** 2"
+fixed_units = true
+note = "For a precipitable water from 0.0 to 2.5 g/cm2; the sub-ranges overlap. Root mean square error on the simulations: 0.34 K."
+output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
+inputs = [
+  { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
+  { identifier = "T_2", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 12 um", band = "lwir12" },
+  { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Mean emissivity of the two bands" },
+  { identifier = "Delta_epsilon", kind = "ThermalBandEmissivityDifference", unit = "UNITLESS", description = "Emissivity near 11 um minus emissivity near 12 um" },
+]
+coefficients = { b_0 = -2.78009, b_1 = 1.01408, b_2 = 0.15833, b_3 = -0.34991, b_4 = 4.04487, b_5 = 3.55414, b_6 = -8.88394, b_7 = 0.09152 }
+
+[[formulations.du2015_lst_range_1.citations]]
+reference = "du2015"
+equation = "2"
+note = "Table 1, sub-range. Fitted on simulations of a clear sky seen near the vertical."
+notation = { T_1 = 'T_i', T_2 = 'T_j' }
+
+[formulations.du2015_lst_range_2]
+label = "Land surface temperature of Landsat 8, split window, 2.0 to 3.5 g/cm2 of water (Du et al. 2015)"
+expression = "b_0 + (b_1 + b_2 * (1 - epsilon) / epsilon + b_3 * Delta_epsilon / epsilon ** 2) * (T_1 + T_2) / 2 + (b_4 + b_5 * (1 - epsilon) / epsilon + b_6 * Delta_epsilon / epsilon ** 2) * (T_1 - T_2) / 2 + b_7 * (T_1 - T_2) ** 2"
+fixed_units = true
+note = "For a precipitable water from 2.0 to 3.5 g/cm2; the sub-ranges overlap. Root mean square error on the simulations: 0.60 K."
+output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
+inputs = [
+  { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
+  { identifier = "T_2", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 12 um", band = "lwir12" },
+  { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Mean emissivity of the two bands" },
+  { identifier = "Delta_epsilon", kind = "ThermalBandEmissivityDifference", unit = "UNITLESS", description = "Emissivity near 11 um minus emissivity near 12 um" },
+]
+coefficients = { b_0 = 11.00824, b_1 = 0.95995, b_2 = 0.17243, b_3 = -0.28852, b_4 = 7.11492, b_5 = 0.42684, b_6 = -6.62025, b_7 = -0.06381 }
+
+[[formulations.du2015_lst_range_2.citations]]
+reference = "du2015"
+equation = "2"
+note = "Table 1, sub-range. Fitted on simulations of a clear sky seen near the vertical."
+notation = { T_1 = 'T_i', T_2 = 'T_j' }
+
+[formulations.du2015_lst_range_3]
+label = "Land surface temperature of Landsat 8, split window, 3.0 to 4.5 g/cm2 of water (Du et al. 2015)"
+expression = "b_0 + (b_1 + b_2 * (1 - epsilon) / epsilon + b_3 * Delta_epsilon / epsilon ** 2) * (T_1 + T_2) / 2 + (b_4 + b_5 * (1 - epsilon) / epsilon + b_6 * Delta_epsilon / epsilon ** 2) * (T_1 - T_2) / 2 + b_7 * (T_1 - T_2) ** 2"
+fixed_units = true
+note = "For a precipitable water from 3.0 to 4.5 g/cm2; the sub-ranges overlap. Root mean square error on the simulations: 0.71 K."
+output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
+inputs = [
+  { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
+  { identifier = "T_2", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 12 um", band = "lwir12" },
+  { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Mean emissivity of the two bands" },
+  { identifier = "Delta_epsilon", kind = "ThermalBandEmissivityDifference", unit = "UNITLESS", description = "Emissivity near 11 um minus emissivity near 12 um" },
+]
+coefficients = { b_0 = 9.62610, b_1 = 0.96202, b_2 = 0.13834, b_3 = -0.17262, b_4 = 7.87883, b_5 = 5.17910, b_6 = -13.26611, b_7 = -0.07603 }
+
+[[formulations.du2015_lst_range_3.citations]]
+reference = "du2015"
+equation = "2"
+note = "Table 1, sub-range. Fitted on simulations of a clear sky seen near the vertical."
+notation = { T_1 = 'T_i', T_2 = 'T_j' }
+
+[formulations.du2015_lst_range_4]
+label = "Land surface temperature of Landsat 8, split window, 4.0 to 5.5 g/cm2 of water (Du et al. 2015)"
+expression = "b_0 + (b_1 + b_2 * (1 - epsilon) / epsilon + b_3 * Delta_epsilon / epsilon ** 2) * (T_1 + T_2) / 2 + (b_4 + b_5 * (1 - epsilon) / epsilon + b_6 * Delta_epsilon / epsilon ** 2) * (T_1 - T_2) / 2 + b_7 * (T_1 - T_2) ** 2"
+fixed_units = true
+note = "For a precipitable water from 4.0 to 5.5 g/cm2; the sub-ranges overlap. Root mean square error on the simulations: 0.86 K."
+output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
+inputs = [
+  { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
+  { identifier = "T_2", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 12 um", band = "lwir12" },
+  { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Mean emissivity of the two bands" },
+  { identifier = "Delta_epsilon", kind = "ThermalBandEmissivityDifference", unit = "UNITLESS", description = "Emissivity near 11 um minus emissivity near 12 um" },
+]
+coefficients = { b_0 = 0.61258, b_1 = 0.99124, b_2 = 0.10051, b_3 = -0.09664, b_4 = 7.85758, b_5 = 6.86626, b_6 = -15.00742, b_7 = -0.01185 }
+
+[[formulations.du2015_lst_range_4.citations]]
+reference = "du2015"
+equation = "2"
+note = "Table 1, sub-range. Fitted on simulations of a clear sky seen near the vertical."
+notation = { T_1 = 'T_i', T_2 = 'T_j' }
+
+[formulations.du2015_lst_range_5]
+label = "Land surface temperature of Landsat 8, split window, 5.0 to 6.3 g/cm2 of water (Du et al. 2015)"
+expression = "b_0 + (b_1 + b_2 * (1 - epsilon) / epsilon + b_3 * Delta_epsilon / epsilon ** 2) * (T_1 + T_2) / 2 + (b_4 + b_5 * (1 - epsilon) / epsilon + b_6 * Delta_epsilon / epsilon ** 2) * (T_1 - T_2) / 2 + b_7 * (T_1 - T_2) ** 2"
+fixed_units = true
+note = "For a precipitable water from 5.0 to 6.3 g/cm2; the sub-ranges overlap. Root mean square error on the simulations: 0.93 K."
+output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
+inputs = [
+  { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
+  { identifier = "T_2", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 12 um", band = "lwir12" },
+  { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Mean emissivity of the two bands" },
+  { identifier = "Delta_epsilon", kind = "ThermalBandEmissivityDifference", unit = "UNITLESS", description = "Emissivity near 11 um minus emissivity near 12 um" },
+]
+coefficients = { b_0 = -0.34808, b_1 = 0.98123, b_2 = 0.05599, b_3 = -0.03518, b_4 = 11.96444, b_5 = 9.06710, b_6 = -14.74085, b_7 = -0.20471 }
+
+[[formulations.du2015_lst_range_5.citations]]
+reference = "du2015"
+equation = "2"
+note = "Table 1, sub-range. Fitted on simulations of a clear sky seen near the vertical."
+notation = { T_1 = 'T_i', T_2 = 'T_j' }
+
+[formulations.du2015_lst_full_range]
+label = "Land surface temperature of Landsat 8, split window, 0.0 to 6.3 g/cm2 of water (Du et al. 2015)"
+expression = "b_0 + (b_1 + b_2 * (1 - epsilon) / epsilon + b_3 * Delta_epsilon / epsilon ** 2) * (T_1 + T_2) / 2 + (b_4 + b_5 * (1 - epsilon) / epsilon + b_6 * Delta_epsilon / epsilon ** 2) * (T_1 - T_2) / 2 + b_7 * (T_1 - T_2) ** 2"
+fixed_units = true
+note = "For a precipitable water from 0.0 to 6.3 g/cm2, when it is not known better. Root mean square error on the simulations: 0.87 K. The USGS recommended not to use the band 11 of Landsat 8 for the land surface temperature, its calibration being uncertain (Sekertekin and Bonafoni 2020, section 3.4)."
+output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
+inputs = [
+  { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
+  { identifier = "T_2", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 12 um", band = "lwir12" },
+  { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Mean emissivity of the two bands" },
+  { identifier = "Delta_epsilon", kind = "ThermalBandEmissivityDifference", unit = "UNITLESS", description = "Emissivity near 11 um minus emissivity near 12 um" },
+]
+coefficients = { b_0 = -0.41165, b_1 = 1.00522, b_2 = 0.14543, b_3 = -0.27297, b_4 = 4.06655, b_5 = -6.92512, b_6 = -18.27461, b_7 = 0.24468 }
+
+[[formulations.du2015_lst_full_range.citations]]
+reference = "du2015"
+equation = "2"
+note = "Table 1, whole range. Fitted on simulations of a clear sky seen near the vertical."
+notation = { T_1 = 'T_i', T_2 = 'T_j' }
+
+[formulations.jimenez_munoz2014_lst_split_window]
+label = "Land surface temperature of Landsat 8, split window (Jimenez-Munoz et al. 2014)"
+expression = "T_1 + c_1 * (T_1 - T_2) + c_2 * (T_1 - T_2) ** 2 + c_0 + (c_3 + c_4 * w) * (1 - epsilon) + (c_5 + c_6 * w) * Delta_epsilon"
+fixed_units = true
+note = "The USGS recommended not to use the band 11 of Landsat 8 for the land surface temperature, its calibration being uncertain (Sekertekin and Bonafoni 2020, section 3.4)."
+output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
+inputs = [
+  { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
+  { identifier = "T_2", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 12 um", band = "lwir12" },
+  { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Mean emissivity of the two bands" },
+  { identifier = "Delta_epsilon", kind = "ThermalBandEmissivityDifference", unit = "UNITLESS", description = "Emissivity near 11 um minus emissivity near 12 um" },
+  { identifier = "w", kind = "PrecipitableWater", unit = "GM-PER-CentiM2", description = "Precipitable water" },
+]
+coefficients = { c_0 = -0.268, c_1 = 1.378, c_2 = 0.183, c_3 = 54.3, c_4 = -2.238, c_5 = -129.2, c_6 = 16.4 }
+
+[[formulations.jimenez_munoz2014_lst_split_window.citations]]
+reference = "jimenez_munoz2014"
+
+[[formulations.jimenez_munoz2014_lst_split_window.citations]]
+reference = "sajib_wang2020"
+equation = "13"
+note = "Table 3."
+notation = { T_1 = 'T_i', T_2 = 'T_j', epsilon = '\varepsilon_m' }
+
+[formulations.goes_r_lst_day_dry]
+label = "Land surface temperature of GOES-R, split window, day, dry air"
+expression = "C + A_1 * T_1 + A_2 * (T_1 - T_2) + A_3 * epsilon + D * (T_1 - T_2) * (1 / cos(theta_v) - 1)"
+fixed_units = true
+note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
+output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
+inputs = [
+  { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
+  { identifier = "T_2", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 12 um", band = "lwir12" },
+  { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Mean emissivity of the two bands" },
+  { identifier = "theta_v", kind = "ViewZenithAngle", unit = "RAD", description = "View zenith angle" },
+]
+coefficients = { C = 45.257935, A_1 = 0.985361, A_2 = 1.332220, A_3 = -41.750015, D = 0.035390 }
+
+[[formulations.goes_r_lst_day_dry.citations]]
+reference = "goes_r_lst_atbd2012"
+note = "Table 3.6, algorithm 6 (p. 33), after Ulivieri and Cannizzaro (1985), with the coefficients of table 3.4 (p. 29)."
+notation = { T_1 = 'T_{11}', T_2 = 'T_{12}', theta_v = '\theta' }
+
+[formulations.goes_r_lst_day_moist]
+label = "Land surface temperature of GOES-R, split window, day, moist air"
+expression = "C + A_1 * T_1 + A_2 * (T_1 - T_2) + A_3 * epsilon + D * (T_1 - T_2) * (1 / cos(theta_v) - 1)"
+fixed_units = true
+note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
+output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
+inputs = [
+  { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
+  { identifier = "T_2", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 12 um", band = "lwir12" },
+  { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Mean emissivity of the two bands" },
+  { identifier = "theta_v", kind = "ViewZenithAngle", unit = "RAD", description = "View zenith angle" },
+]
+coefficients = { C = 52.651920, A_1 = 0.930713, A_2 = 2.408630, A_3 = -35.962742, D = -0.219514 }
+
+[[formulations.goes_r_lst_day_moist.citations]]
+reference = "goes_r_lst_atbd2012"
+note = "Table 3.6, algorithm 6 (p. 33), after Ulivieri and Cannizzaro (1985), with the coefficients of table 3.4 (p. 29)."
+notation = { T_1 = 'T_{11}', T_2 = 'T_{12}', theta_v = '\theta' }
+
+[formulations.goes_r_lst_night_dry]
+label = "Land surface temperature of GOES-R, split window, night, dry air"
+expression = "C + A_1 * T_1 + A_2 * (T_1 - T_2) + A_3 * epsilon + D * (T_1 - T_2) * (1 / cos(theta_v) - 1)"
+fixed_units = true
+note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
+output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
+inputs = [
+  { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
+  { identifier = "T_2", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 12 um", band = "lwir12" },
+  { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Mean emissivity of the two bands" },
+  { identifier = "theta_v", kind = "ViewZenithAngle", unit = "RAD", description = "View zenith angle" },
+]
+coefficients = { C = 44.597870, A_1 = 0.989985, A_2 = 1.065721, A_3 = -41.896751, D = 0.083246 }
+
+[[formulations.goes_r_lst_night_dry.citations]]
+reference = "goes_r_lst_atbd2012"
+note = "Table 3.6, algorithm 6 (p. 33), after Ulivieri and Cannizzaro (1985), with the coefficients of table 3.4 (p. 29)."
+notation = { T_1 = 'T_{11}', T_2 = 'T_{12}', theta_v = '\theta' }
+
+[formulations.goes_r_lst_night_moist]
+label = "Land surface temperature of GOES-R, split window, night, moist air"
+expression = "C + A_1 * T_1 + A_2 * (T_1 - T_2) + A_3 * epsilon + D * (T_1 - T_2) * (1 / cos(theta_v) - 1)"
+fixed_units = true
+note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
+output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
+inputs = [
+  { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
+  { identifier = "T_2", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 12 um", band = "lwir12" },
+  { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Mean emissivity of the two bands" },
+  { identifier = "theta_v", kind = "ViewZenithAngle", unit = "RAD", description = "View zenith angle" },
+]
+coefficients = { C = 61.992481, A_1 = 0.892190, A_2 = 2.721928, A_3 = -33.987152, D = -0.284960 }
+
+[[formulations.goes_r_lst_night_moist.citations]]
+reference = "goes_r_lst_atbd2012"
+note = "Table 3.6, algorithm 6 (p. 33), after Ulivieri and Cannizzaro (1985), with the coefficients of table 3.4 (p. 29)."
+notation = { T_1 = 'T_{11}', T_2 = 'T_{12}', theta_v = '\theta' }
+
+# --- Emissivity from the vegetation index ------------------------------
+
+[formulations.ermida2020_vegetation_fraction]
+label = "Vegetation area fraction, from the vegetation index (Carlson and Ripley 1997)"
+expression = "piecewise((0, V_i < V_s), (((V_i - V_s) / (V_f - V_s)) ** 2, V_s <= V_i <= V_f), (1, V_i > V_f))"
+fixed_units = true
+note = "The upper threshold changes the result a lot: for an index of 0.4, 0.09 with 0.86, and 0.44 with 0.5."
+output = { identifier = "P_v", kind = "VegetationAreaFraction", unit = "UNITLESS", description = "Vegetation area fraction" }
+inputs = [
+  { identifier = "V_i", kind = "NormalizedDifferenceVegetationIndex", unit = "UNITLESS", description = "Normalized difference vegetation index of the surface" },
+]
+coefficients = { V_s = 0.2, V_f = 0.86 }
+
+[[formulations.ermida2020_vegetation_fraction.citations]]
+reference = "ermida2020"
+equation = "1"
+note = "With the thresholds 0.2 and 0.86; below and above them, the pixel is taken as bare and as covered."
+notation = { P_v = '\mathrm{FVC}', V_i = '\mathrm{NDVI}' }
+
+[[formulations.ermida2020_vegetation_fraction.citations]]
+reference = "carlson_ripley1997"
+
+[formulations.sekertekin2020_vegetation_fraction]
+label = "Vegetation area fraction, from the vegetation index, thresholds 0.2 and 0.5"
+expression = "((V_i - V_s) / (V_f - V_s)) ** 2"
+fixed_units = true
+output = { identifier = "P_v", kind = "VegetationAreaFraction", unit = "UNITLESS", description = "Vegetation area fraction" }
+inputs = [
+  { identifier = "V_i", kind = "NormalizedDifferenceVegetationIndex", unit = "UNITLESS", description = "Normalized difference vegetation index of the surface" },
+]
+coefficients = { V_s = 0.2, V_f = 0.5 }
+
+[[formulations.sekertekin2020_vegetation_fraction.citations]]
+reference = "sekertekin_bonafoni2020"
+equation = "19"
+notation = { V_i = '\mathrm{NDVI}' }
+
+[[formulations.sekertekin2020_vegetation_fraction.citations.domains]]
+bounds = { V_i = [0.2, 0.5] }
+criterion = "The two thresholds of the source: a pixel is bare below the first, covered above the second (section 4.3)."
+
+[formulations.ermida2020_emissivity]
+label = "Emissivity of a surface partly covered by vegetation"
+expression = "P_v * epsilon_v + (1 - P_v) * epsilon_s"
+fixed_units = true
+note = "The emissivity of the bare ground comes there from a map (ASTER GED)."
+output = { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Emissivity of the surface in the band" }
+inputs = [
+  { identifier = "P_v", kind = "VegetationAreaFraction", unit = "UNITLESS", description = "Vegetation area fraction" },
+  { identifier = "epsilon_s", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Emissivity of the bare ground in the band" },
+]
+coefficients = { epsilon_v = 0.99 }
+
+[[formulations.ermida2020_emissivity.citations]]
+reference = "ermida2020"
+equation = "2"
+
+[formulations.van_de_griend_owe1993_emissivity]
+label = "Emissivity from the vegetation index (van de Griend and Owe 1993)"
+expression = "a + b * ln(V_i)"
+fixed_units = true
+output = { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Emissivity of the surface in the band" }
+inputs = [
+  { identifier = "V_i", kind = "NormalizedDifferenceVegetationIndex", unit = "UNITLESS", description = "Normalized difference vegetation index of the surface" },
+]
+coefficients = { a = 1.0094, b = 0.047 }
+
+[[formulations.van_de_griend_owe1993_emissivity.citations]]
+reference = "van_de_griend_owe1993"
+
+[[formulations.van_de_griend_owe1993_emissivity.citations]]
+reference = "sekertekin_bonafoni2020"
+equation = "17"
+
+[[formulations.van_de_griend_owe1993_emissivity.citations.domains]]
+bounds = { V_i = [0.157, 0.727] }
+criterion = "Range of the vegetation index of the measurements, as Sekertekin and Bonafoni (2020) quote it."
+
+[formulations.valor_caselles1996_emissivity]
+label = "Emissivity from the vegetation area fraction (Valor and Caselles 1996)"
+expression = "epsilon_v * P_v + epsilon_s * (1 - P_v) + 4 * d_c * P_v * (1 - P_v)"
+fixed_units = true
+note = "The last term is the effect of the cavities between the plants. The vegetation area fraction comes there from the thresholds 0.2 and 0.5."
+output = { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Emissivity of the surface in the band" }
+inputs = [
+  { identifier = "P_v", kind = "VegetationAreaFraction", unit = "UNITLESS", description = "Vegetation area fraction" },
+]
+coefficients = { epsilon_v = 0.985, epsilon_s = 0.96, d_c = 0.015 }
+
+[[formulations.valor_caselles1996_emissivity.citations]]
+reference = "valor_caselles1996"
+
+[[formulations.valor_caselles1996_emissivity.citations]]
+reference = "sekertekin_bonafoni2020"
+equation = "18"
+note = "With the values of equation 20, for a surface whose emissivities and structure are unknown."
+
+[formulations.sobrino2008_emissivity]
+label = "Emissivity in the band 6 of Landsat 5 and 7, from the vegetation index (Sobrino et al. 2008)"
+expression = "piecewise((a_0 + a_1 * R, V_i < 0.2), (b_1 * P_v + b_0, 0.2 <= V_i <= 0.5), (c_0, V_i > 0.5))"
+fixed_units = true
+note = "The vegetation area fraction comes there from the thresholds 0.2 and 0.5. The emissivity jumps by about 0.01 at 0.2."
+output = { identifier = "epsilon", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Emissivity of the surface in the band", band = "lwir" }
+inputs = [
+  { identifier = "V_i", kind = "NormalizedDifferenceVegetationIndex", unit = "UNITLESS", description = "Normalized difference vegetation index of the surface" },
+  { identifier = "R", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Red reflectance", band = "red" },
+  { identifier = "P_v", kind = "VegetationAreaFraction", unit = "UNITLESS", description = "Vegetation area fraction" },
+]
+coefficients = { a_0 = 0.979, a_1 = -0.035, b_1 = 0.004, b_0 = 0.986, c_0 = 0.99 }
+
+[[formulations.sobrino2008_emissivity.citations]]
+reference = "sobrino2008"
+
+[[formulations.sobrino2008_emissivity.citations]]
+reference = "sekertekin_bonafoni2020"
+equation = "21"
+note = "Table 4."

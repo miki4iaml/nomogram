@@ -537,7 +537,7 @@ DAYLIGHT = [
 @pytest.mark.parametrize("basis", ["all", "physical"])
 def test_no_formula_of_daylight_gives_a_value_at_night(basis: Any) -> None:
     assert set(F) >= BY_NIGHT
-    assert len(DAYLIGHT) >= 17
+    assert len(DAYLIGHT) >= 32
     zenith = np.radians([91, 100, 120, 170])
     units = semantic_catalog().units
     for key in DAYLIGHT:
