@@ -478,3 +478,137 @@ def test_the_visible_optical_depth_from_the_infrared() -> None:
     )
     assert visible == pytest.approx(0.8)
     assert math.isnan(value("acha_infrared_optical_depth", mu=0.5, e_c=1))
+
+
+# --- Energy of the phase changes (ECMWF IFS) --------------------------
+
+C_PD, L_V0, L_S0, T_0 = 1004.709, 2.5008e6, 2.8345e6, 273.16
+
+
+def ifs_saturation(T: float, p: float) -> tuple[float, float, float]:
+    """Liquid fraction, latent heat and q_sat, from 12.9 to 12.15."""
+    alpha = min(1.0, max(0.0, (T - 250.16) / 23) ** 2)
+    over_water = 611.21 * math.exp(17.502 * (T - T_0) / (T - 32.19))
+    over_ice = 611.21 * math.exp(22.587 * (T - T_0) / (T + 0.7))
+    ratio = 0.621981 * (alpha * over_water + (1 - alpha) * over_ice) / p
+    q_sat = ratio / (1 - (1 / 0.621981 - 1) * ratio)
+    return alpha, alpha * L_V0 + (1 - alpha) * L_S0, q_sat
+
+
+@pytest.mark.parametrize("T", [240.0, 263.0, 290.0])
+def test_the_saturation_functions_of_the_ifs(T: float) -> None:
+    p = Q_(80000, "Pa")
+    _, latent, q_sat = ifs_saturation(T, 80000)
+    kelvins = Q_(T, "K")
+    computed = value("ecmwf_ifs_latent_heat_mixed_phase", "J/kg", T=kelvins)
+    assert computed == pytest.approx(latent)
+    computed = value("ecmwf_ifs_saturation_specific_humidity", T=kelvins, p=p)
+    assert computed == pytest.approx(q_sat)
+    step = 1e-3
+    above, below = (ifs_saturation(T + d, 80000)[2] for d in (step, -step))
+    slope = value("ecmwf_ifs_saturation_specific_humidity_slope", "1/K", T=kelvins, p=p)
+    assert slope == pytest.approx((above - below) / (2 * step), rel=1e-6)
+
+
+@pytest.mark.parametrize("T", [240.0, 263.0, 290.0])
+def test_the_saturation_adjustment_conserves_the_enthalpy(T: float) -> None:
+    # The heat released by the water condensed warms the air: to the second
+    # order of the excess of vapour, 1 % here.
+    p = Q_(80000, "Pa")
+    alpha, latent, q_sat = ifs_saturation(T, 80000)
+    q_v = 1.01 * q_sat
+    name = "ecmwf_ifs_saturation_adjustment_temperature"
+    adjusted = value(name, "K", T=Q_(T, "K"), p=p, q_v=q_v)
+    condensed = value(
+        "ecmwf_ifs_condensate_after_adjustment", q_v=q_v, T_adj=Q_(adjusted, "K"), p=p
+    )
+    assert adjusted > T
+    assert C_PD * (adjusted - T) == pytest.approx(latent * condensed, abs=1)
+    liquid = value("ecmwf_ifs_condensate_liquid", alpha=alpha, q_li=condensed)
+    ice = value("ecmwf_ifs_condensate_ice", alpha=alpha, q_li=condensed)
+    assert liquid + ice == pytest.approx(condensed)
+    # Drier air is cooled by the water that evaporates into it, and has
+    # condensed nothing.
+    cooled = value(name, "K", T=Q_(T, "K"), p=p, q_v=0.99 * q_sat)
+    assert cooled < T
+    assert math.isnan(
+        value(
+            "ecmwf_ifs_condensate_after_adjustment",
+            q_v=0.99 * q_sat,
+            T_adj=Q_(cooled, "K"),
+            p=p,
+        )
+    )
+
+
+WATER = {"q_v": 0.008, "q_l": 0.001, "q_i": 0.0002, "q_r": 0.0005, "q_s": 0.0001}
+HEIGHT = {"Phi": Q_(10000, "m^2/s^2")}
+
+
+@pytest.mark.parametrize("T", [255.0, 280.0])
+def test_the_forms_of_the_moist_enthalpy(T: float) -> None:
+    def enthalpy(form: str, **water: float) -> float:
+        name = f"ecmwf_ifs_moist_enthalpy{form}"
+        return value(name, "J/kg", T=Q_(T, "K"), **water, **HEIGHT)
+
+    total = value("ecmwf_ifs_total_water", **WATER)
+    assert total == pytest.approx(0.0098)
+    liquid = enthalpy("_liquid_reference", **WATER)
+    vapour = enthalpy("_vapour_reference", **WATER)
+    # 12.27 minus 12.28: the latent heat brought back to 0 K, which does not
+    # depend on the temperature, times the total water.
+    constant = L_V0 + (4218 - 4 * 461.5250) * T_0
+    assert liquid - vapour == pytest.approx(total * constant, rel=1e-4)
+    # 12.30 at the triple point: 12.32 and the enthalpy of the total water.
+    opened = enthalpy("_open_system", **WATER)
+    kept = {k: WATER[k] for k in ("q_v", "q_i", "q_s")}
+    approximate = enthalpy("", **kept)
+    assert opened == pytest.approx(approximate + total * 102e3, abs=300)
+
+
+def test_the_moist_enthalpy_at_the_triple_point() -> None:
+    at = {"T": Q_(T_0, "K"), **HEIGHT}
+    opened = value("ecmwf_ifs_moist_enthalpy_open_system", "J/kg", **at, **WATER)
+    kept = {k: WATER[k] for k in ("q_v", "q_i", "q_s")}
+    approximate = value("ecmwf_ifs_moist_enthalpy", "J/kg", **at, **kept)
+    assert opened == pytest.approx(approximate + 0.0098 * 102e3, abs=1e-3)
+
+
+def test_the_moist_static_energy_of_the_convection() -> None:
+    computed = value(
+        "ecmwf_ifs_moist_static_energy",
+        "J/kg",
+        T=Q_(280, "K"),
+        L=Q_(L_V0, "J/kg"),
+        q=0.008,
+        z=Q_(1000, "m"),
+    )
+    assert computed == pytest.approx(C_PD * 280 + L_V0 * 0.008 + 9806.65)
+
+
+def test_the_weight_and_the_heat_of_the_condensates() -> None:
+    T = Q_(280, "K")
+    warm = value("ecmwf_ifs_virtual_temperature_condensates", "K", T=T, **WATER)
+    dry = value("ecmwf_ifs_virtual_temperature", "K", T=T, q=WATER["q_v"])
+    assert dry - warm == pytest.approx(280 * 0.0018)
+    heat = value("ecmwf_ifs_moist_specific_heat", "J/kg/K", **WATER)
+    parts = 0.9902 * C_PD + 0.008 * 1846.1 + 0.0015 * 4218 + 0.0003 * 2106
+    assert heat == pytest.approx(parts, rel=1e-6)
+
+
+def test_the_enthalpy_flux_counts_the_water_exchanged() -> None:
+    fluxes = {
+        "F_s": Q_(-20, "W/m^2"),
+        "F_q": Q_(-120, "W/m^2"),
+        "F_i": Q_(1e-5, "kg/m^2/s"),
+    }
+    simple = value("ecmwf_ifs_enthalpy_flux", "W/m^2", **fluxes)
+    assert simple == pytest.approx(-140 - 333700 * 1e-5)
+    # At the triple point, rain equal to the evaporation: the two agree.
+    rain = Q_(120 / L_V0, "kg/m^2/s")
+    name = "ecmwf_ifs_enthalpy_flux_open_system"
+    balanced = value(name, "W/m^2", T=Q_(T_0, "K"), F_prs=rain, **fluxes)
+    assert balanced == pytest.approx(simple)
+    # Evaporation alone takes away the enthalpy of its water.
+    alone = value(name, "W/m^2", T=Q_(T_0, "K"), F_prs=Q_(0, "kg/m^2/s"), **fluxes)
+    assert alone - simple == pytest.approx(-102e3 * 120 / L_V0)

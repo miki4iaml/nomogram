@@ -550,6 +550,16 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
         for name, unit in f.coefficient_units.items()
         if unit.origin != "inferred"
     }
+    # What calls the saturation of the IFS, over water, ice or both.
+    mixed = (
+        "ecmwf_ifs_saturation_mixed_phase",
+        "ecmwf_ifs_saturation_mixed_phase_slope",
+        "ecmwf_ifs_relative_humidity",
+        "ecmwf_ifs_saturation_specific_humidity",
+        "ecmwf_ifs_saturation_specific_humidity_slope",
+        "ecmwf_ifs_saturation_adjustment_temperature",
+        "ecmwf_ifs_condensate_after_adjustment",
+    )
     # MetPy's reference point is two named constants (sat_pressure_0c, T0),
     # with their units, shared by its phases and by what reaches them.
     assert not any("metpy171" in k[1] for k in origins)
@@ -572,6 +582,14 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
             for name in ("c0", "c1", "c2", "d0", "d1", "d2", "d3")
         },
         ("ecmwf_ifs_mixed_phase_fraction", "T_ice"): "stated",
+        ("ecmwf_ifs_mixed_phase_fraction_slope", "T_ice"): "stated",
+        **{
+            (f"ecmwf_ifs_saturation_slope_{phase}", name): (
+                "added" if name == "A" else "stated"
+            )
+            for name in ("e_0", "A", "B")
+            for phase in ("water", "ice")
+        },
         ("ecmwf_ifs_homogeneous_nucleation_relative_humidity", "b"): "stated",
         ("ecmwf_ifs_total_extinction", "V_air"): "stated",
         (
@@ -580,19 +598,13 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
         ): "stated",
         **{
             (key, "T_ice__ecmwf_ifs_mixed_phase_fraction"): "stated"
-            for key in (
-                "ecmwf_ifs_saturation_mixed_phase",
-                "ecmwf_ifs_relative_humidity",
-            )
+            for key in (*mixed, "ecmwf_ifs_latent_heat_mixed_phase")
         },
         **{
             (key, f"{name}__ecmwf_ifs_saturation_{phase}"): (
                 "added" if name == "A" else "stated"
             )
-            for key in (
-                "ecmwf_ifs_saturation_mixed_phase",
-                "ecmwf_ifs_relative_humidity",
-            )
+            for key in mixed
             for name in ("e_0", "A", "B")
             for phase in ("water", "ice")
         },

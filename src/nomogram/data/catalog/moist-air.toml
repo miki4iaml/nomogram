@@ -44,6 +44,11 @@ label = "Saturation Specific Humidity"
 specialization_of = "SpecificHumidity"
 description = "Specific humidity of air saturated with respect to a plane surface of pure water (or ice) at a given temperature and pressure."
 
+[kinds.SaturationSpecificHumiditySlope]
+label = "Slope of the Saturation Specific Humidity"
+specialization_of = "InverseTemperature"
+description = "Derivative with respect to temperature of the saturation specific humidity, at constant pressure, dq_sat/dT: what a warming adds to the vapour that air can hold."
+
 [kinds.DryAirPressure]
 label = "Partial Pressure of Dry Air"
 specialization_of = "Pressure"
@@ -182,7 +187,7 @@ title = "IFS Documentation CY49R1 - Part IV: Physical Processes"
 doi = "10.21957/c731ee1102"
 url = "https://www.ecmwf.int/en/elibrary/81626-ifs-documentation-cy49r1-part-iv-physical-processes"
 status = "verified"
-note = "Chapter 12, p. 246: section 12.3, fundamental constants c, h, k and N (the values of the 1986 CODATA adjustment, not cited as such); 12.4, sigma = 2 pi^5 k^4/(15 c^2 h^3); 12.5, R = N k, Md, Mv, Rd = R/Md, Rv = R/Mv, the specific heats of dry air and water vapour (multiples of Rd and Rv), those of liquid water and ice (valid at T0 = 273.16 K) and the latent heats Lv0 and Ls0 at T0, and their linear dependency on temperature, eqs. 12.1 and 12.2. Section 7.5.2 (p. 136, under eq. 7.98): epsilon = Rdry/Rvap = 0.621981. Section 8.11.3 (pp. 201-202): salinity effect on the surface humidity, eq. 8.197. Chapter 3 (p. 46): the dry static energy, eq. 3.5. Section 5.3 (p. 86): the Brunt-Vaisala frequency in height coordinate, eq. 5.2. Section 6.12 (p. 108): the stability tropopause, eqs. 6.77-6.79, with N_0^2 = 2.5e-4 s-2. Section 12.2 (p. 245): a = 6371229 m, g = 9.80665 m s-2 and Phi = g z. Section 12.6 (p. 247): the basic state variables, eqs. 12.3-12.7. Section 12.9 (p. 250): s = c_pd T + Phi, eq. 12.36. Section 6.11 (p. 107): the temperature and the pressure of the lifting condensation level, eq. 6.74, after Davies-Jones (1983). The same equation numbers in CY50R1."
+note = "Chapter 12, p. 246: section 12.3, fundamental constants c, h, k and N (the values of the 1986 CODATA adjustment, not cited as such); 12.4, sigma = 2 pi^5 k^4/(15 c^2 h^3); 12.5, R = N k, Md, Mv, Rd = R/Md, Rv = R/Mv, the specific heats of dry air and water vapour (multiples of Rd and Rv), those of liquid water and ice (valid at T0 = 273.16 K) and the latent heats Lv0 and Ls0 at T0, and their linear dependency on temperature, eqs. 12.1 and 12.2. Section 7.5.2 (p. 136, under eq. 7.98): epsilon = Rdry/Rvap = 0.621981. Section 8.11.3 (pp. 201-202): salinity effect on the surface humidity, eq. 8.197. Chapter 3 (p. 46): the dry static energy, eq. 3.5. Section 5.3 (p. 86): the Brunt-Vaisala frequency in height coordinate, eq. 5.2. Section 6.12 (p. 108): the stability tropopause, eqs. 6.77-6.79, with N_0^2 = 2.5e-4 s-2. Section 12.2 (p. 245): a = 6371229 m, g = 9.80665 m s-2 and Phi = g z. Section 12.6 (p. 247): the basic state variables, eqs. 12.3-12.7. Sections 12.7 to 12.9 (pp. 247-250), read on the page images: the saturation functions and the saturation adjustment, eqs. 12.8-12.23, the moist enthalpy, eqs. 12.27-12.32, the moist specific heat, eq. 12.34, and the enthalpy flux, eqs. 12.33 and 12.35; s = c_pd T + Phi, eq. 12.36. Section 6.4 (p. 99): the moist static energy of the convection, eq. 6.36. Section 6.11 (p. 107): the temperature and the pressure of the lifting condensation level, eq. 6.74, after Davies-Jones (1983). The same equation numbers in CY50R1."
 
 [references.davies_jones1983]
 authors = "Davies-Jones, R."
@@ -608,6 +613,15 @@ description = "Specific latent heat of sublimation"
 reference = "ecmwf_ifs_cy49r1"
 nature = "conventional"
 conditions = "At the triple point temperature, T0 = 273.16 K; the model physics takes it as invariable."
+
+[constants.h_ld0_ecmwf_ifs]
+identifier = "h_ld0"
+value = 1.02e5
+unit = "J-PER-KiloGM"
+description = "Specific enthalpy of liquid water minus that of dry air, in the enthalpy of moist air"
+reference = "ecmwf_ifs_cy49r1"
+nature = "conventional"
+conditions = "Printed 102 kJ/kg, at the reference temperature T0; after Marquet (2015). Marquet and Geleyn (2015, equations 17 and 19) give 530 kJ/kg for dry air and 632 kJ/kg for liquid water, at 0 degC, counted from 0 K."
 
 [constants.T_0_ecmwf_ifs]
 identifier = "T_0"
@@ -2218,7 +2232,7 @@ reference = "ecmwf_ifs_cy49r1"
 equation = "7.101"
 units = { T_ice = "K" }
 notation = { alpha = '\alpha', T_ice = 'T_{\mathrm{ice}}' }
-note = "The same function as 7.6 (p. 116), the liquid fraction of the condensate that convection detrains, and as 12.12 to 12.14 (p. 247), written ((T - T_0 + T_i)/T_i)^2 with T_i = 23 K for the saturation (38 K for convection, whose freezing goes down to 235.16 K, 6.43)."
+note = "The same function as 7.6 (p. 116), the liquid fraction of the condensate that convection detrains, and as 12.12 (p. 248), written ((T - T_0 + T_i)/T_i)^2 with T_i = 23 K for the saturation (38 K for convection, whose freezing goes down to 235.16 K, 6.43)."
 
 [formulations.ecmwf_ifs_saturation_mixed_phase]
 label = "Saturation vapour pressure over water, over ice or in mixed phase, from the temperature (IFS)"
@@ -2234,9 +2248,94 @@ keywords = ["saturation", "mixed phase", "relative humidity", "IFS"]
 
 [[formulations.ecmwf_ifs_saturation_mixed_phase.citations]]
 reference = "ecmwf_ifs_cy49r1"
-equation = "12.16"
+equation = "12.14"
 notation = { e_sat = 'e_{\mathrm{sat}}' }
-note = "With 12.9, 12.10 and 12.12 to 12.14; the same as 7.99 with 7.100 and 7.101 (p. 135-136), for the diagnostic relative humidity."
+note = "With 12.9, 12.10 and 12.12; the same as 7.99 with 7.100 and 7.101 (p. 135-136), for the diagnostic relative humidity."
+
+[formulations.ecmwf_ifs_latent_heat_mixed_phase]
+label = "Specific latent heat of condensation, of water, of ice or in mixed phase, from the temperature (IFS)"
+expression = "alpha(T=T) * L_v0 + (1 - alpha(T=T)) * L_s0"
+calls = { alpha = "ecmwf_ifs_mixed_phase_fraction" }
+fixed_units = false
+note = "The latent heat of the saturation adjustment: of sublimation below 250.16 K, of vaporisation from 273.16 K, both taken as invariable, in between weighted by the liquid fraction of the condensate."
+output = { identifier = "L", kind = "SpecificLatentHeat", unit = "J-PER-KiloGM", description = "Specific latent heat of the phase change" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+]
+constants = ["L_v0_ecmwf_ifs", "L_s0_ecmwf_ifs"]
+keywords = ["latent heat", "mixed phase", "IFS"]
+
+[[formulations.ecmwf_ifs_latent_heat_mixed_phase.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.13"
+notation = { L_v0 = 'L_{\mathrm{v0}}', L_s0 = 'L_{\mathrm{s0}}' }
+
+[formulations.ecmwf_ifs_saturation_specific_humidity]
+label = "Saturation specific humidity over water, over ice or in mixed phase, from the temperature and the pressure (IFS)"
+expression = "epsilon * e_sat(T=T) / (p - (1 - epsilon) * e_sat(T=T))"
+calls = { e_sat = "ecmwf_ifs_saturation_mixed_phase" }
+fixed_units = false
+note = "The source writes qt / (1 - epsilon* qt), with qt = epsilon e_sat / p and epsilon* = R_v / R_d - 1: the same function."
+output = { identifier = "q_sat", kind = "SaturationSpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Saturation specific humidity" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "p", kind = "Pressure", unit = "PA", description = "Pressure" },
+]
+constants = ["epsilon_ecmwf_ifs"]
+keywords = ["saturation", "humidity", "mixed phase", "IFS"]
+
+[[formulations.ecmwf_ifs_saturation_specific_humidity.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.15"
+notation = { q_sat = 'q_{\mathrm{sat}}', epsilon = '\epsilon' }
+
+[formulations.ecmwf_ifs_saturation_slope_water]
+label = "Slope of the saturation vapour pressure over water, derivative of the form of the ECMWF IFS"
+derivative = { of = "ecmwf_ifs_saturation_water", with_respect_to = "T" }
+output = { identifier = "s_l", kind = "SaturationVapourPressureSlopeOverWater", unit = "PA-PER-K", description = "Slope of the saturation vapour pressure over water" }
+keywords = ["saturation", "slope", "IFS"]
+
+[formulations.ecmwf_ifs_saturation_slope_ice]
+label = "Slope of the saturation vapour pressure over ice, derivative of the form of the ECMWF IFS"
+derivative = { of = "ecmwf_ifs_saturation_ice", with_respect_to = "T" }
+output = { identifier = "s_i", kind = "SaturationVapourPressureSlopeOverIce", unit = "PA-PER-K", description = "Slope of the saturation vapour pressure over ice" }
+keywords = ["saturation", "slope", "ice", "IFS"]
+
+[formulations.ecmwf_ifs_mixed_phase_fraction_slope]
+label = "Slope of the liquid fraction of the condensate in mixed phase with the temperature (IFS)"
+derivative = { of = "ecmwf_ifs_mixed_phase_fraction", with_respect_to = "T" }
+output = { identifier = "s_alpha", kind = "InverseTemperature", unit = "PER-K", description = "Slope of the liquid fraction of the condensate" }
+keywords = ["mixed phase", "slope", "IFS"]
+
+[formulations.ecmwf_ifs_saturation_mixed_phase_slope]
+label = "Slope of the saturation vapour pressure over water, over ice or in mixed phase (IFS)"
+expression = "alpha(T=T) * s_l(T=T) + (1 - alpha(T=T)) * s_i(T=T) + s_alpha(T=T) * (e_l(T=T) - e_i(T=T))"
+calls = { alpha = "ecmwf_ifs_mixed_phase_fraction", s_alpha = "ecmwf_ifs_mixed_phase_fraction_slope", e_l = "ecmwf_ifs_saturation_water", e_i = "ecmwf_ifs_saturation_ice", s_l = "ecmwf_ifs_saturation_slope_water", s_i = "ecmwf_ifs_saturation_slope_ice" }
+fixed_units = false
+note = "The derivative of equation 12.14, which counts the variation of the liquid fraction with the temperature; the source does not write it out."
+output = { identifier = "s_sat", kind = "SaturationVapourPressureSlope", unit = "PA-PER-K", description = "Slope of the saturation vapour pressure" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+]
+keywords = ["saturation", "slope", "mixed phase", "IFS"]
+
+[formulations.ecmwf_ifs_saturation_specific_humidity_slope]
+label = "Slope of the saturation specific humidity with the temperature, at constant pressure (IFS)"
+expression = "epsilon * p * s_sat(T=T) / (p - (1 - epsilon) * e_sat(T=T)) ** 2"
+calls = { e_sat = "ecmwf_ifs_saturation_mixed_phase", s_sat = "ecmwf_ifs_saturation_mixed_phase_slope" }
+fixed_units = false
+note = "The source writes 1 / (1 - epsilon* qt)^2 (epsilon / p) de_sat/dT, with qt = epsilon e_sat / p: the same function."
+output = { identifier = "s_q", kind = "SaturationSpecificHumiditySlope", unit = "PER-K", description = "Slope of the saturation specific humidity" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "p", kind = "Pressure", unit = "PA", description = "Pressure" },
+]
+constants = ["epsilon_ecmwf_ifs"]
+keywords = ["saturation", "slope", "mixed phase", "IFS"]
+
+[[formulations.ecmwf_ifs_saturation_specific_humidity_slope.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.20"
 
 [formulations.ecmwf_ifs_relative_humidity]
 label = "Relative humidity over water, ice or in mixed phase, from the specific humidity (IFS)"

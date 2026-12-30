@@ -113,6 +113,12 @@ and this project adheres to
 - The relative humidity over ice from the one over water, and back; the
   relative humidity of the IFS, over water, ice or both by the temperature,
   a kind of its own. The units m-3, cm-3 and ug/m3.
+- The energy of the phase changes in the IFS: the latent heat, the
+  saturation specific humidity and its slope over water, ice or both; the
+  temperature and the condensate after the saturation adjustment; the moist
+  static energy, for a closed and for an open system, and the form the
+  model conserves; the specific heat and the virtual temperature of air with
+  cloud and precipitation; the enthalpy flux at the surface.
 
 ### Changed
 

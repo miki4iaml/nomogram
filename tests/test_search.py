@@ -58,6 +58,12 @@ def test_terms_are_wildcards_matched_against_words() -> None:
         "formulations.ecmwf_ifs_saturation_water",
         "formulations.ecmwf_ifs_saturation_mixed_phase",
         "formulations.ecmwf_ifs_relative_humidity",
+        "formulations.ecmwf_ifs_condensate_after_adjustment",
+        "formulations.ecmwf_ifs_saturation_adjustment_temperature",
+        "formulations.ecmwf_ifs_saturation_mixed_phase_slope",
+        "formulations.ecmwf_ifs_saturation_slope_water",
+        "formulations.ecmwf_ifs_saturation_specific_humidity",
+        "formulations.ecmwf_ifs_saturation_specific_humidity_slope",
     }
     assert refs(CATALOG.search("absolute", "humidity")) == {
         "kinds.AbsoluteHumidity",
@@ -465,7 +471,7 @@ def test_selections_combine_and_chain() -> None:
 
 
 def test_selection_behaves_as_a_sequence() -> None:
-    found = CATALOG.search("buck*", section="formulations")
+    found = catalog("moist-air").search("buck*", section="formulations")
     assert isinstance(found[0], Entry)
     assert isinstance(found[1:3], Selection)
     assert len(found[1:3]) == 2
@@ -473,9 +479,13 @@ def test_selection_behaves_as_a_sequence() -> None:
     assert "formulations.buck1996" in found  # type: ignore[comparison-overlap]
     assert found[0] in found
     assert 3 not in found  # type: ignore[comparison-overlap]
-    assert all("Buck" in f.label + (f.note or "") for f in found.formulations)
+    # By its own words, or by those of a formulation it calls or derives from.
+    assert all(
+        "Buck" in f.label + (f.note or "") or f.key.startswith("ecmwf_ifs_")
+        for f in found.formulations
+    )
     assert repr(found).startswith(
-        "Selection(9 entries: formulations.bechtold2015_magnus_water"
+        "Selection(13 entries: formulations.bechtold2015_magnus_water"
     )
     assert repr(found[:2]).endswith("formulations.ecmwf_ifs_saturation_water)")
     assert found[0].ref == "formulations.bechtold2015_magnus_water"

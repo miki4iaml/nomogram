@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 #
 # Clouds and contrails: humidity at which they form, number and size of
-# their droplets and crystals, extinction, overlap, and their infrared
-# signal in the images of satellites.
+# their droplets and crystals, energy of the phase changes, extinction,
+# overlap, and their infrared signal in the images of satellites.
 # Hand-written, validated when loaded by nomogram.catalog. Entries whose
 # details were not checked against the source carry status = "to-confirm".
 
@@ -59,6 +59,35 @@ label = "Mass Fraction of Cloud Ice"
 specialization_of = "MassFraction"
 description = "Mass of the ice of a cloud per mass of air."
 cf_standard_names = [{ name = "mass_fraction_of_cloud_ice_in_air", relation = "exact", verified = 2026-12-30 }]
+
+[kinds.MassFractionOfCloudCondensedWater]
+label = "Mass Fraction of Cloud Condensed Water"
+specialization_of = "MassFraction"
+description = "Mass of the liquid water and of the ice of a cloud per mass of air."
+cf_standard_names = [{ name = "mass_fraction_of_cloud_condensed_water_in_air", relation = "exact", verified = 2026-12-30 }]
+
+[kinds.MassFractionOfRain]
+label = "Mass Fraction of Rain"
+specialization_of = "MassFraction"
+description = "Mass of the rain drops per mass of air."
+cf_standard_names = [{ name = "mass_fraction_of_liquid_precipitation_in_air", relation = "exact", verified = 2026-12-30 }]
+
+[kinds.MassFractionOfSnow]
+label = "Mass Fraction of Snow"
+specialization_of = "MassFraction"
+description = "Mass of the falling snow per mass of air."
+cf_standard_names = [{ name = "mass_fraction_of_snow_in_air", relation = "exact", verified = 2026-12-30 }]
+
+[kinds.MassFractionOfTotalWater]
+label = "Mass Fraction of Total Water"
+specialization_of = "MassFraction"
+description = "Mass of the water in all its phases, vapour, cloud and precipitation, per mass of air; also called the total specific water content."
+cf_standard_names = [{ name = "mass_fraction_of_water_in_air", relation = "exact", verified = 2026-12-30 }]
+
+[kinds.MoistStaticEnergy]
+label = "Moist Static Energy"
+specialization_of = "SpecificEnergy"
+description = "Specific enthalpy of moist air, latent heat included, plus the geopotential: conserved by an adiabatic ascent with condensation, in hydrostatic equilibrium. Defined up to a constant, and up to a multiple of the total water where that is constant: only differences within one form have a meaning. Unlike the dry static energy, it counts the vapour."
 
 [kinds.CloudAreaFractionInLayer]
 label = "Cloud Area Fraction in a Layer"
@@ -514,6 +543,262 @@ note = "Page 22: 'gridbox mean divided by the cloud fraction'."
 [[formulations.ecmwf_ifs_in_cloud_ice_water_content.citations]]
 reference = "ecrad_1_8_0"
 note = "ice_effective_radius.F90, for a cloud fraction above 0.001."
+
+# --- Energy of the phase changes (ECMWF IFS) -------------------------
+
+# Chapter 12 of the documentation: what condensation does to the
+# temperature, and the energy it conserves. Equation 12.31 is not entered:
+# its constant, h_vd0 = 2373 kJ/kg as printed, minus h_ld0 = 102 kJ/kg is
+# not the latent heat L_v0 that makes 12.30 and 12.31 equal.
+
+[formulations.ecmwf_ifs_saturation_adjustment_temperature]
+label = "Temperature of air after the condensation of its excess vapour, or the evaporation of water that saturates it (IFS)"
+expression = "T + L(T=T) / c_pd * (q_v - q_sat(T=T, p=p)) / (1 + L(T=T) / c_pd * s_q(T=T, p=p))"
+calls = { L = "ecmwf_ifs_latent_heat_mixed_phase", q_sat = "ecmwf_ifs_saturation_specific_humidity", s_q = "ecmwf_ifs_saturation_specific_humidity_slope" }
+fixed_units = false
+note = "At constant pressure and enthalpy, linear about the initial temperature. Air that is not saturated is cooled to saturation, which supposes enough water to evaporate. One step; the source gives it an accuracy of the order of 1e-3 K. The slope counts the variation of the liquid fraction with the temperature."
+output = { identifier = "T_adj", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature after the adjustment" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "p", kind = "Pressure", unit = "PA", description = "Pressure" },
+  { identifier = "q_v", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity" },
+]
+constants = ["c_pd_ecmwf_ifs"]
+keywords = ["condensation", "evaporation", "saturation adjustment", "latent heat", "IFS"]
+
+[[formulations.ecmwf_ifs_saturation_adjustment_temperature.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.19"
+note = "With 12.13, 12.15 and 12.20."
+notation = { T_adj = 'T^*', q_v = 'q_{\mathrm{v}}' }
+
+[formulations.ecmwf_ifs_condensate_after_adjustment]
+label = "Water condensed by the saturation adjustment, liquid and ice, from the adjusted temperature (IFS)"
+expression = "q_v - q_sat(T=T_adj, p=p)"
+calls = { q_sat = "ecmwf_ifs_saturation_specific_humidity" }
+fixed_units = false
+note = "For air supersaturated before the adjustment; no value where water evaporates instead."
+output = { identifier = "q_li", kind = "MassFractionOfCloudCondensedWater", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of the condensed water" }
+inputs = [
+  { identifier = "q_v", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity" },
+  { identifier = "T_adj", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature after the adjustment" },
+  { identifier = "p", kind = "Pressure", unit = "PA", description = "Pressure" },
+]
+keywords = ["condensation", "saturation adjustment", "cloud water", "IFS"]
+
+[[formulations.ecmwf_ifs_condensate_after_adjustment.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.22"
+note = "With 12.21, the specific humidity after the adjustment, that of saturation at the adjusted temperature."
+notation = { q_li = 'q_{l,\mathrm{i}}', T_adj = 'T^*', q_v = 'q_{\mathrm{v}}' }
+
+[formulations.ecmwf_ifs_condensate_liquid]
+label = "Liquid part of the condensed water (IFS)"
+expression = "alpha * q_li"
+fixed_units = false
+output = { identifier = "q_l", kind = "MassFractionOfCloudLiquidWater", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud liquid water" }
+inputs = [
+  { identifier = "alpha", kind = "MixedPhaseLiquidFraction", unit = "UNITLESS", description = "Liquid fraction of the condensate" },
+  { identifier = "q_li", kind = "MassFractionOfCloudCondensedWater", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of the condensed water" },
+]
+keywords = ["mixed phase", "cloud water", "IFS"]
+
+[[formulations.ecmwf_ifs_condensate_liquid.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.23"
+notation = { alpha = '\alpha', q_li = 'q_{l,\mathrm{i}}' }
+
+[formulations.ecmwf_ifs_condensate_ice]
+label = "Ice part of the condensed water (IFS)"
+expression = "(1 - alpha) * q_li"
+fixed_units = false
+output = { identifier = "q_i", kind = "MassFractionOfCloudIce", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud ice" }
+inputs = [
+  { identifier = "alpha", kind = "MixedPhaseLiquidFraction", unit = "UNITLESS", description = "Liquid fraction of the condensate" },
+  { identifier = "q_li", kind = "MassFractionOfCloudCondensedWater", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of the condensed water" },
+]
+keywords = ["mixed phase", "ice", "IFS"]
+
+[[formulations.ecmwf_ifs_condensate_ice.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.23"
+notation = { alpha = '\alpha', q_li = 'q_{l,\mathrm{i}}', q_i = 'q_{\mathrm{i}}' }
+
+[formulations.ecmwf_ifs_virtual_temperature_condensates]
+label = "Virtual temperature with the weight of the condensed water (IFS)"
+expression = "T * (1 + (R_v / R_d - 1) * q_v - q_l - q_i - q_r - q_s)"
+fixed_units = false
+note = "The form of the equations of motion and of the buoyancy in the convection; the physics computes the air density without the condensates (ecmwf_ifs_virtual_temperature)."
+output = { identifier = "T_v", kind = "VirtualTemperature", unit = "K", description = "Virtual temperature" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "q_v", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity" },
+  { identifier = "q_l", kind = "MassFractionOfCloudLiquidWater", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud liquid water" },
+  { identifier = "q_i", kind = "MassFractionOfCloudIce", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud ice" },
+  { identifier = "q_r", kind = "MassFractionOfRain", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of rain" },
+  { identifier = "q_s", kind = "MassFractionOfSnow", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of snow" },
+]
+constants = ["R_v_ecmwf_ifs", "R_d_ecmwf_ifs"]
+keywords = ["virtual temperature", "buoyancy", "condensate", "IFS"]
+
+[[formulations.ecmwf_ifs_virtual_temperature_condensates.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.7"
+assumptions = ["The specific volume of the condensed water phases neglected (text under 12.7)."]
+notation = { T_v = 'T_{\mathrm{v}}', q_l = 'q_l', q_i = 'q_{\mathrm{i}}', q_r = 'q_{\mathrm{r}}', q_s = 'q_{\mathrm{s}}', q_v = 'q_{\mathrm{v}}' }
+
+[formulations.ecmwf_ifs_total_water]
+label = "Total water of the air, vapour, cloud and precipitation (IFS)"
+expression = "q_v + q_l + q_i + q_r + q_s"
+fixed_units = false
+output = { identifier = "q_t", kind = "MassFractionOfTotalWater", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of the total water" }
+inputs = [
+  { identifier = "q_v", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity" },
+  { identifier = "q_l", kind = "MassFractionOfCloudLiquidWater", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud liquid water" },
+  { identifier = "q_i", kind = "MassFractionOfCloudIce", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud ice" },
+  { identifier = "q_r", kind = "MassFractionOfRain", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of rain" },
+  { identifier = "q_s", kind = "MassFractionOfSnow", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of snow" },
+]
+keywords = ["total water", "cloud water", "IFS"]
+
+[[formulations.ecmwf_ifs_total_water.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.29"
+notation = { q_t = 'q_{\mathrm{t}}', q_l = 'q_l', q_i = 'q_{\mathrm{i}}', q_r = 'q_{\mathrm{r}}', q_s = 'q_{\mathrm{s}}', q_v = 'q_{\mathrm{v}}' }
+
+[formulations.ecmwf_ifs_moist_specific_heat]
+label = "Specific heat at constant pressure of air with vapour, cloud and precipitation (IFS)"
+expression = "(1 - (q_v + q_l + q_i + q_r + q_s)) * c_pd + q_v * c_pv + (q_l + q_r) * c_l + (q_i + q_s) * c_s"
+fixed_units = false
+note = "The mean of the specific heats, weighted by the masses. The physics of the IFS takes that of dry air, whatever the water."
+output = { identifier = "c_p", kind = "SpecificHeatCapacityAtConstantPressure", unit = "J-PER-KiloGM-K", description = "Specific heat of the mixture" }
+inputs = [
+  { identifier = "q_v", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity" },
+  { identifier = "q_l", kind = "MassFractionOfCloudLiquidWater", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud liquid water" },
+  { identifier = "q_i", kind = "MassFractionOfCloudIce", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud ice" },
+  { identifier = "q_r", kind = "MassFractionOfRain", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of rain" },
+  { identifier = "q_s", kind = "MassFractionOfSnow", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of snow" },
+]
+constants = ["c_pd_ecmwf_ifs", "c_pv_ecmwf_ifs", "c_l_ecmwf_ifs", "c_s_ecmwf_ifs"]
+keywords = ["specific heat", "heat capacity", "IFS"]
+
+[[formulations.ecmwf_ifs_moist_specific_heat.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.34"
+notation = { c_s = 'c_{\mathrm{i}}', q_l = 'q_l', q_i = 'q_{\mathrm{i}}', q_r = 'q_{\mathrm{r}}', q_s = 'q_{\mathrm{s}}', q_v = 'q_{\mathrm{v}}' }
+
+[formulations.ecmwf_ifs_moist_enthalpy_liquid_reference]
+label = "Moist static energy from the vapour and the ice, latent heats varying with the temperature (IFS)"
+expression = "(c_pd + (q_v + q_l + q_i + q_r + q_s) * (c_l - c_pd)) * T + L_v(T=T) * q_v - (L_s(T=T) - L_v(T=T)) * (q_i + q_s) + Phi"
+calls = { L_v = "ecmwf_ifs_latent_heat_vaporization", L_s = "ecmwf_ifs_latent_heat_sublimation" }
+fixed_units = false
+note = "Conserved by an adiabatic transformation of air whose total water is constant; the integration constant is left out. It differs from ecmwf_ifs_moist_enthalpy_vapour_reference by a constant times the total water: two values compare only within one form."
+output = { identifier = "h", kind = "MoistStaticEnergy", unit = "J-PER-KiloGM", description = "Moist static energy" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "q_v", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity" },
+  { identifier = "q_l", kind = "MassFractionOfCloudLiquidWater", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud liquid water" },
+  { identifier = "q_i", kind = "MassFractionOfCloudIce", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud ice" },
+  { identifier = "q_r", kind = "MassFractionOfRain", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of rain" },
+  { identifier = "q_s", kind = "MassFractionOfSnow", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of snow" },
+  { identifier = "Phi", kind = "Geopotential", unit = "M2-PER-SEC2", description = "Geopotential" },
+]
+constants = ["c_pd_ecmwf_ifs", "c_l_ecmwf_ifs"]
+keywords = ["moist enthalpy", "moist static energy", "latent heat", "IFS"]
+
+[[formulations.ecmwf_ifs_moist_enthalpy_liquid_reference.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.27"
+notation = { q_l = 'q_l', q_i = 'q_{\mathrm{i}}', q_r = 'q_{\mathrm{r}}', q_s = 'q_{\mathrm{s}}', q_v = 'q_{\mathrm{v}}' }
+
+[formulations.ecmwf_ifs_moist_enthalpy_vapour_reference]
+label = "Moist static energy from the condensed water, latent heats varying with the temperature (IFS)"
+expression = "(c_pd + (q_v + q_l + q_i + q_r + q_s) * (c_pv - c_pd)) * T - L_v(T=T) * (q_l + q_r) - L_s(T=T) * (q_i + q_s) + Phi"
+calls = { L_v = "ecmwf_ifs_latent_heat_vaporization", L_s = "ecmwf_ifs_latent_heat_sublimation" }
+fixed_units = false
+note = "Conserved by an adiabatic transformation of air whose total water is constant; the integration constant is left out. It differs from ecmwf_ifs_moist_enthalpy_liquid_reference by a constant times the total water: two values compare only within one form."
+output = { identifier = "h", kind = "MoistStaticEnergy", unit = "J-PER-KiloGM", description = "Moist static energy" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "q_v", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity" },
+  { identifier = "q_l", kind = "MassFractionOfCloudLiquidWater", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud liquid water" },
+  { identifier = "q_i", kind = "MassFractionOfCloudIce", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud ice" },
+  { identifier = "q_r", kind = "MassFractionOfRain", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of rain" },
+  { identifier = "q_s", kind = "MassFractionOfSnow", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of snow" },
+  { identifier = "Phi", kind = "Geopotential", unit = "M2-PER-SEC2", description = "Geopotential" },
+]
+constants = ["c_pd_ecmwf_ifs", "c_pv_ecmwf_ifs"]
+keywords = ["moist enthalpy", "moist static energy", "latent heat", "IFS"]
+
+[[formulations.ecmwf_ifs_moist_enthalpy_vapour_reference.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.28"
+notation = { q_l = 'q_l', q_i = 'q_{\mathrm{i}}', q_r = 'q_{\mathrm{r}}', q_s = 'q_{\mathrm{s}}', q_v = 'q_{\mathrm{v}}' }
+
+[formulations.ecmwf_ifs_moist_enthalpy_open_system]
+label = "Moist static energy of air that gains or loses water, with the reference enthalpies of Marquet (IFS)"
+expression = "(c_pd + (q_v + q_l + q_i + q_r + q_s) * (c_l - c_pd)) * T + L_v(T=T) * q_v - (L_s(T=T) - L_v(T=T)) * (q_i + q_s) + Phi + (q_v + q_l + q_i + q_r + q_s) * (h_ld0 - (c_l - c_pd) * T_0)"
+calls = { L_v = "ecmwf_ifs_latent_heat_vaporization", L_s = "ecmwf_ifs_latent_heat_sublimation" }
+fixed_units = false
+note = "For an open system, whose total water varies by evaporation, precipitation or mixing: the enthalpy of the added water is counted from the same reference as that of dry air."
+output = { identifier = "h", kind = "MoistStaticEnergy", unit = "J-PER-KiloGM", description = "Moist static energy" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "q_v", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity" },
+  { identifier = "q_l", kind = "MassFractionOfCloudLiquidWater", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud liquid water" },
+  { identifier = "q_i", kind = "MassFractionOfCloudIce", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud ice" },
+  { identifier = "q_r", kind = "MassFractionOfRain", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of rain" },
+  { identifier = "q_s", kind = "MassFractionOfSnow", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of snow" },
+  { identifier = "Phi", kind = "Geopotential", unit = "M2-PER-SEC2", description = "Geopotential" },
+]
+constants = ["c_pd_ecmwf_ifs", "c_l_ecmwf_ifs", "T_0_ecmwf_ifs", "h_ld0_ecmwf_ifs"]
+keywords = ["moist enthalpy", "moist static energy", "open system", "Marquet", "IFS"]
+
+[[formulations.ecmwf_ifs_moist_enthalpy_open_system.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.30"
+notation = { h_ld0 = 'h_{\mathrm{ld}0}', q_l = 'q_l', q_i = 'q_{\mathrm{i}}', q_r = 'q_{\mathrm{r}}', q_s = 'q_{\mathrm{s}}', q_v = 'q_{\mathrm{v}}' }
+
+[formulations.ecmwf_ifs_moist_enthalpy]
+label = "Moist static energy that the physics of the IFS conserves, latent heats constant"
+expression = "c_pd * T + L_v0 * q_v - (L_s0 - L_v0) * (q_i + q_s) + Phi"
+fixed_units = false
+note = "The forms above made linear at the triple point, with constant specific and latent heats, as in the saturation adjustment; the liquid water does not appear."
+output = { identifier = "h", kind = "MoistStaticEnergy", unit = "J-PER-KiloGM", description = "Moist static energy" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "q_v", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity" },
+  { identifier = "q_i", kind = "MassFractionOfCloudIce", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud ice" },
+  { identifier = "q_s", kind = "MassFractionOfSnow", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of snow" },
+  { identifier = "Phi", kind = "Geopotential", unit = "M2-PER-SEC2", description = "Geopotential" },
+]
+constants = ["c_pd_ecmwf_ifs", "L_v0_ecmwf_ifs", "L_s0_ecmwf_ifs"]
+keywords = ["moist enthalpy", "moist static energy", "conservation", "IFS"]
+
+[[formulations.ecmwf_ifs_moist_enthalpy.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.32"
+notation = { q_v = 'q_{\mathrm{v}}', q_i = 'q_{\mathrm{i}}', q_s = 'q_{\mathrm{s}}', L_v0 = 'L_{\mathrm{v0}}', L_s0 = 'L_{\mathrm{s0}}' }
+
+[formulations.ecmwf_ifs_moist_static_energy]
+label = "Moist static energy of the convection, without condensate (IFS)"
+expression = "c_pd * T + L * q + g_n * z"
+fixed_units = false
+note = "With the saturation specific humidity, the saturation moist static energy h_sat of the same chapter."
+output = { identifier = "h", kind = "MoistStaticEnergy", unit = "J-PER-KiloGM", description = "Moist static energy" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "L", kind = "SpecificLatentHeat", unit = "J-PER-KiloGM", description = "Specific latent heat of condensation" },
+  { identifier = "q", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity" },
+  { identifier = "z", kind = "Altitude", unit = "M", description = "Altitude" },
+]
+constants = ["c_pd_ecmwf_ifs", "g_n_cgpm1901"]
+keywords = ["moist static energy", "convection", "IFS"]
+
+[[formulations.ecmwf_ifs_moist_static_energy.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "6.36"
+notation = { c_pd = 'c_p', g_n = 'g' }
 
 # --- Number and size of the droplets ----------------------------------
 

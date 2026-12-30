@@ -544,6 +544,11 @@ specialization_of = "HeatFluxDensity"
 description = "Flux of latent heat across the surface, positive toward it, the latent heat of vaporization times the downward flux of water vapour: negative over an evaporating sea."
 cf_standard_names = [{ name = "surface_downward_latent_heat_flux", relation = "exact", verified = 2026-11-08 }]
 
+[kinds.SurfaceDownwardEnthalpyFlux]
+label = "Surface Downward Enthalpy Flux"
+specialization_of = "HeatFluxDensity"
+description = "Flux across the surface of the enthalpy of moist air, latent heat included, positive toward it: the sensible and latent heat fluxes, and the enthalpy of the water exchanged where a formulation counts it."
+
 [kinds.SurfaceDownwardWaterVapourFlux]
 label = "Surface Downward Water Vapour Flux"
 specialization_of = "MassFluxDensity"
@@ -3216,6 +3221,47 @@ reference = "large_yeager2004"
 equation = "4a"
 note = "p. 6, the evaporation E."
 notation = { J_q = 'E', rho = '\rho_a', C_Q = 'C_E', U_n = '|\Delta \vec{U}|', q_n = 'q(z_q)', q_surf = 'q_{sat}' }
+
+[formulations.ecmwf_ifs_enthalpy_flux]
+label = "Downward enthalpy flux at the surface, constant latent heats (IFS)"
+expression = "F_s + F_q - (L_s0 - L_v0) * F_i"
+fixed_units = false
+note = "The flux the model uses, that of the moist static energy it conserves; the last term is the melting of snow and the deposition of ice. Fluxes positive downward."
+output = { identifier = "F_h", kind = "SurfaceDownwardEnthalpyFlux", unit = "W-PER-M2", description = "Downward enthalpy flux" }
+inputs = [
+  { identifier = "F_s", kind = "SurfaceDownwardSensibleHeatFlux", unit = "W-PER-M2", description = "Downward sensible heat flux" },
+  { identifier = "F_q", kind = "SurfaceDownwardLatentHeatFlux", unit = "W-PER-M2", description = "Downward latent heat flux" },
+  { identifier = "F_i", kind = "MassFluxDensity", unit = "KiloGM-PER-M2-SEC", description = "Downward turbulent flux of ice and snow" },
+]
+constants = ["L_s0_ecmwf_ifs", "L_v0_ecmwf_ifs"]
+keywords = ["enthalpy flux", "latent heat flux", "energy budget", "IFS"]
+
+[[formulations.ecmwf_ifs_enthalpy_flux.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.35"
+notation = { F_h = "\\rho \\overline{w'h'}", F_i = "\\rho \\overline{w'(q_{\\mathrm{i}}' + q_{\\mathrm{s}}')}", F_s = 'F_s', F_q = 'F_q' }
+
+[formulations.ecmwf_ifs_enthalpy_flux_open_system]
+label = "Downward enthalpy flux at the surface, with the enthalpy of the water exchanged (IFS)"
+expression = "F_s + F_q - (L_s(T=T) - L_v(T=T)) * F_i + ((c_l - c_pd) * (T - T_0) + h_ld0) * (F_q / L_v(T=T) + F_prs)"
+calls = { L_v = "ecmwf_ifs_latent_heat_vaporization", L_s = "ecmwf_ifs_latent_heat_sublimation" }
+fixed_units = false
+note = "The last term is the enthalpy of the net water received, precipitation minus evaporation; the source gives it as 0.3 W/m2 in global mean, up to 10 to 20 W/m2 in annual mean over tropical seas. Fluxes positive downward."
+output = { identifier = "F_h", kind = "SurfaceDownwardEnthalpyFlux", unit = "W-PER-M2", description = "Downward enthalpy flux" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "F_s", kind = "SurfaceDownwardSensibleHeatFlux", unit = "W-PER-M2", description = "Downward sensible heat flux" },
+  { identifier = "F_q", kind = "SurfaceDownwardLatentHeatFlux", unit = "W-PER-M2", description = "Downward latent heat flux" },
+  { identifier = "F_i", kind = "MassFluxDensity", unit = "KiloGM-PER-M2-SEC", description = "Downward turbulent flux of ice and snow" },
+  { identifier = "F_prs", kind = "MassFluxDensity", unit = "KiloGM-PER-M2-SEC", description = "Downward flux of rain and snow" },
+]
+constants = ["c_l_ecmwf_ifs", "c_pd_ecmwf_ifs", "T_0_ecmwf_ifs", "h_ld0_ecmwf_ifs"]
+keywords = ["enthalpy flux", "latent heat flux", "precipitation", "energy budget", "IFS"]
+
+[[formulations.ecmwf_ifs_enthalpy_flux_open_system.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.33"
+notation = { F_h = "\\rho \\overline{w'h'}", F_i = "\\rho \\overline{w'(q_{\\mathrm{i}}' + q_{\\mathrm{s}}')}", F_s = 'F_s', F_q = 'F_q', h_ld0 = 'h_{\mathrm{ld}0}', F_prs = 'F_{\mathrm{prs}}' }
 
 [formulations.large_yeager2004_sensible_heat_flux]
 label = "Downward sensible heat flux at the sea surface from the transfer coefficient for heat (Large and Yeager 2004)"

@@ -184,11 +184,27 @@
       "canonical_units": "kg m-3",
       "pint": "kg * m ** -3"
     },
+    "mass_fraction_of_cloud_condensed_water_in_air": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
     "mass_fraction_of_cloud_ice_in_air": {
       "canonical_units": "1",
       "pint": "dimensionless"
     },
     "mass_fraction_of_cloud_liquid_water_in_air": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "mass_fraction_of_liquid_precipitation_in_air": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "mass_fraction_of_snow_in_air": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "mass_fraction_of_water_in_air": {
       "canonical_units": "1",
       "pint": "dimensionless"
     },

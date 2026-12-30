@@ -186,6 +186,24 @@ def test_every_formulation_renders_in_mathtext() -> None:
             pytest.fail(f"{where}: {error}")
 
 
+def test_every_symbol_of_a_source_renders_in_mathtext() -> None:
+    # The notations of the citations, which no other test draws: the symbols
+    # alone, each once, rather than the formulas they appear in.
+    symbols: dict[str, str] = {}
+    for formulation in FORMULATIONS.values():
+        for citation in formulation.citations:
+            if citation.notation is not None:
+                for tex in citation.notation.symbols.values():
+                    symbols.setdefault(tex, formulation.key)
+    assert symbols
+    parser = MathTextParser("path")
+    for tex, where in symbols.items():
+        try:
+            parser.parse(f"${tex}$")
+        except ValueError as error:
+            pytest.fail(f"{where}: {error}")
+
+
 @pytest.mark.parametrize("command", sorted(LATEX_COMMANDS))
 def test_every_supported_latex_command_renders_in_mathtext(command: str) -> None:
     pair = r"\left(a\right)"
