@@ -481,6 +481,144 @@ KINDS: dict[str, KindSpec] = {
     # The parent of the geodetic latitude (catalog), in normal gravity
     # formulas.
     "PlaneAngle": KindSpec("ratio", delta=False),
+    # The parent of the geocentric coordinates X, Y, Z (geodesy family), on an
+    # interval scale, its origin being a choice.
+    "CartesianCoordinates": KindSpec("interval", delta=False, offset_units=False),
+    # The parent of the azimuths of a surface and of a celestial body.
+    "Azimuth": KindSpec("ratio", delta=False),
+    # The Sun (sun-moon-geometry family): the parents of the true and
+    # apparent zenith angles, of the times and of the day of the year.
+    # QUDT counts in NUM, another name of the unit one.
+    "ZenithAngle": KindSpec(
+        "ratio",
+        delta=False,
+        cf_standard_names=(
+            ("zenith_angle", "exact"),
+            ("solar_zenith_angle", "narrow"),
+        ),
+        bounds=(
+            0.0,
+            180.0,
+            "DEG",
+            "The angle between two directions, from 0 to 180 degrees.",
+        ),
+        checked="2026-12-29",
+    ),
+    "Time": KindSpec("ratio", delta=False),
+    "Count": KindSpec("ratio", delta=False, added_units=("UNITLESS",)),
+    "Distance": KindSpec("ratio", delta=False),
+    "Irradiance": KindSpec(
+        "ratio",
+        delta=False,
+        checked="2026-12-29",
+        bounds=(
+            0.0,
+            None,
+            "W-PER-M2",
+            _NEVER_NEGATIVE.format(what="radiant power received"),
+        ),
+    ),
+    # Radiation at the surface (surface-radiation family): what leaves it,
+    # emitted and reflected, and the parts it reflects and emits.
+    "Radiosity": KindSpec(
+        "ratio",
+        delta=False,
+        checked="2026-12-29",
+        bounds=(
+            0.0,
+            None,
+            "W-PER-M2",
+            _NEVER_NEGATIVE.format(what="radiant power leaving a surface"),
+        ),
+    ),
+    "Reflectance": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "UNITLESS",
+            _NEVER_NEGATIVE.format(what="ratio of two radiant powers"),
+        ),
+    ),
+    "Emissivity": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            1.0,
+            "UNITLESS",
+            "The part of the radiation of a black body, at the same temperature, that is emitted.",
+        ),
+    ),
+    # Optics of the atmosphere (atmospheric-optics family). QUDT's
+    # MassAttenuationCoefficient covers absorption and scattering.
+    "Transmittance": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(0.0, 1.0, "UNITLESS", "The part of a flux that is transmitted."),
+    ),
+    "MassAttenuationCoefficient": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "M2-PER-KiloGM",
+            _NEVER_NEGATIVE.format(what="cross section per mass"),
+        ),
+    ),
+    # The light of the Moon (moonlight family). QUDT declares the
+    # foot-candle for LuminousFluxPerArea only.
+    "Illuminance": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("FC",),
+        bounds=(
+            0.0,
+            None,
+            "LUX",
+            _NEVER_NEGATIVE.format(what="luminous power received"),
+        ),
+    ),
+    "Luminance": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "CD-PER-M2",
+            _NEVER_NEGATIVE.format(what="luminous power per area and solid angle"),
+        ),
+    ),
+    "SpectralIrradiance": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "W-PER-M2-NanoM",
+            _NEVER_NEGATIVE.format(what="radiant power received"),
+        ),
+    ),
+    # Radiation of the sky (sky-radiation family): the precipitable water,
+    # and the photons of photosynthesis.
+    "MassPerArea": KindSpec("ratio", delta=False),
+    "PhotosyntheticPhotonFluxDensity": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "MicroMOL-PER-M2-SEC",
+            _NEVER_NEGATIVE.format(what="number of photons received"),
+        ),
+    ),
+    # Multispectral images (multispectral family). QUDT 3.5.5 describes
+    # ReflectanceFactor in words as a reflectance; its LaTeX definition, the
+    # flux reflected in a cone over that of a perfect diffuser, is the one
+    # used here, that of Nicodemus et al. (1977).
+    "ReflectanceFactor": KindSpec("ratio", delta=False, checked="2026-12-29"),
     # ISO 2533: the speed of sound (equation 21), the dynamic viscosity of
     # Sutherland (22), the kinematic viscosity (23) and the thermal
     # conductivity (24) of air. CF names the speed of sound by its medium.
@@ -577,6 +715,75 @@ KINDS: dict[str, KindSpec] = {
     # (qudt/qudt-public-repo#1621 and #1622).
     "MixingLineSlope": KindSpec("ratio", delta=False),
     "SaturationVapourPressureSlope": KindSpec("ratio", delta=False),
+    # The black body (radiation family). QUDT defines SpectralRadiance and
+    # SpectralEmittance per unit wavelength only: a radiance per unit
+    # frequency or wavenumber, of another dimension, feeds neither. QUDT
+    # gives Wavenumber the unit m-1 only in 3.5.5; spectroscopy writes cm-1.
+    "PowerPerAreaAngle": KindSpec("ratio", delta=False),
+    "Radiance": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "W-PER-M2-SR",
+            _NEVER_NEGATIVE.format(what="radiant power emitted or received"),
+        ),
+        checked="2026-12-29",
+    ),
+    "SpectralRadiance": KindSpec(
+        "ratio",
+        delta=False,
+        cf_standard_names=(("toa_outgoing_radiance_per_unit_wavelength", "narrow"),),
+        checked="2026-12-29",
+    ),
+    "SpectralEmittance": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("W-PER-M2-MicroM",),
+        bounds=(
+            0.0,
+            None,
+            "W-PER-M2-M",
+            _NEVER_NEGATIVE.format(what="radiant power emitted"),
+        ),
+        checked="2026-12-29",
+    ),
+    # Net fluxes, signed (surface-radiation family): QUDT declares the
+    # MJ m-2 d-1 of FAO-56 for Irradiance only.
+    "PowerPerArea": KindSpec("ratio", delta=False, added_units=("MegaJ-PER-M2-DAY",)),
+    "RadiantExitance": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "W-PER-M2",
+            _NEVER_NEGATIVE.format(what="radiant power emitted"),
+        ),
+        checked="2026-12-29",
+    ),
+    "Wavelength": KindSpec(
+        "ratio",
+        delta=False,
+        cf_standard_names=(("radiation_wavelength", "narrow"),),
+        bounds=(0.0, None, "M", _NEVER_NEGATIVE.format(what="wavelength")),
+        checked="2026-12-29",
+    ),
+    "Wavenumber": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("PER-CentiM",),
+        bounds=(0.0, None, "PER-M", _NEVER_NEGATIVE.format(what="wavenumber")),
+        checked="2026-12-29",
+    ),
+    "Frequency": KindSpec(
+        "ratio",
+        delta=False,
+        cf_standard_names=(("radiation_frequency", "narrow"),),
+        bounds=(0.0, None, "HZ", _NEVER_NEGATIVE.format(what="frequency")),
+        checked="2026-12-29",
+    ),
 }
 
 
@@ -698,11 +905,82 @@ UNITS: dict[str, str] = {
     "KiloGM-PER-SEC": "kg/s",
     "MegaJ-PER-KiloGM": "MJ/kg",
     "GM-PER-MOL": "g/mol",
+    # The black body: wavelengths, wavenumbers, frequencies, radiances and
+    # exitances.
+    "MicroM": "um",
+    "NanoM": "nm",
+    "PER-CentiM": "1/cm",
+    "HZ": "Hz",
+    "GigaHZ": "GHz",
+    "TeraHZ": "THz",
+    "W-PER-M2-SR": "W/(m^2*sr)",
+    "W-PER-M2-M-SR": "W/(m^2*m*sr)",
+    "W-PER-M2-MicroM-SR": "W/(m^2*um*sr)",
+    "W-PER-M2-M": "W/(m^2*m)",
+    "W-PER-M2-MicroM": "W/(m^2*um)",
+    # The Sun: times, the astronomical unit, and the energy received in a
+    # day (FAO-56).
+    "SEC": "s",
+    "MIN": "min",
+    "HR": "h",
+    "DAY": "day",
+    "AU": "astronomical_unit",
+    "MegaJ-PER-M2-DAY": "MJ/(m^2*day)",
+    # Optics: mass extinction coefficients and phase functions.
+    "M2-PER-KiloGM": "m^2/kg",
+    "PER-SR": "1/sr",
+    # The light of the Moon: illuminances and luminances, in the units of
+    # Krisciunas and Schaefer (1991) too, and the irradiance of a band.
+    "LUX": "lux",
+    "FC": "lumen/ft^2",
+    "CD-PER-M2": "cd/m^2",
+    "LA": "lambert",
+    "SR": "sr",
+    "W-PER-M2-NanoM": "W/(m^2*nm)",
+    # The precipitable water, and photons.
+    "KiloGM-PER-M2": "kg/m^2",
+    "GM-PER-CentiM2": "g/cm^2",
+    # The liquid water path of a cloud.
+    "GM-PER-M2": "g/m^2",
+    "MicroMOL-PER-M2-SEC": "umol/(m^2*s)",
 }
 
 #: Date the links of a unit added after the extraction date of the
 #: others were read; the extraction date for the others.
-UNITS_CHECKED: dict[str, str] = {}
+UNITS_CHECKED: dict[str, str] = dict.fromkeys(
+    (
+        "MicroM",
+        "NanoM",
+        "PER-CentiM",
+        "HZ",
+        "GigaHZ",
+        "TeraHZ",
+        "W-PER-M2-SR",
+        "W-PER-M2-M-SR",
+        "W-PER-M2-MicroM-SR",
+        "W-PER-M2-M",
+        "W-PER-M2-MicroM",
+        "SEC",
+        "MIN",
+        "HR",
+        "DAY",
+        "AU",
+        "MegaJ-PER-M2-DAY",
+        "M2-PER-KiloGM",
+        "PER-SR",
+        "LUX",
+        "FC",
+        "CD-PER-M2",
+        "LA",
+        "SR",
+        "W-PER-M2-NanoM",
+        "KiloGM-PER-M2",
+        "GM-PER-CentiM2",
+        "GM-PER-M2",
+        "MicroMOL-PER-M2-SEC",
+    ),
+    "2026-12-29",
+)
 
 #: CF standard names of conventional scales (catalog `[scales]`), kept
 #: in the frozen subset so that the catalog can check them.
@@ -748,7 +1026,78 @@ LOCAL_KIND_CF_NAMES: tuple[str, ...] = (
     "surface_downward_sensible_heat_flux",
     "surface_downward_latent_heat_flux",
     "magnitude_of_surface_downward_stress",
+    # The brightness temperature (radiation family).
+    "brightness_temperature",
+    "toa_brightness_temperature",
+    # The Sun (sun-moon-geometry family).
+    "longitude",
+    "distance_from_sun",
+    "solar_irradiance",
+    "toa_incoming_shortwave_flux",
+    # The balance at the top of the atmosphere (surface-radiation family).
+    "toa_outgoing_shortwave_flux",
+    "toa_outgoing_longwave_flux",
+    "toa_net_downward_shortwave_flux",
+    "toa_net_downward_longwave_flux",
+    "toa_net_downward_radiative_flux",
+    "planetary_albedo",
+    "atmosphere_net_rate_of_absorption_of_shortwave_energy",
+    "atmosphere_net_rate_of_absorption_of_longwave_energy",
+    # The Sun (sun-moon-geometry family), continued.
+    "solar_azimuth_angle",
+    "solar_elevation_angle",
+    "angle_of_incidence",
+    "ground_slope_angle",
+    "ground_slope_direction",
+    # Radiation at the surface (surface-radiation family).
+    "surface_downwelling_shortwave_flux_in_air",
+    "surface_downwelling_shortwave_flux_in_air_assuming_clear_sky",
+    "surface_direct_along_beam_shortwave_flux_in_air",
+    "surface_diffuse_downwelling_shortwave_flux_in_air",
+    "surface_upwelling_shortwave_flux_in_air",
+    "surface_net_downward_shortwave_flux",
+    "surface_albedo",
+    "surface_downwelling_longwave_flux_in_air",
+    "surface_downwelling_longwave_flux_in_air_assuming_clear_sky",
+    "surface_upwelling_longwave_flux_in_air",
+    "surface_net_downward_longwave_flux",
+    "surface_net_upward_longwave_flux",
+    "surface_net_downward_radiative_flux",
+    "surface_longwave_emissivity",
+    "cloud_area_fraction",
+    "duration_of_sunshine",
+    # Optics of the atmosphere (atmospheric-optics family).
+    "atmosphere_optical_thickness_due_to_ambient_aerosol_particles",
+    "optical_thickness_of_atmosphere_layer_due_to_ambient_aerosol_particles",
+    "atmosphere_absorption_optical_thickness_due_to_ambient_aerosol_particles",
+    "single_scattering_albedo_in_air_due_to_ambient_aerosol_particles",
+    "asymmetry_factor_of_ambient_aerosol_particles",
+    "angstrom_exponent_of_ambient_aerosol_in_air",
+    "atmosphere_optical_thickness_due_to_cloud",
+    "atmosphere_mass_content_of_cloud_liquid_water",
+    "effective_radius_of_cloud_liquid_water_particles",
+    "convective_cloud_longwave_emissivity",
+    # Radiation of the sky (sky-radiation family).
+    "atmosphere_mass_content_of_water_vapor",
+    "surface_downwelling_photosynthetic_radiative_flux_in_air",
+    # Multispectral images (multispectral family).
+    "toa_bidirectional_reflectance",
+    "surface_bidirectional_reflectance",
+    "solar_irradiance_per_unit_wavelength",
+    "normalized_difference_vegetation_index",
+    # The temperature of the land (land-surface-temperature family).
+    "surface_temperature",
+    "surface_skin_temperature",
+    "vegetation_area_fraction",
 )
+
+#: Labels nomogram displays instead of QUDT's, with the reason.
+LABELS: dict[str, str] = {
+    # QUDT 3.5.5 labels these two kinds "Measurement Unit of Spectral ...",
+    # the label of a unit, not of a quantity kind.
+    "SpectralRadiance": "Spectral Radiance",
+    "SpectralEmittance": "Spectral Emittance",
+}
 
 #: Symbols nomogram displays instead of QUDT's, with the reason.
 SYMBOLS: dict[str, str] = {
@@ -766,6 +1115,9 @@ SYMBOLS: dict[str, str] = {
     "PER-MOL": "mol⁻¹",
     # Likewise "/K" for QUDT, K⁻¹ for the SI Brochure.
     "PER-K": "K⁻¹",
+    # QUDT writes "L" for the lambert, the symbol of the litre; its
+    # description gives Lb too.
+    "LA": "Lb",
     # And "/s²" for QUDT, s⁻² for the SI Brochure.
     "PER-SEC2": "s⁻²",
 }
@@ -982,7 +1334,7 @@ def extract_kinds(
         kinds[name] = {
             "bounds": bounds,
             "iri": str(subject),
-            "label": _english_label(graph, subject),
+            "label": LABELS.get(name, _english_label(graph, subject)),
             "dimension_vector": _local(_value(graph, subject, QUDT.hasDimensionVector)),
             "specialization_of": _local(_value(graph, subject, QUDT.specializationOf)),
             "organized_under": _local(_value(graph, subject, QUDT.organizedUnder)),

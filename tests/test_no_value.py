@@ -311,6 +311,27 @@ def test_an_inverse_keeps_the_end_excluded() -> None:
     np.testing.assert_allclose(found, [np.nan, 0.5, 1.0])
 
 
+HORIZON = {
+    "plane_parallel_air_mass": "z",
+}
+
+
+@pytest.mark.parametrize("key", HORIZON)
+def test_a_formula_divided_by_the_cosine_has_no_value_at_the_horizon(key: str) -> None:
+    f, name = F[key], HORIZON[key]
+    units = semantic_catalog().units
+    given: dict[str, Any] = {
+        v.identifier: Q_(0.5, units[v.unit].pint) for v in f.inputs
+    }
+    cosine = name == "mu_0"
+    for value, valued in ((90.0, False), (89.0, True)):
+        # 90 degrees converts to the float next to a right angle.
+        given[name] = Q_(math.cos(math.radians(value)) if cosine else value, "")
+        if not cosine:
+            given[name] = Q_(value, "degree")
+        assert math.isfinite(f.evaluate(**given).magnitude) is valued
+
+
 # --- An input that is not used -----------------------------------------------------
 
 
@@ -659,6 +680,24 @@ def test_an_equation_that_ignores_domains_keeps_its_infinity() -> None:
     assert found["z"].magnitude == 0.0
 
 
+@pytest.mark.parametrize(
+    ("kind", "low", "high"),
+    [
+        ("EnhancementFactor", 0.0, math.inf),
+        ("Emissivity", 0.0, 1.0),
+        ("Irradiance", 0.0, math.inf),
+        ("Radiosity", 0.0, math.inf),
+        ("Illuminance", 0.0, math.inf),
+        ("Luminance", 0.0, math.inf),
+        ("SpectralIrradiance", 0.0, math.inf),
+    ],
+)
+def test_the_bounds_of_kinds_never_negative(kind: str, low: float, high: float) -> None:
+    bounds = catalog().bounds_of(kind)
+    assert bounds is not None
+    assert (bounds.low, bounds.high) == (low, high)
+
+
 LENGTH = """
 [kinds.Length1]
 label = "Length1"
@@ -832,6 +871,20 @@ def test_an_infinity_divided_by_zero_has_no_value() -> None:
     f = load(entry("y", "exp(-z / x)", "x z"))["y"]
     assert math.isnan(at(f, x=0.0, z=math.inf))
     assert at(f, x=1.0, z=math.inf) == 0.0
+
+
+def test_a_right_angle_keeps_its_value() -> None:
+    angle = F["zenith_angle"].evaluate(
+        phi=Q_(0.0, "radian"), delta=Q_(0.0, "radian"), h=Q_(0.0, "radian")
+    )
+    assert angle.magnitude == 0.0
+
+
+def test_the_moon_opposite_the_sun_keeps_its_elongation() -> None:
+    f = F["elongation_of_moon"]
+    given: dict[str, Any] = {v.identifier: Q_(0.0, "degree") for v in f.inputs}
+    given["l"] = Q_(180.0, "degree")
+    assert f.evaluate(**given).to("degree").magnitude == pytest.approx(180.0)
 
 
 def test_an_unstable_atmosphere_without_a_refractivity_drop_has_no_duct() -> None:

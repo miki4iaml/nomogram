@@ -1,0 +1,330 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Black-body radiation: the laws of Planck, Stefan-Boltzmann and Wien,
+# their approximations, and the brightness temperatures.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "radiation"
+label = "Black-body radiation"
+format = 2
+requires = ["core"]
+keywords = ["radiation", "black body", "thermal infrared", "microwave radiometry", "remote sensing"]
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.BrightnessTemperature]
+label = "Brightness Temperature"
+specialization_of = "Temperature"
+scale_type = "ratio"
+description = "Temperature of the black body that radiates the same power per unit solid angle per unit area (CF), at the wavelength considered: the inverse of the Planck law. It is the temperature of the surface only where that surface is black and nothing lies between it and the sensor; it feeds no input of thermodynamic temperature. Part of microwave radiometry gives the name to another quantity, the Rayleigh-Jeans brightness temperature."
+cf_standard_names = [
+  { name = "brightness_temperature", relation = "exact", verified = 2026-12-29 },
+  { name = "toa_brightness_temperature", relation = "narrow", verified = 2026-12-29 },
+]
+matches = [
+  { target = "http://www.wikidata.org/entity/Q4538627", relation = "close", verified = 2026-12-29 },
+]
+
+[kinds.RayleighJeansBrightnessTemperature]
+label = "Rayleigh-Jeans Brightness Temperature"
+specialization_of = "Temperature"
+scale_type = "ratio"
+description = "Temperature the Rayleigh-Jeans law gives for a spectral radiance, proportional to it: the 'power definition' of the brightness temperature (Randa 2004, equation 6), which part of microwave radiometry uses; the inverse of the Planck law is the definition most commonly used there (p. 7). Below the brightness temperature of the Planck law by about h nu/(2 k): 2.1 K at 89 GHz and 250 K."
+
+[trade_terms.brightness_temperature]
+term = "brightness temperature"
+language = "en"
+
+[[trade_terms.brightness_temperature.meanings]]
+community = "infrared and microwave remote sensing, CF"
+kind = "BrightnessTemperature"
+definition = "The temperature of a hypothetical blackbody that produces the same radiance as the measured one: the inverse of the Planck law (Stull 2017, equation 8.2)."
+sources = ["stull2017", "randa2004"]
+
+[[trade_terms.brightness_temperature.meanings]]
+community = "microwave radiometry, power definition"
+kind = "RayleighJeansBrightnessTemperature"
+definition = "The temperature the Rayleigh-Jeans law gives for the radiance, (h f/k)/(exp(h f/(k T)) - 1) for a black body at T (p. 15): lower by some kelvins at millimetre wavelengths."
+sources = ["randa2004", "leslie_diliberto2021"]
+
+# --- References -------------------------------------------------------
+
+[references.richmond_nicodemus1985]
+authors = "Richmond, J. C.; Nicodemus, F. E."
+year = 1985
+title = "Blackbodies, Blackbody Radiation, and Temperature Scales"
+container = "Self-Study Manual on Optical Radiation Measurements, Part I: Concepts, chapter 12, NBS Technical Note 910-8"
+url = "https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote910-8.pdf"
+status = "verified"
+note = "Read on the page images, pp. 5-11: the Planck law by wavelength (12.3a, 12.3c) and in exitance (12.14), Stefan-Boltzmann (12.15 to 12.18), the Wien displacement law (12.22), the Wien and Rayleigh-Jeans approximations (12.24, 12.27) with their limits (p. 11). The equations hold in a medium of refractive index n; they are entered for n = 1. In air (n about 1.00028), the note says the difference between the wavelength in air and in vacuum 'can be neglected for all but extremely high-accuracy measurements' (p. 9). The 1 % limit of the Rayleigh-Jeans law is entered as 7.7e5 um K, that of its example (6000 K, wavelengths above 128 um); the text prints 7.7e6. Its b' (12.23) is another constant than the b' of CODATA. A work of the United States Government."
+
+[references.codata2006]
+authors = "Mohr, P. J.; Taylor, B. N.; Newell, D. B."
+year = 2008
+title = "CODATA recommended values of the fundamental physical constants: 2006"
+container = "Reviews of Modern Physics 80, 633-730"
+doi = "10.1103/RevModPhys.80.633"
+url = "https://physics.nist.gov/cuu/pdf/RevModPhys_80_000633acc.pdf"
+status = "verified"
+note = "Table XLIX read: the Wien displacement law constants b = lambda_max T = c2/4.965 114 231... and b' = nu_max/T = 2.821 439 372... c/c2, with c2 = h c/k."
+
+[references.lilly2010]
+authors = "Lilly, T."
+year = 2010
+title = "Calculating Blackbody Radiance"
+container = "SpectralCalc, GATS, version 2"
+url = "https://www.spectralcalc.com/blackbody/CalculatingBlackbodyRadianceV2.pdf"
+status = "verified"
+note = "Read on the page image, p. 6: equation 14, the wavenumber of the peak of the radiance per unit wavenumber, a3 k T/(100 h c) in cm-1, with a3 = 2.82143937212, the root of 3 (1 - exp(-x)) = x. The factor 100 turns m-1 into cm-1."
+
+[references.kramm_molders2009]
+authors = "Kramm, G.; Mölders, N."
+year = 2009
+title = "Planck's blackbody radiation law: Presentation in different domains and determination of the related dimensional constants"
+container = "Journal of the Calcutta Mathematical Society, in press; arXiv:0901.1863v2"
+url = "https://arxiv.org/abs/0901.1863"
+status = "verified"
+note = "Read in the arXiv version 2, pp. 14-15: equations 60 to 63, the maximum of the Planck function by frequency, nu/T = x k/h with x = 2.8214, the same in the wavenumber domains, as opposed to the one by wavelength."
+
+[references.stull2017]
+authors = "Stull, R."
+year = 2017
+title = "Practical Meteorology: An Algebra-based Survey of Atmospheric Science"
+container = "University of British Columbia, version 1.02b, chapter 8: Satellites and Radar"
+url = "https://www.eoas.ubc.ca/books/Practical_Meteorology/"
+status = "verified"
+note = "Read: equation 8.2 (p. 224), the brightness temperature, 'the temperature of a hypothetical blackbody that produces the same radiance as the measured radiance', and its example, 1.1 W m-2 um-1 sr-1 at 6.7 um, about 239 K. CC BY-NC-SA 4.0."
+
+[references.leslie_diliberto2021]
+authors = "Leslie, R. V.; DiLiberto, M."
+year = 2021
+title = "Time-Resolved Observations of Precipitation structure and storm Intensity with a Constellation of Smallsats: Level-1 Radiance Algorithm Theoretical Basis Document"
+container = "NASA, TRPCS-ATBD-034, revision 2.0"
+url = "https://ntrs.nasa.gov/citations/20210018919"
+status = "verified"
+note = "Read on the page image, p. 15: the brightness temperature of a calibration target from its physical temperature, by the Rayleigh-Jeans law and by its modified form, neither numbered; figure 11 compares them at 205 GHz."
+
+[references.randa2004]
+authors = "Randa, J."
+year = 2004
+title = "Traceability for Microwave Remote-Sensing Radiometry"
+container = "NISTIR 6631, National Institute of Standards and Technology"
+url = "https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir6631.pdf"
+status = "verified"
+note = "Read, pp. 6-7: the two definitions of the brightness temperature, the 'equivalent black-body definition', the inverse of the Planck law, 'most commonly used', and the 'power definition' (equation 6), which the report takes."
+
+# --- Planck law -------------------------------------------------------
+
+[formulations.planck_spectral_radiance]
+label = "Spectral radiance of a black body by wavelength, Planck law"
+expression = "2 * h * c ** 2 / lamda ** 5 / (exp(h * c / (lamda * k * T)) - 1)"
+fixed_units = false
+note = "Per unit wavelength: its maximum is not where the radiance per unit frequency or wavenumber has its own. In vacuum, or in air at the accuracy the source states."
+output = { identifier = "L_lamda", kind = "SpectralRadiance", unit = "W-PER-M2-M-SR", description = "Spectral radiance of the black body, per unit wavelength" }
+inputs = [
+  { identifier = "lamda", kind = "Wavelength", unit = "M", description = "Wavelength in vacuum" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the black body" },
+]
+constants = ["h_si2019", "c_si2019", "k_si2019"]
+keywords = ["Planck function"]
+
+[[formulations.planck_spectral_radiance.citations]]
+reference = "richmond_nicodemus1985"
+equation = "12.3a"
+
+[formulations.planck_spectral_exitance]
+label = "Spectral exitance of a black body by wavelength, Planck law"
+expression = "2 * pi * h * c ** 2 / lamda ** 5 / (exp(h * c / (lamda * k * T)) - 1)"
+fixed_units = false
+note = "pi times the spectral radiance, a black body being Lambertian (p. 9 of the source)."
+output = { identifier = "M_lamda", kind = "SpectralEmittance", unit = "W-PER-M2-M", description = "Spectral exitance of the black body, per unit wavelength" }
+inputs = [
+  { identifier = "lamda", kind = "Wavelength", unit = "M", description = "Wavelength in vacuum" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the black body" },
+]
+constants = ["h_si2019", "c_si2019", "k_si2019"]
+keywords = ["Planck function", "spectral emissive power"]
+
+[[formulations.planck_spectral_exitance.citations]]
+reference = "richmond_nicodemus1985"
+equation = "12.14"
+
+[formulations.wien_spectral_radiance]
+label = "Spectral radiance of a black body by wavelength, Wien approximation"
+expression = "2 * h * c ** 2 / lamda ** 5 * exp(-h * c / (lamda * k * T))"
+fixed_units = false
+note = "Approximation of the Planck law for small products of the wavelength and the temperature. The source holds it 'good to better than 1%' for lambda T < 3.1e6 nm K and within 10 % for lambda T < 6.0e6 nm K (p. 11): a condition on a product, which a domain cannot state."
+output = { identifier = "L_lamda", kind = "SpectralRadiance", unit = "W-PER-M2-M-SR", description = "Spectral radiance of the black body, per unit wavelength" }
+inputs = [
+  { identifier = "lamda", kind = "Wavelength", unit = "M", description = "Wavelength in vacuum" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the black body" },
+]
+constants = ["h_si2019", "c_si2019", "k_si2019"]
+
+[[formulations.wien_spectral_radiance.citations]]
+reference = "richmond_nicodemus1985"
+equation = "12.24"
+
+[formulations.rayleigh_jeans_spectral_radiance]
+label = "Spectral radiance of a black body by wavelength, Rayleigh-Jeans approximation"
+expression = "2 * c * k * T / lamda ** 4"
+fixed_units = false
+note = "Approximation of the Planck law for large products of the wavelength and the temperature. The source holds it within 1 % for lambda T > 7.7e5 um K (the limit of its example, 6000 K above 128 um; the text prints 7.7e6) and within 10 % for lambda T > 7.0e4 um K (p. 11), where it is 11 % above the Planck law: a condition on a product, which a domain cannot state."
+output = { identifier = "L_lamda", kind = "SpectralRadiance", unit = "W-PER-M2-M-SR", description = "Spectral radiance of the black body, per unit wavelength" }
+inputs = [
+  { identifier = "lamda", kind = "Wavelength", unit = "M", description = "Wavelength in vacuum" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the black body" },
+]
+constants = ["c_si2019", "k_si2019"]
+
+[[formulations.rayleigh_jeans_spectral_radiance.citations]]
+reference = "richmond_nicodemus1985"
+equation = "12.27"
+
+# --- Stefan-Boltzmann law ---------------------------------------------
+
+[formulations.stefan_boltzmann_exitance]
+label = "Radiant exitance of a black body, Stefan-Boltzmann law"
+expression = "sigma * T ** 4"
+fixed_units = false
+output = { identifier = "M", kind = "RadiantExitance", unit = "W-PER-M2", description = "Radiant exitance of the black body" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the black body" },
+]
+constants = ["sigma_codata2022"]
+keywords = ["emissive power"]
+
+[[formulations.stefan_boltzmann_exitance.citations]]
+reference = "richmond_nicodemus1985"
+equation = "12.17"
+
+[formulations.stefan_boltzmann_radiance]
+label = "Radiance of a black body, Stefan-Boltzmann law"
+expression = "sigma * T ** 4 / pi"
+fixed_units = false
+note = "The source writes sigma_L T^4, with sigma_L = sigma/pi (equations 12.16 and 12.18)."
+output = { identifier = "L", kind = "Radiance", unit = "W-PER-M2-SR", description = "Radiance of the black body over all wavelengths" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the black body" },
+]
+constants = ["sigma_codata2022"]
+
+[[formulations.stefan_boltzmann_radiance.citations]]
+reference = "richmond_nicodemus1985"
+equation = "12.15"
+
+# --- Wien displacement law --------------------------------------------
+
+[formulations.wien_peak_wavelength]
+label = "Wavelength of the peak of the radiance per unit wavelength, Wien displacement law"
+expression = "h * c / (x * k * T)"
+fixed_units = false
+note = "The peak depends on the spectral variable: at 288.15 K, 10.06 um for the radiance per unit wavelength, 17.70 um for the radiance per unit frequency or wavenumber."
+output = { identifier = "lamda_max", kind = "Wavelength", unit = "MicroM", description = "Wavelength where the radiance per unit wavelength is greatest" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the black body" },
+]
+coefficients = { x = { value = 4.96511423174, note = "Root of (x - 5) exp(x) + 5 = 0, as Lilly (2010, p. 17) prints it; CODATA prints 4.965 114 231..." } }
+constants = ["h_si2019", "c_si2019", "k_si2019"]
+
+[[formulations.wien_peak_wavelength.citations]]
+reference = "codata2006"
+equation = "Table XLIX, b"
+
+[[formulations.wien_peak_wavelength.citations]]
+reference = "richmond_nicodemus1985"
+equation = "12.22"
+
+[formulations.wien_peak_frequency]
+label = "Frequency of the peak of the radiance per unit frequency, Wien displacement law"
+expression = "x * k * T / h"
+fixed_units = false
+note = "Not the frequency c/lambda of the peak of the radiance per unit wavelength: 16.94 THz at 288.15 K, that is 17.70 um, against 10.06 um."
+output = { identifier = "nu_max", kind = "Frequency", unit = "TeraHZ", description = "Frequency where the radiance per unit frequency is greatest" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the black body" },
+]
+coefficients = { x = { value = 2.82143937212, note = "Root of (x - 3) exp(x) + 3 = 0, as Lilly (2010, p. 6) prints it; CODATA prints 2.821 439 372..." } }
+constants = ["h_si2019", "k_si2019"]
+
+[[formulations.wien_peak_frequency.citations]]
+reference = "codata2006"
+equation = "Table XLIX, b'"
+
+[[formulations.wien_peak_frequency.citations]]
+reference = "kramm_molders2009"
+equation = "61"
+
+[formulations.wien_peak_wavenumber]
+label = "Wavenumber of the peak of the radiance per unit wavenumber, Wien displacement law"
+expression = "x * k * T / (h * c)"
+fixed_units = false
+note = "The same peak as by frequency, the wavenumber being the frequency over c. The source writes the factor 100 that turns m-1 into cm-1."
+output = { identifier = "sigma_peak", kind = "Wavenumber", unit = "PER-CentiM", description = "Wavenumber where the radiance per unit wavenumber is greatest" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the black body" },
+]
+coefficients = { x = { value = 2.82143937212, note = "Root of 3 (1 - exp(-x)) = x, as the source prints it." } }
+constants = ["h_si2019", "c_si2019", "k_si2019"]
+
+[[formulations.wien_peak_wavenumber.citations]]
+reference = "lilly2010"
+equation = "14"
+
+[[formulations.wien_peak_wavenumber.citations]]
+reference = "kramm_molders2009"
+equation = "62, 63"
+
+# --- Brightness temperatures ------------------------------------------
+
+[formulations.planck_brightness_temperature]
+label = "Brightness temperature from the spectral radiance, inverse of the Planck law"
+expression = "h * c / (lamda * k) / ln(1 + 2 * h * c ** 2 / (lamda ** 5 * L_lamda))"
+fixed_units = false
+note = "At one wavelength: a sensor's band has its own coefficients. A spectral exitance is first divided by pi: QUDT lists units without the steradian for a spectral radiance, so the units do not tell them apart."
+keywords = ["radiance temperature"]
+output = { identifier = "T_B", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature" }
+inputs = [
+  { identifier = "L_lamda", kind = "SpectralRadiance", unit = "W-PER-M2-M-SR", description = "Spectral radiance, per unit wavelength" },
+  { identifier = "lamda", kind = "Wavelength", unit = "M", description = "Wavelength in vacuum" },
+]
+constants = ["h_si2019", "c_si2019", "k_si2019"]
+
+[[formulations.planck_brightness_temperature.citations]]
+reference = "stull2017"
+equation = "8.2"
+
+[formulations.rayleigh_jeans_brightness_temperature_of_black_body]
+label = "Rayleigh-Jeans brightness temperature of a black body"
+expression = "h * nu / k / (exp(h * nu / (k * T)) - 1)"
+fixed_units = false
+note = "What a radiometer calibrated by the Rayleigh-Jeans law reads on a black body at the temperature T: it falls below T as the frequency grows, by 2.1 K at 89 GHz and 4.4 K at 183.31 GHz, both at 250 K."
+output = { identifier = "T_B_RJ", kind = "RayleighJeansBrightnessTemperature", unit = "K", description = "Rayleigh-Jeans brightness temperature" }
+inputs = [
+  { identifier = "nu", kind = "Frequency", unit = "HZ", description = "Frequency" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Physical temperature of the black body" },
+]
+constants = ["h_si2019", "k_si2019"]
+
+[[formulations.rayleigh_jeans_brightness_temperature_of_black_body.citations]]
+reference = "leslie_diliberto2021"
+equation = "p. 15, technique 2"
+
+[formulations.modified_rayleigh_jeans_brightness_temperature_of_black_body]
+label = "Brightness temperature of a black body, modified Rayleigh-Jeans form (TROPICS)"
+expression = "h * nu / k * (1 / (exp(h * nu / (k * T)) - 1) + 1 / 2)"
+fixed_units = false
+note = "The Rayleigh-Jeans form plus h nu/(2 k), close to T where h nu is small against k T: at 205 GHz, 5.2 K for a black body at 2.73 K. Its kind is the general one, neither the brightness temperature of the Planck law nor that of Rayleigh-Jeans. The source found it 'aligned best with Planck's law in the physical temperature range of the Earth's atmosphere (i.e., 150 to 330 K)', in a comparison at 205 GHz: an observation, not a limit of validity."
+output = { identifier = "T_B_MRJ", kind = "Temperature", unit = "K", description = "Modified Rayleigh-Jeans brightness temperature" }
+inputs = [
+  { identifier = "nu", kind = "Frequency", unit = "HZ", description = "Frequency" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Physical temperature of the black body" },
+]
+constants = ["h_si2019", "k_si2019"]
+
+[[formulations.modified_rayleigh_jeans_brightness_temperature_of_black_body.citations]]
+reference = "leslie_diliberto2021"
+equation = "p. 15, technique 3"

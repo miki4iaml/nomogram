@@ -582,6 +582,10 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
             for name in ("e_0", "A", "B")
             for phase in ("water", "ice")
         },
+        ("pickering2002_air_mass", "b"): "stated",
+        # Ratios of distances: the unit of the lengths, kilometres and radii
+        # of the Earth, is left open.
+        ("van_flandern1979_earth_moon_distance", "r_0"): "added",
         ("ecmwf_ifs_dry_static_energy_2m", "z_2"): "stated",
         ("ecmwf_ifs_specific_humidity_2m", "z_2"): "stated",
         ("ecmwf_ifs_wind_speed_10m", "z_10"): "stated",

@@ -131,15 +131,6 @@ url = "https://www.ecmwf.int/en/elibrary/81737-ifs-documentation-cy50r1-part-7-e
 status = "verified"
 note = "CC BY 4.0. Section 3.2 read (pp. 14-19): z_o = z_b / (1 - tau_w/tau_a)^(1/2) (3.9); z_b = alpha^ u_*^2/g until CY49R1 (3.11), alpha^ = 0.0095 before CY38R1 and 0.0060 from CY38R1 to CY46R1 (3.23, 3.24), a function of the wind at 10 m from CY47R1 (3.15, 3.25); the Charnock parameter alpha = alpha^ / (1 - tau_w/tau_a)^(1/2) (3.13), 'not constant'; for old wind sea its mean, 0.0165, agrees with the observations collected by Wu (1982). DOI checked with DataCite on 2026-11-07."
 
-[references.large_yeager2004]
-authors = "Large, W. G. and Yeager, S. G."
-year = 2004
-title = "Diurnal to decadal global forcing for ocean and sea-ice models: the data sets and flux climatologies"
-container = "NCAR Technical Note NCAR/TN-460+STR, National Center for Atmospheric Research, Boulder"
-doi = "10.5065/D6KK98Q6"
-status = "verified"
-note = "Read on the page image (p. 7): the neutral transfer coefficients at 10 m of the CORE forcing, 1000 C_D = 2.70/U_N + 0.142 + U_N/13.09 (6a), 1000 C_E = 34.6 C_D^(1/2) (6b), 1000 C_H = 18.0 C_D^(1/2) in stable conditions (6c) and 32.7 C_D^(1/2) in unstable ones (6d), U_N the equivalent neutral wind at 10 m in m/s. The term in U_N^6 and the bound at 33 m/s of later versions are not in this note."
-
 [references.hersbach2011]
 authors = "Hersbach, H."
 year = 2011
@@ -311,15 +302,6 @@ title = "Towards the inclusion of sea ice attenuation in an operational wave mod
 container = "Proceedings of the 22nd IAHR International Symposium on Ice (IAHR-ICE 2014)"
 status = "to-confirm"
 note = "Cited by the IFS (CY49R1, Part IV, 3.2.4) for the adaptation of Andreas et al. (2010) to a roughness length, equation 3.35; not read."
-
-[references.ecmwf_ifs_cy50r1_part4]
-authors = "ECMWF"
-year = 2026
-title = "IFS Documentation CY50R1 - Part 4: Physical Processes"
-doi = "10.21957/49928f2338"
-url = "https://www.ecmwf.int/en/elibrary/81734-ifs-documentation-cy50r1-part-4-physical-processes"
-status = "verified"
-note = "Chapter 3, read on the page images: section 3.2, the surface layer, with the numbers of CY49R1 (equations 3.8 to 3.35); section 3.10, the diagnostics, equations 3.137 to 3.142 (temperature and humidity at 2 m), 3.144 to 3.147 (wind at 10 m and friction velocity) and 3.156 (visibility), 39 above those of CY49R1 (section 3.9). The same constants as CY49R1. DOI checked with DataCite on 2026-11-04, which gives 2026 as the year of publication."
 
 [references.ingleby2023]
 authors = "Ingleby, B., Arduini, G., Balsamo, G., Boussetta, S., Ochi, K., Pinnington, E. and de Rosnay, P."

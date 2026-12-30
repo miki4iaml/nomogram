@@ -27,6 +27,14 @@ url = "https://cfconventions.org/Data/cf-standard-names/95/src/cf-standard-name-
 status = "verified"
 note = "Definitions read in the XML table: altitude (the geometric height above the geoid), height (above the surface), surface_altitude, geopotential, geopotential_height (the geopotential divided by the standard acceleration due to gravity), atmosphere_layer_thickness_expressed_as_geopotential_height_difference, air_temperature_lapse_rate (the negative derivative with respect to height), surface_air_pressure, air_pressure_at_mean_sea_level, height_above_reference_ellipsoid and geoid_height_above_reference_ellipsoid."
 
+[references.cf_standard_names_96]
+authors = "CF Conventions"
+year = 2026
+title = "CF Standard Name Table, version 96"
+url = "https://cfconventions.org/Data/cf-standard-names/96/src/cf-standard-name-table.xml"
+status = "verified"
+note = "Definitions read in the XML table: angstrom_exponent_of_ambient_aerosol_in_air, which gives the Angstrom law of the aerosol optical thickness, asymmetry_factor_of_ambient_aerosol_particles, single_scattering_albedo_in_air_due_to_ambient_aerosol_particles, the optical thicknesses due to ambient aerosol particles, planetary_albedo and toa_net_downward_radiative_flux."
+
 [references.sera2012]
 authors = "European Commission"
 year = 2012
@@ -75,6 +83,24 @@ title = "IFS Documentation CY49R1 - Part III: Dynamics and Numerical Procedures"
 url = "https://www.ecmwf.int/en/elibrary/81625-ifs-documentation-cy49r1-part-iii-dynamics-and-numerical-procedures"
 status = "verified"
 note = "Section 2.1, equation 2.6: the geopotential, defined by the hydrostatic equation with the virtual temperature and the gas constant of dry air. Section 2.2.1, equation 2.11: the pressure of the half levels from the surface pressure (p. 6), and on p. 7 that of the full levels, the half sum of the two half levels around; equation 2.20: the discrete analogue of 2.6 between two half levels, the hypsometric equation. The numbering is the same in CY41R2, whose documentation ERA5 follows, and in CY50R1."
+
+[references.ecmwf_ifs_cy50r1_part4]
+authors = "ECMWF"
+year = 2026
+title = "IFS Documentation CY50R1 - Part 4: Physical Processes"
+doi = "10.21957/49928f2338"
+url = "https://www.ecmwf.int/en/elibrary/81734-ifs-documentation-cy50r1-part-4-physical-processes"
+status = "verified"
+note = "Chapter 2 read in part: 2.4.6, the effective cosine of the solar zenith angle (equation 2.64, p. 27); 2.6, the solar eclipses (equation 2.104, pp. 35 and 36); and the flux at the top of the atmosphere (equation 2.109, p. 38). Chapter 3, read on the page images: section 3.2, the surface layer, with the numbers of CY49R1 (equations 3.8 to 3.35); section 3.10, the diagnostics, equations 3.137 to 3.142 (temperature and humidity at 2 m), 3.144 to 3.147 (wind at 10 m and friction velocity) and 3.156 (visibility), 39 above those of CY49R1 (section 3.9). The same constants as CY49R1. DOI checked with DataCite on 2026-11-04, which gives 2026 as the year of publication."
+
+[references.large_yeager2004]
+authors = "Large, W. G. and Yeager, S. G."
+year = 2004
+title = "Diurnal to decadal global forcing for ocean and sea-ice models: the data sets and flux climatologies"
+container = "NCAR Technical Note NCAR/TN-460+STR, National Center for Atmospheric Research, Boulder"
+doi = "10.5065/D6KK98Q6"
+status = "verified"
+note = "Read on the page image (p. 7): the neutral transfer coefficients at 10 m of the CORE forcing, 1000 C_D = 2.70/U_N + 0.142 + U_N/13.09 (6a), 1000 C_E = 34.6 C_D^(1/2) (6b), 1000 C_H = 18.0 C_D^(1/2) in stable conditions (6c) and 32.7 C_D^(1/2) in unstable ones (6d), U_N the equivalent neutral wind at 10 m in m/s. The term in U_N^6 and the bound at 33 m/s of later versions are not in this note. Radiation read (pp. 10-11): equation 11, the albedo of the ocean, 0.066 for 60 % of direct (0.07) and 40 % of diffuse radiation (0.06, Payne 1972), and equation 12, the net longwave flux."
 
 [references.iso2533_add2_1997]
 authors = "International Organization for Standardization"
@@ -234,7 +260,7 @@ cf_standard_names = [{ name = "geoid_height_above_reference_ellipsoid", relation
 label = "Geodetic Latitude"
 specialization_of = "PlaneAngle"
 bounds = { low = -90, high = 90, unit = "DEG", criterion = "The angle between the normal to the ellipsoid and the equatorial plane, from -90 to 90 degrees by its definition; not a plane angle in general, which counts turns." }
-description = "Angle between the equatorial plane and the normal to the reference ellipsoid, positive northward; the latitude of the normal gravity formulas (WMO-No. 8, Volume I, 12.5.5.2). In radians where sin or cos take it."
+description = "Angle between the equatorial plane and the normal to the reference ellipsoid, positive northward (OGC 18-005r5); also called ellipsoidal latitude, and geographic latitude in cartography. Neither the geocentric latitude, after the centre of the ellipsoid, nor the astronomical one, after the plumb line. The latitude of the normal gravity formulas (WMO-No. 8, Volume I, 12.5.5.2). In radians where sin or cos take it."
 matches = [
   { target = "http://www.wikidata.org/entity/Q34027", relation = "broad", verified = 2026-10-28 },
 ]

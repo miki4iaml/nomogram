@@ -87,7 +87,10 @@ def test_pint_expression_follows_the_qudt_conversion_rule(name: str) -> None:
     unit = CATALOG.units[name]
     for value in (0.0, 10.0):
         si = Q_(value, unit.pint).to_base_units().magnitude
-        assert si == pytest.approx((value + unit.offset) * unit.multiplier)
+        # QUDT rounds the foot-candle, 10.7639 lx, to 10.764 lx.
+        rel = 1e-5 if name == "FC" else 1e-6
+        expected = (value + unit.offset) * unit.multiplier
+        assert si == pytest.approx(expected, rel=rel)
 
 
 @pytest.mark.parametrize("name", sorted(CATALOG.units))
@@ -96,10 +99,16 @@ def test_offset_units_are_the_qudt_units_with_an_offset(name: str) -> None:
     assert is_offset_unit(unit.pint) is (unit.offset != 0.0)
 
 
-#: Interval-scale kinds whose zero is a reference surface rather than a
-#: unit: multiplicative units (``offset_units=False`` in the extraction).
+#: Interval-scale kinds whose zero is a reference surface or point rather
+#: than a unit: multiplicative units (``offset_units=False`` in the extraction).
 SURFACE_ZERO = frozenset(
-    {"Altitude", "Geopotential", "GeopotentialHeight", "PressureAltitude"}
+    {
+        "Altitude",
+        "CartesianCoordinates",
+        "Geopotential",
+        "GeopotentialHeight",
+        "PressureAltitude",
+    }
 )
 
 #: Temperature points written with or without an offset, in degC or in K
@@ -128,7 +137,8 @@ def test_radio_refractivity_kinds_and_units() -> None:
         "PPM",
         "UNITLESS",
     }
-    assert set(kinds["Height"].applicable_units) == {"M", "KiloM", "FT"}
+    lengths = {"M", "KiloM", "FT", "MicroM", "NanoM", "AU"}
+    assert set(kinds["Height"].applicable_units) == lengths
     assert kinds["Height"].cf_standard_names == ("height",)
     # ppm, as ITU-R P.453 and QUDT (since 3.5.4) write it.
     assert units["PPM"].symbol == "ppm"
@@ -153,7 +163,8 @@ def test_a_dew_point_is_given_in_degc_or_in_k() -> None:
 
 def test_kinds_of_vertical_coordinates_and_of_the_wind() -> None:
     kinds = CATALOG.quantity_kinds
-    assert set(kinds["Length"].applicable_units) == {"M", "KiloM", "FT"}
+    lengths = {"M", "KiloM", "FT", "MicroM", "NanoM", "AU"}
+    assert set(kinds["Length"].applicable_units) == lengths
     assert kinds["AccelerationOfGravity"].applicable_units == ("M-PER-SEC2",)
     assert kinds["TemperatureGradient"].applicable_units == ("K-PER-M",)
     # The wind is the air's velocity: narrower than the kinds.
@@ -221,8 +232,10 @@ def test_links_of_qudt_to_the_si_and_to_wikidata() -> None:
     links = [m for k in CATALOG.quantity_kinds.values() for m in k.matches]
     links += [m for u in CATALOG.units.values() for m in u.matches]
     # 23 with QUDT 3.5.4, and those of Force and the newton, kept for the
-    # thrust of the criterion of contrail formation.
-    assert sum(m.target.startswith(si) for m in links) == 25
+    # thrust of the criterion of contrail formation; then those of the
+    # black body (the hertz, its frequency...) and of the light of the Moon
+    # (the lux, the steradian...).
+    assert sum(m.target.startswith(si) for m in links) == 39
     # The per mille's own item since QUDT 3.5.4, no longer the percent's.
     assert [m.target for m in CATALOG.units["PERMILLE"].matches] == [
         "http://www.wikidata.org/entity/Q181011"
