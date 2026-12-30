@@ -350,8 +350,8 @@ year = 2006
 title = "A new visibility parameterization for warm-fog applications in numerical weather prediction models"
 container = "Journal of Applied Meteorology and Climatology 45, 1469-1480"
 doi = "10.1175/JAM2423.1"
-status = "to-confirm"
-note = "Not read: cited by the IFS documentation."
+status = "verified"
+note = "Read in part, equation 9."
 
 [references.stoelinga_warner1999]
 authors = "Stoelinga, M. T.; Warner, T. T."
@@ -359,8 +359,8 @@ year = 1999
 title = "Nonhydrostatic, mesobeta-scale model simulations of cloud ceiling and visibility for an East Coast winter precipitation event"
 container = "Journal of Applied Meteorology 38, 385-404"
 doi = "10.1175/1520-0450(1999)038<0385:NMSMSO>2.0.CO;2"
-status = "to-confirm"
-note = "Not read: cited by the IFS documentation. The Unified Post Processor of NOAA (CALVIS), read, writes the same exponents, for contents in g/m3 and an extinction in km-1."
+status = "verified"
+note = "Read in part, table 1. The Unified Post Processor of NOAA (CALVIS), read, writes the same exponents, for contents in g/m3 and an extinction in km-1."
 
 # --- Humidity at which clouds form ------------------------------------
 
@@ -1253,6 +1253,8 @@ notation = { beta = '\beta_\mathrm{liq}', Q = 'Q_l', N = 'N_l' }
 
 [[formulations.gultepe2006_extinction_liquid.citations]]
 reference = "gultepe2006"
+equation = "9"
+note = "The visibility in km, for a contrast of 0.02."
 
 [formulations.stoelinga_warner1999_extinction_ice]
 label = "Visible extinction of cloud ice, from its water alone (Stoelinga and Warner 1999, as the IFS quotes it)"
@@ -1274,6 +1276,7 @@ notation = { beta = '\beta_\mathrm{ice}', Q = 'Q_i' }
 
 [[formulations.stoelinga_warner1999_extinction_ice.citations]]
 reference = "stoelinga_warner1999"
+note = "Table 1, for an extinction in km-1."
 
 [formulations.ecmwf_ifs_extinction_rain]
 label = "Visible extinction of rain (IFS, after Stoelinga and Warner 1999)"
@@ -1295,7 +1298,7 @@ notation = { beta = '\beta_\mathrm{rain}', Q = 'Q_r' }
 
 [[formulations.ecmwf_ifs_extinction_rain.citations]]
 reference = "stoelinga_warner1999"
-note = "The form, with the coefficient 2.24."
+note = "The form: table 1 has the coefficient 1.1, for an extinction in km-1. The IFS quotes 2.24, which the code of NOAA also has."
 
 [formulations.ecmwf_ifs_extinction_snow]
 label = "Visible extinction of falling snow (IFS, after Stoelinga and Warner 1999)"
@@ -1317,7 +1320,7 @@ notation = { beta = '\beta_\mathrm{snow}', Q = 'Q_s' }
 
 [[formulations.ecmwf_ifs_extinction_snow.citations]]
 reference = "stoelinga_warner1999"
-note = "The form, with the coefficient 10.4, after Stallabrass (1985)."
+note = "The form: table 1 has the coefficient 10.4, for an extinction in km-1."
 
 [formulations.ecmwf_ifs_extinction_hydrometeors]
 label = "Extinction of cloud and precipitation together (IFS)"
