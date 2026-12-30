@@ -36,6 +36,11 @@ F = CATALOG.formulations
         ("FrictionVelocity", (0.0, math.inf, "M-PER-SEC")),
         ("EvaporationDuctHeight", (0.0, math.inf, "M")),
         ("GeodeticLatitude", (-90.0, 90.0, "DEG")),
+        ("ZenithAngle", (0.0, 180.0, "DEG")),
+        ("Transmittance", (0.0, 1.0, "UNITLESS")),
+        ("Reflectance", (0.0, math.inf, "UNITLESS")),
+        ("Radiance", (0.0, math.inf, "W-PER-M2-SR")),
+        ("PhotosyntheticPhotonFluxDensity", (0.0, math.inf, "MicroMOL-PER-M2-SEC")),
     ],
 )
 def test_bounds_declared_or_inherited(
@@ -62,6 +67,10 @@ def test_bounds_declared_or_inherited(
         "Height",
         "SpecificLatentHeatOfFusion",
         "RadioRefractivity",
+        "EquationOfTime",
+        "HourAngle",
+        "SpectralRadiance",
+        "ReflectanceFactor",
     ],
 )
 def test_kinds_without_bounds(kind: str) -> None:

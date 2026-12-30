@@ -46,6 +46,10 @@ NEEDED = {
     # R = a / (b_1 - b_2 sin^2 phi): b_1 and b_2 could carry the kilometre.
     ("wmo_effective_radius_mahoney", "a"),
     ("wmo_geopotential_height_wgs84", "a"),
+    # Ratios of distances: the unit of one length must be declared.
+    ("van_flandern1979_earth_moon_distance", "r_0"),
+    # Three numbers of a homogeneous quotient.
+    ("pickering2002_air_mass", "b"),
     # Temperatures appear in ratios only: one must be declared.
     ("itu_r_p835_pressure", "T_0"),
     # rho = r P C / T: r or C must carry a unit.

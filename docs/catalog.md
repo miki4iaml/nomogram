@@ -92,7 +92,7 @@ keywords = ["humidity", "psychrometrics"]
 Families are layered: a **core** without dependency (conventional
 scales, notation conventions), **pure** families holding one domain
 (`water-vapour`, `moist-air`, `atmosphere`, `radio`, `sea-water`,
-`boundary-layer`, `evaporation-duct`, `contrail`), and **aggregates** holding no entry, only
+`boundary-layer`, `evaporation-duct`, `contrail`, `radiation`, `geodesy`, `sun-moon-geometry`), and **aggregates** holding no entry, only
 `requires` (`humidity`). An entry belongs to the family of its file:
 nothing is written in the entry itself. `catalog()` loads every family;
 `catalog("water-vapour")` loads one family with the families it requires.
@@ -1070,8 +1070,14 @@ bounds = { low = 0, high = inf, unit = "M", criterion = "A height above the sea 
   whose values may be negative in some medium: the pressure (a liquid
   under tension), the latent heat of fusion (helium 3 below 0.3 K), the
   height and the altitude (below their reference), a plane angle (which
-  counts turns), where only the geodetic latitude, from −90 to 90
-  degrees, is bounded. 100 % is no bound of a relative humidity:
+  counts turns), where only the angles bounded by their definition have
+  bounds: the geodetic latitude, from −90 to 90 degrees, or a zenith
+  angle, from 0 to 180. The spectral radiance and the reflectance factor
+  have none either: the offset of a sensor is often a negative radiance,
+  and a reflectance factor retrieved from a measurement carries its
+  error, which can make it negative over a dark surface. The other
+  radiant quantities are bounded: the offset of an instrument is corrected
+  before its measurement is given to a formulation. 100 % is no bound of a relative humidity:
   supersaturation exists; a model without it bounds its own formulations.
 
 CF standard names are links to an external vocabulary, like Wikidata

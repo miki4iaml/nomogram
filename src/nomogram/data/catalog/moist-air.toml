@@ -22,6 +22,7 @@ keywords = ["humidity", "psychrometrics"]
 label = "Enhancement Factor"
 specialization_of = "DimensionlessRatio"
 description = "Ratio of the saturation vapour pressure of water vapour in moist air to that of pure water vapour, at the same temperature."
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two pressures of water vapour, never negative by its definition." }
 
 [kinds.SaturationVapourPressureInMoistAir]
 label = "Saturation Vapour Pressure in Moist Air"

@@ -256,6 +256,18 @@ defines one, a sibling of the look-alikes
 |---|---|---|---|---|---|
 | absolute humidity | mass of water vapour per volume of moist air (the mixture) | meteorology, physics | `MassConcentrationOfWaterVapour`, v = m/V | g/m³ | AMS Glossary (*vapor density*); ISO 80000-5 as quoted by QUDT; IEC Electropedia |
 | absolute humidity | mass of water vapour per mass of dry air | chemical engineering, HVAC, the French term for absolute humidity on psychrometric charts | `MassRatioOfWaterVapourToDryGas`, x = m/m_d | g/kg | Çengel and Boles, *Thermodynamics*, ch. 14; French HVAC teaching material; QUDT's own description of `AbsoluteHumidity` |
+| brightness temperature | temperature of the black body of the same radiance at the wavelength considered, the inverse of the Planck law | infrared and microwave remote sensing, CF | `BrightnessTemperature` | K | Stull (2017), eq. 8.2; Randa (2004), p. 7; CF standard name table |
+| brightness temperature | temperature the Rayleigh-Jeans law gives for the radiance, proportional to it: 2.1 K lower at 89 GHz and 250 K | microwave radiometry, power definition | `RayleighJeansBrightnessTemperature` | K | Randa (2004), eq. 6; TROPICS ATBD-034 (2021), p. 15 |
+| extraterrestrial radiation | irradiance of the Sun on a horizontal surface at the top of the atmosphere, averaged over a day | agrometeorology | `DailyExtraterrestrialRadiation` | MJ m⁻² d⁻¹ | FAO-56 (1998), chapter 3, eq. 21 |
+| solar constant | irradiance of the Sun normal to its beam at 1 au, outside the atmosphere; it varies with the solar cycle | agrometeorology | `SolarIrradianceOutsideAtmosphere` | W/m² | FAO-56 (1998), chapter 3; CF `solar_irradiance` |
+| solar eccentricity, inverse relative distance | (R₀/R)², the inverse square of the Sun-Earth distance in au, not the eccentricity of the orbit nor R₀/R | WMO-No. 8; FAO-56 | `InverseSquareRelativeSunEarthDistance` | 1 | WMO-No. 8 (2024), annex 7.F; FAO-56 (1998), eq. 23 |
+| hour angle | negative before the transit, in the morning for the Sun; some solar works take the opposite sign | astronomy, WMO | `HourAngle` | ° | WMO-No. 8 (2024), annex 7.F |
+| azimuth | clockwise from north; some astronomical and solar works count it from south, positive westward | navigation, meteorology, CF `solar_azimuth_angle` | `AzimuthOfCelestialBody`, `SurfaceAzimuthAngle` | ° | Reda and Andreas (2008), eq. 45 and 46 |
+| elevation, altitude (of a body in the sky) | angle above the horizon, 90° minus the zenith angle; negative below it, not a length; most formulas of nomogram take the zenith angle, true or apparent | astronomy, solar energy, CF `solar_elevation_angle` | `ElevationAngleOfCelestialBody` | ° | Glossary of The Astronomical Almanac; CF standard name table |
+| elevation (of a place) | height of the ground above mean sea level | geodesy, WMO | a length, not an angle ([vertical.md](vertical.md)) | m | WMO-No. 8 (2024), chapter 1 |
+| phase angle | angle between the Earth and the Sun seen from the Moon, 0 at the full Moon | astronomy | `LunarPhaseAngle` | rad | Krisciunas and Schaefer (1991), p. 1034 |
+| obscuration (of a solar eclipse) | part of the area of the solar disk hidden, not of its diameter, which is the magnitude of the eclipse | astronomy | `SolarEclipseObscuration` | 1 | IFS CY50R1, Part IV, eq. 2.104 (f_eclip) |
+| PAR, photosynthetic photon flux density (PPFD) | photons received between 0.4 and 0.7 µm, about 4.57 µmol for 1 J of daylight | plant physiology | `PhotosyntheticPhotonFluxDensity` | µmol/(m² s) | Noriega Gardea et al. (2021) |
 | specific humidity | mass of water vapour per mass of moist air | meteorology (CF, NOAA), ASHRAE (γ) | `SpecificHumidity`, q = m/(m + m_d) | g/kg | CF standard name table; ASHRAE Handbook — Fundamentals, ch. 1 |
 | specific humidity | mass of water vapour per mass of dry air | engineering textbooks (Çengel: "absolute or specific humidity") | `MassRatioOfWaterVapourToDryGas` | g/kg | Çengel and Boles |
 | relative humidity | vapour mole fraction over the one at saturation over water, at the same pressure and temperature | WMO (CIMO), CCT | `RelativeHumidity`, U_w = x_v/x_vw (4.A.15) | % | WMO-No. 8 (2024), Annex 4.A; TEOS-10 manual |
@@ -355,6 +367,92 @@ with sea water. They are not the same quantity. The 0.98 of flux
 algorithms is applied to the saturation specific humidity (IFS, Beljaars
 1998, Fairall et al. 1996) or to the saturation vapour pressure (COARE
 code); since q is not linear in e, the two differ slightly.
+
+## Origins, directions and signs
+
+An angle has no meaning without its origin and its positive
+direction. nomogram takes one convention per kind, written in the
+description of the kind; the value of a source or a tool that takes
+another is converted before it enters a formula.
+
+### Angles
+
+| Kind | Origin and positive direction | Other conventions, and the conversion |
+|---|---|---|
+| `GeodeticLatitude` | from the equator, positive northward, along the normal to the ellipsoid: the latitude of GNSS receivers and maps | geocentric or astronomical latitude: [below](#latitudes-and-longitudes) |
+| `GeocentricLatitude` | from the equator, positive northward, along the line from the centre of the ellipsoid | convert with `wgs84_geodetic_latitude` |
+| `Longitude` | from the reference meridian, which passes about 100 m east of the old transit circle of Greenwich, positive eastward | positive westward in FAO-56: change the sign |
+| `HourAngle` | from the meridian of the observer, positive westward: negative in the morning for the Sun | the opposite sign in some solar works |
+| `Declination`, `RightAscension`, `EclipticLongitude` | equator and equinox of the date; positive northward, and eastward | ICRS or J2000.0, in star catalogues and some ephemerides: apply the precession: in 2026, about 0.35° of right ascension near the equator, more towards the poles, and up to 0.15° of declination |
+| `AzimuthOfCelestialBody`, `SurfaceAzimuthAngle` | from true north, clockwise: 90° in the east | from south, positive westward: add 180°; from magnetic north: add the magnetic declination, positive eastward; from grid north: add the convergence of the meridians, counted positive where grid north lies east of true north (check the sign: some agencies take the opposite one) |
+| `TrueZenithAngle`, `ApparentZenithAngle` | from the zenith, downward, the zenith being on the normal to the ellipsoid when a geodetic latitude enters; the refraction separates the two | elevation: 90° minus the zenith angle |
+| `SurfaceTiltAngle` | from the horizontal facing the sky, 0, to facing the ground, 180° | — |
+
+`SurfaceAzimuthAngle` is the bearing a slope faces, downhill, as CF
+`ground_slope_direction`. A wind direction is a bearing from true north
+too, but that the wind blows *from* (WMO-No. 8).
+
+The formulas of the Sun and of the Moon give positions seen from the
+centre of the Earth. The parallax lowers a body near the horizon by
+0.0024° for the Sun, negligible here, and by about 1° for the Moon. The
+sidereal time takes UT1. UTC is kept within 0.9 s of it, 0.004° of hour
+angle, until 20 May 2027; the leap seconds then stop (28th CGPM, 2026),
+and the difference may grow. The equinox of the date is the mean one in
+the sidereal time of the catalogue; the true one, with the nutation, is
+within 0.005° of it, neglected here.
+
+### Latitudes and longitudes
+
+A latitude is the angle of a line with the plane of the equator; three
+lines through the same point give three latitudes.
+
+| Name | Line | Where it is met | In nomogram |
+|---|---|---|---|
+| geodetic, or ellipsoidal | the normal to the reference ellipsoid, or geodetic vertical | GNSS receivers, maps, every formula of the catalogue that takes a latitude | `GeodeticLatitude` |
+| geocentric | the line from the centre of the ellipsoid | orbits of satellites, spherical harmonics | `GeocentricLatitude`; `wgs84_geocentric_latitude` and `wgs84_geodetic_latitude` convert on the ellipsoid |
+| astronomical | the plumb line, or astronomical vertical | observation of the stars from a levelled instrument | no kind; differs from the geodetic one by the deflection of the vertical |
+| geographic | not a fourth line: the geodetic latitude in cartography (Snyder 1987), a general term for the geodetic and the astronomical ones in hydrography (IHO S-32, 2693); ISO 19111 keeps the word for the reference system | WMO-No. 8, which does not define it but refers positions to WGS 84; Reda and Andreas (2008), whose equations take it as geodetic | `GeodeticLatitude`, unless the source defines another |
+
+- Geodetic and geocentric latitudes are equal at the equator and at the
+  poles, and differ by 0.19° at most, near 45°: 21 km on the ground.
+  At 48.85° geodetic, the geocentric latitude is 48.66°.
+- The geodetic and the geocentric longitudes are equal in the same frame,
+  the ellipsoid being of revolution. The astronomical longitude differs,
+  by the deflection of the vertical too.
+- Two verticals: the geodetic one, normal to the ellipsoid, follows from
+  the geodetic latitude and longitude, and the zenith angles, azimuths and
+  hour angles computed from them refer to it. A spirit level follows
+  the astronomical one, the plumb line. The deflection of the vertical
+  between the two is a few arcseconds in general, and can reach 1', or
+  0.017° (NOAA): negligible for the radiation on a surface.
+- A latitude and a longitude name a point only with their reference
+  frame (WGS 84, ITRF, ETRS89, NAD 27...): between two frames the same
+  numbers may be a metre or some metres apart, some hundreds of metres for the older
+  ones. nomogram does not transform between frames.
+- `wgs84_geocentric_x`, `_y` and `_z` give the Cartesian coordinates of a
+  point from its geodetic latitude, longitude and ellipsoidal height,
+  which is not the altitude ([vertical.md](vertical.md)).
+
+### Shape of the Earth, and values from other tools
+
+- The IFS takes a spherical Earth of radius 6 371 229 m, with a constant
+  g of 9.806 65 m s⁻² (CY50R1, Part IV, 12.2). ECMWF uses the geodetic
+  latitudes of its data of surface elevation as if they were spherical, so a latitude
+  of ERA5 enters as `GeodeticLatitude`, without conversion. The position
+  of the Sun in the local sky, and its incidence on a tilted surface,
+  depend on the direction of the vertical, which the geodetic latitude
+  and longitude give, not on the sphere or the ellipsoid; distances do, by up to 0.6 %, and
+  a slope drawn from heights and distances with them.
+- Skyfield takes WGS84 geodetic latitudes, longitudes positive eastward
+  and azimuths clockwise from north, as nomogram. By default its
+  `radec()` gives ICRS coordinates, not those of the date:
+  `apparent().radec(epoch="date")` gives the `Declination` and the
+  `RightAscension` of nomogram. For the Sun in 2026, the two
+  differ by up to 0.4°.
+- earthkit-meteo sets the cosine of the solar zenith angle to 0 below the
+  horizon; `CosineOfZenithAngle` turns negative there. The two agree by
+  day only, and the zenith angle of a night cannot be found from the
+  first.
 
 ## Physical assumptions
 
@@ -558,6 +656,19 @@ carries it.
     `SaturationVapourPressureSlope` (#1622), both under no parent kind,
     with the units nomogram had given them. nomogram takes them, and has
     no provisional kind left.
+28. QUDT 3.5.5 leaves the conventions of directions open.
+    `quantitykind:Azimuth` is counted from "a cardinal direction,
+    generally north", without its sense of rotation nor which north
+    (true, magnetic or grid). `quantitykind:ZenithAngle` names the
+    elevation angle as its complement, but QUDT has no kind for it, nor
+    for the latitude, the longitude, the declination, the right
+    ascension, the hour angle and the angle of incidence
+    (`quantitykind:Incidence` is a term of epidemiology). nomogram
+    declares the kinds it needs under `PlaneAngle`, or under `Azimuth`,
+    with their origin and direction in their description.
+29. `quantitykind:CartesianCoordinates` is described for the points of a
+    plane, "by a pair of numerical coordinates". nomogram takes it as the
+    parent of the three geocentric coordinates X, Y and Z.
 
 CF table 96 names salinities by their scale: `sea_water_knudsen_salinity`,
 `sea_water_cox_salinity`, `sea_water_practical_salinity`,
@@ -665,5 +776,32 @@ qualifier P9758 *symbol represents*).
   structure matrix for the description of multidisciplinary design,
   analysis, and optimization processes. *Structural and Multidisciplinary
   Optimization* 46(2), 273–284, doi:10.1007/s00158-012-0763-y.
+- ECMWF (2026). *IFS Documentation CY50R1, Part IV: Physical Processes*,
+  section 12.2, doi:10.21957/49928f2338; *ERA5: data documentation*,
+  "Spatial reference systems and Earth model",
+  <https://confluence.ecmwf.int/display/CKB/ERA5%3A+data+documentation>.
+- Skyfield 1.55, *Positions*, <https://rhodesmill.org/skyfield/positions.html>,
+  and its source code (MIT); earthkit-meteo 1.4.0, source code of
+  `solar` (Apache-2.0).
+- Open Geospatial Consortium (2021). *OGC Abstract Specification Topic 2:
+  Referencing by coordinates*, OGC 18-005r5, the text of ISO 19111:2019,
+  <https://docs.ogc.org/as/18-005r5/18-005r5.html>.
+- Snyder, J. P. (1987). *Map projections: a working manual*, U.S.
+  Geological Survey Professional Paper 1395, p. 13 and 17,
+  doi:10.3133/pp1395.
+- U.S. Naval Observatory, *Astronomical Almanac Glossary*, entries
+  *astronomical coordinates*, *geodetic coordinates*, *geocentric
+  coordinates*, *deflection of the vertical*, *meridian, Greenwich*,
+  *zenith*,
+  <https://aa.usno.navy.mil/faq/asa_glossary>, read on 29 December 2026.
+- International Hydrographic Organization, *Hydrographic Dictionary*,
+  S-32, terms 2689, 2692 and 2693, <https://portal.iho.int/iho-ohi/S32/>,
+  read on 29 December 2026.
+- NOAA, National Geodetic Survey, *DEFLEC18*,
+  <https://geodesy.noaa.gov/GEOID/DEFLEC18/>, read on 29 December 2026.
+- 28th CGPM (2026), on the continuity of UTC: read in the draft
+  resolutions, <https://www.bipm.org/documents/d/guest/cgpm-2026-draft-resolutions>
+  (Draft Resolution C), and in a presentation of the ITU that quotes it
+  as Resolution 5; the adopted text was not read.
 - OpenMDAO, *Details of the N2 diagram*,
   <https://openmdao.org/newdocs/versions/latest/features/model_visualization/n2_details/n2_details.html>.

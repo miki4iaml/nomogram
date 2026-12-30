@@ -10,6 +10,29 @@ and this project adheres to
 
 ### Added
 
+- Family `radiation`: the black body. The Planck law by wavelength, in
+  radiance and in exitance, with its Wien and Rayleigh-Jeans
+  approximations; the Stefan-Boltzmann law; the Wien displacement law by
+  wavelength, frequency and wavenumber; the brightness temperature, and
+  its Rayleigh-Jeans form, used by part of microwave radiometry, a kind of
+  its own.
+- Family `sun-moon-geometry`: the position of the Sun by the approximate
+  formulae of the Astronomical Almanac that WMO-No. 8 gives, by the series
+  of Spencer (1971) and by those of FAO-56; equation of time, hour angle,
+  sunset, zenith angle, refraction, air mass; the flux at the top of the
+  atmosphere, at an instant and over a day.
+- Family `geodesy`: the geocentric latitude from the geodetic one and back,
+  and the geocentric Cartesian coordinates of a point (EPSG method 9602), on
+  the ellipsoid WGS 84. `docs/rosetta.md` tells the geodetic, geocentric,
+  astronomical and geographic latitudes and longitudes apart.
+- `docs/rosetta.md` gathers the origins, directions and signs of the angles,
+  with the conversions from other conventions.
+- The azimuth of the Sun or of another celestial body, clockwise from
+  north, and its elevation, negative below the horizon. A search for
+  "altitude" or "elevation" tells this angle from the lengths of the same
+  names.
+- The part of the solar disk hidden by an eclipse (IFS CY50R1), from the
+  angular radii of the Sun and of the Moon and the angle between them.
 - A piecewise definition may compare several inputs
   ([the guide](docs/catalog.md#piecewise-definitions)): the first condition
   that holds gives the value.
@@ -17,6 +40,12 @@ and this project adheres to
   0.01 knot, where its bulk Richardson number has no value.
 - A physical domain may exclude an end of its bounds (`excluded`,
   `ValidityDomain.excluded`), where the formula divides by zero.
+- The Moon, in the family `sun-moon-geometry`: its position and distance by
+  the leading terms of Van Flandern and Pulkkinen (1979), its phase angle
+  and illuminated fraction.
+- Six air masses down to the horizon, Kasten and Young (1989) among them,
+  for the true or for the apparent zenith angle; the declination of
+  Cooper (1969).
 - An input can name its spectral band (`Variable.band`, key `band` in the
   catalog), by the common names of STAC
   (`nomogram.semantics.SPECTRAL_BANDS`): the red and the near infrared of
@@ -45,6 +74,8 @@ and this project adheres to
 - A system without a loop solves its implicit equations in turn: the
   maximum threshold temperature of contrail formation is given where the
   threshold temperature has no solution, instead of NaN for both.
+- An enhancement factor, an emissivity, and the general kinds of radiant and
+  luminous fluxes are bounded by their definition.
 
 ### Fixed
 

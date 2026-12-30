@@ -33,6 +33,9 @@ def test_bundled_families_are_layered() -> None:
         "boundary-layer",
         "evaporation-duct",
         "contrail",
+        "radiation",
+        "geodesy",
+        "sun-moon-geometry",
     }
     assert families["core"].requires == ()
     assert families["water-vapour"].requires == ("core",)
@@ -42,6 +45,9 @@ def test_bundled_families_are_layered() -> None:
     assert families["boundary-layer"].requires == ("atmosphere", "sea-water")
     assert families["evaporation-duct"].requires == ("boundary-layer", "radio")
     assert families["contrail"].requires == ("moist-air",)
+    assert families["radiation"].requires == ("core",)
+    assert families["geodesy"].requires == ("atmosphere",)
+    assert families["sun-moon-geometry"].requires == ("geodesy",)
     humidity = families["humidity"]
     assert isinstance(humidity, Family)
     assert humidity.is_aggregate
