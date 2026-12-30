@@ -72,6 +72,11 @@ label = "Relative Humidity with respect to Ice"
 specialization_of = "RelativePartialPressure"
 description = "Relative humidity of moist air with respect to ice: the vapour mole fraction over the one the air would have if saturated with respect to a plane surface of ice at the same pressure and temperature. A sibling of the relative humidity, which QUDT defines with respect to water, as WMO-No. 8 evaluates it even below 0 degC (4.A, para. 17): it never feeds a relative humidity input."
 
+[kinds.MixedPhaseRelativeHumidity]
+label = "Relative Humidity over Water or Ice by the Temperature"
+specialization_of = "RelativePartialPressure"
+description = "Relative humidity with respect to water when warm, to ice when cold, and to a mean of the two saturation vapour pressures in between, as weather models archive it. A sibling of the relative humidity, over water, and of the one over ice: it feeds neither."
+
 [kinds.MixedPhaseLiquidFraction]
 label = "Mixed-Phase Liquid Fraction"
 specialization_of = "MassFraction"
@@ -729,6 +734,12 @@ community = "cloud physics textbooks, as TEOS-10 cites them"
 kind = "RelativeMassRatioOfVapour"
 definition = "Ratio of the mixing ratio to the saturation mixing ratio, r / r_sat, which TEOS-10 calls the WMO definition. WMO-No. 8 (2024) defines the relative humidity by mole fractions and writes it exactly in mixing ratios (4.A.16), which is not r / r_sat."
 sources = ["teos10_manual"]
+
+[[trade_terms.relative_humidity.meanings]]
+community = "weather models (ECMWF)"
+kind = "MixedPhaseRelativeHumidity"
+definition = "Ratio of the partial pressure of water vapour to the saturation vapour pressure over water when warm, over ice when cold, and to a mean of the two between 250.16 and 273.16 K (7.5.2)."
+sources = ["ecmwf_ifs_cy49r1"]
 
 # --- Formulations -----------------------------------------------------
 
@@ -1609,6 +1620,61 @@ reference = "wmo2024"
 equation = "4.A.17"
 notation = { RH_i = "U_i", e = "e'", e_is = "e'_{\\mathrm{i}}" }
 
+# The relative humidity over ice from the one over water, and back: the
+# vapour pressure is the same (Schumann 2012, section 2.4).
+
+[formulations.relative_humidity_ice_from_relative_humidity]
+label = "Relative humidity over ice from the one over water"
+expression = "U * p_liq / p_ice"
+fixed_units = false
+note = "The same vapour pressure over the two saturation vapour pressures. Below 0 degC, it is the larger of the two."
+output = { identifier = "RH_i", kind = "RelativeHumidityWithRespectToIce", unit = "UNITLESS", description = "Relative humidity with respect to ice" }
+inputs = [
+  { identifier = "U", kind = "RelativeHumidity", unit = "UNITLESS", description = "Relative humidity with respect to water" },
+  { identifier = "p_liq", kind = "SaturationVapourPressureOverWater", unit = "PA", description = "Saturation vapour pressure over water" },
+  { identifier = "p_ice", kind = "SaturationVapourPressureOverIce", unit = "PA", description = "Saturation vapour pressure over ice" },
+]
+keywords = ["humidity", "RHi", "ice", "supersaturation", "contrail"]
+
+[[formulations.relative_humidity_ice_from_relative_humidity.citations]]
+reference = "schumann2012"
+note = "Page 547, printed the other way, U = RH_i p_ice / p_liq."
+notation = { p_liq = 'p_{\mathrm{liq}}', p_ice = 'p_{\mathrm{ice}}' }
+
+[formulations.relative_humidity_from_relative_humidity_ice]
+label = "Relative humidity over water from the one over ice"
+expression = "RH_i * p_ice / p_liq"
+fixed_units = false
+output = { identifier = "U", kind = "RelativeHumidity", unit = "UNITLESS", description = "Relative humidity with respect to water" }
+inputs = [
+  { identifier = "RH_i", kind = "RelativeHumidityWithRespectToIce", unit = "UNITLESS", description = "Relative humidity with respect to ice" },
+  { identifier = "p_ice", kind = "SaturationVapourPressureOverIce", unit = "PA", description = "Saturation vapour pressure over ice" },
+  { identifier = "p_liq", kind = "SaturationVapourPressureOverWater", unit = "PA", description = "Saturation vapour pressure over water" },
+]
+keywords = ["humidity", "ice", "supersaturation", "contrail"]
+
+[[formulations.relative_humidity_from_relative_humidity_ice.citations]]
+reference = "schumann2012"
+note = "Page 547."
+notation = { p_liq = 'p_{\mathrm{liq}}', p_ice = 'p_{\mathrm{ice}}' }
+
+[formulations.schumann2012_relative_humidity_ice]
+label = "Relative humidity over ice from the one over water and the temperature (Schumann 2012)"
+expression = "U * p_liq(T=T) / p_ice(T=T)"
+calls = { p_liq = "schumann2012_saturation_vapour_pressure_liquid", p_ice = "schumann2012_saturation_vapour_pressure_ice" }
+fixed_units = true
+note = "Air at 1 or more keeps contrails and cirrus; for the mean of a grid box, the model of the source takes 0.8 in the middle troposphere and 1 in the stratosphere (equation 9)."
+output = { identifier = "RH_i", kind = "RelativeHumidityWithRespectToIce", unit = "UNITLESS", description = "Relative humidity with respect to ice" }
+inputs = [
+  { identifier = "U", kind = "RelativeHumidity", unit = "UNITLESS", description = "Relative humidity with respect to water" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+]
+keywords = ["humidity", "RHi", "ice", "supersaturation", "contrail"]
+
+[[formulations.schumann2012_relative_humidity_ice.citations]]
+reference = "schumann2012"
+note = "Page 547, printed the other way, U = RH_i p_ice / p_liq, with equations A1 and A2."
+
 # The other definitions of WMO-No. 8 (2024), Volume I, Annex 4.A: masses,
 # moles and saturation (pp. 193-195).
 
@@ -2171,6 +2237,26 @@ reference = "ecmwf_ifs_cy49r1"
 equation = "12.16"
 notation = { e_sat = 'e_{\mathrm{sat}}' }
 note = "With 12.9, 12.10 and 12.12 to 12.14; the same as 7.99 with 7.100 and 7.101 (p. 135-136), for the diagnostic relative humidity."
+
+[formulations.ecmwf_ifs_relative_humidity]
+label = "Relative humidity over water, ice or in mixed phase, from the specific humidity (IFS)"
+expression = "p * q / epsilon / (e_sat(T=T) * (1 + q * (1 / epsilon - 1)))"
+calls = { e_sat = "ecmwf_ifs_saturation_mixed_phase" }
+fixed_units = false
+note = "The relative humidity the IFS archives, and ERA5 on pressure levels: over water from 273.16 K, over ice below 250.16 K, in between over neither. A criterion that takes the humidity over water, such as that of contrails, needs it computed from the specific humidity or the vapour pressure. The saturation is that of Buck (1981) over water and of Alduchov and Eskridge (1996) over ice."
+output = { identifier = "RH", kind = "MixedPhaseRelativeHumidity", unit = "PERCENT", description = "Relative humidity" }
+inputs = [
+  { identifier = "p", kind = "Pressure", unit = "PA", description = "Pressure" },
+  { identifier = "q", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+]
+constants = ["epsilon_ecmwf_ifs"]
+keywords = ["humidity", "mixed phase", "ice", "ERA5", "IFS"]
+
+[[formulations.ecmwf_ifs_relative_humidity.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "7.98"
+note = "With 7.99 to 7.101; the documentation multiplies by 100 for a percentage. The same in CY50R1 (p. 145)."
 
 # Basic state variables of the ECMWF IFS (CY49R1, Part IV, section 12.6,
 # p. 247), with its constants: the physics computes the air density from

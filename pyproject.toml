@@ -139,12 +139,13 @@ extend-select = ["ARG", "B", "C4", "PIE", "PT", "PTH", "RET", "T20", "TID251"]
 skip = "*.fr.md,uv.lock"
 # Format terms: the Flate filter of PDF, the ALPH chunk of WebP; the
 # French name of the BIPM (Bureau International des Poids et Mesures);
-# PRES, the code of pressure in the SI Digital Framework of the BIPM;
+# PRES and MACO, the codes of pressure and of mass concentration in the SI
+# Digital Framework of the BIPM;
 # exitance, the radiant flux leaving a surface per unit area; lamda, the
 # identifier SymPy prints as the Greek letter (lambda is a Python keyword);
 # Linke, of a turbidity factor, and Soler, an author; Archiv and Serie, in
 # the title of a German journal.
-ignore-words-list = "flate,alph,mesures,pres,exitance,lamda,linke,soler,archiv,serie"
+ignore-words-list = "flate,alph,mesures,pres,maco,exitance,lamda,linke,soler,archiv,serie"
 # The subscript of z_ot, the roughness length for temperature of COARE
 # (Fairall et al. 2003) and of Frederickson et al. (1994), z_oT, in
 # notations only ([tT], so that this line passes).

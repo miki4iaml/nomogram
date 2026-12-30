@@ -102,6 +102,17 @@ and this project adheres to
   an index are told apart by the search, the detection of duplicates,
   compositions, calls, systems and `compare`, which takes a value by kind
   and band (`"ReflectanceFactor:red"`).
+- Family `clouds`: the humidity at which clouds and cirrus form, the number
+  and the size of droplets and ice particles, the overlap of the clouds of
+  two layers, the extinction of air, cloud, rain and snow, from which, with
+  that of the aerosol, `ecmwf_ifs_visibility` gives the visibility (IFS
+  CY50R1); the optical
+  depth of a contrail (Schumann 2012); the infrared emissivity and optical
+  depth of a cloud seen by a satellite (NOAA). Some references are marked
+  `to-confirm`.
+- The relative humidity over ice from the one over water, and back; the
+  relative humidity of the IFS, over water, ice or both by the temperature,
+  a kind of its own. The units m-3, cm-3 and ug/m3.
 
 ### Changed
 

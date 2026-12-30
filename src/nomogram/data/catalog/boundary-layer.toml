@@ -3644,7 +3644,7 @@ notation = { u_s = "u_*", kappa = '\kappa', F_blend = 'F_{\mathrm{blend}}', z_bl
 label = "Visibility from the extinction coefficient, Koschmieder's law with a contrast of 0.02 (IFS)"
 expression = "-ln(epsilon) / beta_tot"
 fixed_units = false
-note = "Equation 3.117, at the lowest model level (10 m, the lowest 20 m of the atmosphere). The total extinction coefficient is a sum over clean air, aerosol, cloud and precipitation (3.118); both cycles print the clean air term with a minus sign, contrary to the text, which ties clean air to the maximum visibility of 100 km: a sign to read as a plus. The empirical coefficients of each term are not entered."
+note = "Equation 3.117, at the lowest model level (10 m, the lowest 20 m of the atmosphere). The total extinction coefficient is a sum over clean air, aerosol, cloud and precipitation (3.118). The clean air term, ln(epsilon) / 100 km, is negative and subtracted: it adds 3.9e-5 m-1, for a visibility of 100 km at most. The terms of the aerosol are not entered."
 output = { identifier = "V", kind = "Visibility", unit = "M", description = "Visibility" }
 inputs = [
   { identifier = "beta_tot", kind = "AttenuationCoefficient", unit = "PER-M", description = "Total extinction coefficient for optical wavelengths" },

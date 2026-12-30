@@ -1,0 +1,1256 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Clouds and contrails: humidity at which they form, number and size of
+# their droplets and crystals, extinction, overlap, and their infrared
+# signal in the images of satellites.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "clouds"
+label = "Clouds"
+format = 2
+requires = ["atmospheric-optics"]
+keywords = ["cloud", "cirrus", "contrail", "ice", "droplet", "microphysics", "fog", "satellite"]
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.CloudFormationRelativeHumidityThreshold]
+label = "Relative Humidity Threshold of Cloud Formation"
+specialization_of = "RelativePartialPressure"
+description = "Relative humidity, averaged over a grid box of a model, above which clouds begin to form in it: below 1, the humidity varying within the box."
+
+[kinds.IceNucleationRelativeHumidityThreshold]
+label = "Relative Humidity Threshold of Ice Nucleation"
+specialization_of = "RelativePartialPressure"
+description = "Relative humidity with respect to ice at which ice crystals form in clear air: above 1, the air having to be supersaturated. Not the relative humidity of the air, which it bounds."
+
+[kinds.CloudLiquidWaterContent]
+label = "Cloud Liquid Water Content"
+specialization_of = "MassConcentration"
+description = "Mass of the liquid water of a cloud per volume of air, rain left out."
+cf_standard_names = [{ name = "mass_concentration_of_cloud_liquid_water_in_air", relation = "exact", verified = 2026-12-30 }]
+
+[kinds.CloudIceWaterContent]
+label = "Cloud Ice Water Content"
+specialization_of = "MassConcentration"
+description = "Mass of the ice of a cloud per volume of air. The IFS adds the snow to it for the radiation."
+
+[kinds.RainWaterContent]
+label = "Rain Water Content"
+specialization_of = "MassConcentration"
+description = "Mass of the rain drops per volume of air."
+cf_standard_names = [{ name = "mass_concentration_of_rain_in_air", relation = "exact", verified = 2026-12-30 }]
+
+[kinds.SnowWaterContent]
+label = "Snow Water Content"
+specialization_of = "MassConcentration"
+description = "Mass of the falling snow per volume of air."
+
+[kinds.MassFractionOfCloudLiquidWater]
+label = "Mass Fraction of Cloud Liquid Water"
+specialization_of = "MassFraction"
+description = "Mass of the liquid water of a cloud per mass of air, averaged over the grid box of a model."
+cf_standard_names = [{ name = "mass_fraction_of_cloud_liquid_water_in_air", relation = "exact", verified = 2026-12-30 }]
+
+[kinds.MassFractionOfCloudIce]
+label = "Mass Fraction of Cloud Ice"
+specialization_of = "MassFraction"
+description = "Mass of the ice of a cloud per mass of air."
+cf_standard_names = [{ name = "mass_fraction_of_cloud_ice_in_air", relation = "exact", verified = 2026-12-30 }]
+
+[kinds.CloudAreaFractionInLayer]
+label = "Cloud Area Fraction in a Layer"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of an area." }
+description = "Part of the horizontal area of a layer, in the grid box of a model, that a cloud covers. Not the cloud area fraction of the whole sky."
+cf_standard_names = [{ name = "cloud_area_fraction_in_atmosphere_layer", relation = "exact", verified = 2026-12-30 }]
+
+[kinds.CloudDropletNumberConcentration]
+label = "Cloud Droplet Number Concentration"
+specialization_of = "NumberDensity"
+description = "Number of cloud droplets per volume of air."
+cf_standard_names = [{ name = "number_concentration_of_cloud_liquid_water_particles_in_air", relation = "exact", verified = 2026-12-30 }]
+
+[kinds.IceCrystalNumberConcentration]
+label = "Ice Crystal Number Concentration"
+specialization_of = "NumberDensity"
+description = "Number of ice crystals per volume of air."
+cf_standard_names = [{ name = "number_concentration_of_ice_crystals_in_air", relation = "exact", verified = 2026-12-30 }]
+
+[kinds.AerosolNumberConcentration]
+label = "Aerosol Number Concentration"
+specialization_of = "NumberDensity"
+description = "Number of aerosol particles per volume of air, in a range of sizes the source states."
+cf_standard_names = [{ name = "number_concentration_of_ambient_aerosol_particles_in_air", relation = "close", verified = 2026-12-30 }]
+
+[kinds.AerosolMassConcentration]
+label = "Aerosol Mass Concentration"
+specialization_of = "MassConcentration"
+description = "Mass of aerosol particles per volume of air."
+
+[kinds.DropletRadiusRelativeDispersion]
+label = "Relative Dispersion of the Radii of Cloud Droplets"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A standard deviation over a mean of positive values." }
+description = "Standard deviation of the radii of the droplets of a cloud over their mean: the width of their distribution."
+
+[kinds.DropletSpectrumShapeFactor]
+label = "Shape Factor of the Distribution of Cloud Droplets"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The cube of the volume radius over that of the effective radius, which is never smaller." }
+description = "Cube of the ratio of the volume radius of the droplets to their effective radius, k: 1 for droplets of one size, less for a wide distribution."
+
+[kinds.DrizzleEffectiveRadiusFactor]
+label = "Factor of Drizzle on the Effective Radius"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two radii." }
+description = "Ratio of the effective radius of the drops of a cloud with drizzle to that computed from its total water with the width of the distribution of the droplets alone."
+
+[kinds.CloudIceEffectiveRadius]
+label = "Effective Radius of Cloud Ice Particles"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "MicroM", criterion = "A radius, never negative." }
+description = "Three quarters of the ratio of the volume of the ice particles of a cloud to their projected area. Other definitions of the effective size of crystals differ by a constant factor."
+cf_standard_names = [{ name = "effective_radius_of_stratiform_cloud_ice_particles", relation = "narrow", verified = 2026-12-30 }]
+
+[kinds.CloudIceEffectiveDiameter]
+label = "Effective Diameter of Cloud Ice Particles"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "MicroM", criterion = "A size, never negative." }
+description = "Effective size of the ice particles of a cloud as Sun and Rikus (1999) take it: the effective radius is 3 sqrt(3) / 8 of it, not half."
+
+[kinds.IceParticleVolumeMeanRadius]
+label = "Volume Mean Radius of Ice Particles"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "MicroM", criterion = "A radius, never negative." }
+description = "Radius of the sphere of the mean volume of the ice particles."
+
+[kinds.CloudOverlapParameter]
+label = "Cloud Overlap Parameter"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "Between random (0) and maximum (1) overlap, as the IFS documentation bounds it." }
+description = "Place of the overlap of the clouds of two layers between random (0) and maximum (1)."
+
+[kinds.CloudOverlapDecorrelationLength]
+label = "Decorrelation Length of the Overlap of Clouds"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "KiloM", criterion = "A length, never negative." }
+description = "Vertical distance over which the overlap parameter of clouds decreases by a factor e."
+
+[kinds.CloudLayerSeparation]
+label = "Vertical Distance between two Cloudy Layers"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "KiloM", criterion = "A distance, never negative." }
+description = "Vertical distance between the midpoints of two layers of a model."
+
+[kinds.CloudExtinctionCoefficient]
+label = "Extinction Coefficient of a Cloud"
+specialization_of = "AttenuationCoefficient"
+description = "Extinction by the droplets or the crystals of a cloud, a fog or a contrail, per unit length, in the visible unless stated."
+cf_standard_names = [{ name = "volume_extinction_coefficient_of_radiative_flux_in_air_due_to_cloud_particles", relation = "exact", verified = 2026-12-30 }]
+
+[kinds.ExtinctionEfficiency]
+label = "Extinction Efficiency"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two cross sections." }
+description = "Extinction cross section of a particle over its projected area: near 2 for a particle much larger than the wavelength."
+
+[kinds.ContrailEffectiveDepth]
+label = "Effective Depth of a Contrail"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A length, never negative." }
+description = "Area of the cross section of a contrail over its width: the depth of the rectangle of the same area and width."
+
+[kinds.CloudSpectralEmissivity]
+label = "Spectral Emissivity of a Cloud"
+specialization_of = "Emissivity"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A ratio to the black body, the upper bound of thermal emission." }
+description = "Emissivity of a cloud in one channel of a radiometer, along the line of sight: 1 for an opaque cloud. Not the emissivity over the whole thermal spectrum."
+
+[kinds.CloudChannelOpticalDepthRatio]
+label = "Ratio of the Infrared Optical Depths of a Cloud in two Channels"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two optical depths." }
+description = "Ratio, called beta, of the effective absorption optical depths of a cloud in two infrared channels: it depends on the size and the shape of the particles, hardly on the amount of water."
+
+[kinds.EffectiveAbsorptionOpticalDepth]
+label = "Effective Absorption Optical Depth"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "An optical depth, never negative in a passive medium." }
+description = "Vertical optical depth a cloud that does not scatter would need for its infrared emissivity: 1 - omega g of the optical depth. Not the absorption optical depth, 1 - omega of it."
+
+[kinds.CloudIceFraction]
+label = "Ice Fraction of a Cloud"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part." }
+description = "Weight of the ice in the optical properties of a cloud of water and ice, for one pixel of an image."
+
+# --- References -------------------------------------------------------
+
+[references.ecrad_1_8_0]
+authors = "ECMWF"
+year = 2026
+title = "ecRad, the radiation scheme of ECMWF, version 1.8.0"
+container = "Software, Apache License 2.0"
+url = "https://github.com/ecmwf-ifs/ecrad"
+status = "verified"
+note = "Read, folder ifs: liquid_effective_radius.F90, ice_effective_radius.F90 and cloud_overlap_decorr_len.F90."
+
+[references.noaa_acha_atbd2020]
+authors = "Heidinger, A.; Li, Y.; Wanzong, S."
+year = 2020
+title = "Enterprise AWG Cloud Height Algorithm (ACHA), algorithm theoretical basis document, version 3.4"
+container = "NOAA NESDIS, Center for Satellite Applications and Research"
+url = "https://www.star.nesdis.noaa.gov/jpss/documents/ATBD/ATBD_EPS_Cloud_ACHA_v3.4.pdf"
+status = "verified"
+note = "Read on the page images: equations 1 to 6 (pp. 25 to 28), 37 and 38 (p. 41), and the parallax (p. 42), not entered. The coefficients that give the ratio beta from the size of the particles are not entered."
+
+[references.karcher_lohmann2002]
+authors = "Kärcher, B.; Lohmann, U."
+year = 2002
+title = "A parameterization of cirrus cloud formation: Homogeneous freezing of supercooled aerosols"
+container = "Journal of Geophysical Research: Atmospheres 107"
+doi = "10.1029/2001JD000470"
+status = "to-confirm"
+note = "Not read: cited by the IFS documentation."
+
+[references.meyers1992]
+authors = "Meyers, M. P.; DeMott, P. J.; Cotton, W. R."
+year = 1992
+title = "New primary ice-nucleation parameterizations in an explicit cloud model"
+container = "Journal of Applied Meteorology 31, 708-721"
+doi = "10.1175/1520-0450(1992)031<0708:NPINPI>2.0.CO;2"
+status = "to-confirm"
+note = "Not read: cited by the IFS documentation."
+
+[references.martin1994]
+authors = "Martin, G. M.; Johnson, D. W.; Spice, A."
+year = 1994
+title = "The measurement and parameterization of effective radius of droplets in warm stratocumulus clouds"
+container = "Journal of the Atmospheric Sciences 51, 1823-1842"
+doi = "10.1175/1520-0469(1994)051<1823:TMAPOE>2.0.CO;2"
+status = "to-confirm"
+note = "Not read: cited by the IFS documentation."
+
+[references.wood2000]
+authors = "Wood, R."
+year = 2000
+title = "Parametrization of the effect of drizzle upon the droplet effective radius in stratocumulus clouds"
+container = "Quarterly Journal of the Royal Meteorological Society 126, 3309-3324"
+doi = "10.1002/qj.49712657015"
+status = "to-confirm"
+note = "Not read: cited by the IFS documentation and by ecRad, which name its equation 19."
+
+[references.erickson1986]
+authors = "Erickson, D. J.; Merrill, J. T.; Duce, R. A."
+year = 1986
+title = "Seasonal estimates of global atmospheric sea-salt distributions"
+container = "Journal of Geophysical Research: Atmospheres 91, 1067-1072"
+doi = "10.1029/JD091iD01p01067"
+status = "to-confirm"
+note = "Not read: cited by the IFS documentation."
+
+[references.boucher_lohmann1995]
+authors = "Boucher, O.; Lohmann, U."
+year = 1995
+title = "The sulfate-CCN-cloud albedo effect"
+container = "Tellus B 47, 281-300"
+doi = "10.1034/j.1600-0889.47.issue3.1.x"
+status = "to-confirm"
+note = "Not read: cited by the IFS documentation."
+
+[references.sun_rikus1999]
+authors = "Sun, Z.; Rikus, L."
+year = 1999
+title = "Parametrization of effective sizes of cirrus-cloud particles and its verification against observations"
+container = "Quarterly Journal of the Royal Meteorological Society 125, 3037-3055"
+doi = "10.1002/qj.49712556012"
+status = "to-confirm"
+note = "Not read: cited by the IFS documentation, with the revision of Sun (2001), same journal, 127, 267-271."
+
+[references.smith_shi1992]
+authors = "Smith, E. A.; Shi, L."
+year = 1992
+title = "Surface forcing of the infrared cooling profile over the Tibetan plateau. Part I: Influence of relative longwave radiative heating at high altitude"
+container = "Journal of the Atmospheric Sciences 49, 805-822"
+doi = "10.1175/1520-0469(1992)049<0805:SFOTIC>2.0.CO;2"
+status = "to-confirm"
+note = "Not read: cited by the IFS documentation."
+
+[references.hogan_illingworth2000]
+authors = "Hogan, R. J.; Illingworth, A. J."
+year = 2000
+title = "Deriving cloud overlap statistics from radar"
+container = "Quarterly Journal of the Royal Meteorological Society 126, 2903-2909"
+doi = "10.1002/qj.49712656914"
+status = "to-confirm"
+note = "Not read: cited by the IFS documentation."
+
+[references.shonk2010]
+authors = "Shonk, J. K. P.; Hogan, R. J.; Edwards, J. M.; Mace, G. G."
+year = 2010
+title = "Effect of improving representation of horizontal and vertical cloud structure on the Earth's global radiation budget. Part I: Review and parametrization"
+container = "Quarterly Journal of the Royal Meteorological Society 136, 1191-1204"
+doi = "10.1002/qj.647"
+status = "to-confirm"
+note = "Not read: cited by the IFS documentation and by ecRad, which names its equation 13."
+
+[references.slingo1989]
+authors = "Slingo, A."
+year = 1989
+title = "A GCM parameterization for the shortwave radiative properties of water clouds"
+container = "Journal of the Atmospheric Sciences 46, 1419-1427"
+doi = "10.1175/1520-0469(1989)046<1419:AGPFTS>2.0.CO;2"
+status = "to-confirm"
+note = "Not read: cited by the IFS documentation."
+
+[references.fu1996]
+authors = "Fu, Q."
+year = 1996
+title = "An accurate parameterization of the solar radiative properties of cirrus clouds for climate models"
+container = "Journal of Climate 9, 2058-2082"
+doi = "10.1175/1520-0442(1996)009<2058:AAPOTS>2.0.CO;2"
+status = "to-confirm"
+note = "Not read: cited by the IFS documentation."
+
+[references.gultepe2006]
+authors = "Gultepe, I.; Müller, M. D.; Boybeyi, Z."
+year = 2006
+title = "A new visibility parameterization for warm-fog applications in numerical weather prediction models"
+container = "Journal of Applied Meteorology and Climatology 45, 1469-1480"
+doi = "10.1175/JAM2423.1"
+status = "to-confirm"
+note = "Not read: cited by the IFS documentation."
+
+[references.stoelinga_warner1999]
+authors = "Stoelinga, M. T.; Warner, T. T."
+year = 1999
+title = "Nonhydrostatic, mesobeta-scale model simulations of cloud ceiling and visibility for an East Coast winter precipitation event"
+container = "Journal of Applied Meteorology 38, 385-404"
+doi = "10.1175/1520-0450(1999)038<0385:NMSMSO>2.0.CO;2"
+status = "to-confirm"
+note = "Not read: cited by the IFS documentation. The Unified Post Processor of NOAA (CALVIS), read, writes the same exponents, for contents in g/m3 and an extinction in km-1."
+
+# --- Humidity at which clouds form ------------------------------------
+
+[formulations.ecmwf_ifs_cloud_formation_relative_humidity]
+label = "Relative humidity above which stratiform clouds form in a grid box (IFS)"
+expression = "piecewise((RH_c, p <= sigma_1 * p_s), (RH_c + (1 - RH_c) * ((p / p_s - sigma_1) / (1 - sigma_1)) ** 2, p > sigma_1 * p_s))"
+fixed_units = false
+note = "A setting of the model: 0.8 in the free atmosphere, up to 1 at the surface."
+output = { identifier = "RH_crit", kind = "CloudFormationRelativeHumidityThreshold", unit = "UNITLESS", description = "Critical relative humidity" }
+inputs = [
+  { identifier = "p", kind = "Pressure", unit = "PA", description = "Pressure" },
+  { identifier = "p_s", kind = "SurfaceAirPressure", unit = "PA", description = "Surface pressure" },
+]
+coefficients = { RH_c = 0.8, sigma_1 = 0.8 }
+keywords = ["cloud", "critical relative humidity", "IFS"]
+
+[[formulations.ecmwf_ifs_cloud_formation_relative_humidity.domains]]
+at_most = { p = "p_s" }
+criterion = "The pressure decreases upward from the surface."
+
+[[formulations.ecmwf_ifs_cloud_formation_relative_humidity.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "7.19"
+note = "Page 127, with sigma = p/p_surf."
+notation = { RH_crit = 'RH_\mathrm{crit}', RH_c = 'RH_c', p_s = 'p_\mathrm{surf}' }
+
+[formulations.ecmwf_ifs_homogeneous_nucleation_relative_humidity]
+label = "Relative humidity over ice at which ice nucleates in clear air (IFS, after Karcher and Lohmann 2002)"
+expression = "piecewise((a - T / b, a - T / b <= q_w / q_i), (q_w / q_i, a - T / b > q_w / q_i))"
+fixed_units = false
+note = "A local threshold: the mean humidity of a grid box is compared with ecmwf_ifs_grid_box_ice_nucleation_relative_humidity. The lower of the threshold of homogeneous freezing and of water saturation. Warmer than -38 degC, droplets form first."
+output = { identifier = "RH_homo", kind = "IceNucleationRelativeHumidityThreshold", unit = "UNITLESS", description = "Threshold, relative humidity with respect to ice" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "q_w", kind = "SaturationSpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Saturation specific humidity over water" },
+  { identifier = "q_i", kind = "SaturationSpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Saturation specific humidity over ice" },
+]
+keywords = ["ice", "nucleation", "homogeneous freezing", "supersaturation", "cirrus", "IFS"]
+
+[formulations.ecmwf_ifs_homogeneous_nucleation_relative_humidity.coefficients]
+a = 2.583
+b = 207.8
+
+[[formulations.ecmwf_ifs_homogeneous_nucleation_relative_humidity.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "7.23"
+note = "Page 128, printed as the minimum of the two terms."
+units = { b = "K" }
+notation = { RH_homo = 'RH_\mathrm{homo}', q_w = 'q_{\mathrm{sat(w)}}', q_i = 'q_{\mathrm{sat(i)}}' }
+
+[[formulations.ecmwf_ifs_homogeneous_nucleation_relative_humidity.citations.domains]]
+bounds = { T = [0, 235.15] }
+criterion = "'For temperatures below the homogeneous freezing temperature (defined as -38 degC)' (p. 128)."
+
+[[formulations.ecmwf_ifs_homogeneous_nucleation_relative_humidity.citations]]
+reference = "karcher_lohmann2002"
+note = "The threshold of homogeneous freezing, as the IFS quotes it."
+
+[formulations.ecmwf_ifs_ice_nucleation_relative_humidity]
+label = "Relative humidity over ice at which ice nucleates locally, halfway to saturation (IFS since cycle 48R1)"
+expression = "(1 + RH_homo(T=T, q_w=q_w, q_i=q_i)) / 2"
+calls = { RH_homo = "ecmwf_ifs_homogeneous_nucleation_relative_humidity" }
+fixed_units = false
+note = "A local threshold: the mean humidity of a grid box is compared with ecmwf_ifs_grid_box_ice_nucleation_relative_humidity. The IFS lowers the threshold 'to avoid too high humidity in the upper troposphere': the supersaturation of its analyses depends on the cycle."
+output = { identifier = "RH_lim", kind = "IceNucleationRelativeHumidityThreshold", unit = "UNITLESS", description = "Threshold, relative humidity with respect to ice" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "q_w", kind = "SaturationSpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Saturation specific humidity over water" },
+  { identifier = "q_i", kind = "SaturationSpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Saturation specific humidity over ice" },
+]
+keywords = ["ice", "nucleation", "supersaturation", "cirrus", "IFS"]
+
+[[formulations.ecmwf_ifs_ice_nucleation_relative_humidity.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Page 128, in the text under equation 7.23."
+notation = { RH_lim = 'RH_\mathrm{lim}', q_w = 'q_{\mathrm{sat(w)}}', q_i = 'q_{\mathrm{sat(i)}}' }
+
+[[formulations.ecmwf_ifs_ice_nucleation_relative_humidity.citations.domains]]
+bounds = { T = [0, 235.15] }
+criterion = "'For temperatures below the homogeneous freezing temperature (defined as -38 degC)' (p. 128)."
+
+[formulations.ecmwf_ifs_grid_box_ice_nucleation_relative_humidity]
+label = "Mean relative humidity over ice above which cirrus form in a grid box (IFS)"
+expression = "RH_crit * RH_lim"
+fixed_units = false
+note = "In the free atmosphere, near 1 at 220 K: 0.8 times 1.26."
+output = { identifier = "RH_box", kind = "CloudFormationRelativeHumidityThreshold", unit = "UNITLESS", description = "Threshold, mean relative humidity of the grid box with respect to ice" }
+inputs = [
+  { identifier = "RH_crit", kind = "CloudFormationRelativeHumidityThreshold", unit = "UNITLESS", description = "Critical relative humidity of the grid box" },
+  { identifier = "RH_lim", kind = "IceNucleationRelativeHumidityThreshold", unit = "UNITLESS", description = "Local threshold of ice nucleation" },
+]
+keywords = ["ice", "nucleation", "supersaturation", "cirrus", "IFS"]
+
+[[formulations.ecmwf_ifs_grid_box_ice_nucleation_relative_humidity.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Page 128, in the text under equation 7.23."
+notation = { RH_crit = 'RH_\mathrm{crit}', RH_lim = 'RH_\mathrm{lim}' }
+
+[formulations.ecmwf_ifs_maximum_specific_humidity]
+label = "Highest specific humidity of a grid box with ice clouds (IFS)"
+expression = "q_s * (a + (1 - a) * RH_lim)"
+fixed_units = false
+note = "The cloudy part is at ice saturation, the clear part at the threshold of nucleation."
+output = { identifier = "q_max", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Highest mean specific humidity of the grid box" }
+inputs = [
+  { identifier = "q_s", kind = "SaturationSpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Saturation specific humidity over ice" },
+  { identifier = "a", kind = "CloudAreaFractionInLayer", unit = "UNITLESS", description = "Cloud fraction of the layer" },
+  { identifier = "RH_lim", kind = "IceNucleationRelativeHumidityThreshold", unit = "UNITLESS", description = "Threshold of ice nucleation" },
+]
+keywords = ["ice", "supersaturation", "cirrus", "IFS"]
+
+[[formulations.ecmwf_ifs_maximum_specific_humidity.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "7.24"
+note = "Page 128."
+notation = { q_max = 'q_\mathrm{v}^\mathrm{max}', RH_lim = 'RH_\mathrm{lim}' }
+
+[formulations.meyers1992_ice_crystal_number]
+label = "Number of ice crystals in air saturated over water (Meyers et al. 1992, as the IFS quotes it)"
+expression = "1000 * exp(a * (e_w - e_i) / e_i - b)"
+fixed_units = true
+note = "At water saturation, a function of the temperature alone. The IFS lets supercooled water freeze this way only below -5 degC."
+output = { identifier = "N_i", kind = "IceCrystalNumberConcentration", unit = "PER-M3", description = "Number of ice crystals per volume of air" }
+inputs = [
+  { identifier = "e_w", kind = "SaturationVapourPressureOverWater", unit = "PA", description = "Saturation vapour pressure over water" },
+  { identifier = "e_i", kind = "SaturationVapourPressureOverIce", unit = "PA", description = "Saturation vapour pressure over ice" },
+]
+coefficients = { a = 12.96, b = 0.639 }
+keywords = ["ice", "nucleation", "crystal", "mixed phase", "IFS"]
+
+[[formulations.meyers1992_ice_crystal_number.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "7.67"
+note = "Page 137; the documentation prints no unit, and the mass of a crystal, 1e-12 kg, times N_i over the density of air gives the mass per mass of 7.68 for N_i in m-3."
+notation = { e_w = 'e_{sl}', e_i = 'e_{si}' }
+
+[[formulations.meyers1992_ice_crystal_number.citations]]
+reference = "meyers1992"
+
+# --- Water content within a cloud -------------------------------------
+
+[formulations.ecmwf_ifs_in_cloud_liquid_water_content]
+label = "Liquid water content within the cloud, from the mean of the grid box (IFS)"
+expression = "rho * q_l / a"
+fixed_units = false
+note = "The formulas of the effective radius take the content within the cloud, not that of the grid box, which a cloud fraction of 1 gives. ecRad divides the rain the same way."
+output = { identifier = "LWC", kind = "CloudLiquidWaterContent", unit = "GM-PER-M3", description = "Liquid water content within the cloud" }
+inputs = [
+  { identifier = "rho", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of air" },
+  { identifier = "q_l", kind = "MassFractionOfCloudLiquidWater", unit = "KiloGM-PER-KiloGM", description = "Cloud liquid water of the grid box, per mass of air" },
+  { identifier = "a", kind = "CloudAreaFractionInLayer", unit = "UNITLESS", description = "Cloud fraction of the layer" },
+]
+keywords = ["cloud", "liquid water content", "IFS"]
+
+[[formulations.ecmwf_ifs_in_cloud_liquid_water_content.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Page 22: 'gridbox mean divided by the cloud fraction'."
+
+[[formulations.ecmwf_ifs_in_cloud_liquid_water_content.citations]]
+reference = "ecrad_1_8_0"
+note = "liquid_effective_radius.F90, for a cloud fraction of at least 0.001."
+
+[formulations.ecmwf_ifs_in_cloud_ice_water_content]
+label = "Ice water content within the cloud, from the mean of the grid box (IFS)"
+expression = "rho * q_i / a"
+fixed_units = false
+note = "For the radiation, the IFS adds the snow to the ice, before the division. The mean of the grid box is given by a cloud fraction of 1."
+output = { identifier = "IWC", kind = "CloudIceWaterContent", unit = "GM-PER-M3", description = "Ice water content within the cloud" }
+inputs = [
+  { identifier = "rho", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of air" },
+  { identifier = "q_i", kind = "MassFractionOfCloudIce", unit = "KiloGM-PER-KiloGM", description = "Cloud ice of the grid box, per mass of air" },
+  { identifier = "a", kind = "CloudAreaFractionInLayer", unit = "UNITLESS", description = "Cloud fraction of the layer" },
+]
+keywords = ["cloud", "ice water content", "IFS"]
+
+[[formulations.ecmwf_ifs_in_cloud_ice_water_content.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Page 22: 'gridbox mean divided by the cloud fraction'."
+
+[[formulations.ecmwf_ifs_in_cloud_ice_water_content.citations]]
+reference = "ecrad_1_8_0"
+note = "ice_effective_radius.F90, for a cloud fraction above 0.001."
+
+# --- Number and size of the droplets ----------------------------------
+
+[formulations.ecmwf_ifs_aerosol_mass_from_wind]
+label = "Aerosol mass concentration near the surface, from the wind (IFS)"
+expression = "piecewise((exp(a_1 * W + b_1), W < 15), (exp(a_2 * W + b_2), 15 <= W <= 30), (q_max, W > 30))"
+fixed_units = true
+note = "Derived for sea salt; the IFS applies it over land too."
+output = { identifier = "q_a", kind = "AerosolMassConcentration", unit = "MicroGM-PER-M3", description = "Aerosol mass concentration" }
+inputs = [
+  { identifier = "W", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 10 m" },
+]
+coefficients = { a_1 = 0.16, b_1 = 1.45, a_2 = 0.13, b_2 = 1.89, q_max = 327 }
+keywords = ["aerosol", "sea salt", "wind", "IFS"]
+
+[[formulations.ecmwf_ifs_aerosol_mass_from_wind.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.59"
+note = "Page 23, with the limit of 327 ug/m3 above 30 m/s, stated over the ocean."
+notation = { W = 'W_\mathrm{s}' }
+
+[[formulations.ecmwf_ifs_aerosol_mass_from_wind.citations]]
+reference = "erickson1986"
+note = "Cited by the IFS for the form."
+
+[formulations.ecmwf_ifs_aerosol_number_sea]
+label = "Aerosol number concentration from its mass, over the sea (IFS)"
+expression = "10 ** (c + d * log10(q_a))"
+fixed_units = true
+output = { identifier = "N_a", kind = "AerosolNumberConcentration", unit = "PER-CentiM3", description = "Aerosol number concentration" }
+inputs = [
+  { identifier = "q_a", kind = "AerosolMassConcentration", unit = "MicroGM-PER-M3", description = "Aerosol mass concentration" },
+]
+coefficients = { c = 1.2, d = 0.5 }
+keywords = ["aerosol", "cloud condensation nuclei", "IFS"]
+
+[[formulations.ecmwf_ifs_aerosol_number_sea.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.60"
+note = "Page 23, which says that the form was derived for the number of activated condensation nuclei."
+
+[[formulations.ecmwf_ifs_aerosol_number_sea.citations]]
+reference = "boucher_lohmann1995"
+note = "Cited by the IFS for the form."
+
+[formulations.ecmwf_ifs_aerosol_number_land]
+label = "Aerosol number concentration from its mass, over land (IFS)"
+expression = "10 ** (c + d * log10(q_a))"
+fixed_units = true
+output = { identifier = "N_a", kind = "AerosolNumberConcentration", unit = "PER-CentiM3", description = "Aerosol number concentration" }
+inputs = [
+  { identifier = "q_a", kind = "AerosolMassConcentration", unit = "MicroGM-PER-M3", description = "Aerosol mass concentration" },
+]
+coefficients = { c = 2.21, d = 0.3 }
+keywords = ["aerosol", "cloud condensation nuclei", "IFS"]
+
+[[formulations.ecmwf_ifs_aerosol_number_land.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.60"
+note = "Page 23, which says that the form was derived for the number of activated condensation nuclei."
+
+[[formulations.ecmwf_ifs_aerosol_number_land.citations]]
+reference = "boucher_lohmann1995"
+note = "Cited by the IFS for the form."
+
+[formulations.martin1994_droplet_number_sea]
+label = "Number of cloud droplets from the aerosol, over the sea (Martin et al. 1994, as the IFS quotes it)"
+expression = "a * N_a ** 2 + b * N_a + c"
+fixed_units = true
+note = "The parabola has its maximum, 207 droplets per cm3, at 419 particles per cm3, decreases beyond, and gives no value above 842."
+output = { identifier = "N_d", kind = "CloudDropletNumberConcentration", unit = "PER-CentiM3", description = "Number of droplets per volume of air" }
+inputs = [
+  { identifier = "N_a", kind = "AerosolNumberConcentration", unit = "PER-CentiM3", description = "Number of aerosol particles of 0.05 to 1.5 um just below the cloud base" },
+]
+coefficients = { a = -1.15e-3, b = 0.963, c = 5.30 }
+keywords = ["cloud", "droplet", "aerosol", "stratocumulus", "IFS"]
+
+[[formulations.martin1994_droplet_number_sea.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.57"
+note = "Page 23."
+
+[[formulations.martin1994_droplet_number_sea.citations]]
+reference = "martin1994"
+
+[formulations.martin1994_droplet_number_land]
+label = "Number of cloud droplets from the aerosol, over land (Martin et al. 1994, as the IFS quotes it)"
+expression = "a * N_a ** 2 + b * N_a + c"
+fixed_units = true
+note = "Negative below about 50 particles per cm3, where it gives no value. The parabola has its maximum, 356 droplets per cm3, at 1352 particles per cm3, and decreases beyond."
+output = { identifier = "N_d", kind = "CloudDropletNumberConcentration", unit = "PER-CentiM3", description = "Number of droplets per volume of air" }
+inputs = [
+  { identifier = "N_a", kind = "AerosolNumberConcentration", unit = "PER-CentiM3", description = "Number of aerosol particles of 0.05 to 1.5 um just below the cloud base" },
+]
+coefficients = { a = -2.10e-4, b = 0.568, c = -27.9 }
+keywords = ["cloud", "droplet", "aerosol", "stratocumulus", "IFS"]
+
+[[formulations.martin1994_droplet_number_land.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.58"
+note = "Page 23."
+
+[[formulations.martin1994_droplet_number_land.citations]]
+reference = "martin1994"
+
+[formulations.droplet_spectrum_shape_factor]
+label = "Shape factor of the distribution of the droplets, from its relative dispersion"
+expression = "(1 + D ** 2) ** 3 / (1 + 3 * D ** 2) ** 2"
+fixed_units = false
+note = "Exact for a distribution without skewness, whose mean cube of the radii is 1 + 3 D^2 times the cube of their mean (deduced, not stated by the source). It decreases down to 0.5 at D = 1, then increases again."
+output = { identifier = "k", kind = "DropletSpectrumShapeFactor", unit = "UNITLESS", description = "Shape factor" }
+inputs = [
+  { identifier = "D", kind = "DropletRadiusRelativeDispersion", unit = "UNITLESS", description = "Standard deviation of the radii over their mean" },
+]
+keywords = ["cloud", "droplet", "IFS"]
+
+[[formulations.droplet_spectrum_shape_factor.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Page 22, under equation 2.55: D = 0.33 and k = 0.77 over the ocean, D = 0.43 and k = 0.69 over land."
+
+[formulations.effective_radius_from_projected_area]
+label = "Effective radius of cloud droplets, from their water and their projected area"
+nature = "definition"
+expression = "3 * LWC / (4 * rho_w * A)"
+fixed_units = false
+note = "For spheres, the ratio of the third to the second moment of the radii."
+output = { identifier = "r_e", kind = "CloudDropletEffectiveRadius", unit = "MicroM", description = "Effective radius of the droplets" }
+inputs = [
+  { identifier = "LWC", kind = "CloudLiquidWaterContent", unit = "GM-PER-M3", description = "Liquid water content within the cloud" },
+  { identifier = "rho_w", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of liquid water" },
+  { identifier = "A", kind = "InverseLength", unit = "PER-M", description = "Projected area of the droplets per volume of air" },
+]
+keywords = ["cloud", "droplet", "effective radius"]
+
+[[formulations.effective_radius_from_projected_area.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.54"
+note = "Page 22."
+notation = { rho_w = '\rho_l' }
+
+[formulations.martin1994_droplet_effective_radius]
+label = "Effective radius of cloud droplets, from their water and their number (Martin et al. 1994, as the IFS quotes it)"
+expression = "(3 * LWC / (4 * pi * rho_w * k * N_d)) ** (1 / 3)"
+fixed_units = false
+note = "The IFS then keeps the radius between 4 and 30 um."
+output = { identifier = "r_e", kind = "CloudDropletEffectiveRadius", unit = "MicroM", description = "Effective radius of the droplets" }
+inputs = [
+  { identifier = "LWC", kind = "CloudLiquidWaterContent", unit = "GM-PER-M3", description = "Liquid water content within the cloud" },
+  { identifier = "rho_w", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of liquid water" },
+  { identifier = "k", kind = "DropletSpectrumShapeFactor", unit = "UNITLESS", description = "Shape factor of the distribution, 0.77 over the sea, 0.69 over land in the IFS" },
+  { identifier = "N_d", kind = "CloudDropletNumberConcentration", unit = "PER-CentiM3", description = "Number of droplets per volume of air" },
+]
+keywords = ["cloud", "droplet", "effective radius", "IFS"]
+
+[[formulations.martin1994_droplet_effective_radius.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.55"
+note = "Page 22."
+
+[[formulations.martin1994_droplet_effective_radius.citations]]
+reference = "martin1994"
+
+[formulations.wood2000_drizzle_factor]
+label = "Factor of drizzle on the effective radius (Wood 2000, as ecRad writes it)"
+expression = "(1 + R / L) ** (2 / 3) / (1 + 0.2 * (k_r / k) ** (1 / 3) * R / L)"
+fixed_units = false
+output = { identifier = "E_d", kind = "DrizzleEffectiveRadiusFactor", unit = "UNITLESS", description = "Factor on the effective radius" }
+inputs = [
+  { identifier = "L", kind = "CloudLiquidWaterContent", unit = "GM-PER-M3", description = "Liquid water content within the cloud" },
+  { identifier = "R", kind = "RainWaterContent", unit = "GM-PER-M3", description = "Rain water content within the cloud" },
+  { identifier = "k", kind = "DropletSpectrumShapeFactor", unit = "UNITLESS", description = "Shape factor of the distribution of the droplets" },
+]
+coefficients = { k_r = { value = 0.222, note = "Shape factor of the large drops." } }
+keywords = ["cloud", "drizzle", "effective radius", "IFS"]
+
+[[formulations.wood2000_drizzle_factor.citations]]
+reference = "ecrad_1_8_0"
+note = "liquid_effective_radius.F90, with the exponents 0.666 and 0.333; 1 without cloud water."
+
+[[formulations.wood2000_drizzle_factor.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Page 23, which prints the numerator as 1 + phi^(2/3), phi = RWC/LWC; the form here is that of the code."
+
+[[formulations.wood2000_drizzle_factor.citations]]
+reference = "wood2000"
+equation = "19"
+
+[formulations.wood2000_droplet_effective_radius]
+label = "Effective radius of the drops of a cloud with drizzle (Wood 2000, as ecRad writes it)"
+expression = "E_d(L=L, R=R, k=k) * (3 * (L + R) / (4 * pi * rho_w * k * N_d)) ** (1 / 3)"
+calls = { E_d = "wood2000_drizzle_factor" }
+fixed_units = false
+note = "Without cloud water, it gives no value, where ecRad takes a factor of 1. The IFS then keeps the radius between 4 and 30 um."
+output = { identifier = "r_e", kind = "CloudDropletEffectiveRadius", unit = "MicroM", description = "Effective radius of the drops" }
+inputs = [
+  { identifier = "L", kind = "CloudLiquidWaterContent", unit = "GM-PER-M3", description = "Liquid water content within the cloud" },
+  { identifier = "R", kind = "RainWaterContent", unit = "GM-PER-M3", description = "Rain water content within the cloud" },
+  { identifier = "rho_w", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of liquid water" },
+  { identifier = "k", kind = "DropletSpectrumShapeFactor", unit = "UNITLESS", description = "Shape factor of the distribution of the droplets, 0.77 over the sea, 0.69 over land in the IFS" },
+  { identifier = "N_d", kind = "CloudDropletNumberConcentration", unit = "PER-CentiM3", description = "Number of droplets per volume of air" },
+]
+keywords = ["cloud", "drizzle", "effective radius", "IFS"]
+
+[[formulations.wood2000_droplet_effective_radius.citations]]
+reference = "ecrad_1_8_0"
+note = "liquid_effective_radius.F90, where the factor multiplies the radius."
+
+[[formulations.wood2000_droplet_effective_radius.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.56"
+note = "Page 23: the factor 'multiplies the effective radius in Eq. 2.55'; the equation prints it under the cube root."
+notation = { L = 'LWC', R = 'RWC' }
+
+# --- Size of the ice particles ----------------------------------------
+
+[formulations.sun_rikus1999_ice_effective_diameter]
+label = "Effective diameter of cloud ice particles, from their water and the temperature (Sun and Rikus 1999, Sun 2001, as ecRad writes it)"
+expression = "(1.2351 + 0.0105 * (T - 273.15)) * (45.8966 * IWC ** 0.2214 + 0.7957 * IWC ** 0.2535 * (T - 83.15))"
+fixed_units = true
+note = "The IFS then keeps it between 20 + 10 cos(latitude) and 155 um."
+output = { identifier = "D_e", kind = "CloudIceEffectiveDiameter", unit = "MicroM", description = "Effective diameter of the ice particles" }
+inputs = [
+  { identifier = "IWC", kind = "CloudIceWaterContent", unit = "GM-PER-M3", description = "Ice water content within the cloud, snow included in the IFS" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+]
+keywords = ["ice", "cirrus", "effective radius", "crystal", "IFS"]
+
+[[formulations.sun_rikus1999_ice_effective_diameter.citations]]
+reference = "ecrad_1_8_0"
+note = "ice_effective_radius.F90."
+
+[[formulations.sun_rikus1999_ice_effective_diameter.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.61"
+note = "Page 24, printed without the parentheses around the first two terms; the form here is that of the code."
+notation = { D_e = 'D_\mathrm{e}^\mathrm{ice}' }
+
+[[formulations.sun_rikus1999_ice_effective_diameter.citations]]
+reference = "sun_rikus1999"
+
+[formulations.ecmwf_ifs_limited_ice_effective_diameter]
+label = "Effective diameter of cloud ice particles within the limits of the IFS"
+expression = "piecewise((20 + 10 * cos(phi), D_0 < 20 + 10 * cos(phi)), (D_0, D_0 <= 155), (155, D_0 > 155))"
+fixed_units = true
+output = { identifier = "D_e", kind = "CloudIceEffectiveDiameter", unit = "MicroM", description = "Effective diameter the radiation uses" }
+inputs = [
+  { identifier = "D_0", kind = "CloudIceEffectiveDiameter", unit = "MicroM", description = "Effective diameter before the limits" },
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude" },
+]
+keywords = ["ice", "cirrus", "effective radius", "IFS"]
+
+[[formulations.ecmwf_ifs_limited_ice_effective_diameter.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Page 24, in the text under equation 2.61."
+
+[formulations.sun_rikus1999_ice_effective_radius]
+label = "Effective radius of cloud ice particles, from their effective diameter (Sun and Rikus 1999, as the IFS quotes it)"
+expression = "3 * sqrt(3) / 8 * D_e"
+fixed_units = false
+output = { identifier = "r_e", kind = "CloudIceEffectiveRadius", unit = "MicroM", description = "Effective radius of the ice particles" }
+inputs = [
+  { identifier = "D_e", kind = "CloudIceEffectiveDiameter", unit = "MicroM", description = "Effective diameter of the ice particles" },
+]
+keywords = ["ice", "cirrus", "effective radius", "IFS"]
+
+[[formulations.sun_rikus1999_ice_effective_radius.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.62"
+note = "Page 24, printed with its value, 0.64952."
+notation = { r_e = 'r_\mathrm{e}^\mathrm{ice}', D_e = 'D_\mathrm{e}^\mathrm{ice}' }
+
+[[formulations.sun_rikus1999_ice_effective_radius.citations]]
+reference = "sun_rikus1999"
+
+# --- Overlap of the clouds of two layers ------------------------------
+
+[formulations.shonk2010_decorrelation_length]
+label = "Decorrelation length of the overlap of clouds, linear in latitude (Shonk et al. 2010, as ecRad writes it)"
+expression = "piecewise((a - b * phi, phi >= 0), (a + b * phi, phi < 0))"
+fixed_units = true
+output = { identifier = "z_0", kind = "CloudOverlapDecorrelationLength", unit = "KiloM", description = "Decorrelation length" }
+inputs = [
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "DEG", description = "Latitude" },
+]
+coefficients = { a = 2.899, b = 0.02759 }
+keywords = ["cloud", "overlap", "latitude", "IFS"]
+
+[[formulations.shonk2010_decorrelation_length.citations]]
+reference = "ecrad_1_8_0"
+note = "cloud_overlap_decorr_len.F90, option KDECOLAT = 1."
+
+[[formulations.shonk2010_decorrelation_length.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Page 24, which prints 0.0259 for the slope; the value here is that of the code."
+
+[[formulations.shonk2010_decorrelation_length.citations]]
+reference = "shonk2010"
+equation = "13"
+
+[formulations.ecmwf_ifs_decorrelation_length]
+label = "Decorrelation length of the overlap of clouds, smooth across the equator (IFS)"
+expression = "a + b * cos(phi) ** 2"
+fixed_units = true
+note = "The default of the IFS. The water content of the clouds is given half this length."
+output = { identifier = "z_0", kind = "CloudOverlapDecorrelationLength", unit = "KiloM", description = "Decorrelation length" }
+inputs = [
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude" },
+]
+coefficients = { a = 0.75, b = 2.149 }
+keywords = ["cloud", "overlap", "latitude", "IFS"]
+
+[[formulations.ecmwf_ifs_decorrelation_length.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Page 24."
+
+[[formulations.ecmwf_ifs_decorrelation_length.citations]]
+reference = "ecrad_1_8_0"
+note = "cloud_overlap_decorr_len.F90, option KDECOLAT = 2."
+
+[formulations.hogan_illingworth2000_overlap_parameter]
+label = "Overlap parameter of the clouds of two layers (Hogan and Illingworth 2000, as the IFS quotes it)"
+expression = "exp(-Delta_z / z_0)"
+fixed_units = false
+note = "For clouds in adjacent layers; with a clear layer between them, the overlap is random."
+output = { identifier = "alpha", kind = "CloudOverlapParameter", unit = "UNITLESS", description = "Overlap parameter, 1 for maximum overlap, 0 for random" }
+inputs = [
+  { identifier = "Delta_z", kind = "CloudLayerSeparation", unit = "KiloM", description = "Vertical distance between the midpoints of the layers" },
+  { identifier = "z_0", kind = "CloudOverlapDecorrelationLength", unit = "KiloM", description = "Decorrelation length" },
+]
+keywords = ["cloud", "overlap", "IFS"]
+
+[[formulations.hogan_illingworth2000_overlap_parameter.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Page 24, printed without the minus sign, which the bounds stated for alpha, 0 and 1, require."
+
+[[formulations.hogan_illingworth2000_overlap_parameter.citations]]
+reference = "hogan_illingworth2000"
+
+# --- Emission and extinction ------------------------------------------
+
+[formulations.smith_shi1992_cloud_emissivity]
+label = "Longwave emissivity of a cloud, from its water and its absorption (Smith and Shi 1992, as the IFS quotes it)"
+expression = "1 - exp(-k_abs * W)"
+fixed_units = false
+note = "Of the longwave scheme before cycle 22R3, which the IFS keeps for the linearized physics of its data assimilation. The documentation gives no value of the coefficient there."
+output = { identifier = "epsilon", kind = "CloudLongwaveEmissivity", unit = "UNITLESS", description = "Longwave emissivity of the cloud" }
+inputs = [
+  { identifier = "k_abs", kind = "MassAttenuationCoefficient", unit = "M2-PER-KiloGM", description = "Mass absorption coefficient of the condensed water, scattering left out" },
+  { identifier = "W", kind = "CloudLiquidWaterPath", unit = "KiloGM-PER-M2", description = "Condensed water path of the cloud" },
+]
+keywords = ["cloud", "emissivity", "longwave", "IFS"]
+
+[[formulations.smith_shi1992_cloud_emissivity.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.51"
+note = "Page 21."
+notation = { epsilon = '\varepsilon_\mathrm{cld}', W = 'U_\mathrm{LWP}' }
+
+[[formulations.smith_shi1992_cloud_emissivity.citations]]
+reference = "smith_shi1992"
+
+[formulations.slingo1989_extinction_liquid]
+label = "Visible extinction of cloud or fog droplets, from their water and their size (Slingo 1989, as the IFS quotes it)"
+expression = "Q * (a_0 + a_1 / r_e)"
+fixed_units = true
+note = "In the visibility of the IFS from cycle 41R1 to 47R2, with r_e = 10 um for fog."
+output = { identifier = "beta", kind = "CloudExtinctionCoefficient", unit = "PER-M", description = "Extinction coefficient, 0.48 to 0.52 um" }
+inputs = [
+  { identifier = "Q", kind = "CloudLiquidWaterContent", unit = "GM-PER-M3", description = "Cloud liquid water content, the mean of the grid box in the IFS" },
+  { identifier = "r_e", kind = "CloudDropletEffectiveRadius", unit = "MicroM", description = "Effective radius of the droplets" },
+]
+coefficients = { a_0 = 0.02672, a_1 = 1.32 }
+keywords = ["cloud", "fog", "extinction", "visibility", "IFS"]
+
+[[formulations.slingo1989_extinction_liquid.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "3.162"
+note = "Page 74."
+notation = { beta = '\beta_\mathrm{liq}', Q = 'Q_l' }
+
+[[formulations.slingo1989_extinction_liquid.citations]]
+reference = "slingo1989"
+
+[formulations.fu1996_extinction_ice]
+label = "Visible extinction of cloud ice, from its water and the size of the particles (Fu 1996, as the IFS quotes it)"
+expression = "Q * (a_0 + a_1 / r_e)"
+fixed_units = true
+note = "In the visibility of the IFS from cycle 41R1 to 47R2, with r_e = 60 um for freezing fog."
+output = { identifier = "beta", kind = "CloudExtinctionCoefficient", unit = "PER-M", description = "Extinction coefficient, 0.48 to 0.52 um" }
+inputs = [
+  { identifier = "Q", kind = "CloudIceWaterContent", unit = "GM-PER-M3", description = "Cloud ice water content, the mean of the grid box in the IFS" },
+  { identifier = "r_e", kind = "CloudIceEffectiveRadius", unit = "MicroM", description = "Effective radius of the ice particles" },
+]
+coefficients = { a_0 = -9.45458e-5, a_1 = 2.52061 }
+keywords = ["ice", "fog", "extinction", "visibility", "IFS"]
+
+[[formulations.fu1996_extinction_ice.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "3.163"
+note = "Page 74."
+notation = { beta = '\beta_\mathrm{ice}', Q = 'Q_i' }
+
+[[formulations.fu1996_extinction_ice.citations]]
+reference = "fu1996"
+
+[formulations.gultepe2006_extinction_liquid]
+label = "Visible extinction of fog droplets, from their water and their number (Gultepe et al. 2006, as the IFS quotes it)"
+expression = "-ln(epsilon) / 1002 * (Q * N) ** b"
+fixed_units = true
+note = "In the visibility of the IFS since cycle 47R3, with 50 droplets per cm3."
+output = { identifier = "beta", kind = "CloudExtinctionCoefficient", unit = "PER-M", description = "Extinction coefficient" }
+inputs = [
+  { identifier = "Q", kind = "CloudLiquidWaterContent", unit = "GM-PER-M3", description = "Cloud liquid water content, the mean of the grid box in the IFS" },
+  { identifier = "N", kind = "CloudDropletNumberConcentration", unit = "PER-CentiM3", description = "Number of droplets per volume of air" },
+]
+coefficients = { epsilon = { value = 0.02, note = "Liminal contrast." }, b = 0.6473 }
+keywords = ["fog", "extinction", "visibility", "IFS"]
+
+[[formulations.gultepe2006_extinction_liquid.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "3.164"
+note = "Page 74, which states Q in kg/m3 and N in m-3; with these units a fog of 0.1 g/m3 would have a visibility of 4 m. In g/m3 and cm-3, taken here, it has one of 350 m."
+notation = { beta = '\beta_\mathrm{liq}', Q = 'Q_l', N = 'N_l' }
+
+[[formulations.gultepe2006_extinction_liquid.citations]]
+reference = "gultepe2006"
+
+[formulations.stoelinga_warner1999_extinction_ice]
+label = "Visible extinction of cloud ice, from its water alone (Stoelinga and Warner 1999, as the IFS quotes it)"
+expression = "a * Q"
+fixed_units = true
+note = "For plates in random orientation. In the visibility of the IFS since cycle 47R3."
+output = { identifier = "beta", kind = "CloudExtinctionCoefficient", unit = "PER-M", description = "Extinction coefficient" }
+inputs = [
+  { identifier = "Q", kind = "CloudIceWaterContent", unit = "GM-PER-M3", description = "Cloud ice water content, the mean of the grid box in the IFS" },
+]
+coefficients = { a = 0.1639 }
+keywords = ["ice", "fog", "extinction", "visibility", "IFS"]
+
+[[formulations.stoelinga_warner1999_extinction_ice.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "3.165"
+note = "Page 74, printed 163.9e-3, which states Q in kg/m3; taken here in g/m3, the unit of the same relation in the code of NOAA, whose coefficient is 327.8 for an extinction in km-1, twice that of the IFS."
+notation = { beta = '\beta_\mathrm{ice}', Q = 'Q_i' }
+
+[[formulations.stoelinga_warner1999_extinction_ice.citations]]
+reference = "stoelinga_warner1999"
+
+[formulations.ecmwf_ifs_extinction_rain]
+label = "Visible extinction of rain (IFS, after Stoelinga and Warner 1999)"
+expression = "a * Q ** b"
+fixed_units = true
+note = "The IFS raised the coefficient from 2.24 to 5.0 to fit the observed visibility better."
+output = { identifier = "beta", kind = "AttenuationCoefficient", unit = "PER-M", description = "Extinction coefficient" }
+inputs = [
+  { identifier = "Q", kind = "RainWaterContent", unit = "GM-PER-M3", description = "Rain water content, the mean of the grid box in the IFS" },
+]
+coefficients = { a = 5.0e-3, b = 0.75 }
+keywords = ["rain", "extinction", "visibility", "IFS"]
+
+[[formulations.ecmwf_ifs_extinction_rain.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "3.166"
+note = "Page 75, which states Q in kg/m3; taken here in g/m3, the unit of the same relation in the code of NOAA."
+notation = { beta = '\beta_\mathrm{rain}', Q = 'Q_r' }
+
+[[formulations.ecmwf_ifs_extinction_rain.citations]]
+reference = "stoelinga_warner1999"
+note = "The form, with the coefficient 2.24."
+
+[formulations.ecmwf_ifs_extinction_snow]
+label = "Visible extinction of falling snow (IFS, after Stoelinga and Warner 1999)"
+expression = "a * Q ** b"
+fixed_units = true
+note = "The IFS lowered the coefficient from 10.4 to 4.0 to fit the observed visibility better."
+output = { identifier = "beta", kind = "AttenuationCoefficient", unit = "PER-M", description = "Extinction coefficient" }
+inputs = [
+  { identifier = "Q", kind = "SnowWaterContent", unit = "GM-PER-M3", description = "Snow water content, the mean of the grid box in the IFS" },
+]
+coefficients = { a = 4.0e-3, b = 0.78 }
+keywords = ["snow", "extinction", "visibility", "IFS"]
+
+[[formulations.ecmwf_ifs_extinction_snow.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "3.167"
+note = "Page 75, which states Q in kg/m3; taken here in g/m3, the unit of the same relation in the code of NOAA."
+notation = { beta = '\beta_\mathrm{snow}', Q = 'Q_s' }
+
+[[formulations.ecmwf_ifs_extinction_snow.citations]]
+reference = "stoelinga_warner1999"
+note = "The form, with the coefficient 10.4, after Stallabrass (1985)."
+
+[formulations.ecmwf_ifs_extinction_hydrometeors]
+label = "Extinction of cloud and precipitation together (IFS)"
+expression = "beta_liq + beta_ice + beta_rain + beta_snow"
+fixed_units = false
+note = "Clean air and aerosol are added by ecmwf_ifs_total_extinction, before the visibility."
+output = { identifier = "beta", kind = "AttenuationCoefficient", unit = "PER-M", description = "Extinction coefficient of cloud and precipitation" }
+inputs = [
+  { identifier = "beta_liq", kind = "CloudExtinctionCoefficient", unit = "PER-M", description = "Extinction coefficient of the droplets" },
+  { identifier = "beta_ice", kind = "CloudExtinctionCoefficient", unit = "PER-M", description = "Extinction coefficient of the cloud ice" },
+  { identifier = "beta_rain", kind = "AttenuationCoefficient", unit = "PER-M", description = "Extinction coefficient of the rain" },
+  { identifier = "beta_snow", kind = "AttenuationCoefficient", unit = "PER-M", description = "Extinction coefficient of the snow" },
+]
+keywords = ["cloud", "extinction", "visibility", "IFS"]
+
+[[formulations.ecmwf_ifs_extinction_hydrometeors.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "3.160"
+note = "Page 74."
+notation = { beta_liq = '\beta_\mathrm{liq}', beta_ice = '\beta_\mathrm{ice}', beta_rain = '\beta_\mathrm{rain}', beta_snow = '\beta_\mathrm{snow}' }
+
+[formulations.ecmwf_ifs_total_extinction]
+label = "Extinction near the surface by air, aerosol, cloud and precipitation (IFS)"
+expression = "-ln(epsilon) / V_air + beta_aer + beta_hyd"
+fixed_units = false
+note = "Clean air is given a visibility of 100 km, the highest the IFS diagnoses. ecmwf_ifs_visibility gives the visibility."
+output = { identifier = "beta_tot", kind = "AttenuationCoefficient", unit = "PER-M", description = "Total extinction coefficient for optical wavelengths" }
+inputs = [
+  { identifier = "beta_aer", kind = "AttenuationCoefficient", unit = "PER-M", description = "Extinction coefficient of the aerosol" },
+  { identifier = "beta_hyd", kind = "AttenuationCoefficient", unit = "PER-M", description = "Extinction coefficient of cloud and precipitation" },
+]
+coefficients = { epsilon = { value = 0.02, note = "Liminal contrast." }, V_air = 1e5 }
+keywords = ["visibility", "extinction", "fog", "aerosol", "IFS"]
+
+[[formulations.ecmwf_ifs_total_extinction.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "3.157"
+note = "Page 73, with 3.158, where the coefficient of clean air is printed ln(epsilon)/1e5, negative, and subtracted."
+units = { V_air = "M" }
+notation = { beta_tot = '\beta_\mathrm{tot}', beta_aer = '\beta_\mathrm{aerosol}' }
+
+# --- Optical depth of contrails ---------------------------------------
+
+[formulations.schumann2012_ice_effective_radius]
+label = "Effective radius of the ice particles of a contrail, from their volume mean radius (Schumann 2012)"
+expression = "r / C_r"
+fixed_units = false
+output = { identifier = "r_eff", kind = "CloudIceEffectiveRadius", unit = "MicroM", description = "Effective radius" }
+inputs = [
+  { identifier = "r", kind = "IceParticleVolumeMeanRadius", unit = "MicroM", description = "Volume mean radius" },
+]
+coefficients = { C_r = { value = 0.9, note = "0.9 +/- 0.3 (p. 559)." } }
+keywords = ["contrail", "ice", "effective radius"]
+
+[[formulations.schumann2012_ice_effective_radius.citations]]
+reference = "schumann2012"
+equation = "62"
+note = "Page 559."
+notation = { r_eff = 'r_\mathrm{eff}' }
+
+[formulations.schumann2012_extinction_efficiency]
+label = "Extinction efficiency of ice particles, anomalous diffraction (Schumann 2012)"
+expression = "2 - 4 / (4 * pi * r_eff * (kappa - 1) / lamda) * (sin(4 * pi * r_eff * (kappa - 1) / lamda) - (1 - cos(4 * pi * r_eff * (kappa - 1) / lamda)) / (4 * pi * r_eff * (kappa - 1) / lamda))"
+fixed_units = false
+note = "An approximation of the Mie theory for spheres that do not absorb: it oscillates around 2 for large particles, and tends to 0 for small ones."
+output = { identifier = "Q_ext", kind = "ExtinctionEfficiency", unit = "UNITLESS", description = "Extinction efficiency" }
+inputs = [
+  { identifier = "r_eff", kind = "CloudIceEffectiveRadius", unit = "MicroM", description = "Effective radius of the ice particles" },
+  { identifier = "lamda", kind = "Wavelength", unit = "MicroM", description = "Wavelength, 0.55 um in the source" },
+]
+coefficients = { kappa = { value = 1.31, note = "Refractive index of ice, its real part." } }
+keywords = ["contrail", "ice", "extinction", "scattering"]
+
+[[formulations.schumann2012_extinction_efficiency.citations]]
+reference = "schumann2012"
+equation = "61"
+note = "Page 559, with rho_lambda = 4 pi r_eff (kappa - 1) / lambda; the source prints a parenthesis fewer, and the form here is the one that tends to 0 for small particles."
+notation = { Q_ext = 'Q_\mathrm{ext}', r_eff = 'r_\mathrm{eff}', kappa = '\kappa', lamda = '\lambda' }
+
+[formulations.schumann2012_contrail_extinction]
+label = "Extinction coefficient of a contrail (Schumann 2012)"
+expression = "3 * Q_ext * rho * I / (4 * rho_ice * r_eff)"
+fixed_units = false
+output = { identifier = "beta", kind = "CloudExtinctionCoefficient", unit = "PER-M", description = "Extinction coefficient" }
+inputs = [
+  { identifier = "Q_ext", kind = "ExtinctionEfficiency", unit = "UNITLESS", description = "Extinction efficiency" },
+  { identifier = "rho", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of air" },
+  { identifier = "I", kind = "MassFractionOfCloudIce", unit = "KiloGM-PER-KiloGM", description = "Mass of ice per mass of air, within the contrail" },
+  { identifier = "rho_ice", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of ice" },
+  { identifier = "r_eff", kind = "CloudIceEffectiveRadius", unit = "MicroM", description = "Effective radius of the ice particles" },
+]
+keywords = ["contrail", "ice", "extinction"]
+
+[[formulations.schumann2012_contrail_extinction.citations]]
+reference = "schumann2012"
+equation = "59"
+note = "Page 559."
+notation = { Q_ext = 'Q_\mathrm{ext}', r_eff = 'r_\mathrm{eff}', rho_ice = '\rho_\mathrm{ice}' }
+
+[formulations.schumann2012_contrail_optical_depth]
+label = "Optical depth of a contrail (Schumann 2012)"
+expression = "beta * D_eff"
+fixed_units = false
+note = "The model of the source counts a contrail as visible, in the cover of cirrus, above an optical depth of 0.1 (equation 67 and table 2)."
+output = { identifier = "tau", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth" }
+inputs = [
+  { identifier = "beta", kind = "CloudExtinctionCoefficient", unit = "PER-M", description = "Extinction coefficient" },
+  { identifier = "D_eff", kind = "ContrailEffectiveDepth", unit = "M", description = "Effective depth, the cross-section over the width (equation 60)" },
+]
+keywords = ["contrail", "cirrus", "visibility"]
+
+[[formulations.schumann2012_contrail_optical_depth.citations]]
+reference = "schumann2012"
+equation = "59"
+note = "Page 559."
+notation = { D_eff = 'D_\mathrm{eff}' }
+
+# --- What an infrared radiometer sees ---------------------------------
+
+[formulations.acha_cloudy_radiance]
+label = "Radiance above a cloud, in an infrared window (NOAA ACHA)"
+expression = "e_c * R_ac + t_ac * e_c * B_c + R_clr * (1 - e_c)"
+fixed_units = false
+note = "One layer of cloud that does not scatter. It holds in each channel; planck_brightness_temperature turns the radiance into a brightness temperature."
+output = { identifier = "R_obs", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Radiance at the top of the atmosphere" }
+inputs = [
+  { identifier = "e_c", kind = "CloudSpectralEmissivity", unit = "UNITLESS", description = "Emissivity of the cloud in the channel" },
+  { identifier = "R_ac", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Radiance the air above the cloud emits" },
+  { identifier = "t_ac", kind = "Transmittance", unit = "UNITLESS", description = "Transmittance of the air above the cloud" },
+  { identifier = "B_c", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Radiance of the black body at the temperature of the cloud" },
+  { identifier = "R_clr", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Radiance at the top of the atmosphere without cloud" },
+]
+keywords = ["satellite", "infrared", "cirrus", "contrail", "brightness temperature", "split window"]
+
+[[formulations.acha_cloudy_radiance.citations]]
+reference = "noaa_acha_atbd2020"
+equation = "1"
+note = "Page 25."
+notation = { R_obs = 'R_\mathrm{obs}', R_ac = 'R_\mathrm{ac}', t_ac = 't_\mathrm{ac}', B_c = 'B(T_c)', R_clr = 'R_\mathrm{clr}' }
+
+[formulations.acha_optical_depth_ratio]
+label = "Ratio beta of the infrared optical depths of a cloud, from its emissivities in two channels (NOAA ACHA)"
+expression = "ln(1 - e_2) / ln(1 - e_1)"
+fixed_units = false
+output = { identifier = "beta", kind = "CloudChannelOpticalDepthRatio", unit = "UNITLESS", description = "Optical depth in channel 2 over that in channel 1" }
+inputs = [
+  { identifier = "e_1", kind = "CloudSpectralEmissivity", unit = "UNITLESS", description = "Emissivity in channel 1, 11 um in the source" },
+  { identifier = "e_2", kind = "CloudSpectralEmissivity", unit = "UNITLESS", description = "Emissivity in channel 2, 12 or 13.3 um in the source" },
+]
+keywords = ["satellite", "infrared", "cirrus", "split window"]
+
+[[formulations.acha_optical_depth_ratio.citations]]
+reference = "noaa_acha_atbd2020"
+equation = "2"
+note = "Page 26."
+notation = { beta = '\beta_{1,2}' }
+
+[formulations.acha_emissivity_second_channel]
+label = "Emissivity of a cloud in a second infrared channel (NOAA ACHA)"
+expression = "1 - (1 - e_1) ** beta"
+fixed_units = false
+output = { identifier = "e_2", kind = "CloudSpectralEmissivity", unit = "UNITLESS", description = "Emissivity in channel 2, 12 or 13.3 um in the source" }
+inputs = [
+  { identifier = "e_1", kind = "CloudSpectralEmissivity", unit = "UNITLESS", description = "Emissivity in channel 1, 11 um in the source" },
+  { identifier = "beta", kind = "CloudChannelOpticalDepthRatio", unit = "UNITLESS", description = "Optical depth in channel 2 over that in channel 1" },
+]
+keywords = ["satellite", "infrared", "cirrus", "split window"]
+
+[[formulations.acha_emissivity_second_channel.citations]]
+reference = "noaa_acha_atbd2020"
+equation = "3"
+note = "Page 26; equation 4 is the same for 13.3 um."
+
+[formulations.parol1991_optical_depth_ratio]
+label = "Ratio beta of the infrared optical depths of a cloud, from the optics of its particles (Parol et al. 1991, as NOAA ACHA quotes it)"
+expression = "(1 - omega_2 * g_2) * sigma_2 / ((1 - omega_1 * g_1) * sigma_1)"
+fixed_units = false
+output = { identifier = "beta", kind = "CloudChannelOpticalDepthRatio", unit = "UNITLESS", description = "Optical depth in channel 2 over that in channel 1" }
+inputs = [
+  { identifier = "omega_1", kind = "SingleScatteringAlbedo", unit = "UNITLESS", description = "Single scattering albedo in channel 1" },
+  { identifier = "g_1", kind = "AsymmetryFactor", unit = "UNITLESS", description = "Asymmetry factor in channel 1" },
+  { identifier = "sigma_1", kind = "CloudExtinctionCoefficient", unit = "PER-M", description = "Extinction coefficient in channel 1" },
+  { identifier = "omega_2", kind = "SingleScatteringAlbedo", unit = "UNITLESS", description = "Single scattering albedo in channel 2" },
+  { identifier = "g_2", kind = "AsymmetryFactor", unit = "UNITLESS", description = "Asymmetry factor in channel 2" },
+  { identifier = "sigma_2", kind = "CloudExtinctionCoefficient", unit = "PER-M", description = "Extinction coefficient in channel 2" },
+]
+keywords = ["satellite", "infrared", "cirrus", "scattering"]
+
+[[formulations.parol1991_optical_depth_ratio.citations]]
+reference = "noaa_acha_atbd2020"
+equation = "5"
+note = "Page 26, which prints beta_{2,1}, channel 1 over channel 2; written here for beta_{1,2}, that of equation 2."
+notation = { beta = '\beta_{1,2}' }
+
+[formulations.acha_optical_depth_ratio_mixed_phase]
+label = "Ratio beta of the infrared optical depths of a cloud of water and ice (NOAA ACHA)"
+expression = "(1 - f) * beta_w + f * beta_i"
+fixed_units = false
+output = { identifier = "beta", kind = "CloudChannelOpticalDepthRatio", unit = "UNITLESS", description = "Ratio for the pixel" }
+inputs = [
+  { identifier = "f", kind = "CloudIceFraction", unit = "UNITLESS", description = "Ice fraction" },
+  { identifier = "beta_w", kind = "CloudChannelOpticalDepthRatio", unit = "UNITLESS", description = "Ratio for water" },
+  { identifier = "beta_i", kind = "CloudChannelOpticalDepthRatio", unit = "UNITLESS", description = "Ratio for ice" },
+]
+keywords = ["satellite", "infrared", "mixed phase"]
+
+[[formulations.acha_optical_depth_ratio_mixed_phase.citations]]
+reference = "noaa_acha_atbd2020"
+equation = "6"
+note = "Page 28."
+notation = { beta_w = '\beta_\mathrm{water}', beta_i = '\beta_\mathrm{ice}' }
+
+[formulations.acha_infrared_optical_depth]
+label = "Infrared optical depth of a cloud, from its emissivity (NOAA ACHA)"
+expression = "-mu * ln(1 - e_c)"
+fixed_units = false
+note = "The source calls it the absorption optical depth. An opaque cloud, of emissivity 1, gives no value."
+output = { identifier = "tau_abs", kind = "EffectiveAbsorptionOpticalDepth", unit = "UNITLESS", description = "Vertical optical depth for the emission" }
+inputs = [
+  { identifier = "mu", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the zenith angle of the satellite" },
+  { identifier = "e_c", kind = "CloudSpectralEmissivity", unit = "UNITLESS", description = "Emissivity of the cloud along the line of sight" },
+]
+keywords = ["satellite", "infrared", "cirrus"]
+
+[[formulations.acha_infrared_optical_depth.citations]]
+reference = "noaa_acha_atbd2020"
+equation = "37"
+note = "Page 41."
+notation = { tau_abs = '\tau_\mathrm{abs}' }
+
+[formulations.acha_visible_optical_depth]
+label = "Visible optical depth of a cloud, from its infrared one (NOAA ACHA)"
+expression = "sigma_vis / sigma_11 * tau_abs / (1 - omega_11 * g_11)"
+fixed_units = false
+output = { identifier = "tau_vis", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth in the visible" }
+inputs = [
+  { identifier = "sigma_vis", kind = "CloudExtinctionCoefficient", unit = "PER-M", description = "Extinction coefficient in the visible" },
+  { identifier = "sigma_11", kind = "CloudExtinctionCoefficient", unit = "PER-M", description = "Extinction coefficient at 11 um", band = "lwir11" },
+  { identifier = "tau_abs", kind = "EffectiveAbsorptionOpticalDepth", unit = "UNITLESS", description = "Vertical optical depth for the emission at 11 um" },
+  { identifier = "omega_11", kind = "SingleScatteringAlbedo", unit = "UNITLESS", description = "Single scattering albedo at 11 um", band = "lwir11" },
+  { identifier = "g_11", kind = "AsymmetryFactor", unit = "UNITLESS", description = "Asymmetry factor at 11 um", band = "lwir11" },
+]
+keywords = ["satellite", "infrared", "cirrus"]
+
+[[formulations.acha_visible_optical_depth.citations]]
+reference = "noaa_acha_atbd2020"
+equation = "38"
+note = "Page 41."
+notation = { tau_vis = '\tau_\mathrm{vis}', sigma_vis = '\sigma_\mathrm{vis}', sigma_11 = '\sigma_{11}', tau_abs = '\tau_\mathrm{abs}' }

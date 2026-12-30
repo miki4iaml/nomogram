@@ -1418,7 +1418,7 @@ title = "A contrail cirrus prediction model"
 container = "Geoscientific Model Development, 5, 543-580"
 doi = "10.5194/gmd-5-543-2012"
 status = "verified"
-note = "Read in the copy of the publisher (CC BY 3.0): section 2.4 (equations 10 to 12, p. 547), appendix A3 (equations A1 and A2, p. 570) and appendix A5 (equations A5 to A19, p. 570-571). Equation A10, dimensionally inconsistent as printed (Pa2/K2 for the second derivative of a pressure in Pa/K2), is not entered."
+note = "Read in the copy of the publisher (CC BY 3.0): section 2.4 (equations 10 to 12, p. 547), section 2.13 (equations 59 to 62, p. 559), section 2.15 in part (equation 67, p. 560), appendix A3 (equations A1 and A2, p. 570) and appendix A5 (equations A5 to A19, p. 570-571). Equation A10, dimensionally inconsistent as printed (Pa2/K2 for the second derivative of a pressure in Pa/K2), is not entered."
 
 [kinds.SaturationVapourPressureSlopeOverWater]
 label = "Slope of the Saturation Vapour Pressure over Water"

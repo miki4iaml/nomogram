@@ -104,17 +104,19 @@ def test_trade_term_points_to_unambiguous_kinds() -> None:
     assert term.meanings[0].sources == ("ams_glossary",)
 
 
-def test_relative_humidity_has_three_meanings() -> None:
+def test_relative_humidity_has_four_meanings() -> None:
     term = CATALOG.trade_terms["relative_humidity"]
     assert [m.kind for m in term.meanings] == [
         "RelativeHumidity",
         "RelativeHumidity",
         "RelativeMassRatioOfVapour",
+        "MixedPhaseRelativeHumidity",
     ]
     assert [m.sources for m in term.meanings] == [
         ("wmo2024", "teos10_manual"),
         ("teos10_manual", "bechtold2015"),
         ("teos10_manual",),
+        ("ecmwf_ifs_cy49r1",),
     ]
     assert "relative_humidity" in [
         e.key for e in CATALOG.search("relative humidity", section="trade_terms")
@@ -570,15 +572,27 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
             for name in ("c0", "c1", "c2", "d0", "d1", "d2", "d3")
         },
         ("ecmwf_ifs_mixed_phase_fraction", "T_ice"): "stated",
+        ("ecmwf_ifs_homogeneous_nucleation_relative_humidity", "b"): "stated",
+        ("ecmwf_ifs_total_extinction", "V_air"): "stated",
         (
-            "ecmwf_ifs_saturation_mixed_phase",
-            "T_ice__ecmwf_ifs_mixed_phase_fraction",
+            "ecmwf_ifs_ice_nucleation_relative_humidity",
+            "b__ecmwf_ifs_homogeneous_nucleation_relative_humidity",
         ): "stated",
         **{
-            (
+            (key, "T_ice__ecmwf_ifs_mixed_phase_fraction"): "stated"
+            for key in (
                 "ecmwf_ifs_saturation_mixed_phase",
-                f"{name}__ecmwf_ifs_saturation_{phase}",
-            ): ("added" if name == "A" else "stated")
+                "ecmwf_ifs_relative_humidity",
+            )
+        },
+        **{
+            (key, f"{name}__ecmwf_ifs_saturation_{phase}"): (
+                "added" if name == "A" else "stated"
+            )
+            for key in (
+                "ecmwf_ifs_saturation_mixed_phase",
+                "ecmwf_ifs_relative_humidity",
+            )
             for name in ("e_0", "A", "B")
             for phase in ("water", "ice")
         },

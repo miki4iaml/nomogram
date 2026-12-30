@@ -376,6 +376,34 @@ KINDS: dict[str, KindSpec] = {
             _NEVER_NEGATIVE.format(what="mass per volume"),
         ),
     ),
+    # The mass of a constituent per volume of the mixture, under which QUDT
+    # puts the one of water vapour: the water content of a cloud. It takes
+    # g/m3 and ug/m3 from Density, which it specializes.
+    "MassConcentration": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "KiloGM-PER-M3",
+            _NEVER_NEGATIVE.format(what="mass per volume"),
+        ),
+        checked="2026-12-30",
+    ),
+    # Droplets, ice crystals or aerosol particles per volume of air. QUDT
+    # gives it m-3, and cm-3, the unit of cloud physics, to InverseVolume.
+    "NumberDensity": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("PER-CentiM3",),
+        bounds=(
+            0.0,
+            None,
+            "PER-M3",
+            _NEVER_NEGATIVE.format(what="number per volume"),
+        ),
+        checked="2026-12-30",
+    ),
     # The densities of dry and of moist air: local kinds of nomogram until
     # QUDT 3.5.4 (qudt/qudt-public-repo#1600), which links them to no
     # Wikidata item; the item of the density of the atmosphere, moist or
@@ -836,6 +864,10 @@ UNITS: dict[str, str] = {
     "W-PER-M2": "W/m^2",
     "KiloGM-PER-M2-SEC": "kg/m^2/s",
     "GM-PER-M3": "g/m^3",
+    "MicroGM-PER-M3": "ug/m^3",
+    # Number concentrations (clouds family).
+    "PER-M3": "1/m^3",
+    "PER-CentiM3": "1/cm^3",
     "KiloGM-PER-M3": "kg/m^3",
     "GM-PER-KiloGM": "g/kg",
     "KiloGM-PER-KiloGM": "kg/kg",
@@ -980,7 +1012,7 @@ UNITS_CHECKED: dict[str, str] = dict.fromkeys(
         "MicroMOL-PER-M2-SEC",
     ),
     "2026-12-29",
-)
+) | dict.fromkeys(("MicroGM-PER-M3", "PER-M3", "PER-CentiM3"), "2026-12-30")
 
 #: CF standard names of conventional scales (catalog `[scales]`), kept
 #: in the frozen subset so that the catalog can check them.
@@ -1089,6 +1121,17 @@ LOCAL_KIND_CF_NAMES: tuple[str, ...] = (
     "surface_temperature",
     "surface_skin_temperature",
     "vegetation_area_fraction",
+    # Clouds (clouds family).
+    "mass_concentration_of_cloud_liquid_water_in_air",
+    "mass_concentration_of_rain_in_air",
+    "mass_fraction_of_cloud_liquid_water_in_air",
+    "mass_fraction_of_cloud_ice_in_air",
+    "number_concentration_of_cloud_liquid_water_particles_in_air",
+    "number_concentration_of_ice_crystals_in_air",
+    "number_concentration_of_ambient_aerosol_particles_in_air",
+    "effective_radius_of_stratiform_cloud_ice_particles",
+    "volume_extinction_coefficient_of_radiative_flux_in_air_due_to_cloud_particles",
+    "cloud_area_fraction_in_atmosphere_layer",
 )
 
 #: Labels nomogram displays instead of QUDT's, with the reason.
@@ -1120,6 +1163,9 @@ SYMBOLS: dict[str, str] = {
     "LA": "Lb",
     # And "/s²" for QUDT, s⁻² for the SI Brochure.
     "PER-SEC2": "s⁻²",
+    # And "/m³" and "/cm³", m⁻³ and cm⁻³ for the SI Brochure.
+    "PER-M3": "m⁻³",
+    "PER-CentiM3": "cm⁻³",
 }
 
 #: QUDT's ``wikidataMatch`` is a plain annotation, not a SKOS mapping
