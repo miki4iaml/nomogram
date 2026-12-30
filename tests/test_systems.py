@@ -12,7 +12,8 @@ from typing import Any, NoReturn
 import numpy as np
 import pytest
 
-from nomogram.catalog import load_catalog
+from nomogram.catalog import catalog, load_catalog
+from nomogram.comparison import compose
 from nomogram.model import (
     Formulation,
     OutOfDomainError,
@@ -500,6 +501,8 @@ def test_a_chain_without_a_loop_is_a_system() -> None:
     assert some.status.tolist() == [CONVERGED, UNDEFINED]
     assert np.isnan(some.residual[1])
     assert np.isnan(some["z"].magnitude[1])
+    # The variable that does not use it stands.
+    assert some["y"].magnitude[1] == pytest.approx(-2.0)
 
 
 def test_invalid_calls_are_refused() -> None:
@@ -518,7 +521,6 @@ def test_conventional_scales_enter_the_jacobian() -> None:
     # S on the Knudsen scale from the chlorinity (Knudsen, 1901), r from S
     # taken on that scale (Sverdrup, 1942), and a chlorinity from r: the
     # system holds S on the reference scale, converted at each end.
-    from nomogram.catalog import catalog
 
     bundled = catalog().formulations
     from bundled_catalog import with_families
@@ -729,7 +731,6 @@ def test_concurrent_systems_change_no_warning_filter() -> None:
 
 
 def test_scale_slopes_near_the_bounds_of_a_scale() -> None:
-    from nomogram.catalog import catalog
     from nomogram.systems import _back, _link
 
     bundled = catalog().formulations
@@ -983,7 +984,6 @@ def test_inputs_beyond_the_conversion_of_their_scale() -> None:
 
 
 def test_an_equation_by_branches_takes_an_input_of_the_system() -> None:
-    from nomogram.catalog import catalog
 
     psi = catalog().formulations["coare36_profile_function_momentum"]
     system = System(
@@ -1027,3 +1027,126 @@ def test_units_of_no_common_dimension_are_refused(
     monkeypatch.setattr("nomogram.systems.convert", refuse)
     with pytest.raises(ValueError, match="linear: the input a is taken"):
         linear()
+
+
+GATED = formulations(
+    entry("tenth", "a / 10", "s", ["a"]),
+    entry("part", "sqrt(a) * x", "r", ["a", "x"]),
+    entry("bounded", "a + 1", "r", ["a"], stated="a = [0.0, 10.0]"),
+    entry("gate", "piecewise((0, a <= 0), (r, a > 0))", "z", ["a", "r"]),
+    entry(
+        "loop",
+        "piecewise((0, a <= 0), (r, a > 0)) / 4 + cos(x) / 2",
+        "x_new",
+        ["a", "r", "x"],
+    ),
+    entry("implicit_gate", "z + z ** 3 == piecewise((0, a <= 0), (r, a > 0))", "z", ["a", "r"]),
+)  # fmt: skip
+
+
+@pytest.mark.parametrize("gate", ["gate", "implicit_gate"])
+def test_a_variable_outside_a_domain_counts_only_where_it_is_used(gate: str) -> None:
+    system = System(
+        "gated",
+        "s = a / 10, r = a + 1 for a in [0, 10], z = r where a > 0",
+        (Equation(GATED["tenth"]), Equation(GATED["bounded"]), Equation(GATED[gate])),
+        start={},
+    )
+    a = one(np.array([-5.0, 1.0, 12.0]))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        solution = system.evaluate(a=a)
+    np.testing.assert_allclose(solution["s"].magnitude, [-0.5, 0.1, 1.2])
+    assert np.isnan(solution["r"].magnitude).tolist() == [True, False, True]
+    assert np.isnan(solution["z"].magnitude).tolist() == [False, False, True]
+    assert solution["z"].magnitude[0] == pytest.approx(0.0, abs=1e-12)
+    with pytest.raises(OutOfDomainError, match="gated: bounded"):
+        system.evaluate(outside="raise", a=a)
+
+
+@pytest.mark.parametrize("method", ["newton", "fixed-point"])
+def test_a_variable_without_a_value_does_not_stop_a_loop_without_it(
+    method: Any,
+) -> None:
+    # r = sqrt(a) x has no value nor derivative for a < 0, where the loop,
+    # x = cos(x) / 2, leaves it aside.
+    system = System(
+        "loop",
+        "x = r / 4 + cos(x) / 2 where a > 0, cos(x) / 2 elsewhere",
+        (
+            Equation(GATED["part"]),
+            Equation(GATED["loop"], bind={"x_new": "x"}),
+        ),
+        start={"x": "0.5"},
+        iterations=60,
+    )
+    solution = system.evaluate(method=method, a=one(np.array([-1.0, 1.0])))
+    x = solution["x"].magnitude
+    np.testing.assert_allclose(x, [np.cos(x[0]) / 2, x[1] / 4 + np.cos(x[1]) / 2])
+    assert np.isnan(solution["r"].magnitude).tolist() == [True, False]
+
+
+READ = formulations(
+    entry("inverse", "1 / a", "r", ["a"]),
+    entry("fading", "exp(-r)", "z", ["r"]),
+    entry("root", "sqrt(4 * x)", "r", ["x"]),
+    entry("cubic", "x ** 3 == r ** 2 / 4 + c", "x", ["r", "c"]),
+    entry("bounded", "a + 1", "r", ["a"], stated="a = [0.0, 10.0]"),
+    entry("power", "r ** n", "z", ["r", "n"]),
+    entry("gate", "piecewise((0, g <= 0), (r, g > 0))", "z", ["g", "r"]),
+    """
+[formulations.written]
+label = "written"
+composition = { outer = "power", inner = { r = "bounded" } }
+""",
+)
+
+
+def chain(*names: str) -> System:
+    return System("chain", "chain", tuple(Equation(READ[n]) for n in names), start={})
+
+
+def test_a_chain_gives_no_number_from_an_infinite_value() -> None:
+    system = chain("inverse", "fading")
+    with pytest.warns(ConvergenceWarning, match="1 undefined"):
+        solution = system.evaluate(a=one(np.array([0.0, 1.0])))
+    assert np.isnan(solution["r"].magnitude).tolist() == [True, False]
+    np.testing.assert_allclose(solution["z"].magnitude, [np.nan, np.exp(-1)])
+    # An infinite input is taken as given: 1/a is 0 there, and exp(-0) is 1.
+    solution = system.evaluate(a=one(np.array([np.inf, 1.0])))
+    np.testing.assert_allclose(solution["z"].magnitude, [1.0, np.exp(-1)])
+
+
+def test_a_slope_of_zero_does_not_hide_an_infinite_derivative() -> None:
+    # At the start x = 0, the slope of r**2 is 0 and that of sqrt(4 x)
+    # infinite: r is read all the same, and the passes start again.
+    system = System(
+        "cubic",
+        "x**3 = x + c",
+        (Equation(READ["root"]), Equation(READ["cubic"])),
+        start={"x": "0"},
+    )
+    c = np.array([1.0, 2.0, 6.0])
+    x = system.evaluate(c=one(c))["x"].magnitude
+    np.testing.assert_allclose(x**3, x + c)
+
+
+def test_a_value_read_counts_even_without_a_trace() -> None:
+    # numpy gives 1 for nan**0.
+    n, a = one(np.array([0.0, 0.0, 2.0])), one(np.array([20.0, 1.0, 20.0]))
+    expected = [np.nan, 1.0, np.nan]
+    composed = compose(READ["power"], {"r": READ["bounded"]})
+    np.testing.assert_array_equal(composed.evaluate(a=a, n=n).magnitude, expected)
+    written = READ["written"].evaluate(a=a, n=n)
+    np.testing.assert_array_equal(written.magnitude, expected)
+    solution = chain("bounded", "power").evaluate(a=a, n=n)
+    np.testing.assert_array_equal(solution["z"].magnitude, expected)
+
+
+def test_two_equations_are_enough_for_an_inactive_piece() -> None:
+    a, g = one(np.array([20.0, 20.0, 1.0])), one(np.array([-1.0, 1.0, 1.0]))
+    solution = chain("bounded", "gate").evaluate(a=a, g=g)
+    np.testing.assert_array_equal(solution["z"].magnitude, [0.0, np.nan, 2.0])
+    # A condition on a value outside a domain is undefined.
+    unknown = chain("bounded", "gate").evaluate(a=one(1.0), g=one(np.nan))
+    assert np.isnan(unknown["z"].magnitude)

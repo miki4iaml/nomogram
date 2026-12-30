@@ -672,6 +672,9 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
             for name in ("z_0", "z_1")
         },
         ("paulus1989_evaporation_duct_height_stable", "delta_0"): "added",
+        ("paulus1989_evaporation_duct_height_unstable", "delta_0"): "added",
+        ("paulus1989_evaporation_duct_height_of_wind", "delta_0"): "added",
+        ("paulus1989_evaporation_duct_height_of_wind", "u_0"): "stated",
         ("frederickson1994_obukhov_length", "g"): "stated",
         ("fairall1978_vertical_refractivity_gradient", "alpha_T"): "stated",
         ("fairall1978_vertical_refractivity_gradient", "kappa"): "stated",
@@ -953,7 +956,8 @@ def test_bundled_constants_state_their_nature() -> None:
 
 def test_bundled_derived_constants_link_to_their_components() -> None:
     # CODATA derives R and sigma from the defining constants of the SI.
-    assert set(CATALOG.used_by("constants.k_si2019").refs) == {
+    derived = CATALOG.used_by("constants.k_si2019").refs
+    assert {ref for ref in derived if ref.startswith("constants.")} == {
         "constants.R_codata2022",
         "constants.sigma_codata2022",
     }

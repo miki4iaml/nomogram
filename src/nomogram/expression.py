@@ -25,7 +25,7 @@ from __future__ import annotations
 import ast
 import math
 import re
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from types import MappingProxyType
@@ -493,6 +493,41 @@ class _Piece:
     high_closed: bool
 
 
+def _compares_inputs(piecewise: Any, inputs: Iterable[str]) -> bool:
+    """Whether a condition of a piecewise definition compares several inputs.
+
+    Such a definition does not cut the range of one input into intervals:
+    its conditions are taken in their order.
+
+    Raises
+    ------
+    ExpressionError
+        If it does, and a comparison of its conditions reads no input, or
+        an interval has the same variable at both ends (``a < b < a``).
+    """
+    names = frozenset(inputs)
+    read = [
+        (relation, {s.name for s in relation.free_symbols} & names)
+        for _, condition in piecewise.args
+        for relation in (
+            condition.args if isinstance(condition, sympy.And) else (condition,)
+        )
+    ]
+    if all(len(found) < 2 for _, found in read):
+        return False
+    for relation, found in read:
+        if not found:
+            msg = f"the condition {relation} reads no input"
+            raise ExpressionError(msg)
+    for _, condition in piecewise.args:
+        if isinstance(condition, sympy.And):
+            first, second = ({r.lhs, r.rhs} for r in condition.args)
+            if first == second:
+                msg = f"the condition {condition} compares the same two values twice"
+                raise ExpressionError(msg)
+    return True
+
+
 def _pieces(piecewise: Any, inputs: Iterable[str]) -> tuple[_Piece, ...]:
     """The branches of a piecewise definition, each on an interval of one input.
 
@@ -890,6 +925,86 @@ def compile_numeric(expr: Any, arguments: tuple[str, ...]) -> Callable[..., Any]
         msg = "repeated arguments: " + ", ".join(repeated)
         raise ExpressionError(msg)
     return _lambdify(expr, arguments)
+
+
+@lru_cache(maxsize=4096)
+def reading(expr: Any, name: str) -> Any:
+    """Where an expression reads a symbol: an expression, 0 where it does not.
+
+    A piecewise definition reads the symbols of its conditions, and those of
+    the piece whose condition holds. This is told from the expression, not
+    from its value: a value read may leave no trace (``x**0`` is 1 even for
+    a NaN), and a derivative of 0 does not mean that a symbol is not read.
+    """
+    if all(s.name != name for s in expr.free_symbols):
+        return sympy.S.Zero
+    if isinstance(expr, sympy.Piecewise):
+        if any(s.name == name for _, c in expr.args for s in c.free_symbols):
+            return sympy.S.One
+        return sympy.Piecewise(*((reading(piece, name), c) for piece, c in expr.args))
+    if isinstance(expr, sympy.Symbol):
+        return sympy.S.One
+    found = {reading(argument, name) for argument in expr.args} - {sympy.S.Zero}
+    if sympy.S.One in found:
+        return sympy.S.One
+    return sympy.Add(*sorted(found, key=str))
+
+
+@lru_cache(maxsize=4096)
+def poles(expr: Any) -> tuple[tuple[frozenset[str], Any], ...]:
+    """Where an expression divides by 0 or takes the logarithm of 0 inside.
+
+    ``1 / log(x)`` is 0 at 0, through an infinite logarithm. Expressions
+    that are not 0 there, each with the symbols its divisions and logarithms
+    read, under the conditions of the pieces that hold them. A number too
+    large to be written is no pole: ``1 / (exp(x) - 1)`` does tend to 0. Nor
+    is the quotient whose arc tangent is taken, or its root, infinite at a
+    right angle.
+    """
+
+    def factors(node: Any) -> Iterator[Any]:
+        for factor in sympy.Mul.make_args(node):
+            if isinstance(factor, sympy.Pow) and factor.exp.is_number:
+                yield from factors(factor.base)
+            else:
+                yield factor
+
+    def walk(node: Any) -> list[tuple[frozenset[str], Any]]:
+        if not node.free_symbols:
+            return []
+        if isinstance(node, sympy.Piecewise):
+            return [
+                (
+                    names,
+                    sympy.Piecewise(
+                        *(
+                            (part if k == active else sympy.S.Zero, condition)
+                            for k, (_, condition) in enumerate(node.args)
+                        )
+                    ),
+                )
+                for active, (piece, _) in enumerate(node.args)
+                for names, part in walk(piece)
+            ]
+        arguments = node.args
+        if isinstance(node, sympy.atan):
+            arguments = tuple(factors(node.args[0]))
+        found = [part for argument in arguments for part in walk(argument)]
+        condition = sympy.false
+        if isinstance(node, (sympy.log, log10)):
+            condition = sympy.Eq(node.args[0], 0)
+        elif isinstance(node, sympy.Pow):
+            condition = sympy.And(sympy.Eq(node.base, 0), node.exp < 0)
+        if condition != sympy.false:
+            names = frozenset(s.name for s in node.free_symbols)
+            one, zero = sympy.S.One, sympy.S.Zero
+            found.append((names, sympy.Piecewise((one, condition), (zero, True))))
+        return found
+
+    sums: dict[frozenset[str], list[Any]] = {}
+    for names, part in walk(expr):
+        sums.setdefault(names, []).append(part)
+    return tuple((names, sympy.Add(*parts)) for names, parts in sums.items())
 
 
 # A catalog compiles some 1600 expressions as it loads: a smaller cache

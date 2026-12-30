@@ -8,6 +8,65 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- A piecewise definition may compare several inputs
+  ([the guide](docs/catalog.md#piecewise-definitions)): the first condition
+  that holds gives the value.
+- The evaporation duct height of the Paulus-Jeske model in a calm: 0 below
+  0.01 knot, where its bulk Richardson number has no value.
+- A physical domain may exclude an end of its bounds (`excluded`,
+  `ValidityDomain.excluded`), where the formula divides by zero.
+- An input can name its spectral band (`Variable.band`, key `band` in the
+  catalog), by the common names of STAC
+  (`nomogram.semantics.SPECTRAL_BANDS`): the red and the near infrared of
+  an index are told apart by the search, the detection of duplicates,
+  compositions, calls, systems and `compare`, which takes a value by kind
+  and band (`"ReflectanceFactor:red"`).
+
+### Changed
+
+- **Breaking:** the physical validity domains of a formulation (an air mass
+  only with the Sun above the horizon) always apply. `basis` is now
+  `"all"`, the default, or `"physical"`, which leaves aside the domains the
+  sources state; `"stated"`, the former default, is refused with a message.
+  `outside="ignore"` still computes everywhere.
+- **Breaking:** a division by zero or an overflow gives NaN, no longer an infinity, in a
+  formulation as in a chain. So does a division by 0, or the logarithm of 0,
+  inside the expression, even where the arithmetic gives a number:
+  `exp(-1 / x)` at 0. `outside="ignore"` still gives what the arithmetic does.
+  The Obukhov length keeps its infinite value, that of a neutral atmosphere
+  (`KindBounds.infinite`).
+- A value outside a validity domain counts only where it is used. In a
+  composition and in a system, a piece of a piecewise definition that does
+  without it stands, instead of NaN; a system gives NaN for the variables
+  that use the equation outside its domain, no longer for all of them. An
+  input that the active piece does not use is no longer checked either.
+- A system without a loop solves its implicit equations in turn: the
+  maximum threshold temperature of contrail formation is given where the
+  threshold temperature has no solution, instead of NaN for both.
+
+### Fixed
+
+- Newton's method no longer gives up on a system where a variable without a
+  value is used only by an inactive piece of a piecewise definition.
+- The surface layer of COARE 3.6 is solved in dry air and in an exactly
+  neutral atmosphere, where Newton's method gave NaN; the Obukhov length of
+  the IFS from the bulk Richardson number is infinite at 0, and the heights
+  of the evaporation duct no longer depend on the sign of an infinite
+  length.
+- The evaporation duct height of the Paulus-Jeske model in unstable
+  conditions is 0 where the potential refractivity does not decrease from the
+  sea surface, as its FORTRAN listing sets it.
+- The masked values of a numpy array are NaN: they were read as if they had
+  no mask.
+- An infinite input is taken by a system as by a formulation alone.
+- A system no longer takes for a neutral atmosphere a flux that is 0 through
+  the logarithm of a roughness length of 0, and it warns of a loop it does
+  not solve even where an input the loop does not read is NaN.
+- A condition that compares the same two values twice (`a < b < a`) is
+  refused when the catalog is loaded.
+
 ## [0.12.0] - 2026-12-28
 
 Every solution of an inverse or of an implicit equation, or a plain

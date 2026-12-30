@@ -141,7 +141,7 @@ All sections are optional; a key may be defined in one file only.
 | `[formulations.<key>]`, calling others | `label`, `expression`, `calls`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `conditions`, `assumptions`, `root` (an implicit equation) |
 | `[formulations.<key>]`, a derivative | `label`, `derivative` (`of`, `with_respect_to`, optional `order`), `output` | `citations`, `note`, `matches`, `keywords` |
 | `[constants.<key>]` | `identifier`, `value`, `unit`, `description`, `reference` | `nature`, `uncertainty`, `conditions`, `definition`, `constants`, `tolerance`, `note`, `matches` |
-| `[kinds.<Name>]` | `label`, `specialization_of` (a QUDT kind, or a kind of the catalog in any family loaded) | `description`, `matches`, `scale_type` (`ratio`, `interval`), `cf_standard_names` (from the frozen CF subset, with a canonical unit of the kind's dimension), `units` (units of the parent's dimension it takes besides the parent's), `bounds` (`{ low, high, unit, criterion }`, the values its definition admits) |
+| `[kinds.<Name>]` | `label`, `specialization_of` (a QUDT kind, or a kind of the catalog in any family loaded) | `description`, `matches`, `scale_type` (`ratio`, `interval`), `cf_standard_names` (from the frozen CF subset, with a canonical unit of the kind's dimension), `units` (units of the parent's dimension it takes besides the parent's), `bounds` (`{ low, high, unit, criterion }`, the values its definition admits; with `infinite = true`, an infinite end is a value too, as the Obukhov length of a neutral atmosphere, where an infinite result is otherwise NaN) |
 | `[notations.<key>]` | `label`, `symbols` (identifier to LaTeX) | `reference` |
 | `[trade_terms.<key>]` | `term`, `language`, `meanings` | `matches` |
 | `[scales.<key>]` | `label`, `kinds` (quantity kinds it applies to, and their specializations) | `reference_scale`, `unit`, `differences` (`[reference value, reference value - value]` pairs) or `conversion` (expression of `x`), `base` (the scale a table or a conversion leads to), `bounds` (of a conversion), `convertible`, `reference`, `symbol` (short name, `"ITS-90"`), `subscript` (marks a quantity on the scale in axis labels, `"90"`), `cf_standard_names` (from the frozen CF subset), `note` |
@@ -173,8 +173,12 @@ All sections are optional; a key may be defined in one file only.
   input identifier, in the input's unit, and of the output by its
   identifier, in its unit), and optionally `criterion` and `reference`.
   One end may be open, written `inf` (`{ z = [0, inf] }` for z ≥ 0);
-  never both, a domain bounds at least one end. Bounds are closed: a
-  strict inequality is not written. A bound on the output states its
+  never both, a domain bounds at least one end. Bounds are closed, except
+  at an end where the formula has no value, which `excluded` names
+  (`"low"`, `"high"` or `"both"`): `bounds = { mu_0 = [0, 1] }` with
+  `excluded = { mu_0 = "low" }` for a division by mu_0. Values within
+  10⁻⁹ of that end, times the larger bound when it is above 1, are
+  excluded with it. A bound on the output states its
   `criterion`. A domain stated by a source belongs to its citation; so
   does the regime it gives a function for (stable, z/L > 0, or unstable,
   z/L < 0), stated on the input the source writes it with (z/L, Ri, L). A physical domain takes no `tolerance`.
@@ -206,6 +210,18 @@ All sections are optional; a key may be defined in one file only.
   at publication; weak, scales took years to be applied) or
   `inferred-from-numbers` (evidence given in the note). The scale must
   apply to the input's kind.
+- **Spectral band**: a formulation that takes one kind in several bands,
+  such as the red and the near infrared reflectances of a vegetation
+  index, names the `band` of each input (`band = "red"`). The names are
+  the common names of the STAC electro-optical extension
+  (`nomogram.semantics.SPECTRAL_BANDS`: `blue`, `green`, `red`, `nir`,
+  `swir16`, `swir22`...); the exact interval of a sensor is said in the
+  citation. Two formulations of one form in other bands are two
+  formulations; a value of one band feeds no input of another; an input
+  or an output without band, as that of a calibration, holds in any.
+  `compare` takes a value by kind and band (`"ReflectanceFactor:red"`),
+  and the search finds a band by its name or its words
+  (`input="near infrared"`).
 - Every declared identifier must be used by the expression, and every
   identifier of the expression must be declared.
 
@@ -224,6 +240,13 @@ expression = "piecewise((0, T <= T_ice), (((T - T_ice) / (T_0 - T_ice)) ** 2, T_
   numbers, coefficients or constants. No `and`, `or` or `True`: where no
   condition holds, the formulation gives NaN. Loading refuses intervals
   that overlap, are empty, or bound two inputs.
+- **Conditions may compare several inputs** (`tau <= eps_M - eps_S`, an
+  eclipse) in an explicit expression. Loading then does not check that
+  they exclude one another: the first condition that holds gives the
+  value, so their order matters. Each comparison reads an input, and
+  joins two values of one unit; loading checks it, except with
+  `fixed_units`, where the numbers are compared as they are. Such a
+  formulation is not differentiated, nor its monotonicity proven.
 - Conditions are kept as written (a last condition is not turned into
   "otherwise"), and are in the units and on the scale of the input, like
   the expression. Bounds take the unit of their input (T_ice in K when T
@@ -496,6 +519,10 @@ bounds = { t = [-40.0, 50.0] }
   apply to the values it receives and to the value it gives,
   intermediate values included: a bound on the vapour pressure an inner
   part computes is a bound on that part's inputs, whatever its shape.
+  A value outside the domains of its part counts only where it is used: a
+  piece of a [piecewise definition](#piecewise-definitions) that does
+  without it, such as a flux of 0 with the Sun below the horizon, stands;
+  where the condition itself has no value, neither has the result.
   One exception: a domain stated by a source of the composed formulation
   itself on its inputs (ITU-R P.453 for its equation 9) replaces the
   domains the sources of the parts state, since that source speaks of
@@ -884,8 +911,8 @@ A source cited for a domain or a unit must be one of the citations: the
 link is never implicit. **By default, domains of different citations
 combine by union** (a value is inside if one source says so); the
 domains of one citation apply together. Physical domains combine with no
-citation: `basis="physical"` applies them alone, `basis="all"` with the
-stated ones. Bounds on the output combine apart from those on the inputs: the
+citation and always apply: with the stated ones by default
+(`basis="all"`), alone with `basis="physical"`. Bounds on the output combine apart from those on the inputs: the
 union runs on the inputs over the citations that bound them, and on the
 output over those that bound it, and a value is outside if either
 places it there. A source that only bounds the output thus never widens
@@ -1038,8 +1065,8 @@ bounds = { low = 0, high = inf, unit = "M", criterion = "A height above the sea 
   is); beyond the conversion, it is compared as it is, which bounds
   holding on every scale (0 K) do rightly. A numerical inverse applies
   the bounds of its own variables, as a closed form does.
-- A signed quantity has none (a component of the wind, a gradient, an
-  Obukhov length, a scale of the surface layer), nor a general kind
+- A signed quantity has none (a component of the wind, a gradient, a
+  scale of the surface layer), nor a general kind
   whose values may be negative in some medium: the pressure (a liquid
   under tension), the latent heat of fusion (helium 3 below 0.3 K), the
   height and the altitude (below their reference), a plane angle (which
@@ -1372,6 +1399,11 @@ reference = "coare36"
   otherwise in the system (`bind = { u = "T" }`). A variable given by one
   equation and taken by another must be of a kind that may feed it, in a
   unit of the same dimension; no two equations give the same variable.
+- **Validity domains** apply to the values each equation takes and gives.
+  With `outside="nan"`, a variable is NaN where its equation is outside
+  one, and where it uses a variable that is NaN: every variable of a loop
+  that needs it, but neither those computed before it nor an inactive
+  piece of a [piecewise definition](#piecewise-definitions).
 - **`outside`**: the source's own practice for the domains of an
   equation, in place of the option of `evaluate`: `"ignore"` where the
   source takes a value beyond them, which the note says.

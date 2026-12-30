@@ -314,12 +314,14 @@ def _alike(shape: Any, other: Any) -> bool:
 
 
 def _input_groups(formulation: Formulation) -> dict[tuple[str, str], list[str]]:
-    """The identifiers of the inputs, by quantity kind and unit."""
+    """The identifiers of the inputs, by quantity kind, with its band when it
+    has one, and unit: the red and the near infrared are not exchanged."""
     groups: dict[tuple[str, str], list[str]] = {}
     for variable in formulation.inputs:
-        groups.setdefault((variable.kind, variable.unit), []).append(
-            variable.identifier
-        )
+        kind = variable.kind
+        if variable.band is not None:
+            kind = f"{kind}:{variable.band}"
+        groups.setdefault((kind, variable.unit), []).append(variable.identifier)
     return groups
 
 
@@ -331,9 +333,10 @@ def _head(formulation: Formulation, *, keep_coefficients: bool = True) -> str:
     canonical expression is needed only where heads meet.
     """
     groups = _input_groups(formulation)
+    output = formulation.output
     parts = [
-        formulation.output.kind,
-        formulation.output.unit,
+        output.kind if output.band is None else f"{output.kind}:{output.band}",
+        output.unit,
         str(formulation.fixed_units),
     ]
     if formulation.implicit:
@@ -382,19 +385,22 @@ def form(formulation: Formulation) -> str:
 def match_inputs(subject: Formulation, other: Formulation) -> dict[str, str]:
     """Which input of the subject feeds each input of the object.
 
-    By identifier first, then by quantity kind when a single input of the
-    subject has a matching kind (a Celsius temperature feeds a
-    thermodynamic one). An input left without match is absent from the
-    result.
+    By identifier first, in the same spectral band, then by quantity kind
+    when a single input of the subject has a matching kind (a Celsius
+    temperature feeds a thermodynamic one). An input left without match is
+    absent from the result.
     """
     names = {v.identifier: v for v in subject.inputs}
     matched = {}
     for variable in other.inputs:
-        if variable.identifier in names:
+        same = names.get(variable.identifier)
+        if same is not None and same.same_band(variable):
             matched[variable.identifier] = variable.identifier
             continue
         candidates = [
-            v.identifier for v in subject.inputs if same_state(v.kind, variable.kind)
+            v.identifier
+            for v in subject.inputs
+            if same_state(v.kind, variable.kind) and v.same_band(variable)
         ]
         if len(candidates) == 1:
             matched[variable.identifier] = candidates[0]

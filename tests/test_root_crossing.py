@@ -578,9 +578,11 @@ def test_in_air_supersaturated_over_water_l2_does_not_exist() -> None:
     wet: dict[str, Any] = {**TABLE_3, "U": Q_(1.01, "")}
     # L1 is then the only root: a count from the bottom would give it for L2.
     with pytest.warns(RootWarning, match="no root where left - right is falling"):
-        assert math.isnan(L2.evaluate(**wet).magnitude)
+        assert math.isnan(L2.evaluate(**wet, outside="ignore").magnitude)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+        # U is at most 1 for L2, a physical domain: no root is sought.
+        assert math.isnan(L2.evaluate(**wet).magnitude)
         assert L1.evaluate(**wet).to("K").magnitude > 235.0
 
 

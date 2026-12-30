@@ -434,9 +434,7 @@ def test_the_options_on_a_set_partly_outside() -> None:
         assert math.isnan(value)
 
 
-@pytest.mark.parametrize(
-    ("basis", "low"), [("stated", 270.0), ("physical", 250.0), ("all", 270.0)]
-)
+@pytest.mark.parametrize(("basis", "low"), [("physical", 250.0), ("all", 270.0)])
 def test_the_basis_of_the_domains_that_cut_a_plateau(basis: Any, low: float) -> None:
     found = probe("bounds = { x = [270.0, 400.0] }")
     solved = found.solutions(y=Q_(300.0, "K"), basis=basis)

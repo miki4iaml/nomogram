@@ -671,6 +671,9 @@ def _carried(
                 domain.criterion,
                 domain.reference,
                 MappingProxyType(tolerance),
+                excluded=MappingProxyType(
+                    {k: v for k, v in domain.excluded.items() if k == identifier}
+                ),
             )
         )
     return tuple(carried)

@@ -55,3 +55,12 @@ Standard names and canonical units are extracted from the
 [CF standard name table](https://cfconventions.org/Data/cf-standard-names/96/build/cf-standard-name-table.html)
 version 96, published under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+## Names of the spectral bands
+
+The names and usual ranges of the spectral bands
+(`nomogram.semantics.SPECTRAL_BANDS`) are the common band names of the
+[electro-optical extension of STAC](https://github.com/stac-extensions/eo),
+licensed under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), read on
+2026-12-29; the words that describe them are nomogram's.

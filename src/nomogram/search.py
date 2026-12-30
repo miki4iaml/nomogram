@@ -42,6 +42,7 @@ from functools import lru_cache
 from typing import TYPE_CHECKING, Any, overload
 
 from nomogram.model import Formulation, _origin
+from nomogram.semantics import SPECTRAL_BANDS
 
 if TYPE_CHECKING:
     from nomogram.catalog import Catalog
@@ -91,7 +92,10 @@ FIELDS: Mapping[str, str] = {
         "symbol, UCUM code, label or pint expression, compared whole"
     ),
     "output": "the output variable of a formulation: identifier, symbols, kind, description",
-    "input": "an input variable of a formulation: identifier, symbols, kind, description",
+    "input": (
+        "an input variable of a formulation: identifier, symbols, kind, "
+        "description, spectral band"
+    ),
     "variable": "any variable, coefficient or constant of a formulation",
     "symbol": "a symbol of a formulation, as written by a notation (see notation=)",
     "notation": (
@@ -341,7 +345,14 @@ def _written_symbols(
 def _variable_words(
     catalog: Catalog, formulation: Formulation, variable: Variable
 ) -> frozenset[str]:
-    found = words(_join(variable.description, _kind_text(catalog, variable.kind)))
+    band = SPECTRAL_BANDS.get(variable.band or "")
+    found = words(
+        _join(
+            variable.description,
+            _kind_text(catalog, variable.kind),
+            *(() if band is None else (band.name, band.label)),
+        )
+    )
     for _, tex in _symbols_of(catalog, formulation, variable.identifier):
         found |= _symbol_words(tex)
     return found

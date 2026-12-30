@@ -343,7 +343,8 @@ note = "Cited by the IFS (CY49R1, Part IV, 3.9.6) for the liminal contrast of 0.
 [kinds.ObukhovLength]
 label = "Obukhov Length"
 specialization_of = "Length"
-description = "Length scale of the surface layer of a fluid, air or sea water, comparing the production of turbulence by shear to that by buoyancy (Monin-Obukhov similarity): negative in unstable conditions, positive in stable ones."
+description = "Length scale of the surface layer of a fluid, air or sea water, comparing the production of turbulence by shear to that by buoyancy (Monin-Obukhov similarity): negative in unstable conditions, positive in stable ones, infinite in neutral ones."
+bounds = { low = -inf, high = inf, unit = "M", infinite = true, criterion = "Without a flux of buoyancy, the neutral stratification, the length is infinite, and z/L is 0." }
 matches = [
   { target = "http://www.wikidata.org/entity/Q3110303", relation = "narrow", verified = 2026-11-04 },
 ]
@@ -1811,7 +1812,7 @@ label = "Obukhov length from the bulk Richardson number of the lowest model leve
 expression = "Ri_b == z_n / L * (ln((z_n + z_0M) / z_0H) - Psi_H(zeta=(z_n + z_0M) / L) + Psi_H(zeta=z_0H / L)) / (ln((z_n + z_0M) / z_0M) - Psi_M(zeta=(z_n + z_0M) / L) + Psi_M(zeta=z_0M / L))**2"
 calls = { Psi_M = "ecmwf_ifs_profile_function_momentum", Psi_H = "ecmwf_ifs_profile_function_heat" }
 fixed_units = false
-note = "Equation 3.25, which the IFS solves for zeta by Newton iterations from a first guess of the previous time step; solved here for the Obukhov length, which the arguments of the profile functions hold. The source writes the factor zeta without defining it there: z_n/L, the bulk Richardson number of equation 3.26 being taken at z_n, as Beljaars (1992) writes z_1/L (equation 99, beljaars1992_bulk_richardson_number_lowest_level). Neutral conditions, Ri_b = 0, have no finite root: NaN."
+note = "Equation 3.25, which the IFS solves for zeta by Newton iterations from a first guess of the previous time step; solved here for the Obukhov length, which the arguments of the profile functions hold. The source writes the factor zeta without defining it there: z_n/L, the bulk Richardson number of equation 3.26 being taken at z_n, as Beljaars (1992) writes z_1/L (equation 99, beljaars1992_bulk_richardson_number_lowest_level). Neutral conditions, Ri_b = 0, have no finite root: L is infinite."
 output = { identifier = "L", kind = "ObukhovLength", unit = "M", description = "Obukhov length" }
 inputs = [
   { identifier = "Ri_b", kind = "BulkRichardsonNumber", unit = "UNITLESS", description = "Bulk Richardson number of the lowest model level" },
