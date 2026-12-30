@@ -119,6 +119,17 @@ and this project adheres to
   static energy, for a closed and for an open system, and the form the
   model conserves; the specific heat and the virtual temperature of air with
   cloud and precipitation; the enthalpy flux at the surface.
+- Family `rain`: the number of raindrops by diameter in the distributions of
+  Marshall and Palmer (1948), Joss et al. (1968), Moumouni et al. (2021,
+  Benin) and Kelkar (1961, the monsoon at Poona), and their mean diameters;
+  the fall speed and the axis ratio of a drop; the radar equation, the
+  height, the range and the velocity limits of a radar beam; ten relations
+  between the reflectivity factor and the rate of rain, snow or hail (FMH-11);
+  the rain rate from a polarimetric radar (JPOLE); the coefficients of the
+  attenuation of radio waves by rain (ITU-R P.838-3); the start of the rain
+  in a cloud; its kinetic energy (RUSLE2). Some references are marked
+  `to-confirm`. The units mm, mm-1, mm/h, mm6/m3, degree/km, s-1, W, J/m3 and
+  MJ/(ha mm).
 
 ### Changed
 

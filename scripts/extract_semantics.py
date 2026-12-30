@@ -812,6 +812,39 @@ KINDS: dict[str, KindSpec] = {
         bounds=(0.0, None, "HZ", _NEVER_NEGATIVE.format(what="frequency")),
         checked="2026-12-29",
     ),
+    # The parent of the rate of precipitation (rain family), in mm/h, a unit
+    # QUDT gives to Velocity.
+    "VolumetricFlux": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("MilliM-PER-HR", "M-PER-SEC"),
+        checked="2026-12-30",
+    ),
+    # The size of a drop, in mm.
+    "Diameter": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("M", "MilliM"),
+        bounds=(0.0, None, "M", _NEVER_NEGATIVE.format(what="length")),
+        checked="2026-12-30",
+    ),
+    # The parent of the specific differential phase of a radar, which adds
+    # degree per kilometre to the rad/m of QUDT.
+    "PhaseCoefficient": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("DEG-PER-KiloM",),
+        checked="2026-12-30",
+    ),
+    # The power a radar transmits and the power it receives.
+    "Power": KindSpec("ratio", delta=False, checked="2026-12-30"),
+    # The parent of the rates at which cloud water turns into rain, in mass
+    # per mass of air and per second.
+    "InverseTime": KindSpec(
+        "ratio", delta=False, added_units=("PER-SEC",), checked="2026-12-30"
+    ),
+    # The parent of the kinetic energy of rain per area and depth of water.
+    "EnergyDensity": KindSpec("ratio", delta=False, checked="2026-12-30"),
 }
 
 
@@ -849,6 +882,38 @@ LOCAL_UNITS: dict[str, LocalUnit] = {
         ucum="g.kg-1.K-1",
         pint="g/kg/K",
         kinds=("InverseTemperature",),
+    ),
+    # The radar reflectivity factor, a sum of sixth powers of diameters per
+    # volume (FMH-11 Part B, equation 5-2). QUDT 3.5.5 has none.
+    "MilliM6-PER-M3": LocalUnit(
+        label="Millimetre to the Sixth Power per Cubic Metre",
+        symbol="mm⁶/m³",
+        dimension_vector="A0E0L3I0M0H0T0D0",
+        multiplier=1e-18,
+        ucum="mm6.m-3",
+        pint="mm^6/m^3",
+        kinds=("Volume",),
+    ),
+    # The specific differential phase of a radar. QUDT 3.5.5 has DEG-PER-M.
+    "DEG-PER-KiloM": LocalUnit(
+        label="Degree per Kilometre",
+        symbol="°/km",
+        dimension_vector="A0E0L-1I0M0H0T0D0",
+        multiplier=1.7453292519943295e-05,
+        ucum="deg.km-1",
+        pint="degree/km",
+        kinds=("PhaseCoefficient",),
+    ),
+    # The kinetic energy of rain per hectare and millimetre of water
+    # (RUSLE2, equation 3.14).
+    "MegaJ-PER-HA-MilliM": LocalUnit(
+        label="Megajoule per Hectare Millimetre",
+        symbol="MJ/(ha·mm)",
+        dimension_vector="A0E0L-1I0M1H0T-2D0",
+        multiplier=100000.0,
+        ucum="MJ.har-1.mm-1",
+        pint="MJ/(hectare*mm)",
+        kinds=("EnergyDensity",),
     ),
 }
 
@@ -975,6 +1040,13 @@ UNITS: dict[str, str] = {
     # The liquid water path of a cloud.
     "GM-PER-M2": "g/m^2",
     "MicroMOL-PER-M2-SEC": "umol/(m^2*s)",
+    # Rain and weather radar (rain family).
+    "MilliM": "mm",
+    "PER-MilliM": "1/mm",
+    "MilliM-PER-HR": "mm/hour",
+    "PER-SEC": "1/s",
+    "W": "W",
+    "J-PER-M3": "J/m^3",
 }
 
 #: Date the links of a unit added after the extraction date of the
@@ -1012,7 +1084,20 @@ UNITS_CHECKED: dict[str, str] = dict.fromkeys(
         "MicroMOL-PER-M2-SEC",
     ),
     "2026-12-29",
-) | dict.fromkeys(("MicroGM-PER-M3", "PER-M3", "PER-CentiM3"), "2026-12-30")
+) | dict.fromkeys(
+    (
+        "MicroGM-PER-M3",
+        "PER-M3",
+        "PER-CentiM3",
+        "MilliM",
+        "PER-MilliM",
+        "MilliM-PER-HR",
+        "PER-SEC",
+        "W",
+        "J-PER-M3",
+    ),
+    "2026-12-30",
+)
 
 #: CF standard names of conventional scales (catalog `[scales]`), kept
 #: in the frozen subset so that the catalog can check them.
@@ -1136,6 +1221,10 @@ LOCAL_KIND_CF_NAMES: tuple[str, ...] = (
     "effective_radius_of_stratiform_cloud_ice_particles",
     "volume_extinction_coefficient_of_radiative_flux_in_air_due_to_cloud_particles",
     "cloud_area_fraction_in_atmosphere_layer",
+    # Rain (rain family).
+    "lwe_precipitation_rate",
+    "rainfall_rate",
+    "lwe_snowfall_rate",
 )
 
 #: Labels nomogram displays instead of QUDT's, with the reason.
@@ -1170,6 +1259,9 @@ SYMBOLS: dict[str, str] = {
     # And "/m³" and "/cm³", m⁻³ and cm⁻³ for the SI Brochure.
     "PER-M3": "m⁻³",
     "PER-CentiM3": "cm⁻³",
+    # And "/mm" and "/s", mm⁻¹ and s⁻¹ for the SI Brochure.
+    "PER-MilliM": "mm⁻¹",
+    "PER-SEC": "s⁻¹",
 }
 
 #: QUDT's ``wikidataMatch`` is a plain annotation, not a SKOS mapping

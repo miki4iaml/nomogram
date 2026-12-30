@@ -95,8 +95,8 @@ scales, notation conventions), **pure** families holding one domain
 `boundary-layer`, `evaporation-duct`, `contrail`, `radiation`,
 `geodesy`, `sun-moon-geometry`, `surface-radiation`, `atmospheric-optics`,
 `moonlight`, `sky-radiation`, `multispectral`,
-`land-surface-temperature`, `clouds`), and **aggregates** holding no entry, only
-`requires` (`humidity`). An entry belongs to the family of its file:
+`land-surface-temperature`, `clouds`, `rain`), and **aggregates** holding no
+entry, only `requires` (`humidity`). An entry belongs to the family of its file:
 nothing is written in the entry itself. `catalog()` loads every family;
 `catalog("water-vapour")` loads one family with the families it requires.
 
@@ -156,9 +156,10 @@ All sections are optional; a key may be defined in one file only.
 
 - **`output` and `inputs`** are variables: `identifier` (used in the
   expression), `kind` (a quantity kind), `unit` (a QUDT unit name, or
-  one of the units QUDT lacks that the extraction script declares, one
-  since QUDT 3.5.4, g/(kg K), `GM-PER-KiloGM-K`) and `description`. The unit must apply to the
-  kind.
+  one of the units QUDT lacks that the extraction script declares
+  (`LOCAL_UNITS`: g/(kg K), `GM-PER-KiloGM-K`; mm⁶/m³, `MilliM6-PER-M3`;
+  °/km, `DEG-PER-KiloM`; MJ/(ha mm), `MegaJ-PER-HA-MilliM`) and
+  `description`. The unit must apply to the kind.
 - **`fixed_units`**: `true` when the coefficients only hold in the
   declared units (most empirical fits, such as the Magnus form). Inputs
   are then converted to the declared unit and scale before evaluation;

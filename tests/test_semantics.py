@@ -137,7 +137,7 @@ def test_radio_refractivity_kinds_and_units() -> None:
         "PPM",
         "UNITLESS",
     }
-    lengths = {"M", "KiloM", "FT", "MicroM", "NanoM", "AU"}
+    lengths = {"M", "KiloM", "FT", "MilliM", "MicroM", "NanoM", "AU"}
     assert set(kinds["Height"].applicable_units) == lengths
     assert kinds["Height"].cf_standard_names == ("height",)
     # ppm, as ITU-R P.453 and QUDT (since 3.5.4) write it.
@@ -163,7 +163,7 @@ def test_a_dew_point_is_given_in_degc_or_in_k() -> None:
 
 def test_kinds_of_vertical_coordinates_and_of_the_wind() -> None:
     kinds = CATALOG.quantity_kinds
-    lengths = {"M", "KiloM", "FT", "MicroM", "NanoM", "AU"}
+    lengths = {"M", "KiloM", "FT", "MilliM", "MicroM", "NanoM", "AU"}
     assert set(kinds["Length"].applicable_units) == lengths
     assert kinds["AccelerationOfGravity"].applicable_units == ("M-PER-SEC2",)
     assert kinds["TemperatureGradient"].applicable_units == ("K-PER-M",)
@@ -234,8 +234,9 @@ def test_links_of_qudt_to_the_si_and_to_wikidata() -> None:
     # 23 with QUDT 3.5.4, and those of Force and the newton, kept for the
     # thrust of the criterion of contrail formation; then those of the
     # black body (the hertz, its frequency...) and of the light of the Moon
-    # (the lux, the steradian...), and of the mass concentration.
-    assert sum(m.target.startswith(si) for m in links) == 40
+    # (the lux, the steradian...), of the mass concentration, and of the
+    # power (the watt...).
+    assert sum(m.target.startswith(si) for m in links) == 43
     # The per mille's own item since QUDT 3.5.4, no longer the percent's.
     assert [m.target for m in CATALOG.units["PERMILLE"].matches] == [
         "http://www.wikidata.org/entity/Q181011"

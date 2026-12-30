@@ -51,6 +51,8 @@ NEEDED = {
     ("fao56_net_outgoing_longwave_radiation", "a_1"),
     ("fao56_net_outgoing_longwave_radiation", "a_c"),
     ("bodhaine1999_rayleigh_optical_depth", "a_0"),
+    # The density of water times the number of drops, whose unit follows.
+    ("marshall_palmer1948_rain_water_content", "rho_w"),
     # Ratios of distances: the unit of one length must be declared.
     ("van_flandern1979_earth_moon_distance", "r_0"),
     ("miller_turner2008_full_moon_irradiance", "R_s0"),

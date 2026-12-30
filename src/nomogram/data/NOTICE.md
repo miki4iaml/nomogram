@@ -35,9 +35,11 @@ air); the kinds a kind does not feed although QUDT makes it their
 specialization (`never_feeds`: the pressure altitude, for the geopotential
 height); and, when QUDT lacks them, units (`LOCAL_UNITS`) and provisional
 kinds (`LOCAL_KINDS`, with the pull request that proposes each to QUDT,
-`pending`), written with `"iri": null`: one unit, g/(kg·K),
+`pending`), written with `"iri": null`: four units, g/(kg·K),
 `GM-PER-KiloGM-K`, for the moisture the exhaust of an aircraft adds per
-degree, and no provisional kind since QUDT 3.5.5, which holds the two
+degree, mm⁶/m³, `MilliM6-PER-M3`, and °/km, `DEG-PER-KiloM`, for weather
+radars, MJ/(ha·mm), `MegaJ-PER-HA-MilliM`, for the kinetic energy of rain,
+and no provisional kind since QUDT 3.5.5, which holds the two
 slopes of the criterion of contrail formation, `MixingLineSlope` and
 `SaturationVapourPressureSlope`.
 

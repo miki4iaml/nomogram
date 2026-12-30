@@ -164,6 +164,14 @@
       "canonical_units": "degree_east",
       "pint": "degree"
     },
+    "lwe_precipitation_rate": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
+    },
+    "lwe_snowfall_rate": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
+    },
     "magnitude_of_surface_downward_stress": {
       "canonical_units": "Pa",
       "pint": "Pa"
@@ -247,6 +255,10 @@
     "radiation_wavelength": {
       "canonical_units": "m",
       "pint": "m"
+    },
+    "rainfall_rate": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
     },
     "relative_humidity": {
       "canonical_units": "1",
@@ -547,6 +559,7 @@
         "KiloM",
         "M",
         "MicroM",
+        "MilliM",
         "NanoM"
       ],
       "bounds": null,
@@ -613,7 +626,8 @@
       "applicable_units": [
         "PER-CentiM",
         "PER-KiloM",
-        "PER-M"
+        "PER-M",
+        "PER-MilliM"
       ],
       "bounds": {
         "criterion": "An attenuation, never negative in a passive medium.",
@@ -662,6 +676,7 @@
         "KiloM",
         "M",
         "MicroM",
+        "MilliM",
         "NanoM"
       ],
       "bounds": null,
@@ -843,6 +858,39 @@
       "scale_type": "interval",
       "specialization_of": "Temperature"
     },
+    "Diameter": {
+      "added_units": [],
+      "applicable_units": [
+        "AU",
+        "FT",
+        "KiloM",
+        "M",
+        "MicroM",
+        "MilliM",
+        "NanoM"
+      ],
+      "bounds": {
+        "criterion": "A length, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "M"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Diameter",
+      "label": "Diameter",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q37221",
+          "verified": "2026-12-30"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "Length"
+    },
     "DimensionlessRatio": {
       "added_units": [],
       "applicable_units": [
@@ -870,6 +918,7 @@
         "KiloM",
         "M",
         "MicroM",
+        "MilliM",
         "NanoM"
       ],
       "bounds": null,
@@ -971,6 +1020,34 @@
       "scale_type": "ratio",
       "specialization_of": null
     },
+    "EnergyDensity": {
+      "added_units": [],
+      "applicable_units": [
+        "J-PER-M3",
+        "MegaJ-PER-HA-MilliM"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-1I0M1H0T-2D0",
+      "iri": "http://qudt.org/vocab/quantitykind/EnergyDensity",
+      "label": "Energy Density",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q828402",
+          "verified": "2026-12-30"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/ENGD",
+          "verified": "2026-12-30"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
     "Force": {
       "added_units": [],
       "applicable_units": [
@@ -1004,6 +1081,7 @@
       "applicable_units": [
         "GigaHZ",
         "HZ",
+        "PER-SEC",
         "TeraHZ"
       ],
       "bounds": {
@@ -1076,6 +1154,7 @@
         "KiloM",
         "M",
         "MicroM",
+        "MilliM",
         "NanoM"
       ],
       "bounds": null,
@@ -1148,6 +1227,7 @@
         "KiloM",
         "M",
         "MicroM",
+        "MilliM",
         "NanoM"
       ],
       "bounds": null,
@@ -1211,6 +1291,7 @@
         "PER-CentiM",
         "PER-KiloM",
         "PER-M",
+        "PER-MilliM",
         "PPM-PER-M"
       ],
       "bounds": null,
@@ -1262,6 +1343,30 @@
           "relation": "close",
           "target": "http://www.wikidata.org/entity/Q107028650",
           "verified": "2026-12-26"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "InverseTime": {
+      "added_units": [
+        "PER-SEC"
+      ],
+      "applicable_units": [
+        "PER-SEC"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/InverseTime",
+      "label": "Inverse Time",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q98690850",
+          "verified": "2026-12-30"
         }
       ],
       "never_feeds": [],
@@ -1375,6 +1480,7 @@
         "KiloM",
         "M",
         "MicroM",
+        "MilliM",
         "NanoM"
       ],
       "bounds": null,
@@ -1846,6 +1952,31 @@
       "scale_type": "ratio",
       "specialization_of": null
     },
+    "PhaseCoefficient": {
+      "added_units": [],
+      "applicable_units": [
+        "DEG-PER-KiloM",
+        "PER-KiloM",
+        "PER-M",
+        "PER-MilliM"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/PhaseCoefficient",
+      "label": "Phase Coefficient",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q32745742",
+          "verified": "2026-12-30"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
     "PhotosyntheticPhotonFluxDensity": {
       "added_units": [],
       "applicable_units": [
@@ -1883,6 +2014,33 @@
           "relation": "exact",
           "target": "https://si-digital-framework.org/quantities/ANGP",
           "verified": "2026-12-26"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "Power": {
+      "added_units": [],
+      "applicable_units": [
+        "W"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L2I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Power",
+      "label": "Power",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q25342",
+          "verified": "2026-12-30"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/POWR",
+          "verified": "2026-12-30"
         }
       ],
       "never_feeds": [],
@@ -1969,6 +2127,7 @@
         "KiloM",
         "M",
         "MicroM",
+        "MilliM",
         "NanoM"
       ],
       "bounds": null,
@@ -2780,7 +2939,8 @@
       "added_units": [],
       "applicable_units": [
         "KN",
-        "M-PER-SEC"
+        "M-PER-SEC",
+        "MilliM-PER-HR"
       ],
       "bounds": null,
       "delta": false,
@@ -2818,7 +2978,8 @@
       "added_units": [],
       "applicable_units": [
         "L",
-        "M3"
+        "M3",
+        "MilliM6-PER-M3"
       ],
       "bounds": {
         "criterion": "A volume, never negative by its definition.",
@@ -2847,6 +3008,26 @@
       "scale_type": "ratio",
       "specialization_of": null
     },
+    "VolumetricFlux": {
+      "added_units": [
+        "M-PER-SEC",
+        "MilliM-PER-HR"
+      ],
+      "applicable_units": [
+        "M-PER-SEC",
+        "MilliM-PER-HR"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L1I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/VolumetricFlux",
+      "label": "Volumetric Flux",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
     "Wavelength": {
       "added_units": [],
       "applicable_units": [
@@ -2855,6 +3036,7 @@
         "KiloM",
         "M",
         "MicroM",
+        "MilliM",
         "NanoM"
       ],
       "bounds": {
@@ -3095,6 +3277,18 @@
       "symbol": "\u00b0",
       "ucum": "deg",
       "udunits": "\u00b0"
+    },
+    "DEG-PER-KiloM": {
+      "dimension_vector": "A0E0L-1I0M0H0T0D0",
+      "iri": null,
+      "label": "Degree per Kilometre",
+      "matches": [],
+      "multiplier": 1.7453292519943296e-05,
+      "offset": 0.0,
+      "pint": "degree/km",
+      "symbol": "\u00b0/km",
+      "ucum": "deg.km-1",
+      "udunits": null
     },
     "DEG_C": {
       "dimension_vector": "A0E0L0I0M0H1T0D0",
@@ -3439,6 +3633,24 @@
       "pint": "J/(kg*K)",
       "symbol": "J/(kg\u00b7K)",
       "ucum": "J.kg-1.K-1",
+      "udunits": null
+    },
+    "J-PER-M3": {
+      "dimension_vector": "A0E0L-1I0M1H0T-2D0",
+      "iri": "http://qudt.org/vocab/unit/J-PER-M3",
+      "label": "Joule per Cubic Metre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q69424806",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "J/m^3",
+      "symbol": "J/m\u00b3",
+      "ucum": "J.m-3",
       "udunits": null
     },
     "J-PER-MOL-K": {
@@ -4022,6 +4234,18 @@
       "ucum": "mol.kg-1",
       "udunits": null
     },
+    "MegaJ-PER-HA-MilliM": {
+      "dimension_vector": "A0E0L-1I0M1H0T-2D0",
+      "iri": null,
+      "label": "Megajoule per Hectare Millimetre",
+      "matches": [],
+      "multiplier": 100000.0,
+      "offset": 0.0,
+      "pint": "MJ/(hectare*mm)",
+      "symbol": "MJ/(ha\u00b7mm)",
+      "ucum": "MJ.har-1.mm-1",
+      "udunits": null
+    },
     "MegaJ-PER-KiloGM": {
       "dimension_vector": "A0E0L2I0M0H0T-2D0",
       "iri": "http://qudt.org/vocab/unit/MegaJ-PER-KiloGM",
@@ -4098,6 +4322,54 @@
       "pint": "umol/(m^2*s)",
       "symbol": "\u03bcmol/(m\u00b2\u00b7s)",
       "ucum": "umol.m-2.s-1",
+      "udunits": null
+    },
+    "MilliM": {
+      "dimension_vector": "A0E0L1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/MilliM",
+      "label": "Millimetre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q174789",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 0.001,
+      "offset": 0.0,
+      "pint": "mm",
+      "symbol": "mm",
+      "ucum": "mm",
+      "udunits": null
+    },
+    "MilliM-PER-HR": {
+      "dimension_vector": "A0E0L1I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/MilliM-PER-HR",
+      "label": "Millimetre per Hour",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q104907383",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 2.7777777777777776e-07,
+      "offset": 0.0,
+      "pint": "mm/hour",
+      "symbol": "mm/h",
+      "ucum": "mm.h-1",
+      "udunits": null
+    },
+    "MilliM6-PER-M3": {
+      "dimension_vector": "A0E0L3I0M0H0T0D0",
+      "iri": null,
+      "label": "Millimetre to the Sixth Power per Cubic Metre",
+      "matches": [],
+      "multiplier": 1e-18,
+      "offset": 0.0,
+      "pint": "mm^6/m^3",
+      "symbol": "mm\u2076/m\u00b3",
+      "ucum": "mm6.m-3",
       "udunits": null
     },
     "MilliM_HG": {
@@ -4344,6 +4616,42 @@
       "ucum": "mol-1",
       "udunits": null
     },
+    "PER-MilliM": {
+      "dimension_vector": "A0E0L-1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/PER-MilliM",
+      "label": "Reciprocal Millimetre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q107244316",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 1000.0,
+      "offset": 0.0,
+      "pint": "1/mm",
+      "symbol": "mm\u207b\u00b9",
+      "ucum": "mm-1",
+      "udunits": null
+    },
+    "PER-SEC": {
+      "dimension_vector": "A0E0L0I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/PER-SEC",
+      "label": "Reciprocal Second",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q6137407",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "1/s",
+      "symbol": "s\u207b\u00b9",
+      "ucum": "s-1",
+      "udunits": null
+    },
     "PER-SEC2": {
       "dimension_vector": "A0E0L0I0M0H0T-2D0",
       "iri": "http://qudt.org/vocab/unit/PER-SEC2",
@@ -4550,6 +4858,29 @@
       "symbol": "1",
       "ucum": null,
       "udunits": null
+    },
+    "W": {
+      "dimension_vector": "A0E0L2I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/unit/W",
+      "label": "Watt",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q25236",
+          "verified": "2026-12-30"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/SI/units/watt",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "W",
+      "symbol": "W",
+      "ucum": "W",
+      "udunits": "W"
     },
     "W-PER-M-K": {
       "dimension_vector": "A0E0L1I0M1H-1T-3D0",
