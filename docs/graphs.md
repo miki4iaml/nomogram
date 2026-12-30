@@ -105,7 +105,8 @@ label and the reference of the formulation (`nomogram:formulation`),
 and their `nomogram:rank` in that order. Then the variables,
 `variables.` and their name, each with its `role`, its kind, unit and
 unit symbol (`nomogram:kind`, `nomogram:unit`,
-`nomogram:unit_symbol`):
+`nomogram:unit_symbol`), and its spectral band where it has one
+(`nomogram:band`):
 
 | Role | The variable |
 |---|---|
@@ -187,7 +188,8 @@ agreed with protee:
   attribute whose values the document declares (`origin`, `role`);
   nomogram's own keys take its prefix (`nomogram:rank`,
   `nomogram:formulation`, `nomogram:outside`, `nomogram:kind`,
-  `nomogram:unit`, `nomogram:unit_symbol`, `nomogram:verified`,
+  `nomogram:unit`, `nomogram:unit_symbol`, `nomogram:band`,
+  `nomogram:verified`,
   `nomogram:pending`, `nomogram:iterations`, `nomogram:method`, and
   `nomogram:reference` in `graph`), and a consumer keeps them.
 

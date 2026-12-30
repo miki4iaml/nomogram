@@ -158,7 +158,7 @@ notation = { Delta_N_p = '\Delta N_p' }
 label = "Bulk Richardson number of Jeske, wind in knots (Paulus 1989, NOSC TD 1596)"
 expression = "c * z_1 * (T_a - T_s) / (T_a * u ** 2)"
 fixed_units = true
-note = "Step 2, equation A-4 with g = 9.8 m s-2 and the profile coefficient Gamma of about 0.1 (A-5), the wind in knots: g/(Gamma (0.5144 m/s per knot)^2) = 370, against the 369 printed (computed by nomogram). The model restricts Ri_b to 1 at most (step 2), a step of the algorithm, not a validity domain. Below 0.01 knot, the model sets the evaporation duct height to 0 (step 1); its FORTRAN listing also raises the wind to 1 knot at least (appendix D, p. D-3), which the text does not say."
+note = "Step 2, equation A-4 with g = 9.8 m s-2 and the profile coefficient Gamma of about 0.1 (A-5), the wind in knots: g/(Gamma (0.5144 m/s per knot)^2) = 370, against the 369 printed (computed by nomogram). The model restricts Ri_b to 1 at most (step 2), a step of the algorithm, not a validity domain. Below 0.01 knot, the model sets the evaporation duct height to 0 (step 1, paulus1989_evaporation_duct_height_of_wind); its FORTRAN listing also raises the wind to 1 knot at least (appendix D, p. D-3), which the text does not say."
 output = { identifier = "Ri_b", kind = "BulkRichardsonNumberOverProfileCoefficient", unit = "UNITLESS", description = "Bulk Richardson number of Jeske" }
 inputs = [
   { identifier = "T_a", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature at the reference height" },
@@ -298,16 +298,16 @@ criterion = "Limits of the output of the model (Table 1): an evaporation duct he
 
 [formulations.paulus1989_evaporation_duct_height_unstable]
 label = "Evaporation duct height, unstable conditions (Paulus-Jeske, NOSC TD 1596)"
-expression = "((b_1 * (ln(z_1 / z_0) - Psi_H) / Delta_N_p) ** 4 - 4 * beta / L * (b_1 * (ln(z_1 / z_0) - Psi_H) / Delta_N_p) ** 3) ** (-1 / 4)"
+expression = "piecewise((delta_0, Delta_N_p >= 0), (((b_1 * (ln(z_1 / z_0) - Psi_H) / Delta_N_p) ** 4 - 4 * beta / L * (b_1 * (ln(z_1 / z_0) - Psi_H) / Delta_N_p) ** 3) ** (-1 / 4), Delta_N_p < 0))"
 fixed_units = true
-note = "Step 5, for Ri_b < 0, with B = ln(z_1/z_0) - psi written out, psi the universal function at z_1/L' (paulus1989_profile_function); from the KEYPS relation with alpha = 4.5 (A-3). Its FORTRAN listing sets the height to 0 when the bracket is not positive and, as in stable conditions, when Delta N_p >= 0 (appendix D, p. D-5 to D-7: the default height on D-5, the test on Delta N_p on D-6, the bracket on D-7), which the text says for stable conditions only. The model limits the height to 40 m (step 6): above, a height is outside the domain of its Table 1."
+note = "Step 5, for Ri_b < 0, with B = ln(z_1/z_0) - psi written out, psi the universal function at z_1/L' (paulus1989_profile_function); from the KEYPS relation with alpha = 4.5 (A-3). Its FORTRAN listing sets the height to 0 when the bracket is not positive and, as in stable conditions, when Delta N_p >= 0 (appendix D, p. D-5 to D-7: the default height on D-5, the test on Delta N_p on D-6, the bracket on D-7), which the text says for stable conditions only; the height is 0 here too when Delta N_p >= 0. The model limits the height to 40 m (step 6): above, a height is outside the domain of its Table 1."
 output = { identifier = "delta", kind = "EvaporationDuctHeight", unit = "M", description = "Evaporation duct height" }
 inputs = [
   { identifier = "Delta_N_p", kind = "PotentialRadioRefractivityDifference", unit = "PPM", description = "Potential refractivity of the air minus that at the sea surface" },
   { identifier = "L", kind = "ObukhovLength", unit = "M", description = "Monin-Obukhov length L' of Jeske" },
   { identifier = "Psi_H", kind = "ProfileFunctionForHeat", unit = "UNITLESS", description = "Universal function psi at z_1/L'" },
 ]
-coefficients = { beta = 4.5, b_1 = -0.125, z_0 = 1.5e-4, z_1 = 6.0 }
+coefficients = { beta = 4.5, b_1 = -0.125, z_0 = 1.5e-4, z_1 = 6.0, delta_0 = { value = 0.0, unit = "M", unit_basis = "added", note = "The zero height of the listing, in the unit of the height." } }
 keywords = ["evaporation duct height", "evaporation duct", "unstable", "KEYPS", "Paulus-Jeske", "Jeske"]
 
 [[formulations.paulus1989_evaporation_duct_height_unstable.citations]]
@@ -325,6 +325,29 @@ criterion = "Unstable conditions, Ri_b < 0 (step 5, p. 6); L', a positive length
 [[formulations.paulus1989_evaporation_duct_height_unstable.citations.domains]]
 bounds = { delta = [0, 40] }
 criterion = "Limits of the output of the model (Table 1): an evaporation duct height from 0 to 40 m; the model gives none above, limiting it to 40 m (step 6)."
+
+[formulations.paulus1989_evaporation_duct_height_of_wind]
+label = "Evaporation duct height, 0 in a calm (Paulus-Jeske, NOSC TD 1596)"
+expression = "piecewise((delta_0, u < u_0), (delta_c, u >= u_0))"
+fixed_units = true
+note = "Step 1: below 0.01 knot, the model sets the height to 0 without computing it. The bulk Richardson number of step 2, divided by the square of the wind, has no value for a wind of 0, nor has a height computed from it: it is not used here, and the height is 0."
+output = { identifier = "delta", kind = "EvaporationDuctHeight", unit = "M", description = "Evaporation duct height" }
+inputs = [
+  { identifier = "delta_c", kind = "EvaporationDuctHeight", unit = "M", description = "Evaporation duct height computed for the wind (steps 2 to 6)" },
+  { identifier = "u", kind = "Speed", unit = "KN", description = "Wind speed at the reference height" },
+]
+coefficients = { u_0 = 0.01, delta_0 = { value = 0.0, unit = "M", unit_basis = "added", note = "The zero height of step 1, in the unit of the height." } }
+keywords = ["evaporation duct height", "evaporation duct", "calm", "Paulus-Jeske", "Jeske"]
+
+[[formulations.paulus1989_evaporation_duct_height_of_wind.citations]]
+reference = "paulus1989_td1596"
+note = "Step 1, p. 5."
+notation = { delta = '\delta', delta_c = '\delta', delta_0 = "0", u_0 = "0.01" }
+units = { u_0 = "KN" }
+
+[[formulations.paulus1989_evaporation_duct_height_of_wind.citations.domains]]
+bounds = { u = [0.0, 50.0] }
+criterion = "Limits of the inputs of the model (Table 1): wind speed from 0 to 50 knots."
 
 # --- Fairall et al. (1978) and Frederickson et al. (1994) ---------------
 # The explicit formulas of the Monin-Obukhov model of the evaporation duct

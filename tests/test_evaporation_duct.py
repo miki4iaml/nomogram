@@ -139,7 +139,7 @@ def test_a_height_above_40_m_is_outside_the_domain_of_table_1() -> None:
     e_0 = saturation(t_sk)
     assert duct_height(20, t_sk, t_sk, 0.10 * e_0, e_0) > 40
     assert math.isnan(duct_height(20, t_sk, t_sk, 0.10 * e_0, e_0, outside="nan"))
-    with pytest.warns(ValidityWarning, match="outside its stated domain"):
+    with pytest.warns(ValidityWarning, match="outside its validity domain"):
         duct_height(20, t_sk, t_sk, 0.10 * e_0, e_0, outside="warn")
     domains = F["paulus1989_evaporation_duct_height_stable"].citations[0].domains
     assert {"delta": (0.0, 40.0)} in [dict(d.bounds) for d in domains]

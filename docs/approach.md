@@ -142,11 +142,27 @@ instance a maximum deviation of 0.384 % from three reference
 formulations between -40 and 50 °C, for Alduchov and Eskridge). A
 domain that suits a given application is the user's business.
 
-Outside the domain its source states, a formulation returns **NaN by
-default**, which leaves gaps in plots instead of silently extrapolating;
-`basis="physical"` or `"all"` applies its physical domains. It can also
-warn, raise, or compute anyway (for comparisons): this is a parameter,
-never a hidden choice.
+Outside either, a formulation returns **NaN by default**, which leaves
+gaps in plots instead of silently extrapolating. A physical domain
+always applies: an air mass means nothing with the Sun below the
+horizon, whatever the source says. `basis="physical"` leaves aside the
+domain the source states, to see what the formula gives beyond it. It
+can also warn, raise, or compute anyway (for comparisons): this is a
+parameter, never a hidden choice. An input that the active piece of a
+piecewise definition does not use is not checked: the global flux at
+night is the diffuse flux, whatever the direct flux given. A division by
+zero or an overflow gives NaN too, and so does what uses it, in a
+composition or in a system, unless `outside="ignore"`. So does a formula
+that divides by 0, or takes the logarithm of 0, on the way to a number:
+`exp(-1 / x)` at 0, where the arithmetic gives 0. A number too large to
+be written is no division by 0 (the Planck law tends to 0 at short
+wavelengths), and the arc tangent of an infinite quotient is a right
+angle. One kind admits an infinity: the Obukhov length, which a neutral
+atmosphere makes infinite, z/L being 0. Its sign has no meaning there: a
+formula for stable or for unstable conditions takes either infinity as
+neutral. A flux that is 0 through the logarithm of a roughness length of
+0 makes no neutral atmosphere: such a system is not solved, and with
+`outside="ignore"` the fixed-point method gives its last pass only.
 
 ## 6. Derived formulations are checked both ways
 
@@ -380,16 +396,22 @@ and starts again from a few passes of the fixed point where a residual
 is undefined there: nomogram says converged, never unique; the unknown
 of an implicit equation stays where its root is sought, as for the
 formulation alone. Without convergence, or with a singular Jacobian, the
-values are NaN and a warning counts them; inputs outside a domain are
-not solved. The passes the source iterates remain available
-(`method="fixed-point"`), from the system's first guess; their residual
-is reported, not tested. The loop of COARE 3.6 is such a system
+values are NaN and a warning counts them; inputs outside a domain every
+variable depends on are not solved, and otherwise only the variables
+that use the equation are NaN. In a system with unknowns, a set of
+values not solved is NaN for every variable; without unknowns, the
+equations are solved in turn, and one without a solution leaves the
+variables that do not use it. With `outside="warn"` or `"raise"`, a
+system and a chain of formulations also report a value outside a domain
+that no active piece uses. The passes the source iterates remain
+available (`method="fixed-point"`), from the system's first guess; their
+residual is reported, not tested. The loop of COARE 3.6 is such a system
 (`coare36_surface_layer`): given the inputs the code computes, it gives
 back the outputs of the code to about 10⁻⁶ for the friction velocity,
-the humidity scale, the roughness length and the gustiness, 10⁻⁵ for
-the Obukhov length and 5 × 10⁻⁵ for the temperature scale, the value
-nearest 0, which follows the skin temperature of the data, given to
-seven digits; its ten passes, written as a loop over the formulations,
+the humidity scale, the roughness length and the gustiness, 10⁻⁵ for the
+Obukhov length and 5 × 10⁻⁵ for the temperature scale, the value nearest
+0, which follows the skin temperature of the data, given to seven
+digits; its ten passes, written as a loop over the formulations,
 to 10⁻¹².
 
 The profile functions of Monin-Obukhov similarity integrate the gradient

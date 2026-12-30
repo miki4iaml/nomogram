@@ -51,6 +51,7 @@ from nomogram.expression import (
     PIECEWISE,
     ExpressionError,
     _call_sites,
+    _compares_inputs,
     _pieces,
     _split_equation,
     compile_numeric,
@@ -71,6 +72,7 @@ from nomogram.model import (
     Crossing,
     Derivation,
     DomainBasis,
+    ExcludedEnd,
     Formulation,
     FormulationNature,
     Notation,
@@ -103,6 +105,7 @@ from nomogram.relations import (
 )
 from nomogram.semantics import (
     CF_NAMESPACE,
+    SPECTRAL_BANDS,
     ExternalMatch,
     KindBounds,
     MatchRelation,
@@ -534,10 +537,12 @@ def _check_pieces(where: str, formulation: Formulation) -> None:
 
     Every condition is an interval of the same input, bounded by numbers,
     coefficients or constants, and the intervals do not overlap; where none
-    holds, the formulation gives NaN. The pieces of a formulation called
-    are checked on it, before it is taken into the caller, where a
-    condition may bound an expression passed to its input (``z_s / L < 0``);
-    likewise, a formulation defined by branches is checked on the
+    holds, the formulation gives NaN. An explicit expression may compare
+    several inputs instead (``tau <= m - s``): nothing is proven of its
+    conditions then, and the first that holds gives the value. The pieces of a
+    formulation called are checked on it, before it is taken into the caller,
+    where a condition may bound an expression passed to its input (``z_s / L <
+    0``); likewise, a formulation defined by branches is checked on the
     conditions of its branches only.
     """
     pairs = [(c.identifier, c.value) for c in formulation.coefficients]
@@ -557,7 +562,10 @@ def _check_pieces(where: str, formulation: Formulation) -> None:
     for node in nodes:
         if not isinstance(node, sympy.Piecewise):
             continue
+        explicit = not formulation.implicit and not formulation.branches
         try:
+            if explicit and _compares_inputs(node, inputs):
+                continue
             pieces = _pieces(node, inputs)
         except ExpressionError as exc:
             msg = f"{where}.expression: {exc}"
@@ -1129,19 +1137,28 @@ class _Builder:
         bounds = None
         if f["bounds"] is not None:
             w = f"{where}.bounds"
-            b = _fields(w, f["bounds"], ("low", "high", "unit", "criterion"))
+            required = ("low", "high", "unit", "criterion")
+            b = _fields(w, f["bounds"], required, ("infinite",))
+            infinite = b["infinite"] is True
+            if b["infinite"] not in (None, True):
+                msg = f"{w}.infinite: expected true, or no key"
+                raise CatalogError(msg)
             unit = self.unit(f"{w}.unit", b["unit"])
             if unit not in applicable:
                 msg = f"{w}.unit: {unit} does not apply to {name}"
                 raise CatalogError(msg)
             low, high = _bound(f"{w}.low", b["low"]), _bound(f"{w}.high", b["high"])
-            if not low < high or (math.isinf(low) and math.isinf(high)):
+            opened = math.isinf(low) + math.isinf(high)
+            if not low < high or (opened == 2 and not infinite):
                 msg = f"{w}: expected low < high, one of them finite"
+                raise CatalogError(msg)
+            if infinite and not opened:
+                msg = f"{w}.infinite: neither end is infinite"
                 raise CatalogError(msg)
             if not isinstance(b["criterion"], str) or not b["criterion"]:
                 msg = f"{w}.criterion: expected the reason, as text"
                 raise CatalogError(msg)
-            bounds = KindBounds(low, high, unit, b["criterion"])
+            bounds = KindBounds(low, high, unit, b["criterion"], infinite)
         self.kinds[name] = QuantityKind(
             name=name,
             origin="nomogram",
@@ -1716,7 +1733,7 @@ class _Builder:
             where,
             table,
             ("identifier", "kind", "unit", "description"),
-            ("scale", "scale_basis"),
+            ("scale", "scale_basis", "band"),
         )
         if f["identifier"] in _RESERVED_IDENTIFIERS:
             msg = (
@@ -1728,6 +1745,13 @@ class _Builder:
         unit = self.unit(f"{where}.unit", f["unit"])
         if unit not in kind.applicable_units:
             msg = f"{where}.unit: {unit} does not apply to {kind.name}"
+            raise CatalogError(msg)
+        band = f["band"]
+        if band is not None and band not in SPECTRAL_BANDS:
+            msg = (
+                f"{where}.band: unknown spectral band {band!r}; the common names "
+                f"are {', '.join(SPECTRAL_BANDS)}"
+            )
             raise CatalogError(msg)
         scale, basis = f["scale"], f["scale_basis"]
         if (scale is None) != (basis is None):
@@ -1751,6 +1775,7 @@ class _Builder:
                 found,
                 basis,
                 kind_bounds=_kind_bounds(self.kinds, kind.name),
+                band=band,
             )
         return Variable(
             f["identifier"],
@@ -1758,6 +1783,7 @@ class _Builder:
             unit,
             f["description"],
             kind_bounds=_kind_bounds(self.kinds, kind.name),
+            band=band,
         )
 
     def coefficients(self, where: str, table: Any) -> tuple[Coefficient, ...]:
@@ -1870,6 +1896,7 @@ class _Builder:
                 "criterion",
                 "reference",
                 "tolerance",
+                "excluded",
             )
             f = _fields(w, item, (), optional)
             if reference is not None and f["reference"] is not None:
@@ -1907,6 +1934,15 @@ class _Builder:
                     msg = f"{w}.tolerance: the criterion states the deviation it comes from"
                     raise CatalogError(msg)
                 tolerance = self.tolerance(f"{w}.tolerance", f["tolerance"], bounds)
+            excluded: Mapping[str, ExcludedEnd] = MappingProxyType({})
+            if f["excluded"] is not None:
+                if reference is not None:
+                    msg = (
+                        f"{w}.excluded: only a physical domain excludes an end, "
+                        "where the formula has no value"
+                    )
+                    raise CatalogError(msg)
+                excluded = self.excluded(f"{w}.excluded", f["excluded"], bounds)
             result.append(
                 ValidityDomain(
                     basis=DomainBasis.PHYSICAL
@@ -1922,9 +1958,36 @@ class _Builder:
                     tolerance=tolerance,
                     at_most=at_most,
                     at_least=at_least,
+                    excluded=excluded,
                 )
             )
         return tuple(result)
+
+    @staticmethod
+    def excluded(
+        where: str, table: Any, bounds: Mapping[str, tuple[float, float]]
+    ) -> Mapping[str, ExcludedEnd]:
+        """The ends of bounds that are outside: "low", "high" or "both"."""
+        if not isinstance(table, dict) or not table:
+            msg = f'{where}: expected a table of variable to "low", "high" or "both"'
+            raise CatalogError(msg)
+        ends: dict[ExcludedEnd, tuple[int, ...]] = {
+            "low": (0,),
+            "high": (1,),
+            "both": (0, 1),
+        }
+        for identifier, end in table.items():
+            w = f"{where}.{identifier}"
+            if identifier not in bounds:
+                msg = f"{w}: the domain does not bound {identifier}"
+                raise CatalogError(msg)
+            if not isinstance(end, str) or end not in ends:
+                msg = f'{w}: expected "low", "high" or "both"'
+                raise CatalogError(msg)
+            if any(math.isinf(bounds[identifier][i]) for i in ends[end]):
+                msg = f"{w}: an infinite end has no value to exclude"
+                raise CatalogError(msg)
+        return MappingProxyType(dict(table))
 
     @staticmethod
     def relative_bounds(
@@ -2381,6 +2444,12 @@ class _Builder:
                     f"but {identifier} is {target.kind}"
                 )
                 raise CatalogError(msg)
+            if not part.output.same_band(target):
+                msg = (
+                    f"{w}: {part.key} gives the band {part.output.band}, "
+                    f"but {identifier} is in the band {target.band}"
+                )
+                raise CatalogError(msg)
             if part.output.unit != target.unit:
                 msg = (
                     f"{w}: {part.key} gives {part.output.unit}, "
@@ -2444,7 +2513,11 @@ class _Builder:
             # An input on no scale merges with one on the reference scale
             # only: on another, its part would receive the converted value.
             other = variable.scale if known.scale is None else known.scale
-            if (known.kind, known.unit) != (variable.kind, variable.unit) or (
+            if (known.kind, known.unit, known.band) != (
+                variable.kind,
+                variable.unit,
+                variable.band,
+            ) or (
                 known.scale != variable.scale
                 and (
                     None not in (known.scale, variable.scale)
@@ -2453,7 +2526,7 @@ class _Builder:
             ):
                 msg = (
                     f"{where}: input {variable.identifier} of {piece.key} differs "
-                    "in kind, unit or scale from the input of the same name in "
+                    "in kind, unit, band or scale from the input of the same name in "
                     "another part; rename it with bind"
                 )
                 raise CatalogError(msg)
@@ -2551,6 +2624,9 @@ class _Builder:
                 dataclasses.replace(
                     d,
                     bounds=MappingProxyType(renamed),
+                    excluded=MappingProxyType(
+                        {to_output.get(k, k): end for k, end in d.excluded.items()}
+                    ),
                     at_most=_renamed_relative(d.at_most, to_output),
                     at_least=_renamed_relative(d.at_least, to_output),
                 )
@@ -2571,6 +2647,13 @@ class _Builder:
                         dataclasses.replace(
                             d,
                             bounds=MappingProxyType(on_inputs),
+                            excluded=MappingProxyType(
+                                {
+                                    rename.get(k, k): end
+                                    for k, end in d.excluded.items()
+                                    if k != part.output.identifier
+                                }
+                            ),
                             at_most=at_most,
                             at_least=at_least,
                         )
@@ -3037,6 +3120,12 @@ class _Builder:
                 f"takes {inner.identifier} as {inner.kind}"
             )
             raise CatalogError(msg)
+        if not outer.same_band(inner):
+            msg = (
+                f"{where}: {outer.identifier} is in the band {outer.band}, but "
+                f"{part.key} takes {inner.identifier} in the band {inner.band}"
+            )
+            raise CatalogError(msg)
         if outer.unit != inner.unit:
             msg = (
                 f"{where}: {outer.identifier} is in {outer.unit}, but {part.key} "
@@ -3115,14 +3204,15 @@ class _Builder:
             for variable in part.inputs:
                 came_from.setdefault(variable.identifier, part.key)
                 known = inputs.setdefault(variable.identifier, variable)
-                if (known.kind, known.unit, known.scale) != (
+                if (known.kind, known.unit, known.scale, known.band) != (
                     variable.kind,
                     variable.unit,
                     variable.scale,
+                    variable.band,
                 ):
                     msg = (
                         f"{where}: input {variable.identifier} of {part.key} "
-                        "differs in kind, unit or scale from the input of the "
+                        "differs in kind, unit, band or scale from the input of the "
                         "same name in another branch"
                     )
                     raise CatalogError(msg)
@@ -4388,7 +4478,10 @@ def _bounded_unknown(formulation: Formulation) -> bool:
     output = formulation.output.identifier
     bounded = any(output in d.bounds for d in formulation.physical_domains)
     bounded = bounded or bool(formulation._relative_ends)
-    return bounded or formulation.output.kind_bounds is not None
+    kind = formulation.output.kind_bounds
+    return bounded or (
+        kind is not None and (math.isfinite(kind.low) or math.isfinite(kind.high))
+    )
 
 
 def _reaches_domain(formulation: Formulation) -> bool:

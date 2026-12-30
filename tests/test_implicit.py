@@ -494,7 +494,7 @@ def test_the_domains_of_a_formulation_called_apply_at_the_root() -> None:
     # x = 8 gives y = 2, which g receives outside its domain, [0, 1].
     k = calling("y == x - d(u=y)").formulations["k"]
     assert math.isnan(k.evaluate(x=Q_(8.0, ONE)).magnitude)
-    with pytest.warns(match="1 value\\(s\\) outside its stated domain"):
+    with pytest.warns(match="1 value\\(s\\) outside its validity domain"):
         warned = k.evaluate(x=Q_(8.0, ONE), outside="warn")
     assert warned.magnitude == pytest.approx(2.0, rel=1e-14)
     assert k.evaluate(x=Q_(4.0, ONE)).magnitude == pytest.approx(1.0, rel=1e-14)

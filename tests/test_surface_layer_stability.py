@@ -14,7 +14,7 @@ import sympy
 
 from nomogram.catalog import catalog
 from nomogram.expression import compile_numeric
-from nomogram.model import Formulation, RootWarning
+from nomogram.model import Formulation
 from nomogram.units import Q_
 
 CATALOG = catalog()
@@ -303,7 +303,7 @@ def test_the_bulk_richardson_number_from_z_over_l() -> None:
 def test_the_obukhov_length_from_the_bulk_richardson_number_of_the_ifs() -> None:
     # Equation 3.25 written from L, then solved back for it, on either side
     # of neutral and up to z/L = 100, one root each: no physical domain
-    # selects it. Ri_b = 0 has no finite root.
+    # selects it. Ri_b = 0 has no finite root: L is infinite.
     z_n, z_0m, z_0h = 10.0, 1e-4, 1e-5
     lengths = np.array(
         [-5.0, -50.0, -500.0, -5000.0, 5000.0, 500.0, 50.0, 10.0, 1.0, 0.1]
@@ -332,9 +332,8 @@ def test_the_obukhov_length_from_the_bulk_richardson_number_of_the_ifs() -> None
     }
     found = implicit.evaluate(Ri_b=Q_(richardson, ONE), **heights)
     np.testing.assert_allclose(found.to("m").magnitude, lengths, rtol=1e-12)
-    with pytest.warns(RootWarning, match="1 with no root"):
-        neutral = implicit.evaluate(Ri_b=Q_(0.0, ONE), **heights)
-    assert math.isnan(neutral.magnitude)
+    neutral = implicit.evaluate(Ri_b=Q_(0.0, ONE), **heights)
+    assert math.isinf(neutral.magnitude)
 
 
 # --- Search ----------------------------------------------------------------------

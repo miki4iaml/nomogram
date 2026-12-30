@@ -788,15 +788,18 @@ class FormulaTable:
         for domain in formulation.domains:
             for identifier, (low, high) in domain.bounds.items():
                 label = _identifier(identifier, symbols, options)
+                end = domain.excluded.get(identifier)
+                least, most = (
+                    _plain_number(value, options)
+                    + (" (excluded)" if end in (side, "both") else "")
+                    for side, value in (("low", low), ("high", high))
+                )
                 if not math.isfinite(high):
-                    bounds = f"{_plain_number(low, options)} or more"
+                    bounds = f"{least} or more"
                 elif not math.isfinite(low):
-                    bounds = f"{_plain_number(high, options)} or less"
+                    bounds = f"{most} or less"
                 else:
-                    bounds = (
-                        f"{_plain_number(low, options)} to "
-                        f"{_plain_number(high, options)}"
-                    )
+                    bounds = f"{least} to {most}"
                 variable = variables.get(identifier)
                 text = _with_unit(bounds, variable.unit if variable else None)
                 parts.append(f"${label}$: {text} ({domain.basis.value})")

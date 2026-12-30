@@ -61,7 +61,7 @@ each matching a word.
 | `kind` | the output kind of a formulation, a kind a system gives, or a quantity kind itself; with `specializations=True` (default), the kinds specializing it as well, and those QUDT organizes under it (`organizedUnder`: `kind="InverseLength"` finds the gradient of radio refractivity) |
 | `unit` | a unit an entry works in, as its links give it (see below), or a unit itself; by its QUDT name, symbol, UCUM code, label or pint expression: `hPa`, `HectoPA`, `hectopascal` are one unit. The pattern is compared whole with each form, so `K` does not match `J-PER-KiloGM-K`. A form written exactly as the pattern comes first, case included (`mPa` is not `MPa`), and is taken literally (UCUM's `[ppm]`); then a form equal without case or accents; then wildcards |
 | `output` | the output variable of a formulation: identifier, symbols in every notation, kind (name, label, CF names), description |
-| `input` | an input variable, likewise |
+| `input` | an input variable, likewise, and its spectral band: its common name (`swir16`) or its words (`near infrared`) |
 | `variable` | any variable, coefficient or constant of a formulation |
 | `symbol` | a symbol, as written by a notation; `notation=` restricts the notations (default: all). A coefficient of a formulation called is found by the name it is written with, and its symbols in the notations of the formulation that defines it |
 | `notation` | the notation of the symbols (of those `symbol=` matches, if given): a notation of the catalog by its key (`wmo`, `ashrae`), `default` for the identifiers themselves, or the symbols a source uses in a citation, by the source's reference key (`dickson2007`); the full key of such a notation is `<formulation>:<reference>` |

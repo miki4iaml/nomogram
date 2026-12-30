@@ -87,10 +87,12 @@ from nomogram.expression import (
     parse_expression,
 )
 from nomogram.model import (
+    _DOMAIN,
     BOUND_TOLERANCE,
     Basis,
     Coefficient,
     Derivation,
+    ExcludedEnd,
     Formulation,
     OutOfDomainError,
     Outside,
@@ -106,6 +108,7 @@ from nomogram.model import (
     _converted_bounds,
     _flag_beyond,
     _kind_bounds_on_scale,
+    _unmasked,
 )
 from nomogram.monotonicity import JUNCTION_TOLERANCE, Monotonicity, monotonicity
 from nomogram.semantics import semantic_catalog
@@ -1468,6 +1471,23 @@ def _carried_domains(
                 tolerance[input_identifier] = ends_tolerance
         if not bounds and not relative["most"] and not relative["least"]:
             continue
+        # The end of the solved input excluded, its image needs no mark: the
+        # inverse gives that end there, outside.
+        excluded: dict[str, ExcludedEnd] = {
+            names[k]: end for k, end in domain.excluded.items() if k == solve_for
+        }
+        end = domain.excluded.get(source.output.identifier)
+        if end is not None:
+            own = domain.bounds[source.output.identifier]
+            image = bounds[input_identifier]
+            low_kept = end in ("low", "both") and own[0] == image[0]
+            high_kept = end in ("high", "both") and own[1] == image[1]
+            if low_kept or high_kept:
+                excluded[input_identifier] = (
+                    "both"
+                    if low_kept and high_kept
+                    else ("low" if low_kept else "high")
+                )
         criterion = (
             f"Carried by inversion from {source.key}: "
             f"{domain.criterion or 'no criterion'}"
@@ -1481,6 +1501,7 @@ def _carried_domains(
                 MappingProxyType(tolerance),
                 at_most=MappingProxyType(relative["most"]),
                 at_least=MappingProxyType(relative["least"]),
+                excluded=MappingProxyType(excluded),
             )
         )
     return tuple(carried)
@@ -1810,7 +1831,7 @@ class NumericalInverse:
             msg = f"{self.key}: expected the input {self.input.identifier}"
             raise TypeError(msg)
         units = semantic_catalog().units
-        given = inputs[self.input.identifier]
+        given = _unmasked(inputs[self.input.identifier])
         if scale == "ignore":
             _check_given(self.key, self.input, given)
         target_scale = self.input.scale
@@ -2345,8 +2366,8 @@ class NumericalInverse:
                 for each in np.flatnonzero(rows):
                     cut.why[int(each)] = (
                         f"the solutions of {float(value)!r}, on [{ends[0]!r}, "
-                        f"{ends[1]!r}], fall in several parts of the {basis} "
-                        f"domains of {self.source.key}: not represented"
+                        f"{ends[1]!r}], fall in several parts of the "
+                        f"{_DOMAIN[basis]} domains of {self.source.key}: not represented"
                     )
                 leaving |= rows
                 continue
@@ -2367,7 +2388,7 @@ class NumericalInverse:
         self,
         *,
         outside: Outside = "nan",
-        basis: Basis = "stated",
+        basis: Basis = "all",
         scale: ScaleConversion = "convert",
         **inputs: Any,
     ) -> SolutionSet:
@@ -2384,7 +2405,7 @@ class NumericalInverse:
             is outside, the sets left whole; with ``"raise"``, an
             :class:`~nomogram.model.OutOfDomainError` then; with
             ``"ignore"``, neither cut nor message.
-        basis : {"stated", "physical", "all"}
+        basis : {"all", "physical"}
             Which domains of the source apply.
         scale : {"convert", "ignore"}
             As for :meth:`evaluate`.
@@ -2425,7 +2446,7 @@ class NumericalInverse:
             elif leaving.any():
                 message = (
                     f"{self.key}: {int(leaving.sum())} set(s) of solutions partly "
-                    f"or wholly outside the {basis} domain of {self.source.key}"
+                    f"or wholly outside the {_DOMAIN[basis]} domain of {self.source.key}"
                 )
                 if outside == "raise":
                     raise OutOfDomainError(message)
@@ -2500,7 +2521,7 @@ class NumericalInverse:
         self,
         *,
         outside: Outside = "nan",
-        basis: Basis = "stated",
+        basis: Basis = "all",
         scale: ScaleConversion = "convert",
         **inputs: Any,
     ) -> Any:
@@ -2514,7 +2535,7 @@ class NumericalInverse:
             :meth:`~nomogram.model.Formulation.evaluate`. With ``"nan"``,
             the domains cut the set of solutions before it is looked at, so
             that an interval they cut down to one point gives that point.
-        basis : {"stated", "physical", "all"}
+        basis : {"all", "physical"}
             Which domains of the source apply.
         scale : {"convert", "ignore"}
             With ``"convert"`` (default), the input is taken on the
@@ -2602,7 +2623,7 @@ class NumericalInverse:
         if outside in ("warn", "raise"):
             mask = self._outside_at(solved, flat, basis) & ~several
             if mask.any():
-                message = f"{self.key}: {int(mask.sum())} value(s) outside the {basis} domain of {self.source.key}"
+                message = f"{self.key}: {int(mask.sum())} value(s) outside the {_DOMAIN[basis]} domain of {self.source.key}"
                 if outside == "raise":
                     raise OutOfDomainError(message)
                 warnings.warn(message, ValidityWarning, stacklevel=2)

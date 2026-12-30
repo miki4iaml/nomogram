@@ -14,6 +14,8 @@ from bundled_catalog import with_families
 from matplotlib.mathtext import MathTextParser
 
 from nomogram.catalog import CatalogError, load_catalog
+from nomogram.differentiation import derivative
+from nomogram.dimensions import DimensionError
 from nomogram.expression import (
     LATEX_COMMANDS,
     ExpressionError,
@@ -24,7 +26,9 @@ from nomogram.expression import (
 )
 from nomogram.inversion import InversionError, NumericalInverse, dew_point, invert
 from nomogram.model import Formulation, RootWarning, Variable
+from nomogram.monotonicity import monotonicity
 from nomogram.relations import signature, verify
+from nomogram.similarity import DerivationError
 from nomogram.units import Q_
 
 NAMES = ["T", "p", "T_ice", "T_0"]
@@ -220,13 +224,66 @@ def test_intervals_must_not_overlap(expression: str, message: str) -> None:
         load_catalog([SOURCE + formulation(expression)])
 
 
-def test_a_condition_on_two_inputs_is_refused_when_loading() -> None:
-    inputs = (
-        '{ identifier = "T", kind = "ThermodynamicTemperature", unit = "K", '
-        'description = "T" }, { identifier = "U", kind = "ThermodynamicTemperature", '
-        'unit = "K", description = "U" }'
+TWO_TEMPERATURES = (
+    '{ identifier = "T", kind = "ThermodynamicTemperature", unit = "K", '
+    'description = "T" }, { identifier = "U", kind = "ThermodynamicTemperature", '
+    'unit = "%s", description = "U" }'
+)
+
+
+SLOPE = Variable("dy", "InverseTemperature", "PER-K", "slope")
+
+
+def test_conditions_may_compare_several_inputs() -> None:
+    # The second condition holds wherever the first does: the first wins.
+    text = "piecewise((1, T < U), (2, T < U + 10), (T / U, 300 <= T < 2 * U))"
+    document = SOURCE + formulation(text, inputs=TWO_TEMPERATURES % "K")
+    f = load_catalog([document]).formulations["f"]
+    t = Q_([200.0, 250.0, 259.0, 270.0, 300.0, 500.0, np.nan], "K")
+    found = f.evaluate(T=t, U=Q_(250.0, "K")).magnitude
+    np.testing.assert_allclose(found, [1, 2, 2, np.nan, 1.2, np.nan, np.nan])
+    assert np.isnan(f.evaluate(T=Q_(250.0, "K"), U=Q_(np.nan, "K")).magnitude)
+    assert r"\mathrm{if}\; T < U" in to_latex(f.sympy_expression)
+    with pytest.raises(DerivationError, match="does not bound one input alone"):
+        derivative(f, "T", SLOPE)
+    assert monotonicity(f, "T", {"T": (200.0, 300.0), "U": (200.0, 300.0)}).status == (
+        "unproven"
     )
-    document = SOURCE + formulation("piecewise((1, T < U))", inputs=inputs)
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("piecewise((1, T < U), (2, 1 < 2))", "reads no input"),
+        ("piecewise((1, T < 280), (2, U >= 280))", "the conditions bound T and U"),
+        ("piecewise((U / T, T + 1 < 280))", "does not bound one input alone"),
+    ],
+)
+def test_conditions_on_two_inputs_refused(text: str, message: str) -> None:
+    document = SOURCE + formulation(text, inputs=TWO_TEMPERATURES % "K")
+    with pytest.raises(CatalogError, match=message):
+        load_catalog([document])
+
+
+def test_inputs_are_compared_in_one_unit() -> None:
+    document = SOURCE + formulation(
+        "piecewise((1, T < U), (2, T >= U))",
+        inputs=", ".join(
+            f'{{ identifier = "{name}", kind = "Pressure", unit = "{unit}", '
+            f'description = "{name}" }}'
+            for name, unit in (("T", "PA"), ("U", "HectoPA"))
+        ),
+        fixed_units=False,
+    )
+    with pytest.raises((CatalogError, DimensionError), match="write a bound in the"):
+        load_catalog([document])
+
+
+def test_an_implicit_equation_compares_no_inputs() -> None:
+    document = SOURCE + formulation(
+        "y + piecewise((1, T < U), (2, T >= U)) == T * y ** 3",
+        inputs=TWO_TEMPERATURES % "K",
+    )
     with pytest.raises(CatalogError, match="does not bound one input alone"):
         load_catalog([document])
 

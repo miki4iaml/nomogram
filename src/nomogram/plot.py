@@ -40,7 +40,13 @@ from typing import Any, Literal
 
 import numpy as np
 
-from nomogram.comparison import TEMPERATURE_POINTS, Comparison, feeds, same_state
+from nomogram.comparison import (
+    TEMPERATURE_POINTS,
+    Comparison,
+    feeds,
+    kind_and_band,
+    same_state,
+)
 from nomogram.dimensions import unit_text
 from nomogram.display import (
     DisplayOptions,
@@ -52,6 +58,7 @@ from nomogram.display import (
     symbol,
 )
 from nomogram.model import Citation, ConventionalScale, Notation, cited_authors
+from nomogram.semantics import SPECTRAL_BANDS
 from nomogram.units import is_offset_unit, ureg
 
 __all__ = [
@@ -185,6 +192,7 @@ def _scale(comparison: Comparison, kind: str) -> ConventionalScale | None:
     reference scales; with ``"ignore"``, each formulation took them on its
     own scale, and the axes claim none.
     """
+    kind, _ = kind_and_band(kind)
     return reference_scale(kind) if comparison.scale == "convert" else None
 
 
@@ -193,11 +201,13 @@ def _scale(comparison: Comparison, kind: str) -> ConventionalScale | None:
 _KIND_SYMBOLS = {"ThermodynamicTemperature": "T", "CelsiusTemperature": "t"}
 
 
-def _kind_name(kind: str) -> str:
+def _kind_name(name: str) -> str:
     from nomogram.catalog import catalog
 
     kinds = catalog().kinds
-    return sentence_case(kinds[kind].label) if kind in kinds else kind
+    kind, band = kind_and_band(name)
+    text = sentence_case(kinds[kind].label) if kind in kinds else kind
+    return text if band is None else f"{text}, {SPECTRAL_BANDS[band].label}"
 
 
 def _symbol_of(
@@ -205,9 +215,10 @@ def _symbol_of(
 ) -> str | None:
     if kind in _KIND_SYMBOLS:
         return _KIND_SYMBOLS[kind]
+    kind, band = kind_and_band(kind)
     reference = comparison.formulations.get(comparison.reference)
     for variable in getattr(reference, "inputs", ()):
-        if same_state(variable.kind, kind):
+        if same_state(variable.kind, kind) and band in (None, variable.band):
             return symbol(variable, notation, unit=False)[1:-1]
     return None
 
