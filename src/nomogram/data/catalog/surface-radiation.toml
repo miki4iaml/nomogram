@@ -1,0 +1,1289 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Radiation at the surface: shortwave and longwave fluxes and their
+# balances, there and at the top of the atmosphere, albedo, sunshine,
+# longwave radiation of the sky.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "surface-radiation"
+label = "Radiation at the surface"
+format = 2
+requires = ["radiation", "sun-moon-geometry"]
+keywords = ["radiation", "surface energy balance", "solar radiation", "thermal radiation"]
+
+# --- Quantity kinds: shortwave ----------------------------------------
+# An irradiance is received, a radiosity leaves (emitted and reflected);
+# a net flux is their difference, signed.
+
+[kinds.DownwellingShortwaveFlux]
+label = "Surface Downwelling Shortwave Flux"
+specialization_of = "Irradiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power received, never negative." }
+description = "Solar irradiance of a horizontal surface, direct and diffuse together: the global irradiance of a pyranometer."
+cf_standard_names = [{ name = "surface_downwelling_shortwave_flux_in_air", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.ClearSkyDownwellingShortwaveFlux]
+label = "Surface Downwelling Shortwave Flux, Clear Sky"
+specialization_of = "DownwellingShortwaveFlux"
+description = "Solar irradiance a horizontal surface would receive without clouds."
+cf_standard_names = [{ name = "surface_downwelling_shortwave_flux_in_air_assuming_clear_sky", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.DirectNormalShortwaveFlux]
+label = "Direct Shortwave Flux Normal to the Beam"
+specialization_of = "Irradiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power received, never negative." }
+description = "Irradiance of the direct solar beam at the surface on a plane perpendicular to it: the measurement of a pyrheliometer. Above 120 W/m2, the Sun shines (WMO-No. 8, 8.1.1)."
+cf_standard_names = [{ name = "surface_direct_along_beam_shortwave_flux_in_air", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.DiffuseDownwellingShortwaveFlux]
+label = "Surface Diffuse Downwelling Shortwave Flux"
+specialization_of = "Irradiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power received, never negative." }
+description = "Solar irradiance of a horizontal surface by the scattered light of the sky, without the direct beam."
+cf_standard_names = [{ name = "surface_diffuse_downwelling_shortwave_flux_in_air", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.TiltedSurfaceShortwaveFlux]
+label = "Shortwave Flux on a Tilted Surface"
+specialization_of = "Irradiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power received, never negative." }
+description = "Solar irradiance of a tilted surface: the direct beam, the light of the sky and the light the ground reflects, together. The irradiance in the plane of the array (POA) of photovoltaics."
+
+[kinds.TiltedSurfaceDirectShortwaveFlux]
+label = "Direct Shortwave Flux on a Tilted Surface"
+specialization_of = "Irradiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power received, never negative." }
+description = "Solar irradiance of a tilted surface by the direct beam alone: 0 when the Sun is behind the surface."
+
+[kinds.TiltedSurfaceDiffuseSkyShortwaveFlux]
+label = "Diffuse Shortwave Flux of the Sky on a Tilted Surface"
+specialization_of = "Irradiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power received, never negative." }
+description = "Solar irradiance of a tilted surface by the scattered light of the part of the sky it faces, without the direct beam nor the light reflected by the ground."
+
+[kinds.TiltedSurfaceGroundReflectedShortwaveFlux]
+label = "Ground-Reflected Shortwave Flux on a Tilted Surface"
+specialization_of = "Irradiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power received, never negative." }
+description = "Solar irradiance of a tilted surface by the light the ground in front of it reflects."
+
+[kinds.UpwellingShortwaveFlux]
+label = "Surface Upwelling Shortwave Flux"
+specialization_of = "Radiosity"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power leaving a surface, never negative." }
+description = "Solar radiation the surface reflects upward."
+cf_standard_names = [{ name = "surface_upwelling_shortwave_flux_in_air", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.NetDownwardShortwaveFlux]
+label = "Surface Net Downward Shortwave Flux"
+specialization_of = "PowerPerArea"
+description = "Downwelling minus upwelling solar radiation: what the surface absorbs."
+cf_standard_names = [{ name = "surface_net_downward_shortwave_flux", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.SurfaceAlbedo]
+label = "Surface Albedo"
+specialization_of = "Reflectance"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the radiation received." }
+description = "Ratio of the upwelling to the downwelling solar flux, over the whole solar spectrum: it depends on the surface, and on the mixture of direct and diffuse light it receives."
+cf_standard_names = [{ name = "surface_albedo", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.DirectBeamAlbedo]
+label = "Surface Albedo for the Direct Beam"
+specialization_of = "Reflectance"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the radiation received." }
+description = "Part of the direct solar beam the surface reflects, over the whole solar spectrum, a function of the zenith angle; not the albedo of a surface under direct and diffuse light."
+
+# --- Quantity kinds: longwave -----------------------------------------
+
+[kinds.DownwellingLongwaveFlux]
+label = "Surface Downwelling Longwave Flux"
+specialization_of = "Irradiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power received, never negative." }
+description = "Thermal irradiance of a horizontal surface by the atmosphere and its clouds."
+cf_standard_names = [{ name = "surface_downwelling_longwave_flux_in_air", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.ClearSkyDownwellingLongwaveFlux]
+label = "Surface Downwelling Longwave Flux, Clear Sky"
+specialization_of = "DownwellingLongwaveFlux"
+description = "Thermal irradiance of a horizontal surface by a sky without clouds."
+cf_standard_names = [{ name = "surface_downwelling_longwave_flux_in_air_assuming_clear_sky", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.UpwellingLongwaveFlux]
+label = "Surface Upwelling Longwave Flux"
+specialization_of = "Radiosity"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power leaving a surface, never negative." }
+description = "Thermal radiation leaving the surface: what it emits, and the part of the downwelling flux it reflects."
+cf_standard_names = [{ name = "surface_upwelling_longwave_flux_in_air", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.NetDownwardLongwaveFlux]
+label = "Surface Net Downward Longwave Flux"
+specialization_of = "PowerPerArea"
+description = "Downwelling minus upwelling thermal radiation: mostly negative, a loss of the surface. Agrometeorology counts the same flux upward."
+cf_standard_names = [{ name = "surface_net_downward_longwave_flux", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.NetUpwardLongwaveFlux]
+label = "Surface Net Upward Longwave Flux"
+specialization_of = "PowerPerArea"
+description = "Upwelling minus downwelling thermal radiation: the net outgoing longwave radiation of agrometeorology, mostly positive."
+cf_standard_names = [{ name = "surface_net_upward_longwave_flux", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.NetDownwardRadiativeFlux]
+label = "Surface Net Downward Radiative Flux"
+specialization_of = "PowerPerArea"
+description = "Net radiation: the net shortwave and the net longwave fluxes together, positive downward."
+cf_standard_names = [{ name = "surface_net_downward_radiative_flux", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.SurfaceLongwaveEmissivity]
+label = "Surface Longwave Emissivity"
+specialization_of = "Emissivity"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A ratio to the black body, the upper bound of thermal emission." }
+description = "Ratio of the thermal radiation a surface emits to that of the black body at its temperature, over the thermal spectrum. The IFS takes 0.99, but in the window from 800 to 1250 cm-1 0.98 for sea ice and snow and 0.93 to 0.96 for soils (CY50R1, Part IV, 2.4.5)."
+cf_standard_names = [{ name = "surface_longwave_emissivity", relation = "exact", verified = 2026-12-29 }]
+
+# --- Quantity kinds: clouds, sunshine, turbidity ----------------------
+
+[kinds.CloudAreaFraction]
+label = "Cloud Area Fraction"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the sky." }
+description = "Part of the sky covered by clouds, from 0 to 1. Older sources count it in tenths, observers in oktas."
+cf_standard_names = [{ name = "cloud_area_fraction", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.CloudBaseHeight]
+label = "Cloud Base Height"
+specialization_of = "Height"
+bounds = { low = 0, high = inf, unit = "FT", criterion = "A height above the ground, never negative." }
+description = "Height of the base of the clouds above the ground."
+
+[kinds.CloudCoefficientOfNetLongwaveFlux]
+label = "Cloud Coefficient of the Net Longwave Flux"
+specialization_of = "DimensionlessRatio"
+description = "Part of the net longwave flux of a clear sky that a full cloud cover removes, k in 1 - k c^2: a function of the latitude, which the code of GOTM takes from 0.50 at the equator to 0.92 at the pole."
+
+[kinds.SunshineDuration]
+label = "Sunshine Duration"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "HR", criterion = "A duration, never negative." }
+description = "Sum of the time for which the direct solar irradiance exceeds 120 W/m2 (WMO-No. 8, 8.1.1)."
+cf_standard_names = [{ name = "duration_of_sunshine", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.RelativeShortwaveRadiation]
+label = "Relative Shortwave Radiation"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two radiations received, never negative." }
+description = "Ratio of the solar radiation received to that of a clear sky, R_s/R_so (FAO-56): a measure of cloudiness. Some works divide by the radiation at the top of the atmosphere instead, which gives the clearness index, another quantity."
+
+[kinds.ClearnessIndex]
+label = "Clearness Index"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two radiations received, never negative. It has no upper bound: clouds beside the Sun can bring it above 1 for a short time." }
+description = "Ratio of the solar radiation received by a horizontal surface to that at the top of the atmosphere, G/G_0 (WMO-No. 8, 8.1.3.2): about 0.75 for a clear sky."
+
+[kinds.DiffuseFraction]
+label = "Diffuse Fraction of the Shortwave Flux"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the radiation received." }
+description = "Ratio of the diffuse to the global solar irradiance of a horizontal surface: near 1 under an overcast sky, 0.1 to 0.2 under a clear one with the Sun high."
+
+[kinds.SkyClearness]
+label = "Sky Clearness (Perez)"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 1, high = inf, unit = "UNITLESS", criterion = "A direct flux added to a positive one." }
+description = "Parameter epsilon of Perez et al. (1990): the ratio of the diffuse and direct normal fluxes together to the diffuse flux, corrected for the zenith angle. 1 for an overcast sky, above 6.2 for the clearest; not the clearness index."
+
+[kinds.SkyBrightness]
+label = "Sky Brightness (Perez)"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two radiant powers received." }
+description = "Parameter Delta of Perez et al. (1990): the diffuse flux on the horizontal times the relative air mass, over the solar irradiance outside the atmosphere. No luminance."
+
+[kinds.CircumsolarBrighteningCoefficient]
+label = "Circumsolar Brightening Coefficient (Perez)"
+specialization_of = "DimensionlessRatio"
+description = "Parameter F_1 of Perez et al. (1990): the part of the diffuse flux on the horizontal that comes from the surroundings of the Sun."
+
+[kinds.HorizonBrighteningCoefficient]
+label = "Horizon Brightening Coefficient (Perez)"
+specialization_of = "DimensionlessRatio"
+description = "Parameter F_2 of Perez et al. (1990): the light of the band of the horizon, over the diffuse flux on the horizontal; negative when the sky is darker there, as under clouds."
+
+[kinds.LinkeTurbidity]
+label = "Linke Turbidity"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A number of atmospheres, never negative." }
+description = "Number of clean and dry atmospheres that would attenuate the solar beam as much as the actual one: 1 for clean dry air, 2 to 5 in common conditions."
+
+# --- Quantity kinds: top of the atmosphere, and the atmosphere --------
+
+[kinds.ToaOutgoingShortwaveFlux]
+label = "Outgoing Shortwave Flux at the Top of the Atmosphere"
+specialization_of = "Radiosity"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power leaving the atmosphere, never negative." }
+description = "Solar radiation the Earth sends back to space, reflected by the surface and scattered by the atmosphere and its clouds."
+cf_standard_names = [{ name = "toa_outgoing_shortwave_flux", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.PlanetaryAlbedo]
+label = "Planetary Albedo"
+specialization_of = "Reflectance"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two radiant powers, never negative." }
+description = "Ratio of the outgoing to the incoming solar flux at the top of the atmosphere, over the whole solar spectrum: that of the surface, the atmosphere and the clouds together, not the albedo of the surface."
+cf_standard_names = [{ name = "planetary_albedo", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.ToaNetDownwardShortwaveFlux]
+label = "Net Downward Shortwave Flux at the Top of the Atmosphere"
+specialization_of = "PowerPerArea"
+description = "Incoming minus outgoing solar radiation at the top of the atmosphere: what the surface and the atmosphere absorb together."
+cf_standard_names = [{ name = "toa_net_downward_shortwave_flux", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.ToaOutgoingLongwaveFlux]
+label = "Outgoing Longwave Flux at the Top of the Atmosphere"
+specialization_of = "Radiosity"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power leaving the atmosphere, never negative." }
+description = "Thermal radiation the Earth loses to space, positive upward: the outgoing longwave radiation (OLR)."
+cf_standard_names = [{ name = "toa_outgoing_longwave_flux", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.ToaNetDownwardLongwaveFlux]
+label = "Net Downward Longwave Flux at the Top of the Atmosphere"
+specialization_of = "PowerPerArea"
+description = "Thermal radiation at the top of the atmosphere, positive downward: always a loss, hence negative, the opposite of the outgoing longwave radiation."
+cf_standard_names = [{ name = "toa_net_downward_longwave_flux", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.ToaNetDownwardRadiativeFlux]
+label = "Net Downward Radiative Flux at the Top of the Atmosphere"
+specialization_of = "PowerPerArea"
+description = "Net shortwave and net longwave fluxes together, positive downward: the energy the Earth gains, surface and atmosphere."
+cf_standard_names = [{ name = "toa_net_downward_radiative_flux", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.AtmosphereNetShortwaveAbsorption]
+label = "Net Shortwave Absorption by the Atmosphere"
+specialization_of = "PowerPerArea"
+description = "Solar radiation the whole column of the atmosphere absorbs, per unit area."
+cf_standard_names = [{ name = "atmosphere_net_rate_of_absorption_of_shortwave_energy", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.AtmosphereNetLongwaveAbsorption]
+label = "Net Longwave Absorption by the Atmosphere"
+specialization_of = "PowerPerArea"
+description = "Thermal radiation the whole column of the atmosphere absorbs minus what it emits, per unit area: mostly negative, a cooling."
+cf_standard_names = [{ name = "atmosphere_net_rate_of_absorption_of_longwave_energy", relation = "exact", verified = 2026-12-29 }]
+
+# --- Trade terms ------------------------------------------------------
+
+[trade_terms.net_longwave_radiation]
+term = "net longwave radiation"
+language = "en"
+
+[[trade_terms.net_longwave_radiation.meanings]]
+community = "agrometeorology"
+kind = "NetUpwardLongwaveFlux"
+definition = "The net outgoing longwave radiation R_nl, positive for a loss of the surface (FAO-56, equation 39)."
+sources = ["allen1998_ch3"]
+
+[[trade_terms.net_longwave_radiation.meanings]]
+community = "numerical weather prediction"
+kind = "NetDownwardLongwaveFlux"
+definition = "The surface net thermal radiation, the downward flux minus the upward flux, negative for a loss of the surface (IFS CY50R1, Part IV, 2.8.1)."
+sources = ["ecmwf_ifs_cy50r1_part4"]
+
+# --- References -------------------------------------------------------
+
+[references.anderson1954]
+authors = "Anderson, E. R."
+year = 1954
+title = "Energy-budget studies"
+container = "Water-loss investigations: Lake Hefner studies, technical report, U.S. Geological Survey Professional Paper 269, pp. 71-119"
+url = "https://pubs.usgs.gov/publication/pp269"
+status = "verified"
+note = "Pages 92 to 95 read on the page images: four fits of the ratio of the atmospheric radiation to that of the black body at the air temperature, equation 88, on 1893 nighttime observations of clear sky, from September 1950 to September 1951, vapour pressures from 2.9 to 30.3 mb, periods of moderate and strong air-mass over-running excluded; equation 89, clouds. The constants and the exponents were read on the images, and tables 11 and 12 recomputed: the ratios of table 11 within 0.008, the fluxes of table 12 within 1.1 %. Reprint of U.S. Geological Survey Circular 229 (1952), with corrections. A work of the United States Government."
+
+[references.ruizarias2010]
+authors = "Ruiz-Arias, J. A.; Alsamamra, H.; Tovar-Pescador, J.; Pozo-Vázquez, D."
+year = 2010
+title = "Proposal of a regressive model for the hourly diffuse solar radiation under all sky conditions"
+container = "Energy Conversion and Management 51, 881-893"
+doi = "10.1016/j.enconman.2009.11.024"
+status = "verified"
+note = "Read: equations 2 to 6, 23, 25, 33 and 34 and table 4, on the page images of pages 884 and 889. Fits on hourly values of seven stations of Spain, Germany and the United States, checked on fourteen others: relative root mean square error of 20 to 35 %. Equation 34 and table 4 disagree on two coefficients."
+
+[references.koniglanglo_augstein1994]
+authors = "König-Langlo, G.; Augstein, E."
+year = 1994
+title = "Parameterization of the downward long-wave radiation at the Earth's surface in polar regions"
+container = "Meteorologische Zeitschrift, N.F. 3, 343-347"
+status = "verified"
+note = "Pages 344 to 346 read on the page images: equations 1 and 2, tables 1 and 2, figures 1 to 3."
+
+[references.clark1974]
+authors = "Clark, N. E.; Eber, L.; Laurs, R. M.; Renner, J. A.; Saur, J. F. T."
+year = 1974
+title = "Heat exchange between ocean and atmosphere in the eastern North Pacific for 1961-71"
+container = "NOAA Technical Report NMFS SSRF-682"
+status = "verified"
+note = "Page 4 read on the page image: the net back radiation Q_b, not numbered, after Berliand and Berliand (1952), not read. A work of the United States Government."
+
+# --- Balances ---------------------------------------------------------
+
+[formulations.downwelling_shortwave_flux]
+label = "Global shortwave flux from its direct and diffuse parts"
+expression = "piecewise((S_diff, mu_0 <= 0), (mu_0 * S_dir + S_diff, mu_0 > 0))"
+fixed_units = false
+note = "The sources write the sum alone. With the Sun below the horizon there is no direct beam: the global flux is the diffuse one, which twilight keeps above 0. Solved for S_dir, it gives the direct flux from two pyranometers, one shaded: the pyranometric method of the sunshine duration compares it with 120 W/m2 (WMO-No. 8, equation 8.3). In the IFS the direct flux includes light scattered forward by some degrees by clouds and aerosols."
+output = { identifier = "S_down", kind = "DownwellingShortwaveFlux", unit = "W-PER-M2", description = "Downwelling shortwave flux at the surface" }
+inputs = [
+  { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the solar zenith angle" },
+  { identifier = "S_dir", kind = "DirectNormalShortwaveFlux", unit = "W-PER-M2", description = "Direct flux normal to the beam" },
+  { identifier = "S_diff", kind = "DiffuseDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Diffuse flux on the horizontal" },
+]
+
+[[formulations.downwelling_shortwave_flux.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Table 2.6, p. 40, SSRD."
+
+[[formulations.downwelling_shortwave_flux.citations]]
+reference = "wmo2024"
+equation = "8.2"
+notation = { mu_0 = '\cos(\zeta)', S_dir = "I", S_down = "G", S_diff = "D" }
+
+[formulations.net_downward_shortwave_flux]
+label = "Net shortwave flux at the surface"
+expression = "S_down - S_up"
+fixed_units = false
+output = { identifier = "S_net", kind = "NetDownwardShortwaveFlux", unit = "W-PER-M2", description = "Net downward shortwave flux" }
+inputs = [
+  { identifier = "S_down", kind = "DownwellingShortwaveFlux", unit = "W-PER-M2", description = "Downwelling shortwave flux" },
+  { identifier = "S_up", kind = "UpwellingShortwaveFlux", unit = "W-PER-M2", description = "Upwelling shortwave flux" },
+]
+
+[[formulations.net_downward_shortwave_flux.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Table 2.6, p. 40, SSR."
+
+[formulations.net_downward_shortwave_flux_from_albedo]
+label = "Net shortwave flux at the surface from the albedo"
+expression = "(1 - alpha) * S_down"
+fixed_units = false
+output = { identifier = "S_net", kind = "NetDownwardShortwaveFlux", unit = "W-PER-M2", description = "Net downward shortwave flux" }
+inputs = [
+  { identifier = "alpha", kind = "SurfaceAlbedo", unit = "UNITLESS", description = "Albedo of the surface" },
+  { identifier = "S_down", kind = "DownwellingShortwaveFlux", unit = "W-PER-M2", description = "Downwelling shortwave flux" },
+]
+
+[[formulations.net_downward_shortwave_flux_from_albedo.citations]]
+reference = "allen1998_ch3"
+equation = "38"
+note = "With an albedo of 0.23 for the hypothetical grass reference crop."
+notation = { S_net = 'R_{\mathrm{ns}}', S_down = 'R_{\mathrm{s}}' }
+
+[formulations.upwelling_shortwave_flux]
+label = "Shortwave flux reflected by the surface"
+expression = "alpha * S_down"
+fixed_units = false
+output = { identifier = "S_up", kind = "UpwellingShortwaveFlux", unit = "W-PER-M2", description = "Upwelling shortwave flux" }
+inputs = [
+  { identifier = "alpha", kind = "SurfaceAlbedo", unit = "UNITLESS", description = "Albedo of the surface" },
+  { identifier = "S_down", kind = "DownwellingShortwaveFlux", unit = "W-PER-M2", description = "Downwelling shortwave flux" },
+]
+
+[[formulations.upwelling_shortwave_flux.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.113"
+note = "Solved for the upwelling flux."
+
+[formulations.surface_albedo]
+label = "Surface albedo"
+expression = "S_up / S_down"
+fixed_units = false
+note = "With accumulated or averaged fluxes, the albedo is the mean of the period weighted by the radiation received."
+output = { identifier = "alpha", kind = "SurfaceAlbedo", unit = "UNITLESS", description = "Albedo of the surface" }
+inputs = [
+  { identifier = "S_up", kind = "UpwellingShortwaveFlux", unit = "W-PER-M2", description = "Upwelling shortwave flux" },
+  { identifier = "S_down", kind = "DownwellingShortwaveFlux", unit = "W-PER-M2", description = "Downwelling shortwave flux" },
+]
+
+[[formulations.surface_albedo.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.113"
+note = "Only for points the Sun lit during the period."
+
+[formulations.upwelling_longwave_flux]
+label = "Longwave flux leaving the surface"
+expression = "epsilon * sigma * T_s ** 4 + (1 - epsilon) * L_down"
+fixed_units = false
+output = { identifier = "L_up", kind = "UpwellingLongwaveFlux", unit = "W-PER-M2", description = "Upwelling longwave flux" }
+inputs = [
+  { identifier = "epsilon", kind = "SurfaceLongwaveEmissivity", unit = "UNITLESS", description = "Longwave emissivity of the surface" },
+  { identifier = "T_s", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the surface, the skin" },
+  { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" },
+]
+constants = ["sigma_codata2022"]
+
+[[formulations.upwelling_longwave_flux.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.112"
+notation = { T_s = 'T_{\mathrm{skin}}' }
+
+[formulations.net_downward_longwave_flux]
+label = "Net longwave flux at the surface"
+expression = "L_down - L_up"
+fixed_units = false
+output = { identifier = "L_net", kind = "NetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux" }
+inputs = [
+  { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" },
+  { identifier = "L_up", kind = "UpwellingLongwaveFlux", unit = "W-PER-M2", description = "Upwelling longwave flux" },
+]
+
+[[formulations.net_downward_longwave_flux.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Table 2.6, p. 40, STR."
+
+[formulations.net_downward_longwave_flux_of_black_surface]
+label = "Net longwave flux at the surface of the ocean, black body (Large and Yeager 2004)"
+expression = "L_down - sigma * T_s ** 4"
+fixed_units = false
+note = "The emissivity is taken as 1 to account for the small part of the downwelling flux the surface reflects."
+output = { identifier = "L_net", kind = "NetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux" }
+inputs = [
+  { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" },
+  { identifier = "T_s", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the sea surface" },
+]
+constants = ["sigma_codata2022"]
+
+[[formulations.net_downward_longwave_flux_of_black_surface.citations]]
+reference = "large_yeager2004"
+equation = "12"
+notation = { L_net = "Q_L", L_down = "Q_A", T_s = '\mathrm{SST}' }
+
+[formulations.net_downward_radiative_flux]
+label = "Net radiation at the surface"
+expression = "S_net - L_nup"
+fixed_units = false
+output = { identifier = "R_n", kind = "NetDownwardRadiativeFlux", unit = "W-PER-M2", description = "Net radiation" }
+inputs = [
+  { identifier = "S_net", kind = "NetDownwardShortwaveFlux", unit = "W-PER-M2", description = "Net downward shortwave flux" },
+  { identifier = "L_nup", kind = "NetUpwardLongwaveFlux", unit = "W-PER-M2", description = "Net upward longwave flux" },
+]
+
+[[formulations.net_downward_radiative_flux.citations]]
+reference = "allen1998_ch3"
+equation = "40"
+notation = { S_net = 'R_{\mathrm{ns}}', L_nup = 'R_{\mathrm{nl}}' }
+
+# --- Top of the atmosphere, and absorption by the atmosphere ----------
+
+[formulations.planetary_albedo]
+label = "Planetary albedo"
+expression = "S_toa_up / F_TOA"
+fixed_units = false
+note = "With averaged fluxes, the albedo is the mean of the period weighted by the radiation received."
+output = { identifier = "A_p", kind = "PlanetaryAlbedo", unit = "UNITLESS", description = "Planetary albedo" }
+inputs = [
+  { identifier = "S_toa_up", kind = "ToaOutgoingShortwaveFlux", unit = "W-PER-M2", description = "Solar flux sent back to space" },
+  { identifier = "F_TOA", kind = "ToaIncomingShortwaveFlux", unit = "W-PER-M2", description = "Solar flux received at the top of the atmosphere" },
+]
+
+[[formulations.planetary_albedo.citations]]
+reference = "cf_standard_names_96"
+note = "Definition of planetary_albedo, the ratio of outgoing to incoming shortwave irradiance."
+
+[formulations.toa_outgoing_shortwave_flux]
+label = "Shortwave flux sent back to space"
+expression = "A_p * F_TOA"
+fixed_units = false
+output = { identifier = "S_toa_up", kind = "ToaOutgoingShortwaveFlux", unit = "W-PER-M2", description = "Solar flux sent back to space" }
+inputs = [
+  { identifier = "A_p", kind = "PlanetaryAlbedo", unit = "UNITLESS", description = "Planetary albedo" },
+  { identifier = "F_TOA", kind = "ToaIncomingShortwaveFlux", unit = "W-PER-M2", description = "Solar flux received at the top of the atmosphere" },
+]
+
+[[formulations.toa_outgoing_shortwave_flux.citations]]
+reference = "cf_standard_names_96"
+note = "Definition of planetary_albedo, solved for the outgoing flux."
+
+[formulations.toa_net_downward_shortwave_flux]
+label = "Net shortwave flux at the top of the atmosphere"
+expression = "F_TOA - S_toa_up"
+fixed_units = false
+output = { identifier = "S_toa_net", kind = "ToaNetDownwardShortwaveFlux", unit = "W-PER-M2", description = "Net downward shortwave flux at the top of the atmosphere" }
+inputs = [
+  { identifier = "F_TOA", kind = "ToaIncomingShortwaveFlux", unit = "W-PER-M2", description = "Solar flux received at the top of the atmosphere" },
+  { identifier = "S_toa_up", kind = "ToaOutgoingShortwaveFlux", unit = "W-PER-M2", description = "Solar flux sent back to space" },
+]
+
+[[formulations.toa_net_downward_shortwave_flux.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Table 2.7, p. 42, TSR."
+
+[formulations.toa_net_downward_longwave_flux]
+label = "Net longwave flux at the top of the atmosphere"
+expression = "-L_toa_up"
+fixed_units = false
+output = { identifier = "L_toa_net", kind = "ToaNetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux at the top of the atmosphere" }
+inputs = [
+  { identifier = "L_toa_up", kind = "ToaOutgoingLongwaveFlux", unit = "W-PER-M2", description = "Thermal flux lost to space" },
+]
+
+[[formulations.toa_net_downward_longwave_flux.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Table 2.7, p. 42, TTR. The longwave flux from space, about 3e-6 W/m2, is neglected."
+
+[formulations.toa_outgoing_longwave_flux]
+label = "Outgoing longwave radiation (OLR)"
+expression = "-L_toa_net"
+fixed_units = false
+output = { identifier = "L_toa_up", kind = "ToaOutgoingLongwaveFlux", unit = "W-PER-M2", description = "Thermal flux lost to space" }
+inputs = [
+  { identifier = "L_toa_net", kind = "ToaNetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux at the top of the atmosphere" },
+]
+
+[[formulations.toa_outgoing_longwave_flux.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Section 2.8.3, p. 42, OLR = -TTR. The longwave flux from space, about 3e-6 W/m2, is neglected."
+
+[formulations.net_downward_radiative_flux_from_net_fluxes]
+label = "Net radiation at the surface, from the net downward fluxes"
+expression = "S_net + L_net"
+fixed_units = false
+note = "Both fluxes positive downward; net_downward_radiative_flux takes the longwave one upward, as FAO-56."
+output = { identifier = "R_n", kind = "NetDownwardRadiativeFlux", unit = "W-PER-M2", description = "Net radiation" }
+inputs = [
+  { identifier = "S_net", kind = "NetDownwardShortwaveFlux", unit = "W-PER-M2", description = "Net downward shortwave flux" },
+  { identifier = "L_net", kind = "NetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux" },
+]
+
+[[formulations.net_downward_radiative_flux_from_net_fluxes.citations]]
+reference = "cf_standard_names_96"
+note = "Definition of surface_net_downward_radiative_flux, the sum of the shortwave and longwave fluxes."
+
+[formulations.toa_net_downward_radiative_flux]
+label = "Net radiation at the top of the atmosphere"
+expression = "S_toa_net + L_toa_net"
+fixed_units = false
+output = { identifier = "R_toa", kind = "ToaNetDownwardRadiativeFlux", unit = "W-PER-M2", description = "Net radiation at the top of the atmosphere" }
+inputs = [
+  { identifier = "S_toa_net", kind = "ToaNetDownwardShortwaveFlux", unit = "W-PER-M2", description = "Net downward shortwave flux at the top of the atmosphere" },
+  { identifier = "L_toa_net", kind = "ToaNetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux at the top of the atmosphere" },
+]
+
+[[formulations.toa_net_downward_radiative_flux.citations]]
+reference = "cf_standard_names_96"
+note = "Definition of toa_net_downward_radiative_flux, the sum of the shortwave and longwave fluxes."
+
+[formulations.atmosphere_net_shortwave_absorption]
+label = "Shortwave flux absorbed by the atmosphere"
+expression = "S_toa_net - S_net"
+fixed_units = false
+note = "What enters at the top and does not stay at the surface."
+output = { identifier = "S_abs", kind = "AtmosphereNetShortwaveAbsorption", unit = "W-PER-M2", description = "Solar flux absorbed by the atmosphere" }
+inputs = [
+  { identifier = "S_toa_net", kind = "ToaNetDownwardShortwaveFlux", unit = "W-PER-M2", description = "Net downward shortwave flux at the top of the atmosphere" },
+  { identifier = "S_net", kind = "NetDownwardShortwaveFlux", unit = "W-PER-M2", description = "Net downward shortwave flux at the surface" },
+]
+
+[[formulations.atmosphere_net_shortwave_absorption.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Balance of the fluxes of figure 2.3, positive downward (section 2.8.1); not printed as an equation."
+
+[formulations.atmosphere_net_longwave_absorption]
+label = "Net longwave flux absorbed by the atmosphere"
+expression = "L_toa_net - L_net"
+fixed_units = false
+note = "Mostly negative: the atmosphere emits more thermal radiation than it absorbs."
+output = { identifier = "L_abs", kind = "AtmosphereNetLongwaveAbsorption", unit = "W-PER-M2", description = "Net thermal flux absorbed by the atmosphere" }
+inputs = [
+  { identifier = "L_toa_net", kind = "ToaNetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux at the top of the atmosphere" },
+  { identifier = "L_net", kind = "NetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux at the surface" },
+]
+
+[[formulations.atmosphere_net_longwave_absorption.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Balance of the fluxes of figure 2.3, positive downward (section 2.8.1); not printed as an equation."
+
+# --- Solar radiation from the sunshine --------------------------------
+
+[formulations.angstrom_clearness_index]
+label = "Clearness index from the sunshine duration, Angstrom formula"
+expression = "a_s + b_s * n / N"
+fixed_units = true
+note = "WMO-No. 8 leaves both constants to be determined monthly; those here are what FAO-56 recommends without calibration. a_s is the part received under an overcast sky, a_s + b_s under a clear one. The sunshine duration does not exceed the daylight hours."
+output = { identifier = "K_T", kind = "ClearnessIndex", unit = "UNITLESS", description = "Global radiation over extraterrestrial radiation" }
+inputs = [
+  { identifier = "n", kind = "SunshineDuration", unit = "HR", description = "Sunshine duration of the day" },
+  { identifier = "N", kind = "DaylightDuration", unit = "HR", description = "Daylight hours, the longest possible sunshine" },
+]
+coefficients = { a_s = 0.25, b_s = 0.50 }
+
+[[formulations.angstrom_clearness_index.citations]]
+reference = "allen1998_ch3"
+equation = "35"
+note = "As R_s/R_a."
+
+[[formulations.angstrom_clearness_index.citations]]
+reference = "wmo2024"
+equation = "8.1"
+accuracy = "An uncertainty of the monthly means of daily global irradiation below 10 % in summer, up to 30 % in winter, reported for German stations (Golchert, 1981), with constants determined monthly and a Campbell-Stokes recorder."
+notation = { K_T = 'G/G_0', n = '\mathrm{SD}', N = '\mathrm{SD}_0', a_s = "a", b_s = "b" }
+
+[formulations.downwelling_shortwave_flux_from_clearness_index]
+label = "Daily global radiation from the clearness index"
+expression = "K_T * R_a"
+fixed_units = false
+output = { identifier = "R_s", kind = "DownwellingShortwaveFlux", unit = "MegaJ-PER-M2-DAY", description = "Daily global radiation" }
+inputs = [
+  { identifier = "K_T", kind = "ClearnessIndex", unit = "UNITLESS", description = "Clearness index" },
+  { identifier = "R_a", kind = "DailyExtraterrestrialRadiation", unit = "MegaJ-PER-M2-DAY", description = "Daily extraterrestrial radiation" },
+]
+
+[[formulations.downwelling_shortwave_flux_from_clearness_index.citations]]
+reference = "wmo2024"
+note = "8.1.3.2, p. 337, the definition of the clearness index G/G_0."
+notation = { R_s = "G", R_a = "G_0", K_T = 'G/G_0' }
+
+[formulations.fao56_solar_radiation]
+label = "Daily global radiation from the sunshine duration, Angstrom formula (FAO-56)"
+composition = { outer = "downwelling_shortwave_flux_from_clearness_index", inner = { K_T = "angstrom_clearness_index" } }
+
+[[formulations.fao56_solar_radiation.citations]]
+reference = "allen1998_ch3"
+equation = "35"
+
+[formulations.fao56_clear_sky_solar_radiation]
+label = "Daily clear-sky global radiation (FAO-56)"
+expression = "(a_0 + a_1 * z) * R_a"
+fixed_units = true
+note = "For want of calibrated Angstrom constants; with them, the source takes a_s + b_s times R_a near sea level (equation 36)."
+output = { identifier = "R_so", kind = "ClearSkyDownwellingShortwaveFlux", unit = "MegaJ-PER-M2-DAY", description = "Daily clear-sky global radiation" }
+inputs = [
+  { identifier = "z", kind = "SurfaceAltitude", unit = "M", description = "Elevation of the station above sea level" },
+  { identifier = "R_a", kind = "DailyExtraterrestrialRadiation", unit = "MegaJ-PER-M2-DAY", description = "Daily extraterrestrial radiation" },
+]
+coefficients = { a_0 = 0.75, a_1 = 2e-5 }
+
+[[formulations.fao56_clear_sky_solar_radiation.citations]]
+reference = "allen1998_ch3"
+equation = "37"
+
+[formulations.relative_shortwave_radiation]
+label = "Relative shortwave radiation"
+expression = "R_s / R_so"
+fixed_units = false
+note = "FAO-56 limits it to 1."
+output = { identifier = "R_rel", kind = "RelativeShortwaveRadiation", unit = "UNITLESS", description = "Global radiation over clear-sky global radiation" }
+inputs = [
+  { identifier = "R_s", kind = "DownwellingShortwaveFlux", unit = "MegaJ-PER-M2-DAY", description = "Global radiation" },
+  { identifier = "R_so", kind = "ClearSkyDownwellingShortwaveFlux", unit = "MegaJ-PER-M2-DAY", description = "Clear-sky global radiation" },
+]
+
+[[formulations.relative_shortwave_radiation.citations]]
+reference = "allen1998_ch3"
+equation = "39"
+note = "Under the equation."
+notation = { R_s = 'R_{\mathrm{s}}', R_so = 'R_{\mathrm{so}}' }
+
+[formulations.fao56_net_outgoing_longwave_radiation]
+label = "Daily net outgoing longwave radiation (FAO-56)"
+expression = "sigma_day * ((t_max + T_0) ** 4 + (t_min + T_0) ** 4) / 2 * (a_1 - b_1 * sqrt(e_a)) * (a_c * R_rel - b_c)"
+fixed_units = true
+note = "The coefficients are those of the source: its Stefan-Boltzmann constant, 4.903e-9 MJ K-4 m-2 d-1, is 0.08 % above the present value, and it adds 273.16, not 273.15, to the Celsius temperature. The surface is taken at the temperature of the air. The source gives R_s/R_so from about 0.33 under dense clouds to 1; below 0.26, the flux changes sign."
+output = { identifier = "R_nl", kind = "NetUpwardLongwaveFlux", unit = "MegaJ-PER-M2-DAY", description = "Daily net outgoing longwave radiation" }
+inputs = [
+  { identifier = "t_max", kind = "CelsiusTemperature", unit = "DEG_C", description = "Highest air temperature of the day", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "t_min", kind = "CelsiusTemperature", unit = "DEG_C", description = "Lowest air temperature of the day", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "e_a", kind = "VapourPressure", unit = "KiloPA", description = "Actual vapour pressure" },
+  { identifier = "R_rel", kind = "RelativeShortwaveRadiation", unit = "UNITLESS", description = "Global radiation over clear-sky global radiation" },
+]
+coefficients = { sigma_day = 4.903e-9, T_0 = 273.16, a_1 = 0.34, b_1 = 0.14, a_c = 1.35, b_c = 0.35 }
+
+[[formulations.fao56_net_outgoing_longwave_radiation.citations]]
+reference = "allen1998_ch3"
+equation = "39"
+notation = { R_rel = 'R_{\mathrm{s}}/R_{\mathrm{so}}', sigma_day = '\sigma' }
+units = { a_1 = "UNITLESS", a_c = "UNITLESS" }
+
+[[formulations.fao56_net_outgoing_longwave_radiation.citations.domains]]
+bounds = { R_rel = [0.0, 1.0] }
+criterion = "'The R_s/R_so term in Equation 39 must be limited so that R_s/R_so <= 1.0'; a ratio of radiations received, never negative."
+
+# --- Direct and diffuse parts -----------------------------------------
+
+[formulations.clearness_index]
+label = "Clearness index"
+expression = "S_down / F_TOA"
+fixed_units = false
+output = { identifier = "k_t", kind = "ClearnessIndex", unit = "UNITLESS", description = "Clearness index" }
+inputs = [
+  { identifier = "S_down", kind = "DownwellingShortwaveFlux", unit = "W-PER-M2", description = "Global flux on the horizontal" },
+  { identifier = "F_TOA", kind = "ToaIncomingShortwaveFlux", unit = "W-PER-M2", description = "Solar flux on the horizontal at the top of the atmosphere" },
+]
+
+[[formulations.clearness_index.citations]]
+reference = "ruizarias2010"
+equation = "2"
+note = "The source writes the flux at the top of the atmosphere as I_0 cos Z."
+notation = { S_down = 'I_{\mathrm{G}}' }
+
+[formulations.diffuse_flux_from_diffuse_fraction]
+label = "Diffuse shortwave flux from the diffuse fraction"
+expression = "k_d * S_down"
+fixed_units = false
+output = { identifier = "S_diff", kind = "DiffuseDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Diffuse flux on the horizontal" }
+inputs = [
+  { identifier = "k_d", kind = "DiffuseFraction", unit = "UNITLESS", description = "Diffuse fraction" },
+  { identifier = "S_down", kind = "DownwellingShortwaveFlux", unit = "W-PER-M2", description = "Global flux on the horizontal" },
+]
+
+[[formulations.diffuse_flux_from_diffuse_fraction.citations]]
+reference = "ruizarias2010"
+equation = "3"
+note = "The source defines the fraction, k = I_D/I_G."
+notation = { k_d = "k", S_diff = 'I_{\mathrm{D}}', S_down = 'I_{\mathrm{G}}' }
+
+[formulations.direct_normal_shortwave_flux]
+label = "Direct flux normal to the beam from the global and diffuse fluxes"
+expression = "(S_down - S_diff) / mu_0"
+fixed_units = false
+note = "With the Sun near the horizon, a small error of either flux makes a large one here. downwelling_shortwave_flux is the same balance, for the global flux."
+output = { identifier = "S_dir", kind = "DirectNormalShortwaveFlux", unit = "W-PER-M2", description = "Direct flux normal to the beam" }
+inputs = [
+  { identifier = "S_down", kind = "DownwellingShortwaveFlux", unit = "W-PER-M2", description = "Global flux on the horizontal" },
+  { identifier = "S_diff", kind = "DiffuseDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Diffuse flux on the horizontal" },
+  { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the solar zenith angle" },
+]
+
+[[formulations.direct_normal_shortwave_flux.domains]]
+bounds = { mu_0 = [0.0, 1.0] }
+excluded = { mu_0 = "low" }
+criterion = "The Sun above the horizon: no direct beam below it, and on it the formula would divide by 0."
+
+[[formulations.direct_normal_shortwave_flux.citations]]
+reference = "gilman2018"
+equation = "6.3"
+notation = { S_dir = 'E_{\mathrm{b}}', S_down = 'E_{\mathrm{g}}', S_diff = 'E_{\mathrm{d}}', mu_0 = '\cos Z' }
+
+[formulations.ruizarias2010_diffuse_fraction]
+label = "Diffuse fraction from the clearness index (Ruiz-Arias et al. 2010)"
+expression = "a_0 - a_1 * exp(-exp(a_2 - a_3 * k_t))"
+fixed_units = false
+note = "The global model G0, for hourly values under all skies, the Sun at 7 degrees or more above the horizon (equation 1)."
+output = { identifier = "k_d", kind = "DiffuseFraction", unit = "UNITLESS", description = "Diffuse fraction" }
+inputs = [
+  { identifier = "k_t", kind = "ClearnessIndex", unit = "UNITLESS", description = "Clearness index" },
+]
+coefficients = { a_0 = 0.952, a_1 = 1.041, a_2 = 2.300, a_3 = 4.702 }
+
+[[formulations.ruizarias2010_diffuse_fraction.citations]]
+reference = "ruizarias2010"
+equation = "33"
+notation = { k_d = "k_0" }
+
+[[formulations.ruizarias2010_diffuse_fraction.citations.domains]]
+bounds = { k_t = [0.0, 1.0] }
+criterion = "0 < k_t < 1, the condition the source sets on its data (equation 5)."
+
+[[formulations.ruizarias2010_diffuse_fraction.citations]]
+reference = "wrf2026"
+note = "phys/module_radiation_driver.F, for the shortwave schemes that give no direct flux. The code first corrects k_t for the air mass, after Perez et al. (1990), a step the article does not have."
+
+[formulations.ruizarias2010_diffuse_fraction_with_air_mass]
+label = "Diffuse fraction from the clearness index and the air mass (Ruiz-Arias et al. 2010)"
+expression = "a_0 - a_1 * exp(-exp(a_2 - a_3 * k_t + a_4 * k_t ** 2 - a_5 * m + a_6 * m ** 2))"
+fixed_units = false
+note = "The global model G2, for hourly values under all skies, with the coefficients of table 4. Equation 34 prints 4.759 and + 0.125 m where the table gives 5.759 and - 0.125 m; at k_t = 0.8 and m = 2, the table gives 0.09, near the 0.13 of the model G0, and equation 34 gives 0.76. For values with the Sun at 7 degrees or more above the horizon (equation 1). A high clearness index gives a negative fraction, hence no value: above 0.95 for m = 1, 0.89 for m = 2. The air mass is corrected for the height of the place."
+output = { identifier = "k_d", kind = "DiffuseFraction", unit = "UNITLESS", description = "Diffuse fraction" }
+inputs = [
+  { identifier = "k_t", kind = "ClearnessIndex", unit = "UNITLESS", description = "Clearness index" },
+  { identifier = "m", kind = "RelativeOpticalAirMass", unit = "UNITLESS", description = "Relative optical air mass, corrected for the height" },
+]
+coefficients = { a_0 = 0.944, a_1 = 1.538, a_2 = 2.808, a_3 = 5.759, a_4 = 2.276, a_5 = 0.125, a_6 = 0.013 }
+
+[[formulations.ruizarias2010_diffuse_fraction_with_air_mass.citations]]
+reference = "ruizarias2010"
+equation = "25"
+note = "With the global coefficients of table 4, p. 889."
+notation = { k_d = "k_2" }
+
+[[formulations.ruizarias2010_diffuse_fraction_with_air_mass.citations.domains]]
+bounds = { k_t = [0.0, 1.0] }
+criterion = "0 < k_t < 1, the condition the source sets on its data (equation 5)."
+
+[systems.ruizarias2010_direct_and_diffuse_fluxes]
+label = "Direct and diffuse fluxes from the global flux (Ruiz-Arias et al. 2010)"
+equations = [
+  { formulation = "clearness_index" },
+  { formulation = "ruizarias2010_diffuse_fraction" },
+  { formulation = "diffuse_flux_from_diffuse_fraction" },
+  { formulation = "direct_normal_shortwave_flux" },
+]
+reference = "ruizarias2010"
+note = "No loop: the clearness index, the diffuse fraction by equation 33, then the two fluxes."
+
+# --- Tilted surface ---------------------------------------------------
+
+[formulations.direct_shortwave_flux_on_tilted_surface]
+label = "Direct shortwave flux on a tilted surface"
+expression = "piecewise((0, mu_i <= 0), (S_dir * mu_i, mu_i > 0))"
+fixed_units = false
+note = "The projection of the beam on the surface. The direct flux normal to the beam must be 0 when the Sun is below the horizon."
+output = { identifier = "S_dir_t", kind = "TiltedSurfaceDirectShortwaveFlux", unit = "W-PER-M2", description = "Direct flux on the tilted surface" }
+inputs = [
+  { identifier = "S_dir", kind = "DirectNormalShortwaveFlux", unit = "W-PER-M2", description = "Direct flux normal to the beam" },
+  { identifier = "mu_i", kind = "CosineOfIncidenceAngle", unit = "UNITLESS", description = "Cosine of the angle of incidence of the Sun" },
+]
+
+[[formulations.direct_shortwave_flux_on_tilted_surface.citations]]
+reference = "gilman2018"
+equation = "6.1"
+notation = { S_dir_t = 'I_{\mathrm{b}}', S_dir = 'E_{\mathrm{b}}', mu_i = '\cos\mathrm{AOI}' }
+
+[formulations.isotropic_sky_diffuse_flux_on_tilted_surface]
+label = "Diffuse flux of an isotropic sky on a tilted surface"
+expression = "S_diff * (1 + cos(beta_s)) / 2"
+fixed_units = false
+note = "For a sky of uniform radiance and a free horizon: (1 + cos beta_s)/2 is the view factor of the sky. A clear sky is brighter around the Sun and near the horizon, which this model leaves out."
+output = { identifier = "S_diff_t", kind = "TiltedSurfaceDiffuseSkyShortwaveFlux", unit = "W-PER-M2", description = "Diffuse flux of the sky on the tilted surface" }
+inputs = [
+  { identifier = "S_diff", kind = "DiffuseDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Diffuse flux on the horizontal" },
+  { identifier = "beta_s", kind = "SurfaceTiltAngle", unit = "RAD", description = "Tilt of the surface from the horizontal" },
+]
+
+[[formulations.isotropic_sky_diffuse_flux_on_tilted_surface.citations]]
+reference = "gilman2018"
+equation = "6.5"
+notation = { S_diff_t = 'I_{\mathrm{d}}', S_diff = 'E_{\mathrm{d}}' }
+
+[formulations.ground_reflected_flux_on_tilted_surface]
+label = "Shortwave flux reflected by the ground on a tilted surface"
+expression = "alpha * S_down * (1 - cos(beta_s)) / 2"
+fixed_units = false
+note = "For a horizontal ground without limits, lit uniformly, that reflects the same radiance in all directions: (1 - cos beta_s)/2 is its view factor."
+output = { identifier = "S_refl_t", kind = "TiltedSurfaceGroundReflectedShortwaveFlux", unit = "W-PER-M2", description = "Flux reflected by the ground on the tilted surface" }
+inputs = [
+  { identifier = "alpha", kind = "SurfaceAlbedo", unit = "UNITLESS", description = "Albedo of the ground" },
+  { identifier = "S_down", kind = "DownwellingShortwaveFlux", unit = "W-PER-M2", description = "Global flux on the horizontal" },
+  { identifier = "beta_s", kind = "SurfaceTiltAngle", unit = "RAD", description = "Tilt of the surface from the horizontal" },
+]
+
+[[formulations.ground_reflected_flux_on_tilted_surface.citations]]
+reference = "gilman2018"
+equation = "6.21"
+note = "The source writes the global flux as the sum of its direct and diffuse parts. It takes an albedo of 0.2 when none is given."
+notation = { S_refl_t = 'I_{\mathrm{r}}', alpha = '\rho' }
+
+[formulations.hdkr_sky_diffuse_flux_on_tilted_surface]
+label = "Diffuse flux of the sky on a tilted surface (Hay, Davies, Klucher and Reindl)"
+expression = "S_diff * (S_dir / I_0 * piecewise((0, mu_i <= 0), (mu_i, mu_i > 0)) / mu_0 + (1 - S_dir / I_0) * (1 + cos(beta_s)) / 2 * (1 + sqrt(mu_0 * S_dir / (mu_0 * S_dir + S_diff)) * sin(beta_s / 2) ** 3))"
+fixed_units = false
+note = "The HDKR model. The part S_dir/I_0 of the diffuse light, the anisotropy index, comes from around the Sun, as the direct beam does; the rest from an isotropic sky, brighter towards the horizon by the last factor. Without direct flux, isotropic_sky_diffuse_flux_on_tilted_surface. With the Sun near the horizon, the division by mu_0 makes the first part too large: pvlib keeps mu_0 above 0.01745. Without any flux, the last factor is 0/0 and there is no value."
+output = { identifier = "S_diff_t", kind = "TiltedSurfaceDiffuseSkyShortwaveFlux", unit = "W-PER-M2", description = "Diffuse flux of the sky on the tilted surface" }
+inputs = [
+  { identifier = "S_diff", kind = "DiffuseDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Diffuse flux on the horizontal" },
+  { identifier = "S_dir", kind = "DirectNormalShortwaveFlux", unit = "W-PER-M2", description = "Direct flux normal to the beam" },
+  { identifier = "I_0", kind = "SolarIrradianceOutsideAtmosphere", unit = "W-PER-M2", description = "Solar irradiance outside the atmosphere, normal to the beam" },
+  { identifier = "mu_i", kind = "CosineOfIncidenceAngle", unit = "UNITLESS", description = "Cosine of the angle of incidence of the Sun" },
+  { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the solar zenith angle" },
+  { identifier = "beta_s", kind = "SurfaceTiltAngle", unit = "RAD", description = "Tilt of the surface from the horizontal" },
+]
+
+[[formulations.hdkr_sky_diffuse_flux_on_tilted_surface.domains]]
+bounds = { mu_0 = [0.0, 1.0] }
+excluded = { mu_0 = "low" }
+criterion = "The Sun above the horizon; on it, the formula would divide by 0."
+
+[[formulations.hdkr_sky_diffuse_flux_on_tilted_surface.citations]]
+reference = "gilman2018"
+equation = "6.7 to 6.14"
+note = "The source leaves mu_i negative when the Sun is behind the surface."
+notation = { S_diff_t = 'I_{\mathrm{d}}', S_diff = 'E_{\mathrm{d}}', S_dir = 'E_{\mathrm{b}}' }
+
+[[formulations.hdkr_sky_diffuse_flux_on_tilted_surface.citations]]
+reference = "pvlib2023"
+note = "Function reindl, with mu_i limited at 0, as here."
+
+[formulations.perez1990_sky_clearness]
+label = "Clearness of the sky (Perez et al. 1990)"
+expression = "((S_diff + S_dir) / S_diff + kappa * (180 / pi * z) ** 3) / (1 + kappa * (180 / pi * z) ** 3)"
+fixed_units = true
+note = "kappa is 1.041 for an angle in radians, as pvlib writes it."
+output = { identifier = "epsilon", kind = "SkyClearness", unit = "UNITLESS", description = "Clearness of the sky" }
+inputs = [
+  { identifier = "S_diff", kind = "DiffuseDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Diffuse flux on the horizontal" },
+  { identifier = "S_dir", kind = "DirectNormalShortwaveFlux", unit = "W-PER-M2", description = "Direct flux normal to the beam" },
+  { identifier = "z", kind = "ZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
+]
+coefficients = { kappa = 5.534e-6 }
+
+[[formulations.perez1990_sky_clearness.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "The Sun above the horizon: the formula describes daylight only."
+
+[[formulations.perez1990_sky_clearness.citations]]
+reference = "gilman2018"
+equation = "6.16"
+notation = { epsilon = '\varepsilon', S_diff = 'E_{\mathrm{d}}', S_dir = 'E_{\mathrm{b}}', z = "Z", kappa = '\kappa' }
+
+[[formulations.perez1990_sky_clearness.citations]]
+reference = "pvlib2023"
+note = "Function perez."
+
+[formulations.perez1990_sky_brightness]
+label = "Brightness of the sky (Perez et al. 1990)"
+expression = "m * S_diff / I_0"
+fixed_units = false
+output = { identifier = "Delta", kind = "SkyBrightness", unit = "UNITLESS", description = "Brightness of the sky" }
+inputs = [
+  { identifier = "m", kind = "RelativeOpticalAirMass", unit = "UNITLESS", description = "Relative optical air mass" },
+  { identifier = "S_diff", kind = "DiffuseDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Diffuse flux on the horizontal" },
+  { identifier = "I_0", kind = "SolarIrradianceOutsideAtmosphere", unit = "W-PER-M2", description = "Solar irradiance outside the atmosphere, normal to the beam" },
+]
+
+[[formulations.perez1990_sky_brightness.citations]]
+reference = "gilman2018"
+equation = "6.18"
+note = "The source takes I_0 as 1367 W/m2. Its air mass (6.17) is that of Kasten (1965)."
+notation = { Delta = '\Delta', S_diff = 'E_{\mathrm{d}}', m = '\mathrm{AM}_0' }
+
+[[formulations.perez1990_sky_brightness.citations]]
+reference = "pvlib2023"
+note = "Function perez, with the irradiance outside the atmosphere as an input."
+
+[formulations.perez1990_circumsolar_coefficient]
+label = "Circumsolar brightening coefficient (Perez et al. 1990)"
+expression = "piecewise((a_1 + b_1 * Delta + c_1 * z, epsilon <= 1.065), (a_2 + b_2 * Delta + c_2 * z, 1.065 < epsilon <= 1.23), (a_3 + b_3 * Delta + c_3 * z, 1.23 < epsilon <= 1.5), (a_4 + b_4 * Delta + c_4 * z, 1.5 < epsilon <= 1.95), (a_5 + b_5 * Delta + c_5 * z, 1.95 < epsilon <= 2.8), (a_6 + b_6 * Delta + c_6 * z, 2.8 < epsilon <= 4.5), (a_7 + b_7 * Delta + c_7 * z, 4.5 < epsilon <= 6.2), (a_8 + b_8 * Delta + c_8 * z, epsilon > 6.2))"
+fixed_units = true
+note = "Without the limit max(0, F_1) of the source, which perez1990_sky_diffuse_flux_on_tilted_surface applies. The clearness cuts the skies into eight classes, from overcast to clear; the value jumps from one to the next."
+output = { identifier = "F_1", kind = "CircumsolarBrighteningCoefficient", unit = "UNITLESS", description = "Circumsolar brightening coefficient, before its limit at 0" }
+inputs = [
+  { identifier = "epsilon", kind = "SkyClearness", unit = "UNITLESS", description = "Clearness of the sky" },
+  { identifier = "Delta", kind = "SkyBrightness", unit = "UNITLESS", description = "Brightness of the sky" },
+  { identifier = "z", kind = "ZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
+]
+coefficients = { a_1 = -0.0083117, a_2 = 0.1299457, a_3 = 0.3296958, a_4 = 0.5682053, a_5 = 0.873028, a_6 = 1.1326077, a_7 = 1.0601591, a_8 = 0.677747, b_1 = 0.5877285, b_2 = 0.6825954, b_3 = 0.4868735, b_4 = 0.1874525, b_5 = -0.3920403, b_6 = -1.2367284, b_7 = -1.5999137, b_8 = -0.3272588, c_1 = -0.0620636, c_2 = -0.1513752, c_3 = -0.2210958, c_4 = -0.295129, c_5 = -0.3616149, c_6 = -0.4118494, c_7 = -0.3589221, c_8 = -0.2504286 }
+
+[[formulations.perez1990_circumsolar_coefficient.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "The Sun above the horizon: the formula describes daylight only."
+
+[[formulations.perez1990_circumsolar_coefficient.citations]]
+reference = "gilman2018"
+equation = "6.19"
+note = "With table 6, p. 29."
+notation = { epsilon = '\varepsilon', Delta = '\Delta', z = "Z" }
+
+[[formulations.perez1990_circumsolar_coefficient.citations]]
+reference = "pvlib2023"
+note = "Function perez, the set allsitescomposite1990: the same coefficients, to three decimals."
+
+[formulations.perez1990_horizon_coefficient]
+label = "Horizon brightening coefficient (Perez et al. 1990)"
+expression = "piecewise((a_1 + b_1 * Delta + c_1 * z, epsilon <= 1.065), (a_2 + b_2 * Delta + c_2 * z, 1.065 < epsilon <= 1.23), (a_3 + b_3 * Delta + c_3 * z, 1.23 < epsilon <= 1.5), (a_4 + b_4 * Delta + c_4 * z, 1.5 < epsilon <= 1.95), (a_5 + b_5 * Delta + c_5 * z, 1.95 < epsilon <= 2.8), (a_6 + b_6 * Delta + c_6 * z, 2.8 < epsilon <= 4.5), (a_7 + b_7 * Delta + c_7 * z, 4.5 < epsilon <= 6.2), (a_8 + b_8 * Delta + c_8 * z, epsilon > 6.2))"
+fixed_units = true
+note = "The clearness cuts the skies into eight classes, from overcast to clear; the value jumps from one to the next."
+output = { identifier = "F_2", kind = "HorizonBrighteningCoefficient", unit = "UNITLESS", description = "Horizon brightening coefficient" }
+inputs = [
+  { identifier = "epsilon", kind = "SkyClearness", unit = "UNITLESS", description = "Clearness of the sky" },
+  { identifier = "Delta", kind = "SkyBrightness", unit = "UNITLESS", description = "Brightness of the sky" },
+  { identifier = "z", kind = "ZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
+]
+coefficients = { a_1 = -0.0596012, a_2 = -0.0189325, a_3 = 0.055414, a_4 = 0.1088631, a_5 = 0.2255647, a_6 = 0.2877813, a_7 = 0.2642124, a_8 = 0.1561313, b_1 = 0.0721249, b_2 = 0.065965, b_3 = -0.0639588, b_4 = -0.1519229, b_5 = -0.4620442, b_6 = -0.8230357, b_7 = -1.127234, b_8 = -1.3765031, c_1 = -0.0220216, c_2 = -0.0288748, c_3 = -0.0260542, c_4 = -0.0139754, c_5 = 0.0012448, c_6 = 0.0558651, c_7 = 0.1310694, c_8 = 0.2506212 }
+
+[[formulations.perez1990_horizon_coefficient.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "The Sun above the horizon: the formula describes daylight only."
+
+[[formulations.perez1990_horizon_coefficient.citations]]
+reference = "gilman2018"
+equation = "6.19"
+note = "With table 6, p. 29."
+notation = { epsilon = '\varepsilon', Delta = '\Delta', z = "Z" }
+
+[[formulations.perez1990_horizon_coefficient.citations]]
+reference = "pvlib2023"
+note = "Function perez, the set allsitescomposite1990: the same coefficients, to three decimals."
+
+[formulations.perez1990_sky_diffuse_flux_on_tilted_surface]
+label = "Diffuse flux of the sky on a tilted surface (Perez et al. 1990)"
+expression = "S_diff * ((1 - piecewise((0, F_1 <= 0), (F_1, F_1 > 0))) * (1 + cos(beta_s)) / 2 + piecewise((0, F_1 <= 0), (F_1, F_1 > 0)) * piecewise((0, mu_i <= 0), (mu_i, mu_i > 0)) / piecewise((cos(z), z <= z_85), (cos(z_85), z > z_85)) + F_2 * sin(beta_s))"
+fixed_units = false
+note = "The light of an isotropic sky, of the surroundings of the Sun and of the band of the horizon, in this order; the pieces write max(0, F_1), max(0, mu_i) and max(cos 85 degrees, cos z). With F_1 = F_2 = 0, isotropic_sky_diffuse_flux_on_tilted_surface."
+output = { identifier = "S_diff_t", kind = "TiltedSurfaceDiffuseSkyShortwaveFlux", unit = "W-PER-M2", description = "Diffuse flux of the sky on the tilted surface" }
+inputs = [
+  { identifier = "S_diff", kind = "DiffuseDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Diffuse flux on the horizontal" },
+  { identifier = "F_1", kind = "CircumsolarBrighteningCoefficient", unit = "UNITLESS", description = "Circumsolar brightening coefficient" },
+  { identifier = "F_2", kind = "HorizonBrighteningCoefficient", unit = "UNITLESS", description = "Horizon brightening coefficient" },
+  { identifier = "mu_i", kind = "CosineOfIncidenceAngle", unit = "UNITLESS", description = "Cosine of the angle of incidence of the Sun" },
+  { identifier = "z", kind = "ZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
+  { identifier = "beta_s", kind = "SurfaceTiltAngle", unit = "RAD", description = "Tilt of the surface from the horizontal" },
+]
+coefficients = { z_85 = { value = 1.4835298641951802, unit = "RAD", unit_basis = "added", note = "85 degrees, as the source writes it, in the unit of z." } }
+
+[[formulations.perez1990_sky_diffuse_flux_on_tilted_surface.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "The Sun above the horizon: the formula describes daylight only."
+
+[[formulations.perez1990_sky_diffuse_flux_on_tilted_surface.citations]]
+reference = "gilman2018"
+equation = "6.15, 6.20"
+note = "Beyond a zenith angle of 87.5 degrees, the source changes to the isotropic model, not entered."
+notation = { S_diff_t = 'I_{\mathrm{d}}', S_diff = 'E_{\mathrm{d}}', z = "Z" }
+
+[[formulations.perez1990_sky_diffuse_flux_on_tilted_surface.citations]]
+reference = "pvlib2023"
+note = "Function perez, which also sets a negative sum to 0: here it is outside the bounds of an irradiance, hence NaN in the system. Up to a tilt of 90 degrees, it comes from a global flux above the solar flux at the top of the atmosphere; beyond about 160 degrees, a surface turned towards the ground can give one too."
+
+[formulations.shortwave_flux_on_tilted_surface]
+label = "Shortwave flux on a tilted surface from its direct, sky and ground parts"
+expression = "piecewise((0, mu_i <= 0), (S_dir * mu_i, mu_i > 0)) + S_diff_t + S_refl_t"
+fixed_units = false
+note = "The direct part is 0 when the Sun is behind the surface. The direct flux normal to the beam must be 0 when the Sun is below the horizon."
+output = { identifier = "S_t", kind = "TiltedSurfaceShortwaveFlux", unit = "W-PER-M2", description = "Shortwave flux on the tilted surface" }
+inputs = [
+  { identifier = "S_dir", kind = "DirectNormalShortwaveFlux", unit = "W-PER-M2", description = "Direct flux normal to the beam" },
+  { identifier = "mu_i", kind = "CosineOfIncidenceAngle", unit = "UNITLESS", description = "Cosine of the angle of incidence of the Sun" },
+  { identifier = "S_diff_t", kind = "TiltedSurfaceDiffuseSkyShortwaveFlux", unit = "W-PER-M2", description = "Diffuse flux of the sky on the tilted surface" },
+  { identifier = "S_refl_t", kind = "TiltedSurfaceGroundReflectedShortwaveFlux", unit = "W-PER-M2", description = "Flux reflected by the ground on the tilted surface" },
+]
+
+[[formulations.shortwave_flux_on_tilted_surface.citations]]
+reference = "gilman2018"
+equation = "7.1"
+note = "Its direct part I_b is the direct flux normal to the beam times the cosine of the angle of incidence."
+notation = { S_t = "I", S_diff_t = 'I_{\mathrm{d}}', S_refl_t = 'I_{\mathrm{r}}', S_dir = 'E_{\mathrm{b}}' }
+
+[systems.perez1990_sky_diffuse_flux_on_tilted_surface]
+label = "Diffuse flux of the sky on a tilted surface, from the fluxes on the horizontal (Perez et al. 1990)"
+equations = [
+  { formulation = "perez1990_sky_clearness" },
+  { formulation = "perez1990_sky_brightness" },
+  { formulation = "perez1990_circumsolar_coefficient" },
+  { formulation = "perez1990_horizon_coefficient" },
+  { formulation = "perez1990_sky_diffuse_flux_on_tilted_surface" },
+]
+reference = "gilman2018"
+note = "No loop: the five steps of the model in one call."
+
+# --- Attenuation and albedo -------------------------------------------
+
+[formulations.direct_normal_shortwave_flux_from_transmittance]
+label = "Direct flux normal to the beam from the transmittance of the atmosphere"
+expression = "piecewise((0, mu_0 <= 0), (S_0 * Tr, mu_0 > 0))"
+fixed_units = false
+note = "The source writes the attenuation at one wavelength, I = I_0 exp(-m tau), with the Sun up; here Tr is the transmittance of the whole solar spectrum, by any formula, and the flux is 0 with the Sun below the horizon, whatever Tr."
+output = { identifier = "S_dir", kind = "DirectNormalShortwaveFlux", unit = "W-PER-M2", description = "Direct flux normal to the beam" }
+inputs = [
+  { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the solar zenith angle" },
+  { identifier = "S_0", kind = "SolarIrradianceOutsideAtmosphere", unit = "W-PER-M2", description = "Solar irradiance outside the atmosphere, normal to the beam, at the distance of the day" },
+  { identifier = "Tr", kind = "Transmittance", unit = "UNITLESS", description = "Transmittance of the atmosphere to the direct beam" },
+]
+
+[[formulations.direct_normal_shortwave_flux_from_transmittance.citations]]
+reference = "wmo2024"
+equation = "16.3"
+notation = { S_dir = "I", S_0 = 'I_0', Tr = '\exp(-m\tau)' }
+
+[formulations.slob_monna_direct_irradiance]
+label = "Direct solar irradiance from the Linke turbidity (Slob and Monna 1991, WMO-No. 8)"
+expression = "I_0 * exp(-T_L / (a_L + b_L * mu_0))"
+fixed_units = true
+note = "The source writes sin(h), h the elevation of the Sun. A part of its algorithm for the sunshine duration, which takes T_L = 4, and 6 or 10 in its thresholds."
+output = { identifier = "I", kind = "DirectNormalShortwaveFlux", unit = "W-PER-M2", description = "Direct irradiance normal to the beam" }
+inputs = [
+  { identifier = "T_L", kind = "LinkeTurbidity", unit = "UNITLESS", description = "Linke turbidity" },
+  { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the solar zenith angle" },
+]
+coefficients = { I_0 = 1367, a_L = 0.9, b_L = 9.4 }
+
+[[formulations.slob_monna_direct_irradiance.domains]]
+bounds = { mu_0 = [0.0, 1.0] }
+criterion = "The Sun above the horizon: no direct beam otherwise."
+
+[[formulations.slob_monna_direct_irradiance.citations]]
+reference = "wmo2024"
+note = "Annex 8.A, p. 348, after Slob and Monna (1991), not read."
+notation = { mu_0 = '\sin(h)' }
+
+[formulations.ecmwf_ifs_sea_direct_albedo]
+label = "Albedo of open water for direct radiation (ECMWF IFS)"
+expression = "a_1 / (a_2 * mu_0 ** a_3 + a_4)"
+fixed_units = true
+note = "A fit to measurements of a low-flying aircraft over the ocean. For diffuse radiation the IFS takes 0.06 at every wavelength. The source states no range of mu_0."
+output = { identifier = "alpha_dir", kind = "DirectBeamAlbedo", unit = "UNITLESS", description = "Albedo for parallel direct radiation" }
+inputs = [
+  { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the solar zenith angle" },
+]
+coefficients = { a_1 = 0.037, a_2 = 1.1, a_3 = 1.4, a_4 = 0.15 }
+
+[[formulations.ecmwf_ifs_sea_direct_albedo.domains]]
+bounds = { mu_0 = [0.0, 1.0] }
+criterion = "The Sun above the horizon: no direct beam otherwise."
+
+[[formulations.ecmwf_ifs_sea_direct_albedo.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.63"
+units = { a_4 = "UNITLESS" }
+note = "After Taylor et al. (1996), not read."
+
+# --- Longwave radiation of the sky ------------------------------------
+
+[formulations.anderson1954_angstrom]
+label = "Clear-sky longwave radiation, Angstrom form (Anderson 1954)"
+expression = "sigma * T ** 4 * (a - b * exp(-gamma * e))"
+fixed_units = true
+output = { identifier = "L_down", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature at 2 m", scale = "ipts48", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure at 2 m" },
+]
+coefficients = { a = 1.107, b = 0.405, gamma = 0.022 }
+constants = ["sigma_codata2022"]
+
+[[formulations.anderson1954_angstrom.citations]]
+reference = "anderson1954"
+equation = "88"
+accuracy = "It might be hazarded, the source writes, that 10 % accuracy is to be expected (p. 94)."
+assumptions = ["The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air."]
+notation = { L_down = 'Q_a', T = 'T_2', e = 'e_2' }
+
+[[formulations.anderson1954_angstrom.citations.domains]]
+bounds = { e = [3.0, 30.0] }
+criterion = "'These empirical relations are only applicable over the range of vapor pressures considered, in this case from 3 to 30 mb': at very low vapour pressures the ratio should decrease rapidly (p. 94)."
+
+[formulations.anderson1954_brunt]
+label = "Clear-sky longwave radiation, Brunt form (Anderson 1954)"
+expression = "sigma * T ** 4 * (c + d * sqrt(e))"
+fixed_units = true
+note = "The constants of the Brunt form depend on the place: table 9 of the source lists c from 0.43 to 0.68 and d from 0.029 to 0.082."
+output = { identifier = "L_down", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature at 2 m", scale = "ipts48", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure at 2 m" },
+]
+coefficients = { c = 0.682, d = 0.036 }
+constants = ["sigma_codata2022"]
+
+[[formulations.anderson1954_brunt.citations]]
+reference = "anderson1954"
+equation = "88"
+accuracy = "It might be hazarded, the source writes, that 10 % accuracy is to be expected (p. 94)."
+assumptions = ["The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air."]
+notation = { L_down = 'Q_a', T = 'T_2', e = 'e_2' }
+
+[[formulations.anderson1954_brunt.citations.domains]]
+bounds = { e = [3.0, 30.0] }
+criterion = "'These empirical relations are only applicable over the range of vapor pressures considered, in this case from 3 to 30 mb': at very low vapour pressures the ratio should decrease rapidly (p. 94)."
+
+[formulations.anderson1954_modified_angstrom]
+label = "Clear-sky longwave radiation, modified Angstrom form (Anderson 1954)"
+expression = "sigma * T ** 4 * (f + g * e - h * exp(-alpha * e))"
+fixed_units = true
+note = "Entered with exp(-alpha e), which gives the values of table 11; equation 88 prints exp(+alpha e). The source finds that it fits the data better at low vapour pressures."
+output = { identifier = "L_down", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature at 2 m", scale = "ipts48", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure at 2 m" },
+]
+coefficients = { f = 0.752, g = 0.0048, h = 0.542, alpha = 0.781 }
+constants = ["sigma_codata2022"]
+
+[[formulations.anderson1954_modified_angstrom.citations]]
+reference = "anderson1954"
+equation = "88"
+accuracy = "It might be hazarded, the source writes, that 10 % accuracy is to be expected (p. 94)."
+assumptions = ["The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air."]
+notation = { L_down = 'Q_a', T = 'T_2', e = 'e_2' }
+
+[[formulations.anderson1954_modified_angstrom.citations.domains]]
+bounds = { e = [3.0, 30.0] }
+criterion = "'These empirical relations are only applicable over the range of vapor pressures considered, in this case from 3 to 30 mb': at very low vapour pressures the ratio should decrease rapidly (p. 94)."
+
+[formulations.anderson1954_straight_line]
+label = "Clear-sky longwave radiation, straight line (Anderson 1954)"
+expression = "sigma * T ** 4 * (i + j * e)"
+fixed_units = true
+note = "The form the source retains, the four differing little (p. 94)."
+output = { identifier = "L_down", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature at 2 m", scale = "ipts48", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure at 2 m" },
+]
+coefficients = { i = 0.740, j = 0.0049 }
+constants = ["sigma_codata2022"]
+
+[[formulations.anderson1954_straight_line.citations]]
+reference = "anderson1954"
+equation = "88"
+accuracy = "It might be hazarded, the source writes, that 10 % accuracy is to be expected (p. 94)."
+assumptions = ["The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air."]
+notation = { L_down = 'Q_a', T = 'T_2', e = 'e_2' }
+
+[[formulations.anderson1954_straight_line.citations.domains]]
+bounds = { e = [3.0, 30.0] }
+criterion = "'These empirical relations are only applicable over the range of vapor pressures considered, in this case from 3 to 30 mb': at very low vapour pressures the ratio should decrease rapidly (p. 94)."
+
+[formulations.anderson1954_cloudy_sky]
+label = "Longwave radiation of the cloudy sky (Anderson 1954)"
+expression = "sigma * T ** 4 * (a_0 + a_1 * 10 * C * exp(-a_2 * h / 1000) + (b_0 - b_1 * 10 * C * exp(-b_2 * h / 1000)) * e)"
+fixed_units = true
+note = "The source counts the cloud amount C in tenths and the height h in thousands of feet, hence the factors 10 and 1/1000. Without clouds, it is the straight line of the same source, whose limits are 3 and 30 hPa (p. 94). Below 1600 feet, it takes the clouds as if at 1600 feet."
+output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature at 2 m", scale = "ipts48", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure at 2 m" },
+  { identifier = "C", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud amount, from 0 to 1" },
+  { identifier = "h", kind = "CloudBaseHeight", unit = "FT", description = "Height of the clouds" },
+]
+coefficients = { a_0 = 0.740, a_1 = 0.025, a_2 = 0.0584, b_0 = 0.00490, b_1 = 0.00054, b_2 = 0.060 }
+constants = ["sigma_codata2022"]
+
+[[formulations.anderson1954_cloudy_sky.citations]]
+reference = "anderson1954"
+equation = "89"
+accuracy = "Around 5 to 10 % (p. 95)."
+assumptions = ["The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma."]
+notation = { L_down = 'Q_a', T = 'T_2', e = 'e_2' }
+
+[[formulations.anderson1954_cloudy_sky.citations.domains]]
+bounds = { h = [1600.0, inf] }
+criterion = "Heights from 1600 feet up; lower clouds are taken as at 1600 feet (p. 95)."
+
+[formulations.koniglanglo_augstein1994]
+label = "Longwave radiation of the sky in polar regions, from the cloud cover (König-Langlo and Augstein 1994)"
+expression = "sigma * T ** 4 * (a + b * C ** 3)"
+fixed_units = true
+note = "Fitted on one year, 1993, at Neumayer (70.65 S) and Koldewey (78.93 N), at air temperatures from about -40 to 10 degC (figure 2). Under low stratus with a strong inversion, measurements exceed the black body at the air temperature, too low to represent the emitting air (p. 345)."
+output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature at 2 m", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "C", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Total cloud cover, from 0 to 1" },
+]
+coefficients = { a = 0.765, b = 0.22 }
+constants = ["sigma_codata2022"]
+
+[[formulations.koniglanglo_augstein1994.citations]]
+reference = "koniglanglo_augstein1994"
+equation = "1, 2"
+accuracy = "Root mean square deviation of 14.0 W/m2 for cloud-free conditions and 15.4 W/m2 for all conditions, mean differences of 2.3 and -0.5 W/m2 (table 2). Significant errors for longer time averages (p. 346)."
+note = "The source writes L with a double arrow downward."
+notation = { L_down = 'L', T = 'T_0', C = "c" }
+
+# --- Net longwave flux over the sea -----------------------------------
+
+[formulations.clark1974_net_longwave_flux]
+label = "Net longwave flux at the sea surface (Clark et al. 1974, after Berliand and Berliand 1952)"
+expression = "-(s * sigma * T_s ** 4 * (a - b * sqrt(e_a)) * (1 - k * C ** 2) + 4 * s * sigma * T_s ** 3 * (T_s - T_a))"
+fixed_units = true
+note = "The factor k, a function of the latitude the source takes from Johnson et al. (1965), not read, is an input. The source writes the cloudiness 'in tenths of celestial dome covered'; the factor 1 - k C^2 needs a fraction, 0.8 for eight tenths. Its Stefan-Boltzmann constant, 1.175e-7 cal cm-2 d-1 K-4, is about 0.35 % above the one used here."
+output = { identifier = "Q_b", kind = "NetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux, negative for a loss of the sea" }
+inputs = [
+  { identifier = "T_s", kind = "ThermodynamicTemperature", unit = "K", description = "Sea surface temperature", scale = "ipts68", scale_basis = "inferred-from-date" },
+  { identifier = "T_a", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature", scale = "ipts68", scale_basis = "inferred-from-date" },
+  { identifier = "e_a", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure of the air" },
+  { identifier = "C", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+  { identifier = "k", kind = "CloudCoefficientOfNetLongwaveFlux", unit = "UNITLESS", description = "Cloud coefficient, a function of the latitude" },
+]
+coefficients = { s = 0.97, a = 0.39, b = 0.050 }
+constants = ["sigma_codata2022"]
+
+[[formulations.clark1974_net_longwave_flux.citations]]
+reference = "clark1974"
+note = "Page 4, not numbered."
+notation = { T_s = '\theta_s', T_a = '\theta_a' }

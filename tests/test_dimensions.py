@@ -46,6 +46,11 @@ NEEDED = {
     # R = a / (b_1 - b_2 sin^2 phi): b_1 and b_2 could carry the kilometre.
     ("wmo_effective_radius_mahoney", "a"),
     ("wmo_geopotential_height_wgs84", "a"),
+    # Products of factors that are all pure numbers but one: that one leaves
+    # the unit of the others open.
+    ("fao56_net_outgoing_longwave_radiation", "a_1"),
+    ("fao56_net_outgoing_longwave_radiation", "a_c"),
+    ("bodhaine1999_rayleigh_optical_depth", "a_0"),
     # Ratios of distances: the unit of one length must be declared.
     ("van_flandern1979_earth_moon_distance", "r_0"),
     # Three numbers of a homogeneous quotient.

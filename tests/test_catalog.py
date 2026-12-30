@@ -582,6 +582,14 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
             for name in ("e_0", "A", "B")
             for phase in ("water", "ice")
         },
+        # Three factors in a product: the humidity and cloud corrections are
+        # numbers, which leaves its unit to the Stefan-Boltzmann constant.
+        ("fao56_net_outgoing_longwave_radiation", "a_1"): "stated",
+        ("fao56_net_outgoing_longwave_radiation", "a_c"): "stated",
+        ("ecmwf_ifs_sea_direct_albedo", "a_4"): "stated",
+        # A bound takes the unit of its input: 85 degrees, for z in radians.
+        ("perez1990_sky_diffuse_flux_on_tilted_surface", "z_85"): "added",
+        ("bodhaine1999_rayleigh_optical_depth", "a_0"): "stated",
         ("pickering2002_air_mass", "b"): "stated",
         # Ratios of distances: the unit of the lengths, kilometres and radii
         # of the Earth, is left open.

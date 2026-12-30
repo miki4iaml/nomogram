@@ -1086,6 +1086,30 @@ def test_a_variable_without_a_value_does_not_stop_a_loop_without_it(
     assert np.isnan(solution["r"].magnitude).tolist() == [True, False]
 
 
+def test_a_chain_gives_what_its_formulations_give_one_by_one() -> None:
+    # Splitting a global flux, at night and by day.
+    system = catalog().systems["ruizarias2010_direct_and_diffuse_fluxes"]
+    given: dict[str, Any] = {
+        "S_down": Q_(np.array([0.0, 300.0, 700.0]), "W/m^2"),
+        "F_TOA": Q_(np.array([0.0, 600.0, 900.0]), "W/m^2"),
+        "mu_0": one(np.array([-0.2, 0.44, 0.66])),
+    }
+    with pytest.warns(ConvergenceWarning, match="1 undefined"):  # 0 / 0 at night
+        solution = system.evaluate(basis="all", **given)
+    for equation in system.equations:
+        formulation = equation.formulation
+        given[equation.output] = formulation.evaluate(
+            basis="all",
+            **{
+                v.identifier: given[equation.name(v.identifier)]
+                for v in formulation.inputs
+            },
+        )
+        np.testing.assert_array_equal(
+            solution[equation.output].magnitude, given[equation.output].magnitude
+        )
+
+
 READ = formulations(
     entry("inverse", "1 / a", "r", ["a"]),
     entry("fading", "exp(-r)", "z", ["r"]),
