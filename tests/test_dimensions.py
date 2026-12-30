@@ -53,6 +53,10 @@ NEEDED = {
     ("bodhaine1999_rayleigh_optical_depth", "a_0"),
     # Ratios of distances: the unit of one length must be declared.
     ("van_flandern1979_earth_moon_distance", "r_0"),
+    ("miller_turner2008_full_moon_irradiance", "R_s0"),
+    # The same for a temperature and a mass per area.
+    ("dilley_obrien1998_clear_sky", "T_0"),
+    ("dilley_obrien1998_clear_sky", "w_0"),
     # Three numbers of a homogeneous quotient.
     ("pickering2002_air_mass", "b"),
     # Temperatures appear in ratios only: one must be declared.

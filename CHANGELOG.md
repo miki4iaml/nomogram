@@ -33,6 +33,9 @@ and this project adheres to
 - The radiation balance at the top of the atmosphere: outgoing shortwave
   and longwave fluxes, planetary albedo, net fluxes; and what the
   atmosphere absorbs between the top and the surface.
+- A guide, `docs/radiation-day.md`: a clear day of a SURFRAD station, the
+  position of the Sun, the solar and longwave radiation of a clear sky by
+  sixteen formulas and the radiation balance, against the measurements.
 - `docs/rosetta.md` gathers the origins, directions and signs of the angles
   and of the fluxes, with the conversions from other conventions.
 - The solar radiation on a tilted surface: the angle of incidence of the
@@ -70,6 +73,16 @@ and this project adheres to
 - The Moon, in the family `sun-moon-geometry`: its position and distance by
   the leading terms of Van Flandern and Pulkkinen (1979), its phase angle
   and illuminated fraction.
+- Family `moonlight`: the illuminance of the Moon, the luminance of the
+  moonlit sky (Krisciunas and Schaefer 1991), the reflectance and the
+  irradiance of its disk.
+- Family `sky-radiation`: the longwave and the solar radiation of a clear
+  sky by nineteen formulas, from Angstrom (1918) to Robledo and Soler
+  (2000), and the effect of the clouds on both; the photosynthetically
+  active radiation; other formulas of the net longwave flux and of the
+  albedo of the sea.
+  They are read in reviews and in the code of other tools: their original
+  references are marked `to-confirm`.
 - Six air masses down to the horizon, Kasten and Young (1989) among them,
   for the true or for the apparent zenith angle; the declination of
   Cooper (1969).

@@ -1,0 +1,1435 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Radiation of the sky, clear or cloudy, and fluxes over the sea:
+# formulations read in reviews and in the code of other tools, not in
+# their original articles, whose references carry status = "to-confirm".
+# Hand-written, validated when loaded by nomogram.catalog.
+
+[catalog]
+name = "sky-radiation"
+label = "Radiation of the clear and the cloudy sky"
+format = 2
+requires = ["boundary-layer", "surface-radiation"]
+keywords = ["radiation", "clear sky", "clouds", "atmospheric emissivity", "solar radiation", "PAR"]
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.PrecipitableWater]
+label = "Precipitable Water"
+specialization_of = "MassPerArea"
+bounds = { low = 0, high = inf, unit = "KiloGM-PER-M2", criterion = "A mass, never negative." }
+description = "Mass of the water vapour of a column of the atmosphere, per unit area. Many works give it as a depth of liquid water: 1 kg/m2 for 1 mm, 10 kg/m2 for 1 cm, a frequent source of errors."
+cf_standard_names = [{ name = "atmosphere_mass_content_of_water_vapor", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.NoonSolarElevation]
+label = "Solar Elevation at Noon"
+specialization_of = "ElevationAngleOfCelestialBody"
+description = "Height of the Sun above the horizon when it crosses the meridian: 90 degrees minus the difference of the latitude and the declination."
+
+[kinds.PhotosyntheticallyActiveFraction]
+label = "Photosynthetically Active Fraction of the Solar Radiation"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the radiation received." }
+description = "Part of the solar irradiance of a horizontal surface between 0.4 and 0.7 um, in energy: 0.4 to 0.5."
+
+[kinds.PhotosyntheticallyActiveFlux]
+label = "Surface Downwelling Photosynthetically Active Flux"
+specialization_of = "Irradiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power received, never negative." }
+description = "Solar irradiance of a horizontal surface between 0.4 and 0.7 um, in energy; the same radiation counted in photons is the photosynthetic photon flux density."
+cf_standard_names = [{ name = "surface_downwelling_photosynthetic_radiative_flux_in_air", relation = "exact", verified = 2026-12-29 }]
+
+# --- References read --------------------------------------------------
+
+[references.flerchinger2009]
+authors = "Flerchinger, G. N.; Xaio, W.; Marks, D.; Sauer, T. J.; Yu, Q."
+year = 2009
+title = "Comparison of algorithms for incoming atmospheric long-wave radiation"
+container = "Water Resources Research 45, W03423"
+doi = "10.1029/2008WR007394"
+status = "verified"
+note = "Pages 2 and 3 read on the page images: tables 1 and 2, equations 3 to 6. Table 1 states the vapour pressure of the Angstrom form in kPa, with the 0.067 that Morales-Salinas et al. (2023) give for hPa, taken here; and the precipitable water in centimeters, entered in kg/m2."
+
+[references.morales_salinas2023]
+authors = "Morales-Salinas, L.; Ortega-Farias, S.; Riveros-Burgos, C.; Chavez, J. L.; Wang, S.; Tian, F.; Carrasco-Benavides, M.; Neira-Roman, J.; Lopez-Olivari, R.; Fuentes-Jaque, G."
+year = 2023
+title = "Assessment of atmospheric emissivity models for clear-sky conditions with reanalysis data"
+container = "Scientific Reports 13"
+doi = "10.1038/s41598-023-40499-6"
+status = "verified"
+note = "Read: its eight models of the clear-sky emissivity, with the vapour pressure in hPa."
+
+[references.formetta2016]
+authors = "Formetta, G.; Bancheri, M.; David, O.; Rigon, R."
+year = 2016
+title = "Performance of site-specific parameterizations of longwave radiation"
+container = "Hydrology and Earth System Sciences 20, 4641-4654"
+doi = "10.5194/hess-20-4641-2016"
+status = "verified"
+note = "Page 4644 read on the page image: tables 1 and 2."
+
+[references.reno2012]
+authors = "Reno, M. J.; Hansen, C. W.; Stein, J. S."
+year = 2012
+title = "Global Horizontal Irradiance Clear Sky Models: Implementation and Analysis"
+container = "Sandia National Laboratories, SAND2012-2389"
+doi = "10.2172/1039404"
+status = "verified"
+note = "Section 2.3 read on the page images (pp. 14 and 15): equations 14 to 25, 'empirical correlations based on measurements for a site location'."
+
+[references.seferian2018]
+authors = "Seferian, R.; Baek, S.; Boucher, O.; Dufresne, J.-L.; Decharme, B.; Saint-Martin, D.; Roehrig, R."
+year = 2018
+title = "An interactive ocean surface albedo scheme (OSAv1.0): formulation and evaluation in ARPEGE-Climat (V6.1) and LMDZ (V5A)"
+container = "Geoscientific Model Development 11, 321-338"
+doi = "10.5194/gmd-11-321-2018"
+status = "verified"
+note = "Section 4.2 and page 329 read: equations 21 and 22, and the coefficient of Payne."
+
+[references.noriega_gardea2021]
+authors = "Noriega Gardea, M. M. A.; Corral Martinez, L. F.; Anguiano Morales, M.; Trujillo Schiaffino, G.; Salas Peimbert, D. P."
+year = 2021
+title = "Modeling photosynthetically active radiation: A review"
+container = "Atmosfera 34, 357-370"
+doi = "10.20937/ATM.52737"
+status = "verified"
+note = "Read: the conversion of McCree and the relations of Tsubo and Walker, in its table of models."
+
+[references.gotm_airsea]
+authors = "GOTM team"
+title = "General Ocean Turbulence Model, source code, module airsea"
+url = "https://github.com/gotm-model/code"
+status = "verified"
+note = "Read on 2026-12-29: the formulas of longwave_radiation.F90 and shortwave_radiation.F90, as the code computes them. The code, under the GNU General Public License, is not copied."
+
+[references.angstrom1915]
+authors = "Angstrom, A."
+year = 1915
+title = "A study of the radiation of the atmosphere"
+container = "Smithsonian Miscellaneous Collections 65(3)"
+status = "verified"
+note = "Read: chapter IV, pages 35 and 46. Published in 1915; later authors write 1916 or 1918."
+
+[references.maykut_church1973]
+authors = "Maykut, G. A.; Church, P. E."
+year = 1973
+title = "Radiation climate of Barrow Alaska, 1962-66"
+container = "Journal of Applied Meteorology 12, 620-628"
+doi = "10.1175/1520-0450(1973)012<0620:RCOBA>2.0.CO;2"
+status = "verified"
+note = "Read on the page images: pages 623 to 627."
+
+[references.josey2003]
+authors = "Josey, S. A.; Pascal, R. W.; Taylor, P. K.; Yelland, M. J."
+year = 2003
+title = "A new formula for determining the atmospheric longwave flux at the ocean surface at mid-high latitudes"
+container = "Journal of Geophysical Research: Oceans 108(C4)"
+doi = "10.1029/2002JC001418"
+status = "verified"
+note = "Read: section 4.2, equations 6 to 15, pages 5-6 to 5-9."
+
+[references.unsworth_monteith1975]
+authors = "Unsworth, M. H.; Monteith, J. L."
+year = 1975
+title = "Long-wave radiation at the ground. I. Angular distribution of incoming radiation"
+container = "Quarterly Journal of the Royal Meteorological Society 101, 13-24"
+doi = "10.1002/qj.49710142703"
+status = "verified"
+note = "Read: pages 13 to 22."
+
+[references.andreas_ackley1982]
+authors = "Andreas, E. L.; Ackley, S. F."
+year = 1982
+title = "On the differences in ablation seasons of Arctic and Antarctic sea ice"
+container = "Journal of the Atmospheric Sciences 39, 440-447"
+doi = "10.1175/1520-0469(1982)039<0440:OTDIAS>2.0.CO;2"
+status = "verified"
+note = "Read on the page images: pages 440 to 443."
+
+[references.crawford_duchon1999]
+authors = "Crawford, T. M.; Duchon, C. E."
+year = 1999
+title = "An improved parameterization for estimating effective atmospheric emissivity for use in calculating daytime downwelling longwave radiation"
+container = "Journal of Applied Meteorology 38, 474-480"
+doi = "10.1175/1520-0450(1999)038<0474:AIPFEE>2.0.CO;2"
+status = "verified"
+note = "Read: pages 474 to 477. Its cloud fraction is one minus the solar radiation over that of a clear sky, as Flerchinger et al. (2009) say; Tian et al. (2023, 10.5194/esd-14-1363-2023) take the radiation at the top of the atmosphere."
+
+[references.reed1977]
+authors = "Reed, R. K."
+year = 1977
+title = "On estimating insolation over the ocean"
+container = "Journal of Physical Oceanography 7, 482-485"
+doi = "10.1175/1520-0485(1977)007<0482:OEIOTO>2.0.CO;2"
+status = "verified"
+note = "Read on the page images: pages 482 to 485."
+
+[references.payne1972]
+authors = "Payne, R. E."
+year = 1972
+title = "Albedo of the sea surface"
+container = "Journal of the Atmospheric Sciences 29, 959-970"
+doi = "10.1175/1520-0469(1972)029<0959:AOTSS>2.0.CO;2"
+status = "verified"
+note = "Read on the page images, in full: a table of albedos by transmittance of the atmosphere and elevation of the Sun, and no closed form."
+
+[references.haurwitz1945]
+authors = "Haurwitz, B."
+year = 1945
+title = "Insolation in relation to cloudiness and cloud density"
+container = "Journal of Meteorology 2, 154-166"
+doi = "10.1175/1520-0469(1945)002<0154:IIRTCA>2.0.CO;2"
+status = "verified"
+note = "Read on the page images: pages 154 to 162."
+
+# --- References not read ----------------------------------------------
+
+[references.brunt1932]
+authors = "Brunt, D."
+year = 1932
+title = "Notes on radiation in the atmosphere. I"
+container = "Quarterly Journal of the Royal Meteorological Society 58, 389-420"
+doi = "10.1002/qj.49705824704"
+status = "to-confirm"
+note = "Only the first page read: it gives the form of the formula, not its constants."
+
+[references.swinbank1963]
+authors = "Swinbank, W. C."
+year = 1963
+title = "Long-wave radiation from clear skies"
+container = "Quarterly Journal of the Royal Meteorological Society 89, 339-348"
+doi = "10.1002/qj.49708938105"
+status = "to-confirm"
+note = "Not read."
+
+[references.idso_jackson1969]
+authors = "Idso, S. B.; Jackson, R. D."
+year = 1969
+title = "Thermal radiation from the atmosphere"
+container = "Journal of Geophysical Research 74, 5397-5403"
+doi = "10.1029/JC074i023p05397"
+status = "to-confirm"
+note = "Not read."
+
+[references.deacon1970]
+authors = "Deacon, E. L."
+year = 1970
+title = "The derivation of Swinbank's long-wave radiation formula"
+container = "Quarterly Journal of the Royal Meteorological Society 96, 313-319"
+doi = "10.1002/qj.49709640814"
+status = "to-confirm"
+note = "Not read."
+
+[references.brutsaert1975]
+authors = "Brutsaert, W."
+year = 1975
+title = "On a derivable formula for long-wave radiation from clear skies"
+container = "Water Resources Research 11, 742-744"
+doi = "10.1029/WR011i005p00742"
+status = "to-confirm"
+note = "Not read."
+
+[references.satterlund1979]
+authors = "Satterlund, D. R."
+year = 1979
+title = "An improved equation for estimating long-wave radiation from the atmosphere"
+container = "Water Resources Research 15, 1649-1650"
+doi = "10.1029/WR015i006p01649"
+status = "to-confirm"
+note = "Not read."
+
+[references.idso1981]
+authors = "Idso, S. B."
+year = 1981
+title = "A set of equations for full spectrum and 8- to 14-um and 10.5- to 12.5-um thermal radiation from cloudless skies"
+container = "Water Resources Research 17, 295-304"
+doi = "10.1029/WR017i002p00295"
+status = "to-confirm"
+note = "Not read."
+
+[references.monteith_unsworth1990]
+authors = "Monteith, J. L.; Unsworth, M. H."
+year = 1990
+title = "Principles of Environmental Physics"
+status = "to-confirm"
+note = "Not read."
+
+[references.konzelmann1994]
+authors = "Konzelmann, T.; van de Wal, R. S. W.; Greuell, W.; Bintanja, R.; Henneken, E. A. C.; Abe-Ouchi, A."
+year = 1994
+title = "Parameterization of global and longwave incoming radiation for the Greenland Ice Sheet"
+container = "Global and Planetary Change 9, 143-164"
+doi = "10.1016/0921-8181(94)90013-2"
+status = "to-confirm"
+note = "Not read."
+
+[references.prata1996]
+authors = "Prata, A. J."
+year = 1996
+title = "A new long-wave formula for estimating downward clear-sky radiation at the surface"
+container = "Quarterly Journal of the Royal Meteorological Society 122, 1127-1151"
+doi = "10.1002/qj.49712253306"
+status = "to-confirm"
+note = "Not read."
+
+[references.dilley_obrien1998]
+authors = "Dilley, A. C.; O'Brien, D. M."
+year = 1998
+title = "Estimating downward clear sky long-wave irradiance at the surface from screen temperature and precipitable water"
+container = "Quarterly Journal of the Royal Meteorological Society 124, 1391-1401"
+doi = "10.1002/qj.49712454903"
+status = "to-confirm"
+note = "Not read."
+
+[references.iziomon2003]
+authors = "Iziomon, M. G.; Mayer, H.; Matzarakis, A."
+year = 2003
+title = "Downward atmospheric longwave irradiance under clear and cloudy skies: Measurement and parameterization"
+container = "Journal of Atmospheric and Solar-Terrestrial Physics 65, 1107-1116"
+doi = "10.1016/j.jastp.2003.07.007"
+status = "to-confirm"
+note = "Not read."
+
+[references.marshunova1961]
+authors = "Marshunova, M. S."
+year = 1961
+title = "Principal regularities of the radiation balance of the underlying surface and of the atmosphere in the Arctic"
+container = "translated in Fletcher et al. (1966), Soviet Data on the Arctic Heat Budget and its Climatic Influence, Rand Corporation, 51-132"
+status = "to-confirm"
+note = "Not read."
+
+[references.jacobs1978]
+authors = "Jacobs, J. D."
+year = 1978
+title = "Radiation climate of Broughton Island"
+container = "Energy Budget Studies in Relation to Fast-Ice Breakup Processes in Davis Strait, Occasional Paper 26, Institute of Arctic and Alpine Research, University of Colorado, 105-120"
+status = "to-confirm"
+note = "Not read."
+
+[references.kimball1982]
+authors = "Kimball, B. A.; Idso, S. B.; Aase, J. K."
+year = 1982
+title = "A model of thermal radiation from partly cloudy and overcast skies"
+container = "Water Resources Research 18, 931-936"
+doi = "10.1029/WR018i004p00931"
+status = "to-confirm"
+note = "Not read."
+
+[references.sugita_brutsaert1993]
+authors = "Sugita, M.; Brutsaert, W."
+year = 1993
+title = "Cloud effect in the estimation of instantaneous downward longwave radiation"
+container = "Water Resources Research 29, 599-605"
+doi = "10.1029/92WR02352"
+status = "to-confirm"
+note = "Not read."
+
+[references.lhomme2007]
+authors = "Lhomme, J. P.; Vacher, J. J.; Rocheteau, A."
+year = 2007
+title = "Estimating downward long-wave radiation on the Andean Altiplano"
+container = "Agricultural and Forest Meteorology 145, 139-148"
+doi = "10.1016/j.agrformet.2007.04.007"
+status = "to-confirm"
+note = "Not read."
+
+[references.meinel1976]
+authors = "Meinel, A. B.; Meinel, M. P."
+year = 1976
+title = "Applied Solar Energy"
+container = "Addison-Wesley, Reading, Massachusetts"
+status = "to-confirm"
+note = "Not read."
+
+[references.daneshyar1978]
+authors = "Daneshyar, M."
+year = 1978
+title = "Solar radiation statistics for Iran"
+container = "Solar Energy 21, 345-349"
+doi = "10.1016/0038-092X(78)90013-0"
+status = "to-confirm"
+note = "Not read."
+
+[references.kasten_czeplak1980]
+authors = "Kasten, F.; Czeplak, G."
+year = 1980
+title = "Solar and terrestrial radiation dependent on the amount and type of cloud"
+container = "Solar Energy 24, 177-189"
+doi = "10.1016/0038-092X(80)90391-6"
+status = "to-confirm"
+note = "Not read."
+
+[references.badescu1997]
+authors = "Badescu, V."
+year = 1997
+title = "Verification of some very simple clear and cloudy sky models to evaluate global solar irradiance"
+container = "Solar Energy 61, 251-264"
+doi = "10.1016/S0038-092X(97)00057-1"
+status = "to-confirm"
+note = "Not read: the source Reno et al. (2012) give for two models of 1979, of Berger and Duffie, and of Adnot, Bourges, Campana and Gicquel."
+
+[references.robledo_soler2000]
+authors = "Robledo, L.; Soler, A."
+year = 2000
+title = "Luminous efficacy of global solar radiation for clear skies"
+container = "Energy Conversion and Management 41, 1769-1779"
+doi = "10.1016/S0196-8904(00)00019-4"
+status = "to-confirm"
+note = "Not read."
+
+[references.berliand1952]
+authors = "Berliand, M. E.; Berliand, T. G."
+year = 1952
+title = "Determining the net long-wave radiation of the Earth with consideration of the effect of cloudiness"
+status = "to-confirm"
+note = "Not read, title in translation. Clark et al. (1974) attribute to it a form in the sea surface temperature, the code of GOTM this one, in the air temperature."
+
+[references.hastenrath_lamb1978]
+authors = "Hastenrath, S.; Lamb, P. J."
+year = 1978
+title = "Heat Budget Atlas of the Tropical Atlantic and Eastern Pacific Oceans"
+status = "to-confirm"
+note = "Not read."
+
+[references.bignami1995]
+authors = "Bignami, F.; Marullo, S.; Santoleri, R.; Schiano, M. E."
+year = 1995
+title = "Longwave radiation budget in the Mediterranean Sea"
+container = "Journal of Geophysical Research: Oceans 100, 2501-2514"
+doi = "10.1029/94JC02496"
+status = "to-confirm"
+note = "Not read."
+
+[references.larsen_barkstrom1977]
+authors = "Larsen, J. C.; Barkstrom, B. R."
+year = 1977
+title = "Effects of realistic angular reflection laws for the Earth's surface upon calculations of the Earth-atmosphere albedo"
+container = "Radiation in the Atmosphere, Proceedings of an International Symposium, Science Press, Princeton, 451"
+status = "to-confirm"
+note = "Not read."
+
+[references.mccree1972]
+authors = "McCree, K. J."
+year = 1972
+title = "Test of current definitions of photosynthetically active radiation against leaf photosynthesis data"
+container = "Agricultural Meteorology 10, 443-453"
+doi = "10.1016/0002-1571(72)90045-3"
+status = "to-confirm"
+note = "Not read."
+
+[references.tsubo_walker2005]
+authors = "Tsubo, M.; Walker, S."
+year = 2005
+title = "Relationships between photosynthetically active radiation and clearness index at Bloemfontein, South Africa"
+container = "Theoretical and Applied Climatology 80, 17-25"
+doi = "10.1007/s00704-004-0080-5"
+status = "to-confirm"
+note = "Not read."
+
+# --- Longwave radiation of the clear sky ------------------------------
+
+[formulations.angstrom1918_clear_sky]
+label = "Clear-sky longwave radiation (Angstrom 1918)"
+expression = "sigma * T ** 4 * (a - b * 10 ** (-gamma * e))"
+fixed_units = true
+note = "Named after the attribution of later authors. The monograph gives the form of the formula; these constants are those of later authors, and those of the monograph (p. 46) give a lower emissivity."
+output = { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "ipts48", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure near the surface" },
+]
+coefficients = { a = 0.83, b = 0.18, gamma = 0.067 }
+constants = ["sigma_codata2022"]
+
+[[formulations.angstrom1918_clear_sky.citations]]
+reference = "angstrom1915"
+note = "Pages 35 and 46, for the form only: the radiation at 20 degC is K - C exp(-gamma p), with K = 0.439, C = 0.158 and gamma = 0.069 for p in mmHg and a radiation in cal/(cm2 min)."
+
+[[formulations.angstrom1918_clear_sky.citations]]
+reference = "morales_salinas2023"
+note = "Models of the clear-sky emissivity, in hPa."
+
+[[formulations.angstrom1918_clear_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 1, which prints the same 0.067 for a vapour pressure in kPa."
+
+[formulations.brunt1932_clear_sky]
+label = "Clear-sky longwave radiation (Brunt 1932)"
+expression = "sigma * T ** 4 * (a + b * sqrt(e))"
+fixed_units = true
+note = "The constants depend on the place: anderson1954_brunt gives others, and the range of those in use."
+output = { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "ipts48", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "KiloPA", description = "Vapour pressure near the surface" },
+]
+coefficients = { a = 0.52, b = 0.205 }
+constants = ["sigma_codata2022"]
+
+[[formulations.brunt1932_clear_sky.citations]]
+reference = "brunt1932"
+
+[[formulations.brunt1932_clear_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 1, as cited by Niemela et al. (2001)."
+
+[[formulations.brunt1932_clear_sky.citations]]
+reference = "morales_salinas2023"
+note = "Models of the clear-sky emissivity, with other constants, 0.605 and 0.048 for hPa."
+
+[formulations.swinbank1963_clear_sky]
+label = "Clear-sky longwave radiation (Swinbank 1963)"
+expression = "a * T ** 6"
+fixed_units = true
+note = "From the temperature alone, whatever the humidity."
+output = { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "ipts48", scale_basis = "inferred-from-date" },
+]
+coefficients = { a = 5.31e-13 }
+
+[[formulations.swinbank1963_clear_sky.citations]]
+reference = "swinbank1963"
+
+[[formulations.swinbank1963_clear_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 1."
+
+[[formulations.swinbank1963_clear_sky.citations]]
+reference = "formetta2016"
+note = "Tables 1 and 2."
+
+[formulations.idso_jackson1969_clear_sky]
+label = "Clear-sky longwave radiation (Idso and Jackson 1969)"
+expression = "sigma * T ** 4 * (1 - a * exp(-b * (T_0 - T) ** 2))"
+fixed_units = true
+note = "From the temperature alone, whatever the humidity."
+output = { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "ipts48", scale_basis = "inferred-from-date" },
+]
+coefficients = { a = 0.261, b = 0.000777, T_0 = 273.0 }
+constants = ["sigma_codata2022"]
+
+[[formulations.idso_jackson1969_clear_sky.citations]]
+reference = "idso_jackson1969"
+
+[[formulations.idso_jackson1969_clear_sky.citations]]
+reference = "morales_salinas2023"
+note = "Models of the clear-sky emissivity."
+
+[[formulations.idso_jackson1969_clear_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 1, with 0.00077 and 273.16."
+
+[[formulations.idso_jackson1969_clear_sky.citations]]
+reference = "koniglanglo_augstein1994"
+note = "Table 1, in the form of Parkinson and Washington (1979), printed 273 - T^2."
+
+[formulations.brutsaert1975_clear_sky]
+label = "Clear-sky longwave radiation (Brutsaert 1975)"
+expression = "sigma * T ** 4 * a * (e / T) ** (1 / 7)"
+fixed_units = true
+note = "Derived from a standard profile of the atmosphere, not fitted. It tends to 0 with the vapour pressure."
+output = { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "ipts68", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure near the surface" },
+]
+coefficients = { a = 1.24 }
+constants = ["sigma_codata2022"]
+
+[[formulations.brutsaert1975_clear_sky.citations]]
+reference = "brutsaert1975"
+
+[[formulations.brutsaert1975_clear_sky.citations]]
+reference = "morales_salinas2023"
+note = "Models of the clear-sky emissivity."
+
+[[formulations.brutsaert1975_clear_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 1, 1.723 for a vapour pressure in kPa."
+
+[formulations.satterlund1979_clear_sky]
+label = "Clear-sky longwave radiation (Satterlund 1979)"
+expression = "sigma * T ** 4 * a * (1 - exp(-e ** (T / T_1)))"
+fixed_units = true
+output = { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "ipts68", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure near the surface" },
+]
+coefficients = { a = 1.08, T_1 = 2016.0 }
+constants = ["sigma_codata2022"]
+
+[[formulations.satterlund1979_clear_sky.citations]]
+reference = "satterlund1979"
+
+[[formulations.satterlund1979_clear_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 1, written with 10 e, e in kPa, and with the division by 2016 outside the exponent."
+
+[[formulations.satterlund1979_clear_sky.citations]]
+reference = "crawford_duchon1999"
+equation = "17"
+note = "With T/2016 in the exponent, as here; the minus sign before the vapour pressure is not printed."
+
+[formulations.idso1981_clear_sky]
+label = "Clear-sky longwave radiation (Idso 1981)"
+expression = "sigma * T ** 4 * (a + b * e * exp(T_1 / T))"
+fixed_units = true
+output = { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "ipts68", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure near the surface" },
+]
+coefficients = { a = 0.7, b = 5.95e-05, T_1 = 1500.0 }
+constants = ["sigma_codata2022"]
+
+[[formulations.idso1981_clear_sky.citations]]
+reference = "idso1981"
+
+[[formulations.idso1981_clear_sky.citations]]
+reference = "morales_salinas2023"
+note = "Models of the clear-sky emissivity."
+
+[[formulations.idso1981_clear_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 1."
+
+[[formulations.idso1981_clear_sky.citations]]
+reference = "koniglanglo_augstein1994"
+note = "Table 1, through Kimball et al. (1982)."
+
+[formulations.monteith_unsworth1990_clear_sky]
+label = "Clear-sky longwave radiation (Monteith and Unsworth 1990)"
+expression = "b * sigma * T ** 4 - a"
+fixed_units = true
+note = "From the temperature alone, whatever the humidity."
+output = { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "ipts68", scale_basis = "inferred-from-date" },
+]
+coefficients = { a = 119.0, b = 1.06 }
+constants = ["sigma_codata2022"]
+
+[[formulations.monteith_unsworth1990_clear_sky.citations]]
+reference = "monteith_unsworth1990"
+
+[[formulations.monteith_unsworth1990_clear_sky.citations]]
+reference = "unsworth_monteith1975"
+note = "Summary, page 13: the same formula, from measurements in England; an uncertainty of 30 W/m2 is given on page 21."
+
+[[formulations.monteith_unsworth1990_clear_sky.citations]]
+reference = "formetta2016"
+note = "Tables 1 and 2, which prints it as an emissivity."
+
+[formulations.konzelmann1994_clear_sky]
+label = "Clear-sky longwave radiation (Konzelmann et al. 1994)"
+expression = "sigma * T ** 4 * (a + b * (e / T) ** (1 / 8))"
+fixed_units = true
+note = "Fitted on the Greenland Ice Sheet."
+output = { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "PA", description = "Vapour pressure near the surface" },
+]
+coefficients = { a = 0.23, b = 0.48 }
+constants = ["sigma_codata2022"]
+
+[[formulations.konzelmann1994_clear_sky.citations]]
+reference = "konzelmann1994"
+
+[[formulations.konzelmann1994_clear_sky.citations]]
+reference = "formetta2016"
+note = "Tables 1 and 2; table 2 prints the constants to two decimals."
+
+[formulations.prata1996_clear_sky]
+label = "Clear-sky longwave radiation (Prata 1996)"
+expression = "sigma * T ** 4 * (1 - (1 + w_1 * e / T) * exp(-sqrt(a + b * w_1 * e / T)))"
+fixed_units = true
+note = "46.5 e/T is an estimate of the precipitable water, in g/cm2."
+output = { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure near the surface" },
+]
+coefficients = { a = 1.2, b = 3.0, w_1 = 46.5 }
+constants = ["sigma_codata2022"]
+
+[[formulations.prata1996_clear_sky.citations]]
+reference = "prata1996"
+
+[[formulations.prata1996_clear_sky.citations]]
+reference = "morales_salinas2023"
+note = "Models of the clear-sky emissivity."
+
+[[formulations.prata1996_clear_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 1, with 4650 e/T for e in kPa: a precipitable water in kg/m2, 100 times the 46.5 e/T of this formula, in g/cm2."
+
+[formulations.prata1996_precipitable_water]
+label = "Precipitable water from the vapour pressure at the surface (Prata 1996)"
+expression = "w_2 * e / T"
+fixed_units = true
+note = "For a standard profile of humidity."
+output = { identifier = "w", kind = "PrecipitableWater", unit = "KiloGM-PER-M2", description = "Precipitable water" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure near the surface" },
+]
+coefficients = { w_2 = 465.0 }
+
+[[formulations.prata1996_precipitable_water.citations]]
+reference = "prata1996"
+
+[[formulations.prata1996_precipitable_water.citations]]
+reference = "flerchinger2009"
+note = "Table 1, note c, 4650 e/T for e in kPa."
+
+[formulations.dilley_obrien1998_clear_sky]
+label = "Clear-sky longwave radiation (Dilley and O'Brien 1998)"
+expression = "a + b * (T / T_0) ** 6 + c * sqrt(w / w_0)"
+fixed_units = true
+output = { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "w", kind = "PrecipitableWater", unit = "KiloGM-PER-M2", description = "Precipitable water" },
+]
+coefficients = { a = 59.38, b = 113.7, c = 96.96, T_0 = 273.16, w_0 = 25.0 }
+
+[[formulations.dilley_obrien1998_clear_sky.citations]]
+reference = "dilley_obrien1998"
+
+[[formulations.dilley_obrien1998_clear_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 1."
+units = { T_0 = "K", w_0 = "KiloGM-PER-M2" }
+
+[[formulations.dilley_obrien1998_clear_sky.citations]]
+reference = "formetta2016"
+note = "Tables 1 and 2."
+
+[formulations.deacon1970_elevation_correction]
+label = "Clear-sky longwave radiation at an elevation (Deacon 1970)"
+expression = "L_0 - a * z / 1000 * sigma * T ** 4"
+fixed_units = true
+note = "Made for the formula of Swinbank (1963)."
+output = { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
+inputs = [
+  { identifier = "L_0", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky, by a formula fitted near sea level" },
+  { identifier = "z", kind = "SurfaceAltitude", unit = "M", description = "Elevation of the site above mean sea level" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "ipts68", scale_basis = "inferred-from-date" },
+]
+coefficients = { a = 0.035 }
+constants = ["sigma_codata2022"]
+
+[[formulations.deacon1970_elevation_correction.citations]]
+reference = "deacon1970"
+
+[[formulations.deacon1970_elevation_correction.citations]]
+reference = "flerchinger2009"
+note = "Equation 3: 'this expression was developed using data to no more than 1700 m'."
+
+# --- Longwave radiation of the cloudy sky -----------------------------
+
+[formulations.marshunova1961_cloudy_sky]
+label = "Longwave radiation of the polar sky, from the cloud cover (Marshunova 1961)"
+expression = "sigma * T ** 4 * (1 + k * c) * (a + b * sqrt(e))"
+fixed_units = true
+note = "A whole formula: its cloud correction goes with its own clear sky. Under a covered sky, it can exceed the black body at the air temperature."
+output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "ipts48", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure near the surface" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+]
+coefficients = { k = 0.275, a = 0.67, b = 0.05 }
+constants = ["sigma_codata2022"]
+
+[[formulations.marshunova1961_cloudy_sky.citations]]
+reference = "marshunova1961"
+
+[[formulations.marshunova1961_cloudy_sky.citations]]
+reference = "koniglanglo_augstein1994"
+note = "Table 1."
+units = { a = "UNITLESS" }
+
+[formulations.andreas_ackley1982_cloudy_sky]
+label = "Longwave radiation of the polar sky, from the cloud cover (Andreas and Ackley 1982)"
+expression = "sigma * T ** 4 * (1 + k * c ** 2) * (a + b * e * exp(T_1 / T))"
+fixed_units = true
+note = "The clear sky of Andreas and Ackley, that of Idso (1981) with a lower constant, with the cloud factor that Konig-Langlo and Augstein (1994) print beside it."
+output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "ipts68", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure near the surface" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+]
+coefficients = { k = 0.27, a = 0.601, b = 5.95e-05, T_1 = 1500.0 }
+constants = ["sigma_codata2022"]
+
+[[formulations.andreas_ackley1982_cloudy_sky.citations]]
+reference = "andreas_ackley1982"
+equation = "17"
+note = "Page 442, for the emissivity of the clear sky only. For the clouds, the article multiplies the net longwave flux by 1 - 0.8 c (equation 18); the factor 1 + 0.27 c^2 is not in the pages read."
+
+[[formulations.andreas_ackley1982_cloudy_sky.citations]]
+reference = "koniglanglo_augstein1994"
+note = "Table 1."
+units = { a = "UNITLESS" }
+
+[formulations.iziomon2003_lowland]
+label = "Longwave radiation of the sky, lowland site (Iziomon et al. 2003)"
+expression = "sigma * T ** 4 * (1 - X * exp(-Y * e / T)) * (1 + Z * c ** 2)"
+fixed_units = true
+note = "Fitted at 212 m; the clear sky for c = 0. Under a covered sky it can exceed the black body at the air temperature."
+output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "KiloPA", description = "Vapour pressure near the surface" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+]
+coefficients = { X = 0.35, Y = 100.0, Z = 0.35 }
+constants = ["sigma_codata2022"]
+
+[[formulations.iziomon2003_lowland.citations]]
+reference = "iziomon2003"
+
+[[formulations.iziomon2003_lowland.citations]]
+reference = "flerchinger2009"
+note = "Tables 1 and 2, notes: the constants of the two sites, between which it interpolates with the elevation."
+units = { X = "UNITLESS", Z = "UNITLESS" }
+
+[formulations.iziomon2003_mountain]
+label = "Longwave radiation of the sky, mountain site (Iziomon et al. 2003)"
+expression = "sigma * T ** 4 * (1 - X * exp(-Y * e / T)) * (1 + Z * c ** 2)"
+fixed_units = true
+note = "Fitted at 1489 m; the clear sky for c = 0. Under a covered sky it can exceed the black body at the air temperature."
+output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "KiloPA", description = "Vapour pressure near the surface" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+]
+coefficients = { X = 0.43, Y = 115.0, Z = 0.5 }
+constants = ["sigma_codata2022"]
+
+[[formulations.iziomon2003_mountain.citations]]
+reference = "iziomon2003"
+
+[[formulations.iziomon2003_mountain.citations]]
+reference = "flerchinger2009"
+note = "Tables 1 and 2, notes: the constants of the two sites, between which it interpolates with the elevation."
+units = { X = "UNITLESS", Z = "UNITLESS" }
+
+[formulations.brutsaert1982_cloudy_sky]
+label = "Longwave radiation of the cloudy sky (Brutsaert 1982)"
+expression = "L_clr * (1 + a * c)"
+fixed_units = true
+note = "Flerchinger et al. (2009) apply it to any clear-sky formula; under a covered sky, it can exceed the black body at the air temperature."
+output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
+inputs = [
+  { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+]
+coefficients = { a = 0.22 }
+
+[[formulations.brutsaert1982_cloudy_sky.citations]]
+reference = "brutsaert1982"
+
+[[formulations.brutsaert1982_cloudy_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 2, written on the emissivities."
+
+[formulations.jacobs1978_cloudy_sky]
+label = "Longwave radiation of the cloudy sky (Jacobs 1978)"
+expression = "L_clr * (1 + a * c)"
+fixed_units = true
+note = "Flerchinger et al. (2009) apply it to any clear-sky formula; under a covered sky, it can exceed the black body at the air temperature."
+output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
+inputs = [
+  { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+]
+coefficients = { a = 0.26 }
+
+[[formulations.jacobs1978_cloudy_sky.citations]]
+reference = "jacobs1978"
+
+[[formulations.jacobs1978_cloudy_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 2, written on the emissivities."
+
+[formulations.maykut_church1973_cloudy_sky]
+label = "Longwave radiation of the cloudy sky (Maykut and Church 1973)"
+expression = "L_clr * (1 + a * c ** n)"
+fixed_units = true
+note = "Flerchinger et al. (2009) apply it to any clear-sky formula; under a covered sky, it can exceed the black body at the air temperature."
+output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
+inputs = [
+  { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+]
+coefficients = { a = 0.22, n = 2.75 }
+
+[[formulations.maykut_church1973_cloudy_sky.citations]]
+reference = "maykut_church1973"
+note = "Page 625 prints the flux itself, sigma T^4 (0.7855 + 0.000312 G^2.75), G being the cloudiness in tenths, fitted on some 3000 hourly observations at Barrow. Divided by its value without cloud, it gives the factor 1 + 0.2234 c^2.75, rounded here to 0.22."
+
+[[formulations.maykut_church1973_cloudy_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 2, written on the emissivities."
+
+[formulations.sugita_brutsaert1993_cloudy_sky]
+label = "Longwave radiation of the cloudy sky (Sugita and Brutsaert 1993)"
+expression = "L_clr * (1 + a * c ** n)"
+fixed_units = true
+note = "Flerchinger et al. (2009) apply it to any clear-sky formula."
+output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
+inputs = [
+  { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+]
+coefficients = { a = 0.0496, n = 2.45 }
+
+[[formulations.sugita_brutsaert1993_cloudy_sky.citations]]
+reference = "sugita_brutsaert1993"
+
+[[formulations.sugita_brutsaert1993_cloudy_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 2, written on the emissivities."
+
+[formulations.unsworth_monteith1975_cloudy_sky]
+label = "Longwave radiation of the cloudy sky (Unsworth and Monteith 1975)"
+expression = "(1 - a * c) * L_clr + a * c * sigma * T ** 4"
+fixed_units = true
+note = "Never above the black body at the air temperature."
+output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
+inputs = [
+  { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "ipts68", scale_basis = "inferred-from-date" },
+]
+coefficients = { a = 0.84 }
+constants = ["sigma_codata2022"]
+
+[[formulations.unsworth_monteith1975_cloudy_sky.citations]]
+reference = "unsworth_monteith1975"
+equation = "11"
+note = "Page 22, written on the emissivities. Made for means over several weeks: on a given occasion, the emissivity may be higher or lower."
+
+[[formulations.unsworth_monteith1975_cloudy_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 2, written on the emissivities."
+
+[formulations.crawford_duchon1999_cloudy_sky]
+label = "Longwave radiation of the cloudy sky, from the solar radiation (Crawford and Duchon 1999)"
+expression = "(1 - s) * sigma * T ** 4 + s * L_clr"
+fixed_units = true
+note = "1 - s stands for the cloud cover, in daytime only. Tian et al. (2023) define s with the radiation at the top of the atmosphere, which makes a cloud of a quarter of a clear sky."
+output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
+inputs = [
+  { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" },
+  { identifier = "s", kind = "RelativeShortwaveRadiation", unit = "UNITLESS", description = "Solar radiation received over that of a clear sky" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "its90", scale_basis = "inferred-from-date" },
+]
+constants = ["sigma_codata2022"]
+
+[[formulations.crawford_duchon1999_cloudy_sky.citations]]
+reference = "crawford_duchon1999"
+equation = "11"
+note = "With equation 3 for the cloud fraction, 1 - s, set to 0 when negative."
+
+[[formulations.crawford_duchon1999_cloudy_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 2; s is defined in its paragraph 13."
+
+[formulations.lhomme2007_cloudy_sky]
+label = "Longwave radiation of the cloudy sky, from the solar radiation (Lhomme et al. 2007)"
+expression = "(a - b * s) * L_clr"
+fixed_units = true
+note = "Fitted on the Andean Altiplano. For a clear sky, s = 1, the factor is 1.03."
+output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
+inputs = [
+  { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" },
+  { identifier = "s", kind = "RelativeShortwaveRadiation", unit = "UNITLESS", description = "Solar radiation received over that of a clear sky" },
+]
+coefficients = { a = 1.37, b = 0.34 }
+
+[[formulations.lhomme2007_cloudy_sky.citations]]
+reference = "lhomme2007"
+
+[[formulations.lhomme2007_cloudy_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 2; s is defined in its paragraph 13."
+
+[formulations.kimball1982_cloudy_sky]
+label = "Longwave radiation of the cloudy sky, one layer of clouds (Kimball et al. 1982)"
+expression = "L_clr + (1 - (a_0 + a_1 * e ** 2 * exp(T_1 / T)) * (1.4 - 0.4 * (a_0 + a_1 * e ** 2 * exp(T_1 / T)))) * c * (b_1 * T_c - b_0 - b_2 * T_c ** 2) * sigma * T_c ** 4"
+fixed_units = true
+note = "The clouds radiate through the atmospheric window, 8 to 14 um: their radiation in it, times the transmittance of the air below."
+output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
+inputs = [
+  { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "ipts68", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "KiloPA", description = "Vapour pressure near the surface" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+  { identifier = "T_c", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the clouds", scale = "ipts68", scale_basis = "inferred-from-date" },
+]
+coefficients = { a_0 = 0.24, a_1 = 2.98e-06, T_1 = 3000.0, b_0 = 0.6732, b_1 = 0.00624, b_2 = 9.14e-06 }
+constants = ["sigma_codata2022"]
+
+[[formulations.kimball1982_cloudy_sky.citations]]
+reference = "kimball1982"
+
+[[formulations.kimball1982_cloudy_sky.citations]]
+reference = "flerchinger2009"
+note = "Table 2 and paragraph 14: simplified to one layer of clouds of emissivity 1, whose temperature it takes 11 K below that of the air."
+units = { a_0 = "UNITLESS", b_0 = "UNITLESS" }
+
+# --- Solar radiation of the clear and of the cloudy sky ---------------
+
+[formulations.haurwitz1945_clear_sky]
+label = "Clear-sky solar radiation (Haurwitz 1945)"
+expression = "a * cos(z) * exp(-b / cos(z))"
+fixed_units = true
+note = "The code of pvlib has the same coefficients. Reno et al. (2012) print 0.057 for 0.059: 0.4 % more at 60 degrees."
+output = { identifier = "S_clr", kind = "ClearSkyDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Downwelling shortwave flux of the clear sky" }
+inputs = [
+  { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
+]
+coefficients = { a = 1098.0, b = 0.059 }
+
+[[formulations.haurwitz1945_clear_sky.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "The Sun above the horizon: the formula describes daylight only."
+
+[[formulations.haurwitz1945_clear_sky.citations]]
+reference = "haurwitz1945"
+note = "Page 157 for the form, table 4, page 160, for the coefficients, cloudiness 0: 94.4 cal/(cm2 h), which is 1098 W/m2, and 0.059. Fitted on means for air masses from 1.1 to 5.0 at Blue Hill, for average conditions rather than a given instant."
+
+[[formulations.haurwitz1945_clear_sky.citations]]
+reference = "reno2012"
+note = "Equation 18, with 0.057 for 0.059."
+
+[formulations.daneshyar1978_direct]
+label = "Clear-sky direct solar radiation (Daneshyar 1978, after Paltridge and Proctor 1976)"
+expression = "a * (1 - exp(-b * (90 - 180 / pi * z)))"
+fixed_units = true
+output = { identifier = "S_n", kind = "DirectNormalShortwaveFlux", unit = "W-PER-M2", description = "Direct flux normal to the beam" }
+inputs = [
+  { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
+]
+coefficients = { a = 950.2, b = 0.075 }
+
+[[formulations.daneshyar1978_direct.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "The Sun above the horizon: no direct beam otherwise."
+
+[[formulations.daneshyar1978_direct.citations]]
+reference = "daneshyar1978"
+
+[[formulations.daneshyar1978_direct.citations]]
+reference = "reno2012"
+note = "Equation 14."
+
+[formulations.daneshyar1978_diffuse]
+label = "Clear-sky diffuse solar radiation (Daneshyar 1978, after Paltridge and Proctor 1976)"
+expression = "a + b * (pi / 2 - z)"
+fixed_units = true
+note = "With the direct part times cos(z), the global radiation (equation 16 of Reno et al. 2012)."
+output = { identifier = "S_diff", kind = "DiffuseDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Diffuse downwelling shortwave flux" }
+inputs = [
+  { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
+]
+coefficients = { a = 14.29, b = 21.04 }
+
+[[formulations.daneshyar1978_diffuse.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "The Sun above the horizon: the formula describes daylight only."
+
+[[formulations.daneshyar1978_diffuse.citations]]
+reference = "daneshyar1978"
+
+[[formulations.daneshyar1978_diffuse.citations]]
+reference = "reno2012"
+note = "Equation 15."
+
+[formulations.meinel1976_direct]
+label = "Clear-sky direct solar radiation (Meinel and Meinel 1976)"
+expression = "I_0 * a ** ((1 / cos(z)) ** n)"
+fixed_units = true
+output = { identifier = "S_n", kind = "DirectNormalShortwaveFlux", unit = "W-PER-M2", description = "Direct flux normal to the beam" }
+inputs = [
+  { identifier = "I_0", kind = "SolarIrradianceOutsideAtmosphere", unit = "W-PER-M2", description = "Solar irradiance outside the atmosphere" },
+  { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
+]
+coefficients = { a = 0.7, n = 0.678 }
+
+[[formulations.meinel1976_direct.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "The Sun above the horizon: no direct beam otherwise."
+
+[[formulations.meinel1976_direct.citations]]
+reference = "meinel1976"
+
+[[formulations.meinel1976_direct.citations]]
+reference = "reno2012"
+note = "Equation 22 and 23."
+
+[formulations.kasten_czeplak1980_clear_sky]
+label = "Clear-sky solar radiation (Kasten and Czeplak 1980)"
+expression = "a * cos(z) - b"
+fixed_units = true
+note = "Fitted at Hamburg."
+output = { identifier = "S_clr", kind = "ClearSkyDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Downwelling shortwave flux of the clear sky" }
+inputs = [
+  { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
+]
+coefficients = { a = 910.0, b = 30.0 }
+
+[[formulations.kasten_czeplak1980_clear_sky.domains]]
+bounds = { z = [0.0, 1.5378] }
+criterion = "Up to 88.1 degrees: beyond, 910 cos z is below 30 and the formula gives a negative flux."
+
+[[formulations.kasten_czeplak1980_clear_sky.citations]]
+reference = "kasten_czeplak1980"
+
+[[formulations.kasten_czeplak1980_clear_sky.citations]]
+reference = "reno2012"
+note = "Equation 17."
+
+[formulations.berger_duffie1979_clear_sky]
+label = "Clear-sky solar radiation (Berger and Duffie 1979)"
+expression = "I_0 * a * cos(z)"
+fixed_units = true
+output = { identifier = "S_clr", kind = "ClearSkyDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Downwelling shortwave flux of the clear sky" }
+inputs = [
+  { identifier = "I_0", kind = "SolarIrradianceOutsideAtmosphere", unit = "W-PER-M2", description = "Solar irradiance outside the atmosphere" },
+  { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
+]
+coefficients = { a = 0.7 }
+
+[[formulations.berger_duffie1979_clear_sky.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "The Sun above the horizon: the formula describes daylight only."
+
+[[formulations.berger_duffie1979_clear_sky.citations]]
+reference = "badescu1997"
+
+[[formulations.berger_duffie1979_clear_sky.citations]]
+reference = "reno2012"
+note = "Equation 19."
+
+[formulations.adnot1979_clear_sky]
+label = "Clear-sky solar radiation (Adnot et al. 1979)"
+expression = "a * cos(z) ** n"
+fixed_units = true
+output = { identifier = "S_clr", kind = "ClearSkyDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Downwelling shortwave flux of the clear sky" }
+inputs = [
+  { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
+]
+coefficients = { a = 951.39, n = 1.15 }
+
+[[formulations.adnot1979_clear_sky.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "The Sun above the horizon: the formula describes daylight only."
+
+[[formulations.adnot1979_clear_sky.citations]]
+reference = "badescu1997"
+
+[[formulations.adnot1979_clear_sky.citations]]
+reference = "reno2012"
+note = "Equation 20."
+
+[formulations.robledo_soler2000_clear_sky]
+label = "Clear-sky solar radiation (Robledo and Soler 2000)"
+expression = "a * cos(z) ** n * exp(-b * (90 - 180 / pi * z))"
+fixed_units = true
+output = { identifier = "S_clr", kind = "ClearSkyDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Downwelling shortwave flux of the clear sky" }
+inputs = [
+  { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
+]
+coefficients = { a = 1159.24, n = 1.179, b = 0.0019 }
+
+[[formulations.robledo_soler2000_clear_sky.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "The Sun above the horizon: the formula describes daylight only."
+
+[[formulations.robledo_soler2000_clear_sky.citations]]
+reference = "robledo_soler2000"
+
+[[formulations.robledo_soler2000_clear_sky.citations]]
+reference = "reno2012"
+note = "Equation 21."
+
+[formulations.kasten_czeplak1980_cloudy_sky]
+label = "Solar radiation of the cloudy sky (Kasten and Czeplak 1980)"
+expression = "S_clr * (1 - a * c ** n)"
+fixed_units = true
+output = { identifier = "S_down", kind = "DownwellingShortwaveFlux", unit = "W-PER-M2", description = "Downwelling shortwave flux" }
+inputs = [
+  { identifier = "S_clr", kind = "ClearSkyDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Downwelling shortwave flux of the clear sky" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+]
+coefficients = { a = 0.75, n = 3.4 }
+
+[[formulations.kasten_czeplak1980_cloudy_sky.citations]]
+reference = "kasten_czeplak1980"
+
+[[formulations.kasten_czeplak1980_cloudy_sky.citations]]
+reference = "flerchinger2009"
+note = "Equation 5: fitted on ten years at Hamburg."
+
+[formulations.reed1977_cloudy_sky]
+label = "Solar radiation of the cloudy sky over the ocean (Reed 1977)"
+expression = "S_clr * (1 - a * c + b * beta)"
+fixed_units = true
+note = "For daily means. At a low cloud cover, up to 0.14 with the Sun at 45 degrees at noon and 0.28 at 90 degrees, it exceeds the radiation of the clear sky."
+output = { identifier = "S_down", kind = "DownwellingShortwaveFlux", unit = "W-PER-M2", description = "Downwelling shortwave flux" }
+inputs = [
+  { identifier = "S_clr", kind = "ClearSkyDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Downwelling shortwave flux of the clear sky" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+  { identifier = "beta", kind = "NoonSolarElevation", unit = "DEG", description = "Elevation of the Sun at noon" },
+]
+coefficients = { a = 0.62, b = 0.0019 }
+
+[[formulations.reed1977_cloudy_sky.domains]]
+bounds = { beta = [0.0, 90.0] }
+criterion = "The Sun above the horizon at noon: the formula describes daylight only."
+
+[[formulations.reed1977_cloudy_sky.citations]]
+reference = "reed1977"
+equation = "3"
+accuracy = "10 % on monthly means and about 20 % on weekly means, within 95 % confidence limits"
+note = "Pages 484 and 485, from visual estimates of the clouds at coastal stations, the clear sky being that of the Smithsonian formula. Up to a cloud cover of 0.2, the source neglects the reduction."
+
+[[formulations.reed1977_cloudy_sky.citations.domains]]
+bounds = { c = [0.3, 1.0] }
+criterion = "Cloud cover for which 'the linear relation (3) appears to be valid' (page 484)."
+
+[[formulations.reed1977_cloudy_sky.citations]]
+reference = "gotm_airsea"
+note = "shortwave_radiation.F90, which limits the result to the clear-sky value; its former version applied it from a cloud cover of 0.3 only."
+
+# --- Photosynthetically active radiation ------------------------------
+
+[formulations.tsubo_walker2005_daily]
+label = "Photosynthetically active part of the solar radiation, daily (Tsubo and Walker 2005)"
+expression = "a * k_t ** 2 - b * k_t + c"
+fixed_units = true
+note = "Fitted at Bloemfontein, South Africa."
+output = { identifier = "f_PAR", kind = "PhotosyntheticallyActiveFraction", unit = "UNITLESS", description = "Photosynthetically active part of the solar radiation" }
+inputs = [
+  { identifier = "k_t", kind = "ClearnessIndex", unit = "UNITLESS", description = "Clearness index" },
+]
+coefficients = { a = 0.15, b = 0.401, c = 0.635 }
+
+[[formulations.tsubo_walker2005_daily.citations]]
+reference = "tsubo_walker2005"
+
+[[formulations.tsubo_walker2005_daily.citations]]
+reference = "noriega_gardea2021"
+note = "Table II, p. 362, written Q_p/R_s; a ratio of energies, without unit."
+
+[formulations.tsubo_walker2005_hourly]
+label = "Photosynthetically active part of the solar radiation, hourly (Tsubo and Walker 2005)"
+expression = "a * k_t ** 2 - b * k_t + c"
+fixed_units = true
+note = "Fitted at Bloemfontein, South Africa."
+output = { identifier = "f_PAR", kind = "PhotosyntheticallyActiveFraction", unit = "UNITLESS", description = "Photosynthetically active part of the solar radiation" }
+inputs = [
+  { identifier = "k_t", kind = "ClearnessIndex", unit = "UNITLESS", description = "Clearness index" },
+]
+coefficients = { a = 0.121, b = 0.334, c = 0.613 }
+
+[[formulations.tsubo_walker2005_hourly.citations]]
+reference = "tsubo_walker2005"
+
+[[formulations.tsubo_walker2005_hourly.citations]]
+reference = "noriega_gardea2021"
+note = "Table II, p. 362, written Q_p/R_s; a ratio of energies, without unit."
+
+[formulations.mccree1972_photon_flux]
+label = "Photosynthetic photon flux density from the energy (McCree 1972)"
+expression = "a * Q"
+fixed_units = true
+note = "A mean over the spectrum of daylight, not a constant: a black body at 5772 K gives 4.57 too, a lamp another value."
+output = { identifier = "Q_p", kind = "PhotosyntheticPhotonFluxDensity", unit = "MicroMOL-PER-M2-SEC", description = "Photon flux density, 0.4 to 0.7 um" }
+inputs = [
+  { identifier = "Q", kind = "PhotosyntheticallyActiveFlux", unit = "W-PER-M2", description = "Photosynthetically active flux, 0.4 to 0.7 um" },
+]
+coefficients = { a = 4.57 }
+
+[[formulations.mccree1972_photon_flux.citations]]
+reference = "mccree1972"
+
+[[formulations.mccree1972_photon_flux.citations]]
+reference = "noriega_gardea2021"
+note = "4.57 plus or minus 0.1 umol/J."
+
+# --- Net longwave flux and albedo of the sea --------------------------
+
+[formulations.hastenrath_lamb1978_net_longwave_flux]
+label = "Net longwave flux at the sea surface (Hastenrath and Lamb 1978)"
+expression = "-epsilon * sigma * (T_s ** 4 * (a - b * sqrt(q)) * (1 - k * c ** 2) + 4 * T_s ** 3 * (T_s - T_a))"
+fixed_units = true
+note = "The form of Clark et al. (1974), in the specific humidity. GOTM takes the cloud coefficient linear in the latitude, 0.50 at the equator and 0.92 at the pole."
+output = { identifier = "Q_b", kind = "NetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux, negative for a loss of the sea" }
+inputs = [
+  { identifier = "T_s", kind = "ThermodynamicTemperature", unit = "K", description = "Sea surface temperature", scale = "ipts68", scale_basis = "inferred-from-date" },
+  { identifier = "T_a", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature", scale = "ipts68", scale_basis = "inferred-from-date" },
+  { identifier = "q", kind = "SpecificHumidity", unit = "GM-PER-KiloGM", description = "Specific humidity of the air" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+  { identifier = "k", kind = "CloudCoefficientOfNetLongwaveFlux", unit = "UNITLESS", description = "Cloud coefficient, a function of the latitude" },
+  { identifier = "epsilon", kind = "SurfaceLongwaveEmissivity", unit = "UNITLESS", description = "Emissivity of the sea" },
+]
+coefficients = { a = 0.39, b = 0.056 }
+constants = ["sigma_codata2022"]
+
+[[formulations.hastenrath_lamb1978_net_longwave_flux.citations]]
+reference = "hastenrath_lamb1978"
+
+[[formulations.hastenrath_lamb1978_net_longwave_flux.citations]]
+reference = "gotm_airsea"
+note = "longwave_radiation.F90."
+
+[formulations.berliand1952_net_longwave_flux]
+label = "Net longwave flux at the sea surface (Berliand and Berliand 1952)"
+expression = "-epsilon * sigma * (T_a ** 4 * (a - b * sqrt(e_a)) * (1 - k_0 * c ** 2) + 4 * T_a ** 3 * (T_s - T_a))"
+fixed_units = true
+output = { identifier = "Q_b", kind = "NetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux, negative for a loss of the sea" }
+inputs = [
+  { identifier = "T_s", kind = "ThermodynamicTemperature", unit = "K", description = "Sea surface temperature", scale = "ipts48", scale_basis = "inferred-from-date" },
+  { identifier = "T_a", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature", scale = "ipts48", scale_basis = "inferred-from-date" },
+  { identifier = "e_a", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure of the air" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+  { identifier = "epsilon", kind = "SurfaceLongwaveEmissivity", unit = "UNITLESS", description = "Emissivity of the sea" },
+]
+coefficients = { a = 0.39, b = 0.05, k_0 = 0.6823 }
+constants = ["sigma_codata2022"]
+
+[[formulations.berliand1952_net_longwave_flux.citations]]
+reference = "berliand1952"
+
+[[formulations.berliand1952_net_longwave_flux.citations]]
+reference = "gotm_airsea"
+note = "longwave_radiation.F90."
+
+[formulations.bignami1995_net_longwave_flux]
+label = "Net longwave flux at the sea surface, Mediterranean (Bignami et al. 1995)"
+expression = "-sigma * (epsilon * T_s ** 4 - T_a ** 4 * (a + b * e_a) * (1 + k_0 * c ** 2))"
+fixed_units = true
+output = { identifier = "Q_b", kind = "NetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux, negative for a loss of the sea" }
+inputs = [
+  { identifier = "T_s", kind = "ThermodynamicTemperature", unit = "K", description = "Sea surface temperature", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "T_a", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "e_a", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure of the air" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+  { identifier = "epsilon", kind = "SurfaceLongwaveEmissivity", unit = "UNITLESS", description = "Emissivity of the sea" },
+]
+coefficients = { a = 0.653, b = 0.00535, k_0 = 0.1762 }
+constants = ["sigma_codata2022"]
+
+[[formulations.bignami1995_net_longwave_flux.citations]]
+reference = "bignami1995"
+
+[[formulations.bignami1995_net_longwave_flux.citations]]
+reference = "gotm_airsea"
+note = "longwave_radiation.F90."
+units = { a = "UNITLESS" }
+
+[formulations.josey2003_net_longwave_flux]
+label = "Net longwave flux at the sea surface (Josey et al. 2003, air temperature)"
+expression = "-sigma * (epsilon * T_s ** 4 - a * (T_a + b_2 * c ** 2 + b_1 * c - b_0) ** 4)"
+fixed_units = true
+note = "Named J1,9 in the code; the title of the article restricts it to middle and high latitudes."
+output = { identifier = "Q_b", kind = "NetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux, negative for a loss of the sea" }
+inputs = [
+  { identifier = "T_s", kind = "ThermodynamicTemperature", unit = "K", description = "Sea surface temperature", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "T_a", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+  { identifier = "epsilon", kind = "SurfaceLongwaveEmissivity", unit = "UNITLESS", description = "Emissivity of the sea" },
+]
+coefficients = { a = 0.955, b_0 = 18.44, b_1 = 2.34, b_2 = 10.77 }
+constants = ["sigma_codata2022"]
+
+[[formulations.josey2003_net_longwave_flux.citations]]
+reference = "josey2003"
+equation = "9"
+note = "Page 5-7, for the flux of the atmosphere (J1); the net flux follows as in equation 15, with a longwave reflectivity of 0.045, hence a = 0.955. The source counts a loss of the sea as positive."
+
+[[formulations.josey2003_net_longwave_flux.citations]]
+reference = "gotm_airsea"
+note = "longwave_radiation.F90."
+
+[formulations.josey2003_net_longwave_flux_from_dew_point]
+label = "Net longwave flux at the sea surface (Josey et al. 2003, dew point)"
+expression = "-sigma * (epsilon * T_s ** 4 - a * (T_a + b_2 * c ** 2 + b_1 * c - b_0 + d * (T_d - T_a + D_0)) ** 4)"
+fixed_units = true
+note = "Named J2,14 in the code, which computes the dew point from the vapour pressure; the title of the article restricts it to middle and high latitudes."
+output = { identifier = "Q_b", kind = "NetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux, negative for a loss of the sea" }
+inputs = [
+  { identifier = "T_s", kind = "ThermodynamicTemperature", unit = "K", description = "Sea surface temperature", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "T_a", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "T_d", kind = "DewPointTemperature", unit = "K", description = "Dew point temperature of the air", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
+  { identifier = "epsilon", kind = "SurfaceLongwaveEmissivity", unit = "UNITLESS", description = "Emissivity of the sea" },
+]
+coefficients = { a = 0.955, b_0 = 18.44, b_1 = 2.34, b_2 = 10.77, d = 0.84, D_0 = 4.01 }
+constants = ["sigma_codata2022"]
+
+[[formulations.josey2003_net_longwave_flux_from_dew_point.citations]]
+reference = "josey2003"
+equation = "15"
+note = "Page 5-9, from the flux of the atmosphere of equation 14 (J2), with a longwave reflectivity of 0.045, hence a = 0.955. The source counts a loss of the sea as positive."
+
+[[formulations.josey2003_net_longwave_flux_from_dew_point.citations]]
+reference = "gotm_airsea"
+note = "longwave_radiation.F90."
+
+[formulations.larsen_barkstrom1977_sea_albedo]
+label = "Albedo of the sea for direct radiation (Larsen and Barkstrom 1977)"
+expression = "a / (mu_0 + b)"
+fixed_units = true
+output = { identifier = "alpha_dir", kind = "DirectBeamAlbedo", unit = "UNITLESS", description = "Albedo for direct radiation" }
+inputs = [
+  { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the solar zenith angle" },
+]
+coefficients = { a = 0.058, b = 0.3 }
+
+[[formulations.larsen_barkstrom1977_sea_albedo.domains]]
+bounds = { mu_0 = [0.0, 1.0] }
+criterion = "The Sun above the horizon: the formula describes daylight only."
+
+[[formulations.larsen_barkstrom1977_sea_albedo.citations]]
+reference = "larsen_barkstrom1977"
+
+[[formulations.larsen_barkstrom1977_sea_albedo.citations]]
+reference = "seferian2018"
+note = "Equation 21, the scheme of LMDZ v5A, from 0.0446 for the Sun at the zenith to 0.193 on the horizon. The scheme takes the same value for the diffuse radiation (p. 328)."
+
+[formulations.payne1972_sea_albedo]
+label = "Albedo of the sea for direct radiation (after Payne 1972)"
+expression = "a_1 / (a_2 * mu_0 ** a_3 + a_4)"
+fixed_units = true
+output = { identifier = "alpha_dir", kind = "DirectBeamAlbedo", unit = "UNITLESS", description = "Albedo for direct radiation" }
+inputs = [
+  { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the solar zenith angle" },
+]
+coefficients = { a_1 = 0.05, a_2 = 1.1, a_3 = 1.4, a_4 = 0.15 }
+
+[[formulations.payne1972_sea_albedo.domains]]
+bounds = { mu_0 = [0.0, 1.0] }
+criterion = "The Sun above the horizon: the formula describes daylight only."
+
+[[formulations.payne1972_sea_albedo.citations]]
+reference = "payne1972"
+note = "Table 1, page 962, gives measured albedos of the global radiation. The closed form here is that of later authors, after Payne."
+
+[[formulations.payne1972_sea_albedo.citations]]
+reference = "seferian2018"
+note = "Page 329: the formula of Taylor et al. (1996), ecmwf_ifs_sea_direct_albedo, with 0.05 for 0.037."
+units = { a_4 = "UNITLESS" }
