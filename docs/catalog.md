@@ -888,9 +888,7 @@ states:
   ([Which LaTeX](display.md#which-latex)), which the loader checks. A
   symbol is printed as given: one that adds or subtracts is written in
   parentheses, so that a product or a power keeps it whole
-  (`U = '\left(\bar{u} - u_s\right)'`). The arrow that tells an upward
-  flux from a downward one is no such mark: a subscript replaces it, and
-  the description gives the direction. A note, in plain text, writes the
+  (`U = '\left(\bar{u} - u_s\right)'`). A note, in plain text, writes the
   marks `u-bar` and `overline(w'theta')`;
 - `units`: units the source states for coefficients
   (`{ T_c = "K", p_c = "PA" }`);

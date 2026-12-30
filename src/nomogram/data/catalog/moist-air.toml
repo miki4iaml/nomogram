@@ -198,6 +198,16 @@ doi = "10.1175/1520-0493(1983)111<1119:AATAFA>2.0.CO;2"
 status = "to-confirm"
 note = "Cited by the IFS (CY49R1, Part IV, 6.11) for the temperature of the lifting condensation level, equation 6.74; not read. DOI checked with Crossref on 2026-11-04."
 
+[references.marquet2015]
+authors = "Marquet, P."
+year = 2015
+title = "On the computation of moist-air specific thermal enthalpy"
+container = "Quarterly Journal of the Royal Meteorological Society, 141(686), 67-84"
+doi = "10.1002/qj.2335"
+url = "https://arxiv.org/abs/1401.3125"
+status = "verified"
+note = "Read in the author's version on arXiv, whose pages are given: equation 39 (p. 13) and the standard enthalpies at 0 degC, equations 43 to 46 (p. 17), on the page images. First published online in 2014."
+
 [references.bechtold2015]
 authors = "Bechtold, P."
 year = 2015
@@ -621,7 +631,18 @@ unit = "J-PER-KiloGM"
 description = "Specific enthalpy of liquid water minus that of dry air, in the enthalpy of moist air"
 reference = "ecmwf_ifs_cy49r1"
 nature = "conventional"
-conditions = "Printed 102 kJ/kg, at the reference temperature T0; after Marquet (2015). Marquet and Geleyn (2015, equations 17 and 19) give 530 kJ/kg for dry air and 632 kJ/kg for liquid water, at 0 degC, counted from 0 K."
+conditions = "Printed 102 kJ/kg, at the reference temperature T0; after Marquet (2015), who gives 632 kJ/kg for liquid water and 530 kJ/kg for dry air at 0 degC (equations 45 and 43)."
+
+# The IFS prints 2373 kJ/kg, which is this value less
+# (c_pv - c_pd) T_0 = 230 kJ/kg, a term equation 12.31 subtracts itself.
+[constants.h_vd0_marquet2015]
+identifier = "h_vd0"
+value = 2.603e6
+unit = "J-PER-KiloGM"
+description = "Specific enthalpy of water vapour minus that of dry air, in the enthalpy of moist air"
+reference = "marquet2015"
+nature = "conventional"
+conditions = "At 0 degC: 3133 kJ/kg for water vapour (equation 44) less 530 kJ/kg for dry air (equation 43)."
 
 [constants.T_0_ecmwf_ifs]
 identifier = "T_0"

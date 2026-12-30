@@ -547,9 +547,7 @@ note = "ice_effective_radius.F90, for a cloud fraction above 0.001."
 # --- Energy of the phase changes (ECMWF IFS) -------------------------
 
 # Chapter 12 of the documentation: what condensation does to the
-# temperature, and the energy it conserves. Equation 12.31 is not entered:
-# its constant, h_vd0 = 2373 kJ/kg as printed, minus h_ld0 = 102 kJ/kg is
-# not the latent heat L_v0 that makes 12.30 and 12.31 equal.
+# temperature, and the energy it conserves.
 
 [formulations.ecmwf_ifs_saturation_adjustment_temperature]
 label = "Temperature of air after the condensation of its excess vapour, or the evaporation of water that saturates it (IFS)"
@@ -758,6 +756,36 @@ keywords = ["moist enthalpy", "moist static energy", "open system", "Marquet", "
 reference = "ecmwf_ifs_cy49r1"
 equation = "12.30"
 notation = { h_ld0 = 'h_{\mathrm{ld}0}', q_l = 'q_l', q_i = 'q_{\mathrm{i}}', q_r = 'q_{\mathrm{r}}', q_s = 'q_{\mathrm{s}}', q_v = 'q_{\mathrm{v}}' }
+
+[formulations.ecmwf_ifs_moist_enthalpy_open_system_vapour]
+label = "Moist static energy of air that gains or loses water, from the condensed water, with the reference enthalpies of Marquet (IFS)"
+expression = "(c_pd + (q_v + q_l + q_i + q_r + q_s) * (c_pv - c_pd)) * T - L_v(T=T) * (q_l + q_r) - L_s(T=T) * (q_i + q_s) + Phi + (q_v + q_l + q_i + q_r + q_s) * (h_vd0 - (c_pv - c_pd) * T_0)"
+calls = { L_v = "ecmwf_ifs_latent_heat_vaporization", L_s = "ecmwf_ifs_latent_heat_sublimation" }
+fixed_units = false
+note = "The same quantity as ecmwf_ifs_moist_enthalpy_open_system, within the rounding of the reference enthalpies, 0.2 kJ per kg of water. The constant is that of Marquet (2015), 2603 kJ/kg, not the one the IFS prints."
+output = { identifier = "h", kind = "MoistStaticEnergy", unit = "J-PER-KiloGM", description = "Moist static energy" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "q_v", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity" },
+  { identifier = "q_l", kind = "MassFractionOfCloudLiquidWater", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud liquid water" },
+  { identifier = "q_i", kind = "MassFractionOfCloudIce", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of cloud ice" },
+  { identifier = "q_r", kind = "MassFractionOfRain", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of rain" },
+  { identifier = "q_s", kind = "MassFractionOfSnow", unit = "KiloGM-PER-KiloGM", description = "Mass fraction of snow" },
+  { identifier = "Phi", kind = "Geopotential", unit = "M2-PER-SEC2", description = "Geopotential" },
+]
+constants = ["c_pd_ecmwf_ifs", "c_pv_ecmwf_ifs", "T_0_ecmwf_ifs", "h_vd0_marquet2015"]
+keywords = ["moist enthalpy", "moist static energy", "open system", "Marquet", "IFS"]
+
+[[formulations.ecmwf_ifs_moist_enthalpy_open_system_vapour.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.31"
+note = "Printed with h_vd0 = 2373 kJ/kg, which is 2603 kJ/kg less (c_pv - c_pd) T_0 = 230 kJ/kg: the equation would subtract this term twice, and depart from 12.30 by 230 kJ per kg of water."
+notation = { h_vd0 = 'h_{\mathrm{vd}0}', q_l = 'q_l', q_i = 'q_{\mathrm{i}}', q_r = 'q_{\mathrm{r}}', q_s = 'q_{\mathrm{s}}', q_v = 'q_{\mathrm{v}}' }
+
+[[formulations.ecmwf_ifs_moist_enthalpy_open_system_vapour.citations]]
+reference = "marquet2015"
+equation = "43, 44"
+note = "The reference enthalpies only."
 
 [formulations.ecmwf_ifs_moist_enthalpy]
 label = "Moist static energy that the physics of the IFS conserves, latent heats constant"

@@ -574,6 +574,19 @@ def test_the_moist_enthalpy_at_the_triple_point() -> None:
     assert opened == pytest.approx(approximate + 0.0098 * 102e3, abs=1e-3)
 
 
+@pytest.mark.parametrize("T", [240.0, 300.0])
+def test_the_two_forms_for_an_open_system_agree(T: float) -> None:
+    # 12.30 and 12.31, with the reference enthalpies of Marquet (2015): the
+    # rounding of these leaves 0.2 kJ per kg of water.
+    at = {"T": Q_(T, "K"), **HEIGHT, **WATER}
+    name = "ecmwf_ifs_moist_enthalpy_open_system"
+    gap = value(f"{name}_vapour", "J/kg", **at) - value(name, "J/kg", **at)
+    assert gap == pytest.approx(0.0098 * (2603e3 - 102e3 - L_V0))
+    # The constant the IFS prints is that of Marquet, a term taken off.
+    shift = (4 * 461.5250 - C_PD) * T_0
+    assert 2603e3 - shift == pytest.approx(2373e3, abs=500)
+
+
 def test_the_moist_static_energy_of_the_convection() -> None:
     computed = value(
         "ecmwf_ifs_moist_static_energy",
