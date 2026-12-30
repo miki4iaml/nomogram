@@ -59,7 +59,7 @@ year = 2024
 title = "Guide to Instruments and Methods of Observation (WMO-No. 8), Volume III: Observing Systems"
 url = "https://library.wmo.int/viewer/68661/download?file=WMO-8-vIII-2024_en.pdf&type=pdf&navigator=1"
 status = "verified"
-note = "Chapter 2, 2.9.1 (p. 49): QFE, the pressure at the official elevation of the aerodrome; QNH, the pressure at which an altimeter is set so that it indicates the official elevation of the aerodrome on the ground, computed from the QFE through the pressure-altitude relationship of the ICAO standard atmosphere, 'this virtual atmosphere', and not the actual state of the atmosphere; hence QNH differs from the pressure reduced to sea level of Volume I, 3.7. Equation 2.8: QNH = A + B x QFE."
+note = "Chapter 2, 2.9.1 (p. 49): QFE, the pressure at the official elevation of the aerodrome; QNH, the pressure at which an altimeter is set so that it indicates the official elevation of the aerodrome on the ground, computed from the QFE through the pressure-altitude relationship of the ICAO standard atmosphere, 'this virtual atmosphere', and not the actual state of the atmosphere; hence QNH differs from the pressure reduced to sea level of Volume I, 3.7. Equation 2.8: QNH = A + B x QFE. Visibility and runway visual range, 2.3 and 2.4 (pp. 39-44): equations 2.1 to 2.5."
 
 [references.iso2533_1975]
 authors = "International Organization for Standardization"

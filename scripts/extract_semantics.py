@@ -619,6 +619,18 @@ KINDS: dict[str, KindSpec] = {
             _NEVER_NEGATIVE.format(what="luminous power per area and solid angle"),
         ),
     ),
+    # The lights of a runway or of a ship (visibility family).
+    "LuminousIntensity": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "CD",
+            _NEVER_NEGATIVE.format(what="luminous power per solid angle"),
+        ),
+        checked="2026-12-30",
+    ),
     "SpectralIrradiance": KindSpec(
         "ratio",
         delta=False,
@@ -1086,6 +1098,9 @@ UNITS: dict[str, str] = {
     "KiloGM-PER-M3-SEC": "kg/(m^3*s)",
     "DeciB": "dB",
     "DeciB-PER-KiloM": "dB/km",
+    # Lights and their range (visibility family).
+    "CD": "cd",
+    "MI_N": "nautical_mile",
 }
 
 #: Date the links of a unit added after the extraction date of the
@@ -1137,6 +1152,8 @@ UNITS_CHECKED: dict[str, str] = dict.fromkeys(
         "KiloGM-PER-M3-SEC",
         "DeciB",
         "DeciB-PER-KiloM",
+        "CD",
+        "MI_N",
     ),
     "2026-12-30",
 )
