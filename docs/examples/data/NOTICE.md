@@ -47,3 +47,25 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## SURFRAD, Desert Rock, 14 June 2024
+
+`surfrad_dra_2024-06-14.csv` holds one minute in ten of the daily file
+`dra24166.dat` of the SURFRAD network of NOAA's Global Monitoring Laboratory
+(<https://gml.noaa.gov/aftp/data/radiation/surfrad/dra/2024/dra24166.dat>,
+retrieved on 2026-12-30), whose quality flags are all 0 for these rows.
+
+Columns, averages over the minute that ends at the time given: `hour` and
+`minute` (UTC); `zen`, the zenith angle of the Sun at the middle of the
+minute (degrees); `direct_n`, the direct beam on a plane normal to it,
+`diffuse`, the diffuse solar radiation, `uw_solar`, the solar radiation
+reflected, `dw_ir` and `uw_ir`, the longwave radiation downward and upward,
+`totalnet`, the net radiation (W/m²); `temp`, the air temperature (°C); `rh`,
+the relative humidity (%); `pressure` (hPa). Changes: the rows and columns
+were selected.
+
+NOAA dedicates these data to the public domain (CC0 1.0 Universal). To cite
+them: Augustine, J. A., DeLuisi, J. J., and Long, C. N. (2000), Bulletin of
+the American Meteorological Society, 81, 2341-2357; Augustine, J. A.,
+Hodges, G. B., Cornwall, C. R., Michalsky, J. J., and Medina, C. I. (2005),
+Journal of Atmospheric and Oceanic Technology, 22, 1460-1472.

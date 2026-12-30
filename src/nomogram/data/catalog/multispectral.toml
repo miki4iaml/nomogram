@@ -1,0 +1,1018 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Multispectral images of the Earth: from the numbers of a product to a
+# radiance and a reflectance, and the indices computed from bands. The
+# inputs of an index name their spectral band (key "band").
+# Hand-written, validated when loaded by nomogram.catalog.
+
+[catalog]
+name = "multispectral"
+label = "Multispectral images: calibration and spectral indices"
+format = 2
+requires = ["radiation", "sun-moon-geometry"]
+keywords = ["remote sensing", "satellite", "reflectance", "spectral index", "Landsat", "Sentinel-2"]
+
+# --- Quantity kinds: calibration --------------------------------------
+
+[kinds.DigitalNumber]
+label = "Digital Number"
+specialization_of = "DimensionlessRatio"
+description = "Number stored for a pixel, the quantized calibrated value of a radiance or of a reflectance: a code to be scaled with the metadata of the product, not a physical quantity."
+
+[kinds.DigitalNumberOffset]
+label = "Digital Number Offset"
+specialization_of = "DimensionlessRatio"
+description = "Number to add to the digital numbers before dividing them, given with its sign by the metadata of a product, for each band."
+
+[kinds.QuantificationValue]
+label = "Quantification Value"
+specialization_of = "DimensionlessRatio"
+description = "Digital numbers for a reflectance of 1, given by the metadata of a product."
+
+[kinds.RadiometricGain]
+label = "Radiometric Gain"
+specialization_of = "SpectralRadiance"
+description = "Spectral radiance of one digital number, for a band of a sensor."
+
+[kinds.RadiometricBias]
+label = "Radiometric Bias"
+specialization_of = "SpectralRadiance"
+description = "Spectral radiance of the digital number 0, for a band of a sensor: often negative."
+
+[kinds.ReflectanceGain]
+label = "Reflectance Gain"
+specialization_of = "DimensionlessRatio"
+description = "Reflectance of one digital number, before the correction for the elevation of the Sun."
+
+[kinds.ReflectanceBias]
+label = "Reflectance Bias"
+specialization_of = "DimensionlessRatio"
+description = "Reflectance of the digital number 0, before the correction for the elevation of the Sun: often negative."
+
+[kinds.ThermalCalibrationConstantK1]
+label = "Thermal Calibration Constant K1"
+specialization_of = "SpectralRadiance"
+description = "First constant of the brightness temperature of a thermal band. For a single wavelength it would be 2 h c^2/lambda^5; for a band, it is fitted with K2."
+
+[kinds.ThermalCalibrationConstantK2]
+label = "Thermal Calibration Constant K2"
+specialization_of = "Temperature"
+scale_type = "ratio"
+description = "Second constant of the brightness temperature of a thermal band. For a single wavelength it would be h c/(k lambda); for a band, it is fitted with K1. No temperature of a body."
+
+[kinds.SolarSpectralIrradianceOutsideAtmosphere]
+label = "Solar Spectral Irradiance outside the Atmosphere"
+specialization_of = "SpectralIrradiance"
+units = ["W-PER-M2-MicroM"]
+bounds = { low = 0, high = inf, unit = "W-PER-M2-MicroM", criterion = "A radiant power received, never negative." }
+description = "Solar irradiance normal to the beam at 1 au, per unit wavelength, averaged over the response of a band (ESUN). It depends on the solar spectrum chosen: the same one for the sensors compared."
+cf_standard_names = [{ name = "solar_irradiance_per_unit_wavelength", relation = "close", verified = 2026-12-29 }]
+
+# --- Quantity kinds: reflection ---------------------------------------
+
+[kinds.BidirectionalReflectanceDistributionFunction]
+label = "Bidirectional Reflectance Distribution Function"
+specialization_of = "DimensionlessRatio"
+units = ["PER-SR"]
+bounds = { low = 0, high = inf, unit = "PER-SR", criterion = "A part of the light, never negative." }
+description = "Radiance reflected in a direction over the irradiance received from another (BRDF): from 0 to infinity, the reflectance factor being pi steradians times it."
+
+[kinds.TopOfAtmosphereReflectanceFactor]
+label = "Top-of-Atmosphere Reflectance Factor"
+specialization_of = "ReflectanceFactor"
+description = "Reflectance factor of the Earth and its atmosphere seen from space (TOA reflectance): the radiance at the sensor over that of a perfect diffuser lit by the Sun at the same angle."
+cf_standard_names = [{ name = "toa_bidirectional_reflectance", relation = "close", verified = 2026-12-29 }]
+
+[kinds.SurfaceReflectanceFactor]
+label = "Surface Reflectance Factor"
+specialization_of = "ReflectanceFactor"
+description = "Reflectance factor of the surface once the atmosphere is corrected for (surface or bottom-of-atmosphere reflectance). It can exceed 1 for a glossy surface, and the correction can make it slightly negative."
+cf_standard_names = [{ name = "surface_bidirectional_reflectance", relation = "close", verified = 2026-12-29 }]
+
+# --- Quantity kinds: spectral indices ---------------------------------
+
+[kinds.SpectralIndex]
+label = "Spectral Index"
+specialization_of = "DimensionlessRatio"
+description = "Number computed from the reflectances of a few bands, to bring out one property of a surface. Each kind of index is a kind of its own: a value for the water says nothing of the vegetation, though both are written (a - b)/(a + b)."
+
+[kinds.NormalizedDifferenceVegetationIndex]
+label = "Normalized Difference Vegetation Index"
+specialization_of = "SpectralIndex"
+description = "NDVI, of the red and the near infrared: from -1 to 1 for positive reflectances. Its value depends on the bands, and on what they hold: reflectances of the surface, at the top of the atmosphere, or radiances."
+cf_standard_names = [{ name = "normalized_difference_vegetation_index", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.SimpleRatioVegetationIndex]
+label = "Simple Ratio Vegetation Index"
+specialization_of = "SpectralIndex"
+description = "Near infrared over red, from 0 for positive reflectances: (1 + NDVI)/(1 - NDVI)."
+
+[kinds.SoilAdjustedVegetationIndex]
+label = "Soil-Adjusted Vegetation Index"
+specialization_of = "SpectralIndex"
+description = "Index of the red and the near infrared that reduces the effect of the bare soil seen between the plants."
+
+[kinds.EnhancedVegetationIndex]
+label = "Enhanced Vegetation Index"
+specialization_of = "SpectralIndex"
+description = "EVI, which corrects the vegetation index for the soil and, with the blue band, for aerosols; its two-band forms do without the blue."
+
+[kinds.GreenNormalizedDifferenceVegetationIndex]
+label = "Green Normalized Difference Vegetation Index"
+specialization_of = "SpectralIndex"
+description = "GNDVI, of the green and the near infrared: the opposite of the open water index of McFeeters."
+
+[kinds.NearInfraredReflectanceOfVegetation]
+label = "Near-Infrared Reflectance of Vegetation"
+specialization_of = "SpectralIndex"
+description = "NIRv, the part of the near infrared reflectance due to the vegetation."
+
+[kinds.ReflectanceLengthScaleOfKernel]
+label = "Reflectance Length Scale of a Kernel"
+specialization_of = "DimensionlessRatio"
+description = "Length scale of the kernel of a vegetation index: a distance between two reflectances, to which the index compares theirs."
+
+[kinds.KernelNormalizedDifferenceVegetationIndex]
+label = "Kernel Normalized Difference Vegetation Index"
+specialization_of = "SpectralIndex"
+description = "kNDVI, from 0 to 1: a function of the NDVI that saturates later."
+
+[kinds.OpenWaterIndex]
+label = "Open Water Index"
+specialization_of = "SpectralIndex"
+description = "Normalized difference of the green and of an infrared band, positive over open water in general."
+
+[kinds.LeafWaterIndex]
+label = "Leaf Water Index"
+specialization_of = "SpectralIndex"
+description = "Normalized difference of the near infrared and of a band where liquid water absorbs, which follows the water of the leaves."
+
+[kinds.NormalizedDifferenceSnowIndex]
+label = "Normalized Difference Snow Index"
+specialization_of = "SpectralIndex"
+description = "NDSI, of the green and the shortwave infrared, high over snow. The expression of the open water index of Xu (2006), for another use and with other thresholds."
+
+[kinds.NormalizedBurnRatio]
+label = "Normalized Burn Ratio"
+specialization_of = "SpectralIndex"
+description = "NBR, of the near infrared and the shortwave infrared at 2.2 um: a fire lowers the first and raises the second."
+
+[kinds.DifferencedNormalizedBurnRatio]
+label = "Differenced Normalized Burn Ratio"
+specialization_of = "SpectralIndex"
+description = "dNBR, the burn ratio before a fire minus the one after, from -2 to 2 for positive reflectances. Often given multiplied by 1000."
+
+# --- Trade terms ------------------------------------------------------
+
+[trade_terms.ndwi]
+term = "normalized difference water index"
+language = "en"
+
+[[trade_terms.ndwi.meanings]]
+community = "hydrology"
+kind = "OpenWaterIndex"
+definition = "The index of open water, of the green and the near infrared (McFeeters 2013, equation 3, after McFeeters 1996)."
+sources = ["mcfeeters2013"]
+
+[[trade_terms.ndwi.meanings]]
+community = "vegetation"
+kind = "LeafWaterIndex"
+definition = "The index of the liquid water of vegetation, of the near infrared and a band near 1.24 um (Gao 1996); the same name is also used with the band at 1.6 um."
+sources = ["gao1996"]
+
+# --- References -------------------------------------------------------
+
+[references.nicodemus1977]
+authors = "Nicodemus, F. E.; Richmond, J. C.; Hsia, J. J.; Ginsberg, I. W.; Limperis, T."
+year = 1977
+title = "Geometrical considerations and nomenclature for reflectance"
+container = "NBS Monograph 160"
+doi = "10.6028/nbs.mono.160"
+status = "verified"
+note = "Read: equation 9 (p. 5), section II.B (pp. 7 to 9), table 2 (p. 12) and appendix C (pp. 43 and 44). A work of the United States Government."
+
+[references.chander2009]
+authors = "Chander, G.; Markham, B. L.; Helder, D. L."
+year = 2009
+title = "Summary of current radiometric calibration coefficients for Landsat MSS, TM, ETM+, and EO-1 ALI sensors"
+container = "Remote Sensing of Environment 113, 893-903"
+doi = "10.1016/j.rse.2009.01.007"
+status = "verified"
+note = "Read in the accepted manuscript deposited at NASA (NTRS 20090027884), whose pages are cited: equations 1 to 3, tables 4 and 7. The metadata of a product, when they differ from its tables, prevail."
+
+[references.esa_sentiwiki]
+authors = "European Space Agency"
+title = "SentiWiki, Sentinel-2 Products and Sentinel-2 Processing"
+url = "https://sentiwiki.copernicus.eu/web/s2-products"
+status = "verified"
+note = "Read on 2026-12-29, web pages without version."
+
+[references.rio_toa]
+authors = "Mapbox"
+title = "rio-toa, source code, module reflectance"
+url = "https://github.com/mapbox/rio-toa"
+status = "verified"
+note = "Read on 2026-12-29 at commit 18cf3a2d1c2d. Its source is the handbook of the USGS."
+
+[references.usgs_landsat8_handbook]
+authors = "U.S. Geological Survey"
+year = 2019
+title = "Landsat 8 (L8) Data Users Handbook, version 5.0"
+container = "LSDS-1574"
+url = "https://www.usgs.gov/landsat-missions/landsat-8-data-users-handbook"
+status = "verified"
+note = "Read: section 5, pages 54 and 55."
+
+[references.usgs_landsat_level1]
+authors = "U.S. Geological Survey"
+title = "Using the USGS Landsat Level-1 Data Product"
+url = "https://www.usgs.gov/landsat-missions/using-usgs-landsat-level-1-data-product"
+status = "verified"
+note = "Read on 2026-12-29, for the products of Landsat 1 to 9."
+
+[references.tucker1979]
+authors = "Tucker, C. J."
+year = 1979
+title = "Red and photographic infrared linear combinations for monitoring vegetation"
+container = "Remote Sensing of Environment 8, 127-150"
+doi = "10.1016/0034-4257(79)90013-0"
+status = "verified"
+note = "Read in the preprint, NASA Technical Memorandum 79620 (1978), whose pages are cited: equation 1 (p. 3)."
+
+[references.rouse1974]
+authors = "Rouse, J. W.; Haas, R. H.; Schell, J. A.; Deering, D. W."
+year = 1974
+title = "Monitoring vegetation systems in the Great Plains with ERTS"
+container = "Third Earth Resources Technology Satellite-1 Symposium, NASA SP-351, volume 1, 309-317"
+url = "https://ntrs.nasa.gov/citations/19740022614"
+status = "verified"
+note = "Page 312 read: 'the difference in the ERTS radiance value measured in bands 5 and 7, divided by their sum', without an equation nor the order of the terms."
+
+[references.jordan1969]
+authors = "Jordan, C. F."
+year = 1969
+title = "Derivation of Leaf-Area Index from Quality of Light on the Forest Floor"
+container = "Ecology 50, 663-666"
+doi = "10.2307/1936256"
+status = "to-confirm"
+note = "Not read; after Tucker (1979), it measured the light transmitted under the canopy, at 0.800 and 0.675 um, not a reflectance."
+
+[references.huete1988]
+authors = "Huete, A. R."
+year = 1988
+title = "A soil-adjusted vegetation index (SAVI)"
+container = "Remote Sensing of Environment 25, 295-309"
+doi = "10.1016/0034-4257(88)90106-X"
+status = "to-confirm"
+note = "Not read."
+
+[references.qi1994]
+authors = "Qi, J.; Chehbouni, A.; Huete, A. R.; Kerr, Y. H.; Sorooshian, S."
+year = 1994
+title = "A modified soil adjusted vegetation index"
+container = "Remote Sensing of Environment 48, 119-126"
+doi = "10.1016/0034-4257(94)90134-1"
+status = "to-confirm"
+note = "Not read."
+
+[references.huete2002]
+authors = "Huete, A.; Didan, K.; Miura, T.; Rodriguez, E. P.; Gao, X.; Ferreira, L. G."
+year = 2002
+title = "Overview of the radiometric and biophysical performance of the MODIS vegetation indices"
+container = "Remote Sensing of Environment 83, 195-213"
+doi = "10.1016/S0034-4257(02)00096-2"
+status = "verified"
+note = "Read: section 1, page 196."
+
+[references.mod13_guide]
+authors = "Terrestrial Biophysics and Remote Sensing Laboratory, University of Arizona"
+title = "MODIS Vegetation Index (MOD13) User Guide, collection 5"
+url = "https://www.ctahr.hawaii.edu/grem/mod13ug/sect0001.html"
+status = "verified"
+note = "Read on 2026-12-29: the equations 2 and 3, given as images, and their coefficients."
+
+[references.jiang2008]
+authors = "Jiang, Z.; Huete, A. R.; Didan, K.; Miura, T."
+year = 2008
+title = "Development of a two-band enhanced vegetation index without a blue band"
+container = "Remote Sensing of Environment 112, 3833-3845"
+doi = "10.1016/j.rse.2008.06.006"
+status = "verified"
+note = "Read: the proof of the article in press, the abstract and sections 3, 5 and 6."
+
+[references.gitelson1996]
+authors = "Gitelson, A. A.; Kaufman, Y. J.; Merzlyak, M. N."
+year = 1996
+title = "Use of a green channel in remote sensing of global vegetation from EOS-MODIS"
+container = "Remote Sensing of Environment 58, 289-298"
+doi = "10.1016/S0034-4257(96)00072-7"
+status = "to-confirm"
+note = "Not read."
+
+[references.badgley2017]
+authors = "Badgley, G.; Field, C. B.; Berry, J. A."
+year = 2017
+title = "Canopy near-infrared reflectance and terrestrial photosynthesis"
+container = "Science Advances 3, e1602244"
+doi = "10.1126/sciadv.1602244"
+status = "verified"
+note = "Read: the section 'GOME-2 and MODIS NIRv calculation'."
+
+[references.camps_valls2021]
+authors = "Camps-Valls, G.; Campos-Taberner, M.; Moreno-Martinez, A.; Walther, S.; Duveiller, G.; Cescatti, A.; Mahecha, M. D.; Munoz-Mari, J.; Garcia-Haro, F. J.; Guanter, L.; Jung, M.; Gamon, J. A.; Reichstein, M.; Running, S. W."
+year = 2021
+title = "A unified vegetation index for quantifying the terrestrial biosphere"
+container = "Science Advances 7, eabc7447"
+doi = "10.1126/sciadv.abc7447"
+status = "verified"
+note = "Equations 2 and 3 read."
+
+[references.mcfeeters1996]
+authors = "McFeeters, S. K."
+year = 1996
+title = "The use of the Normalized Difference Water Index (NDWI) in the delineation of open water features"
+container = "International Journal of Remote Sensing 17, 1425-1432"
+doi = "10.1080/01431169608948714"
+status = "to-confirm"
+note = "Not read."
+
+[references.mcfeeters2013]
+authors = "McFeeters, S. K."
+year = 2013
+title = "Using the Normalized Difference Water Index (NDWI) within a Geographic Information System to Detect Swimming Pools for Mosquito Abatement: A Practical Approach"
+container = "Remote Sensing 5, 3544-3561"
+doi = "10.3390/rs5073544"
+status = "verified"
+note = "Equation 3 read (p. 3549)."
+
+[references.xu2006]
+authors = "Xu, H."
+year = 2006
+title = "Modification of normalised difference water index (NDWI) to enhance open water features in remotely sensed imagery"
+container = "International Journal of Remote Sensing 27, 3025-3033"
+doi = "10.1080/01431160600589179"
+status = "to-confirm"
+note = "Not read."
+
+[references.usgs_landsat_savi]
+authors = "U.S. Geological Survey"
+title = "Landsat Soil Adjusted Vegetation Index"
+url = "https://www.usgs.gov/landsat-missions/landsat-soil-adjusted-vegetation-index"
+status = "verified"
+note = "Read on 2026-12-30."
+
+[references.usgs_landsat_msavi]
+authors = "U.S. Geological Survey"
+title = "Landsat Modified Soil Adjusted Vegetation Index"
+url = "https://www.usgs.gov/landsat-missions/landsat-modified-soil-adjusted-vegetation-index"
+status = "verified"
+note = "Read on 2026-12-30."
+
+[references.usgs_landsat_ndmi]
+authors = "U.S. Geological Survey"
+title = "Normalized Difference Moisture Index"
+url = "https://www.usgs.gov/landsat-missions/landsat-normalized-difference-moisture-index"
+status = "verified"
+note = "Read on 2026-12-30."
+
+[references.esa_snap_gndvi]
+authors = "European Space Agency"
+title = "GNDVI Algorithm Specification, help of the Optical Toolbox of SNAP 11"
+url = "https://step.esa.int/main/wp-content/help/versions/11.0.0/snap-toolboxes/eu.esa.opt.opttbx.radiometric.indices.ui/gndvi/GndviAlgorithmSpecification.html"
+status = "verified"
+note = "Read on 2026-12-30."
+
+[references.du2016]
+authors = "Du, Y.; Zhang, Y.; Ling, F.; Wang, Q.; Li, W.; Li, X."
+year = 2016
+title = "Water Bodies' Mapping from Sentinel-2 Imagery with Modified Normalized Difference Water Index at 10-m Spatial Resolution Produced by Sharpening the SWIR Band"
+container = "Remote Sensing 8, 354"
+doi = "10.3390/rs8040354"
+status = "verified"
+note = "Section 3.1 read."
+
+[references.cheng2006]
+authors = "Cheng, Y.-B.; Zarco-Tejada, P. J.; Riano, D.; Rueda, C. A.; Ustin, S. L."
+year = 2006
+title = "Estimating vegetation water content with hyperspectral data for different canopy scenarios: Relationships between AVIRIS and MODIS indexes"
+container = "Remote Sensing of Environment 105, 354-366"
+doi = "10.1016/j.rse.2006.07.005"
+status = "verified"
+note = "Equations 4 and 5 read."
+
+[references.gao1996]
+authors = "Gao, B.-C."
+year = 1996
+title = "NDWI - A normalized difference water index for remote sensing of vegetation liquid water from space"
+container = "Remote Sensing of Environment 58, 257-266"
+doi = "10.1016/S0034-4257(96)00067-3"
+status = "to-confirm"
+note = "Not read."
+
+[references.wilson_sader2002]
+authors = "Wilson, E. H.; Sader, S. A."
+year = 2002
+title = "Detection of forest harvest type using multiple dates of Landsat TM imagery"
+container = "Remote Sensing of Environment 80, 385-396"
+doi = "10.1016/S0034-4257(01)00318-2"
+status = "to-confirm"
+note = "Not read."
+
+[references.hall1995]
+authors = "Hall, D. K.; Riggs, G. A.; Salomonson, V. V."
+year = 1995
+title = "Development of methods for mapping global snow cover using moderate resolution imaging spectroradiometer data"
+container = "Remote Sensing of Environment 54, 127-140"
+doi = "10.1016/0034-4257(95)00137-P"
+status = "to-confirm"
+note = "Not read."
+
+[references.hall2002]
+authors = "Hall, D. K.; Riggs, G. A.; Salomonson, V. V.; DiGirolamo, N. E.; Bayr, K. J."
+year = 2002
+title = "MODIS snow-cover products"
+container = "Remote Sensing of Environment 83, 181-194"
+doi = "10.1016/S0034-4257(02)00095-0"
+status = "verified"
+note = "Read in the manuscript deposited at NASA (NTRS 20020081113): equation 1 and the criteria of the snow map."
+
+[references.lopez_garcia_caselles1991]
+authors = "Lopez Garcia, M. J.; Caselles, V."
+year = 1991
+title = "Mapping burns and natural reforestation using Thematic Mapper data"
+container = "Geocarto International 6, 31-37"
+doi = "10.1080/10106049109354290"
+status = "to-confirm"
+note = "Not read."
+
+[references.nps_burn]
+authors = "National Park Service"
+title = "Space-Based Burn Severity Mapping in Alaska's National Parks"
+url = "https://www.nps.gov/articles/aps-v4-i1-c1.htm"
+status = "verified"
+note = "Read on 2026-12-29: the two ratios, after Key and Benson (2004), not read, with the bands 4 and 7 of the Thematic Mapper."
+
+# --- From the digital numbers to a radiance and a reflectance ----------
+
+[formulations.chander2009_radiance]
+label = "Spectral radiance at the sensor, from the digital number"
+expression = "G * Q + B"
+fixed_units = false
+note = "The gain and the bias come from the metadata of the product: M_L and A_L for Landsat 8 and 9."
+output = { identifier = "L", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Spectral radiance at the sensor" }
+inputs = [
+  { identifier = "Q", kind = "DigitalNumber", unit = "UNITLESS", description = "Digital number" },
+  { identifier = "G", kind = "RadiometricGain", unit = "W-PER-M2-MicroM-SR", description = "Gain of the band" },
+  { identifier = "B", kind = "RadiometricBias", unit = "W-PER-M2-MicroM-SR", description = "Bias of the band" },
+]
+
+[[formulations.chander2009_radiance.citations]]
+reference = "chander2009"
+equation = "1"
+note = "Manuscript, p. 7."
+notation = { L = 'L_\lambda', G = 'G_\mathrm{rescale}', B = 'B_\mathrm{rescale}', Q = 'Q_\mathrm{cal}' }
+
+[formulations.chander2009_gain]
+label = "Radiometric gain of a band"
+expression = "(L_max - L_min) / (Q_max - Q_min)"
+fixed_units = false
+output = { identifier = "G", kind = "RadiometricGain", unit = "W-PER-M2-MicroM-SR", description = "Gain of the band" }
+inputs = [
+  { identifier = "L_max", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Radiance of the highest digital number" },
+  { identifier = "L_min", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Radiance of the lowest digital number, often negative" },
+  { identifier = "Q_max", kind = "DigitalNumber", unit = "UNITLESS", description = "Highest digital number" },
+  { identifier = "Q_min", kind = "DigitalNumber", unit = "UNITLESS", description = "Lowest digital number" },
+]
+
+[[formulations.chander2009_gain.citations]]
+reference = "chander2009"
+equation = "1"
+note = "Manuscript, p. 7, the definition of G under the equation."
+
+[formulations.chander2009_bias]
+label = "Radiometric bias of a band"
+expression = "L_min - G * Q_min"
+fixed_units = false
+output = { identifier = "B", kind = "RadiometricBias", unit = "W-PER-M2-MicroM-SR", description = "Bias of the band" }
+inputs = [
+  { identifier = "L_min", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Radiance of the lowest digital number, often negative" },
+  { identifier = "G", kind = "RadiometricGain", unit = "W-PER-M2-MicroM-SR", description = "Gain of the band" },
+  { identifier = "Q_min", kind = "DigitalNumber", unit = "UNITLESS", description = "Lowest digital number" },
+]
+
+[[formulations.chander2009_bias.citations]]
+reference = "chander2009"
+equation = "1"
+note = "Manuscript, p. 7, the definition of B under the equation."
+
+[formulations.chander2009_toa_reflectance]
+label = "Top-of-atmosphere reflectance, from the radiance"
+expression = "pi * L * d ** 2 / (E_sun * cos(theta_s))"
+fixed_units = true
+output = { identifier = "rho", kind = "TopOfAtmosphereReflectanceFactor", unit = "UNITLESS", description = "Reflectance at the top of the atmosphere" }
+inputs = [
+  { identifier = "L", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Spectral radiance at the sensor" },
+  { identifier = "d", kind = "SunEarthDistance", unit = "AU", description = "Sun-Earth distance" },
+  { identifier = "E_sun", kind = "SolarSpectralIrradianceOutsideAtmosphere", unit = "W-PER-M2-MicroM", description = "Solar irradiance of the band at 1 au" },
+  { identifier = "theta_s", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
+]
+
+[[formulations.chander2009_toa_reflectance.domains]]
+bounds = { theta_s = [0.0, 1.5707963267948966] }
+excluded = { theta_s = "high" }
+criterion = "The Sun above the horizon; on it, the formula would divide by 0."
+
+[[formulations.chander2009_toa_reflectance.citations]]
+reference = "chander2009"
+equation = "2"
+note = "Manuscript, p. 9. The header of an image usually gives the elevation of the Sun at the centre of the scene (p. 10)."
+notation = { rho = '\rho_\lambda', L = 'L_\lambda', E_sun = '\mathrm{ESUN}_\lambda' }
+
+[formulations.landsat8_toa_reflectance]
+label = "Top-of-atmosphere reflectance of Landsat 8 and 9, from the digital number"
+expression = "(M * Q + A) / cos(theta_s)"
+fixed_units = false
+note = "The source divides by the sine of the elevation of the Sun, the cosine of its zenith angle. Without it, M Q + A is not a reflectance yet: a ratio of two bands does not show it, any other index does."
+output = { identifier = "rho", kind = "TopOfAtmosphereReflectanceFactor", unit = "UNITLESS", description = "Reflectance at the top of the atmosphere" }
+inputs = [
+  { identifier = "Q", kind = "DigitalNumber", unit = "UNITLESS", description = "Digital number" },
+  { identifier = "M", kind = "ReflectanceGain", unit = "UNITLESS", description = "Reflectance gain of the band" },
+  { identifier = "A", kind = "ReflectanceBias", unit = "UNITLESS", description = "Reflectance bias of the band" },
+  { identifier = "theta_s", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
+]
+
+[[formulations.landsat8_toa_reflectance.domains]]
+bounds = { theta_s = [0.0, 1.5707963267948966] }
+excluded = { theta_s = "high" }
+criterion = "The Sun above the horizon; on it, the formula would divide by 0."
+
+[[formulations.landsat8_toa_reflectance.citations]]
+reference = "usgs_landsat8_handbook"
+note = "Section 5.2, pages 54 and 55."
+
+[[formulations.landsat8_toa_reflectance.citations]]
+reference = "usgs_landsat_level1"
+note = "Conversion to TOA Reflectance, with the cosine of the zenith angle or the sine of the elevation."
+
+[[formulations.landsat8_toa_reflectance.citations]]
+reference = "rio_toa"
+
+[formulations.sentinel2_l1c_reflectance]
+label = "Reflectance of a Sentinel-2 Level-1C product"
+expression = "(Q + O) / Q_0"
+fixed_units = false
+note = "The offset exists since the processing baseline 04.00 (25 January 2022): it is 0 before. Forgotten, it changes even a normalized difference, from which a factor would cancel."
+output = { identifier = "rho", kind = "TopOfAtmosphereReflectanceFactor", unit = "UNITLESS", description = "Reflectance at the top of the atmosphere" }
+inputs = [
+  { identifier = "Q", kind = "DigitalNumber", unit = "UNITLESS", description = "Digital number" },
+  { identifier = "O", kind = "DigitalNumberOffset", unit = "UNITLESS", description = "Offset of the band (RADIO_ADD_OFFSET)" },
+  { identifier = "Q_0", kind = "QuantificationValue", unit = "UNITLESS", description = "Quantification value" },
+]
+
+[[formulations.sentinel2_l1c_reflectance.citations]]
+reference = "esa_sentiwiki"
+note = "Sentinel-2 Products."
+
+[[formulations.sentinel2_l1c_reflectance.citations.domains]]
+bounds = { Q = [1.0, 32767.0] }
+criterion = "Digital numbers from 1 to 2^15 - 1: 0 stands for no data."
+
+[formulations.sentinel2_l2a_reflectance]
+label = "Reflectance of a Sentinel-2 Level-2A product"
+expression = "(Q + O) / Q_0"
+fixed_units = false
+note = "The offset exists since the processing baseline 04.00 (25 January 2022): it is 0 before. Forgotten, it changes even a normalized difference, from which a factor would cancel."
+output = { identifier = "rho", kind = "SurfaceReflectanceFactor", unit = "UNITLESS", description = "Reflectance of the surface" }
+inputs = [
+  { identifier = "Q", kind = "DigitalNumber", unit = "UNITLESS", description = "Digital number" },
+  { identifier = "O", kind = "DigitalNumberOffset", unit = "UNITLESS", description = "Offset of the band (BOA_ADD_OFFSET)" },
+  { identifier = "Q_0", kind = "QuantificationValue", unit = "UNITLESS", description = "Quantification value" },
+]
+
+[[formulations.sentinel2_l2a_reflectance.citations]]
+reference = "esa_sentiwiki"
+note = "Sentinel-2 Products."
+
+[[formulations.sentinel2_l2a_reflectance.citations.domains]]
+bounds = { Q = [1.0, 32767.0] }
+criterion = "Digital numbers from 1 to 2^15 - 1: 0 stands for no data."
+
+[formulations.sentinel2_radiance]
+label = "Spectral radiance at the sensor of Sentinel-2, from the reflectance"
+expression = "rho * cos(theta_s) * E_sun * U / pi"
+fixed_units = true
+note = "The inverse of chander2009_toa_reflectance for U = 1/d^2, as U is taken here: the two agencies write the distance on opposite sides."
+output = { identifier = "L", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Spectral radiance at the sensor" }
+inputs = [
+  { identifier = "rho", kind = "TopOfAtmosphereReflectanceFactor", unit = "UNITLESS", description = "Reflectance at the top of the atmosphere" },
+  { identifier = "theta_s", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
+  { identifier = "E_sun", kind = "SolarSpectralIrradianceOutsideAtmosphere", unit = "W-PER-M2-MicroM", description = "Solar irradiance of the band at 1 au" },
+  { identifier = "U", kind = "InverseSquareRelativeSunEarthDistance", unit = "UNITLESS", description = "Factor of the Sun-Earth distance" },
+]
+
+[[formulations.sentinel2_radiance.domains]]
+bounds = { theta_s = [0.0, 1.5707963267948966] }
+criterion = "The Sun above the horizon: the formula describes daylight only."
+
+[[formulations.sentinel2_radiance.citations]]
+reference = "esa_sentiwiki"
+note = "Sentinel-2 Products: U is 'the scaling factor linked to the Sun-Earth distance', without a formula."
+
+# --- Reflection --------------------------------------------------------
+
+[formulations.nicodemus1977_lambertian_brdf]
+label = "Distribution function of a perfectly diffuse surface"
+expression = "rho_d / pi"
+fixed_units = true
+note = "For a perfectly diffuse (Lambertian) surface, whose radiance is the same in every direction."
+output = { identifier = "f_r", kind = "BidirectionalReflectanceDistributionFunction", unit = "PER-SR", description = "Bidirectional reflectance distribution function" }
+inputs = [
+  { identifier = "rho_d", kind = "Reflectance", unit = "UNITLESS", description = "Reflectance of the surface" },
+]
+
+[[formulations.nicodemus1977_lambertian_brdf.citations]]
+reference = "nicodemus1977"
+note = "Appendix C, pp. 43 and 44."
+
+[formulations.nicodemus1977_reflectance_factor]
+label = "Bidirectional reflectance factor"
+expression = "pi * f_r"
+fixed_units = true
+note = "A satellite measures the hemispherical-conical factor, line 8 of the table: lit by the whole sky, seen in a narrow cone."
+output = { identifier = "R", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Bidirectional reflectance factor" }
+inputs = [
+  { identifier = "f_r", kind = "BidirectionalReflectanceDistributionFunction", unit = "PER-SR", description = "Bidirectional reflectance distribution function" },
+]
+
+[[formulations.nicodemus1977_reflectance_factor.citations]]
+reference = "nicodemus1977"
+note = "Table 2, p. 12, line 1; pi stands for pi steradians."
+
+# --- Brightness temperature --------------------------------------------
+
+[formulations.chander2009_brightness_temperature]
+label = "Brightness temperature of a thermal band, from its two constants"
+expression = "K_2 / ln(K_1 / L + 1)"
+fixed_units = false
+note = "The form of planck_brightness_temperature, but K_1 and K_2 are two parameters of the band: for Landsat 4 to 8, taking the Planck law at the wavelength of K_2 changes the result by 0.2 to 1 K. The surface is taken as black, and the atmosphere left in."
+output = { identifier = "T_b", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature at the sensor" }
+inputs = [
+  { identifier = "L", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Spectral radiance at the sensor" },
+  { identifier = "K_1", kind = "ThermalCalibrationConstantK1", unit = "W-PER-M2-MicroM-SR", description = "First constant of the band" },
+  { identifier = "K_2", kind = "ThermalCalibrationConstantK2", unit = "K", description = "Second constant of the band" },
+]
+
+[[formulations.chander2009_brightness_temperature.citations]]
+reference = "chander2009"
+equation = "3"
+note = "Manuscript, p. 11; the constants of three Landsat sensors are in table 7."
+notation = { T_b = 'T', L = 'L_\lambda' }
+
+# --- Indices of vegetation ---------------------------------------------
+
+[formulations.tucker1979_ndvi]
+label = "Normalized difference vegetation index (Rouse et al. 1974, Tucker 1979)"
+expression = "(N - R) / (N + R)"
+fixed_units = false
+note = "Its authors take radiances; usage, and CF, take reflectances. The two differ: 0.69 and 0.78 for the reflectances 0.40 and 0.05 seen by Landsat 7."
+output = { identifier = "NDVI", kind = "NormalizedDifferenceVegetationIndex", unit = "UNITLESS", description = "Normalized difference vegetation index" }
+inputs = [
+  { identifier = "N", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Near infrared reflectance", band = "nir" },
+  { identifier = "R", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Red reflectance", band = "red" },
+]
+
+[[formulations.tucker1979_ndvi.citations]]
+reference = "tucker1979"
+equation = "1"
+note = "Preprint, p. 3, for the radiances of the bands 7 and 5 of the Landsat scanner (MSS)."
+notation = { NDVI = '\mathrm{VI}', N = '\mathrm{MSS7}', R = '\mathrm{MSS5}' }
+
+[[formulations.tucker1979_ndvi.citations]]
+reference = "rouse1974"
+note = "The 'Band Ratio Parameter', p. 312."
+
+[formulations.tucker1979_simple_ratio]
+label = "Simple ratio vegetation index (Jordan 1969, Tucker 1979)"
+expression = "N / R"
+fixed_units = false
+output = { identifier = "SR", kind = "SimpleRatioVegetationIndex", unit = "UNITLESS", description = "Simple ratio" }
+inputs = [
+  { identifier = "N", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Near infrared reflectance", band = "nir" },
+  { identifier = "R", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Red reflectance", band = "red" },
+]
+
+[[formulations.tucker1979_simple_ratio.citations]]
+reference = "tucker1979"
+note = "Preprint, p. 3."
+
+[[formulations.tucker1979_simple_ratio.citations]]
+reference = "jordan1969"
+
+[formulations.huete1988_savi]
+label = "Soil-adjusted vegetation index (Huete 1988)"
+expression = "(1 + l) * (N - R) / (N + R + l)"
+fixed_units = false
+note = "The USGS takes l = 0.5, for most land covers; l = 0 gives the NDVI."
+output = { identifier = "SAVI", kind = "SoilAdjustedVegetationIndex", unit = "UNITLESS", description = "Soil-adjusted vegetation index" }
+inputs = [
+  { identifier = "N", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Near infrared reflectance", band = "nir" },
+  { identifier = "R", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Red reflectance", band = "red" },
+]
+coefficients = { l = 0.5 }
+
+[[formulations.huete1988_savi.citations]]
+reference = "huete1988"
+
+[[formulations.huete1988_savi.citations]]
+reference = "usgs_landsat_savi"
+note = "The formula, with l = 0.5."
+
+[formulations.qi1994_msavi2]
+label = "Modified soil-adjusted vegetation index, second form (Qi et al. 1994)"
+expression = "(2 * N + 1 - sqrt((2 * N + 1) ** 2 - 8 * (N - R))) / 2"
+fixed_units = false
+note = "The index of Huete (1988) with l = 1 - MSAVI2."
+output = { identifier = "SAVI", kind = "SoilAdjustedVegetationIndex", unit = "UNITLESS", description = "Soil-adjusted vegetation index" }
+inputs = [
+  { identifier = "N", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Near infrared reflectance", band = "nir" },
+  { identifier = "R", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Red reflectance", band = "red" },
+]
+
+[[formulations.qi1994_msavi2.citations]]
+reference = "qi1994"
+
+[[formulations.qi1994_msavi2.citations]]
+reference = "usgs_landsat_msavi"
+note = "The formula, under the name MSAVI."
+
+[formulations.huete2002_evi]
+label = "Enhanced vegetation index (Huete et al. 2002)"
+expression = "g * (N - R) / (N + c_1 * R - c_2 * B + l)"
+fixed_units = false
+note = "For reflectances of the surface, corrected for the atmosphere at least in part. Over clouds and snow, where the blue is strong, the denominator can come near 0."
+output = { identifier = "EVI", kind = "EnhancedVegetationIndex", unit = "UNITLESS", description = "Enhanced vegetation index" }
+inputs = [
+  { identifier = "N", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Near infrared reflectance", band = "nir" },
+  { identifier = "R", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Red reflectance", band = "red" },
+  { identifier = "B", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Blue reflectance", band = "blue" },
+]
+coefficients = { g = 2.5, c_1 = 6.0, c_2 = 7.5, l = 1.0 }
+
+[[formulations.huete2002_evi.citations]]
+reference = "mod13_guide"
+equation = "2"
+notation = { g = 'G', c_1 = 'C_1', c_2 = 'C_2', l = 'L' }
+
+[[formulations.huete2002_evi.citations]]
+reference = "huete2002"
+equation = "2"
+note = "Page 196, for reflectances corrected for the atmosphere, or only for the Rayleigh scattering and the ozone."
+
+[formulations.jiang2008_evi2]
+label = "Enhanced vegetation index without the blue band (Jiang et al. 2008)"
+expression = "g * (N - R) / (N + c * R + l)"
+fixed_units = false
+note = "Not the backup of the MODIS products, mod13_evi_backup, another index of two bands."
+output = { identifier = "EVI", kind = "EnhancedVegetationIndex", unit = "UNITLESS", description = "Enhanced vegetation index" }
+inputs = [
+  { identifier = "N", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Near infrared reflectance", band = "nir" },
+  { identifier = "R", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Red reflectance", band = "red" },
+]
+coefficients = { g = 2.5, c = 2.4, l = 1.0 }
+
+[[formulations.jiang2008_evi2.citations]]
+reference = "jiang2008"
+equation = "15"
+accuracy = "within +/-0.02 of the index with the blue band, where the influence of the atmosphere is insignificant, without snow, ice or cloud"
+
+[formulations.mod13_evi_backup]
+label = "Enhanced vegetation index without the blue band, backup of MODIS collection 5"
+expression = "g * (N - R) / (N + R + l)"
+fixed_units = false
+note = "Used over bright surfaces, clouds and snow, in place of the index with the blue band."
+output = { identifier = "EVI", kind = "EnhancedVegetationIndex", unit = "UNITLESS", description = "Enhanced vegetation index" }
+inputs = [
+  { identifier = "N", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Near infrared reflectance", band = "nir" },
+  { identifier = "R", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Red reflectance", band = "red" },
+]
+coefficients = { g = 2.5, l = 1.0 }
+
+[[formulations.mod13_evi_backup.citations]]
+reference = "mod13_guide"
+equation = "3"
+
+[formulations.gitelson1996_gndvi]
+label = "Green normalized difference vegetation index (Gitelson et al. 1996)"
+expression = "(N - V) / (N + V)"
+fixed_units = false
+note = "The opposite of mcfeeters1996_ndwi."
+output = { identifier = "GNDVI", kind = "GreenNormalizedDifferenceVegetationIndex", unit = "UNITLESS", description = "Green normalized difference vegetation index" }
+inputs = [
+  { identifier = "N", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Near infrared reflectance", band = "nir" },
+  { identifier = "V", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Green reflectance", band = "green" },
+]
+
+[[formulations.gitelson1996_gndvi.citations]]
+reference = "gitelson1996"
+
+[[formulations.gitelson1996_gndvi.citations]]
+reference = "esa_snap_gndvi"
+note = "The equation, each reflectance multiplied by a factor (IR_factor, green_factor)."
+
+[formulations.badgley2017_nirv_from_ndvi]
+label = "Near infrared reflectance of vegetation, from the vegetation index (Badgley et al. 2017)"
+expression = "(V_i - a) * N"
+fixed_units = false
+note = "For the monthly medians of MODIS and GOME-2 in the article, which defines the index without the 0.08: badgley2017_nirv_definition."
+output = { identifier = "NIRv", kind = "NearInfraredReflectanceOfVegetation", unit = "UNITLESS", description = "Near infrared reflectance of vegetation" }
+inputs = [
+  { identifier = "V_i", kind = "NormalizedDifferenceVegetationIndex", unit = "UNITLESS", description = "Normalized difference vegetation index" },
+  { identifier = "N", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Near infrared reflectance", band = "nir" },
+]
+coefficients = { a = 0.08 }
+
+[[formulations.badgley2017_nirv_from_ndvi.citations]]
+reference = "badgley2017"
+note = "Materials and methods: 'we subtracted 0.08 from all NDVI values in an attempt to partially account for the NDVI of bare soil'."
+
+[formulations.badgley2017_nirv_definition]
+label = "Near infrared reflectance of vegetation, as defined (Badgley et al. 2017)"
+expression = "V_i * N"
+fixed_units = false
+note = "badgley2017_nirv_from_ndvi subtracts 0.08 from the vegetation index first."
+output = { identifier = "NIRv", kind = "NearInfraredReflectanceOfVegetation", unit = "UNITLESS", description = "Near infrared reflectance of vegetation" }
+inputs = [
+  { identifier = "V_i", kind = "NormalizedDifferenceVegetationIndex", unit = "UNITLESS", description = "Normalized difference vegetation index" },
+  { identifier = "N", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Near infrared reflectance", band = "nir" },
+]
+
+[[formulations.badgley2017_nirv_definition.citations]]
+reference = "badgley2017"
+note = "Introduction: 'the product of total scene NIR reflectance and the normalized difference vegetation index'."
+
+[formulations.camps_valls2021_kndvi_from_ndvi]
+label = "Kernel vegetation index, from the vegetation index (Camps-Valls et al. 2021)"
+expression = "tanh(V_i ** 2)"
+fixed_units = false
+note = "The general form with sigma = (N + R)/2."
+output = { identifier = "kNDVI", kind = "KernelNormalizedDifferenceVegetationIndex", unit = "UNITLESS", description = "Kernel vegetation index" }
+inputs = [
+  { identifier = "V_i", kind = "NormalizedDifferenceVegetationIndex", unit = "UNITLESS", description = "Normalized difference vegetation index" },
+]
+
+[[formulations.camps_valls2021_kndvi_from_ndvi.citations]]
+reference = "camps_valls2021"
+equation = "3"
+
+[formulations.camps_valls2021_kndvi_general]
+label = "Kernel vegetation index, with its length scale (Camps-Valls et al. 2021)"
+expression = "tanh(((N - R) / (2 * sigma_k)) ** 2)"
+fixed_units = false
+output = { identifier = "kNDVI", kind = "KernelNormalizedDifferenceVegetationIndex", unit = "UNITLESS", description = "Kernel vegetation index" }
+inputs = [
+  { identifier = "N", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Near infrared reflectance", band = "nir" },
+  { identifier = "R", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Red reflectance", band = "red" },
+  { identifier = "sigma_k", kind = "ReflectanceLengthScaleOfKernel", unit = "UNITLESS", description = "Length scale of the kernel, a distance between the two reflectances" },
+]
+
+[[formulations.camps_valls2021_kndvi_general.citations]]
+reference = "camps_valls2021"
+equation = "2"
+notation = { N = 'n', R = 'r', sigma_k = '\sigma' }
+
+[formulations.badgley2017_nirv]
+label = "Near infrared reflectance of vegetation (Badgley et al. 2017)"
+composition = { outer = "badgley2017_nirv_from_ndvi", inner = { V_i = "tucker1979_ndvi" } }
+
+[[formulations.badgley2017_nirv.citations]]
+reference = "badgley2017"
+
+[formulations.camps_valls2021_kndvi]
+label = "Kernel vegetation index (Camps-Valls et al. 2021)"
+composition = { outer = "camps_valls2021_kndvi_from_ndvi", inner = { V_i = "tucker1979_ndvi" } }
+
+[[formulations.camps_valls2021_kndvi.citations]]
+reference = "camps_valls2021"
+
+# --- Indices of water, snow and fire ------------------------------------
+
+[formulations.mcfeeters1996_ndwi]
+label = "Normalized difference water index, open water (McFeeters 1996)"
+expression = "(V - N) / (V + N)"
+fixed_units = false
+note = "The opposite of gitelson1996_gndvi."
+output = { identifier = "NDWI", kind = "OpenWaterIndex", unit = "UNITLESS", description = "Open water index" }
+inputs = [
+  { identifier = "V", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Green reflectance", band = "green" },
+  { identifier = "N", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Near infrared reflectance", band = "nir" },
+]
+
+[[formulations.mcfeeters1996_ndwi.citations]]
+reference = "mcfeeters2013"
+equation = "3"
+note = "With reflectances at the top of the atmosphere; water where it is above 0, after the article of 1996."
+
+[[formulations.mcfeeters1996_ndwi.citations]]
+reference = "mcfeeters1996"
+
+[formulations.xu2006_mndwi]
+label = "Modified normalized difference water index, open water (Xu 2006)"
+expression = "(V - S) / (V + S)"
+fixed_units = false
+note = "The expression of hall1995_ndsi, for another use."
+output = { identifier = "NDWI", kind = "OpenWaterIndex", unit = "UNITLESS", description = "Open water index" }
+inputs = [
+  { identifier = "V", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Green reflectance", band = "green" },
+  { identifier = "S", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Shortwave infrared reflectance near 1.6 um", band = "swir16" },
+]
+
+[[formulations.xu2006_mndwi.citations]]
+reference = "xu2006"
+
+[[formulations.xu2006_mndwi.citations]]
+reference = "du2016"
+note = "Equation 3, page 5, after Xu (2006)."
+
+[formulations.gao1996_ndwi]
+label = "Normalized difference water index, leaf water (Gao 1996)"
+expression = "(N - W) / (N + W)"
+fixed_units = false
+output = { identifier = "NDMI", kind = "LeafWaterIndex", unit = "UNITLESS", description = "Leaf water index" }
+inputs = [
+  { identifier = "N", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Near infrared reflectance", band = "nir" },
+  { identifier = "W", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Reflectance near 1.24 um, a band without a common name" },
+]
+
+[[formulations.gao1996_ndwi.citations]]
+reference = "gao1996"
+
+[[formulations.gao1996_ndwi.citations]]
+reference = "cheng2006"
+note = "Equation 4, page 361, after Gao (1996), with the MODIS bands at 858.5 and 1240 nm."
+
+[formulations.wilson_sader2002_ndmi]
+label = "Normalized difference moisture index (Wilson and Sader 2002)"
+expression = "(N - S) / (N + S)"
+fixed_units = false
+keywords = ["NDMI"]
+output = { identifier = "NDMI", kind = "LeafWaterIndex", unit = "UNITLESS", description = "Leaf water index" }
+inputs = [
+  { identifier = "N", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Near infrared reflectance", band = "nir" },
+  { identifier = "S", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Shortwave infrared reflectance near 1.6 um", band = "swir16" },
+]
+
+[[formulations.wilson_sader2002_ndmi.citations]]
+reference = "wilson_sader2002"
+
+[[formulations.wilson_sader2002_ndmi.citations]]
+reference = "usgs_landsat_ndmi"
+note = "The formula, with the bands 5 and 6 of Landsat 8."
+
+[formulations.hall1995_ndsi]
+label = "Normalized difference snow index (Hall et al. 1995)"
+expression = "(V - S) / (V + S)"
+fixed_units = false
+output = { identifier = "NDSI", kind = "NormalizedDifferenceSnowIndex", unit = "UNITLESS", description = "Snow index" }
+inputs = [
+  { identifier = "V", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Green reflectance", band = "green" },
+  { identifier = "S", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Shortwave infrared reflectance near 1.6 um", band = "swir16" },
+]
+
+[[formulations.hall1995_ndsi.citations]]
+reference = "hall2002"
+equation = "1"
+note = "With reflectances at the satellite, bands 4 and 6 of MODIS. The snow map takes NDSI > 0.4, a near infrared above 11 % and a green of at least 10 %, outside dense forests."
+
+[[formulations.hall1995_ndsi.citations]]
+reference = "hall1995"
+
+[formulations.normalized_burn_ratio]
+label = "Normalized burn ratio (Lopez Garcia and Caselles 1991)"
+expression = "(N - S) / (N + S)"
+fixed_units = false
+output = { identifier = "NBR", kind = "NormalizedBurnRatio", unit = "UNITLESS", description = "Normalized burn ratio" }
+inputs = [
+  { identifier = "N", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Near infrared reflectance", band = "nir" },
+  { identifier = "S", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Shortwave infrared reflectance near 2.2 um", band = "swir22" },
+]
+
+[[formulations.normalized_burn_ratio.citations]]
+reference = "nps_burn"
+
+[[formulations.normalized_burn_ratio.citations]]
+reference = "lopez_garcia_caselles1991"
+
+[formulations.differenced_normalized_burn_ratio]
+label = "Differenced normalized burn ratio"
+expression = "NBR_1 - NBR_2"
+fixed_units = false
+output = { identifier = "dNBR", kind = "DifferencedNormalizedBurnRatio", unit = "UNITLESS", description = "Differenced burn ratio" }
+inputs = [
+  { identifier = "NBR_1", kind = "NormalizedBurnRatio", unit = "UNITLESS", description = "Burn ratio before the fire" },
+  { identifier = "NBR_2", kind = "NormalizedBurnRatio", unit = "UNITLESS", description = "Burn ratio after the fire" },
+]
+
+[[formulations.differenced_normalized_burn_ratio.citations]]
+reference = "nps_burn"
+note = "The values given there, from -2000 to 2000, are multiplied by 1000."

@@ -39,6 +39,8 @@ F = CATALOG.formulations
         ("ZenithAngle", (0.0, 180.0, "DEG")),
         ("Transmittance", (0.0, 1.0, "UNITLESS")),
         ("Reflectance", (0.0, math.inf, "UNITLESS")),
+        ("SurfaceAlbedo", (0.0, 1.0, "UNITLESS")),  # narrows Reflectance
+        ("ClearnessIndex", (0.0, math.inf, "UNITLESS")),
         ("Radiance", (0.0, math.inf, "W-PER-M2-SR")),
         ("PhotosyntheticPhotonFluxDensity", (0.0, math.inf, "MicroMOL-PER-M2-SEC")),
     ],
@@ -67,6 +69,7 @@ def test_bounds_declared_or_inherited(
         "Height",
         "SpecificLatentHeatOfFusion",
         "RadioRefractivity",
+        "NetDownwardShortwaveFlux",
         "EquationOfTime",
         "HourAngle",
         "SpectralRadiance",

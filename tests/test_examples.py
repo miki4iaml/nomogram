@@ -538,6 +538,82 @@ def test_coare_example_writes_its_plot(
     assert output.read_bytes().startswith(b"\x89PNG")
 
 
+RADIATION_SCRIPT = ROOT / "docs" / "examples" / "radiation_day.py"
+RADIATION_GUIDE = ROOT / "docs" / "radiation-day.md"
+
+
+@pytest.fixture(scope="module")
+def radiation() -> Any:
+    spec = importlib.util.spec_from_file_location("radiation_day", RADIATION_SCRIPT)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_radiation_guide_gives_the_values_it_states(radiation: Any) -> None:
+    import numpy as np
+
+    text = RADIATION_GUIDE.read_text(encoding="utf-8")
+    results = radiation.compute()
+    m, lit = results["m"], results["sunlit"]
+    assert m["zen"].size == 144
+    assert int(lit.sum()) == 86
+    # The position of the Sun, with the refraction and without.
+    deviation = {
+        name: np.abs(results["sun"][name].to("degree").magnitude - m["zen"])
+        for name in ("true", "apparent")
+    }
+    assert np.max(deviation["true"][lit]) == pytest.approx(0.33, abs=0.005)
+    assert 0.05 < np.max(deviation["apparent"][lit]) < 0.06
+    assert m["zen"][np.nanargmax(deviation["apparent"])] == 88.0
+    # The solar radiation: its maximum, then the table.
+    shortwave = results["shortwave"]
+    top = int(np.argmax(shortwave))
+    assert (m["hour"][top], m["minute"][top]) == (19, 40)
+    assert round(float(shortwave[top])) == 1052
+    assert round(float(m["zen"][top]), 1) == 13.4
+    irradiance = results["sun"]["irradiance"].magnitude
+    assert {round(float(v)) for v in irradiance} == {1319}
+    for name, values in radiation.solar_deviations(results).items():
+        cells = " | ".join(f"{v:+.1f} %" for v in values).replace("-", "\u2212")
+        assert f"| {name} | `{radiation.SOLAR[name]}` | {cells} |" in text, name
+    # The longwave radiation.
+    vapour = results["vapour_pressure"]
+    assert (round(vapour.min(), 1), round(vapour.max(), 1)) == (3.5, 6.2)
+    assert (round(m["rh"].min()), round(m["rh"].max())) == (7, 16)
+    assert (round(m["dw_ir"].min()), round(m["dw_ir"].max())) == (315, 359)
+    spread = []
+    for name, values in radiation.longwave_deviations(results).items():
+        key = radiation.LONGWAVE[name]
+        humid = "yes" if len(radiation.F[key].inputs) > 1 else "no"
+        cells = " | ".join(f"{v:+.0f}" for v in values).replace("-", "\u2212")
+        assert f"| {name} | `{key}` | {humid} | {cells} |" in text, name
+        spread.append(values[1] - values[0])
+    assert (round(min(spread)), round(max(spread))) == (15, 33)
+    black = 5.670374419e-8 * (m["temp"] + 273.15) ** 4
+    assert round(float(np.ptp(black))) == 111
+    assert round(float(np.ptp(m["dw_ir"]))) == 44
+    # The balance, against that of the station.
+    net = results["net"]
+    assert 0.7 < np.max(np.abs(net - m["totalnet"])) < 0.8
+    assert [round(float(v)) for v in (net.min(), net.max(), net.mean())] == [
+        -132,
+        555,
+        130,
+    ]
+    albedo = results["albedo"].to("").magnitude
+    assert round(100 * float(albedo[top])) == 21
+    assert python_blocks(RADIATION_GUIDE) == []
+
+
+def test_radiation_example_writes_its_plot(radiation: Any, tmp_path: Path) -> None:
+    output = tmp_path / "plot.png"
+    radiation.main(str(output))
+    assert output.read_bytes().startswith(b"\x89PNG")
+
+
 GRAPH_DOCUMENTS = ROOT / "docs" / "examples" / "graph_documents.py"
 GRAPH_DATA = ROOT / "docs" / "examples" / "data" / "graphs"
 IMAGES = ROOT / "docs" / "images"

@@ -582,10 +582,31 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
             for name in ("e_0", "A", "B")
             for phase in ("water", "ice")
         },
+        # Three factors in a product: the humidity and cloud corrections are
+        # numbers, which leaves its unit to the Stefan-Boltzmann constant.
+        ("fao56_net_outgoing_longwave_radiation", "a_1"): "stated",
+        ("fao56_net_outgoing_longwave_radiation", "a_c"): "stated",
+        ("ecmwf_ifs_sea_direct_albedo", "a_4"): "stated",
+        # A bound takes the unit of its input: 85 degrees, for z in radians.
+        ("perez1990_sky_diffuse_flux_on_tilted_surface", "z_85"): "added",
+        ("bodhaine1999_rayleigh_optical_depth", "a_0"): "stated",
+        ("payne1972_sea_albedo", "a_4"): "stated",
         ("pickering2002_air_mass", "b"): "stated",
+        ("marshunova1961_cloudy_sky", "a"): "stated",
+        ("andreas_ackley1982_cloudy_sky", "a"): "stated",
+        ("kimball1982_cloudy_sky", "a_0"): "stated",
+        ("kimball1982_cloudy_sky", "b_0"): "stated",
+        ("bignami1995_net_longwave_flux", "a"): "stated",
+        ("iziomon2003_lowland", "X"): "stated",
+        ("iziomon2003_lowland", "Z"): "stated",
+        ("iziomon2003_mountain", "X"): "stated",
+        ("iziomon2003_mountain", "Z"): "stated",
+        ("dilley_obrien1998_clear_sky", "T_0"): "stated",
+        ("dilley_obrien1998_clear_sky", "w_0"): "stated",
         # Ratios of distances: the unit of the lengths, kilometres and radii
         # of the Earth, is left open.
         ("van_flandern1979_earth_moon_distance", "r_0"): "added",
+        ("miller_turner2008_full_moon_irradiance", "R_s0"): "stated",
         ("ecmwf_ifs_dry_static_energy_2m", "z_2"): "stated",
         ("ecmwf_ifs_specific_humidity_2m", "z_2"): "stated",
         ("ecmwf_ifs_wind_speed_10m", "z_10"): "stated",

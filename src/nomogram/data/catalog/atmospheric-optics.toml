@@ -1,0 +1,538 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Optics of the atmosphere: attenuation of a beam, optical depth of
+# aerosols, molecules and clouds, scattering properties and their delta
+# scaling.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "atmospheric-optics"
+label = "Optics of the atmosphere"
+format = 2
+requires = ["sun-moon-geometry", "radiation"]
+keywords = ["radiation", "radiative transfer", "aerosol", "scattering", "extinction", "turbidity", "cloud"]
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.OpticalDepth]
+label = "Optical Depth"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The integral of an extinction, never negative in a passive medium." }
+description = "Integral of the extinction coefficient, by absorption and scattering together, along the vertical through a layer or the whole atmosphere: a vertical beam is reduced by exp(-tau). A function of the wavelength; also called optical thickness."
+cf_standard_names = [
+  { name = "atmosphere_optical_thickness_due_to_ambient_aerosol_particles", relation = "narrow", verified = 2026-12-29 },
+  { name = "optical_thickness_of_atmosphere_layer_due_to_ambient_aerosol_particles", relation = "narrow", verified = 2026-12-29 },
+  { name = "atmosphere_optical_thickness_due_to_cloud", relation = "narrow", verified = 2026-12-29 },
+]
+
+[kinds.AbsorptionOpticalDepth]
+label = "Absorption Optical Depth"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The integral of an absorption, never negative in a passive medium." }
+description = "Part of the optical depth due to the absorption alone, scattering left out."
+cf_standard_names = [{ name = "atmosphere_absorption_optical_thickness_due_to_ambient_aerosol_particles", relation = "narrow", verified = 2026-12-29 }]
+
+[kinds.DeltaScaledOpticalDepth]
+label = "Delta-Scaled Optical Depth"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The integral of an extinction, never negative in a passive medium." }
+description = "Optical depth of a medium whose forward scattering peak is counted as light not scattered: smaller than the optical depth, for two-stream calculations. The direct beam it gives includes light scattered by some degrees."
+
+[kinds.SingleScatteringAlbedo]
+label = "Single Scattering Albedo"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the extinction." }
+description = "Ratio of the scattering to the extinction: 1 for a medium that only scatters, 0 for one that only absorbs."
+cf_standard_names = [{ name = "single_scattering_albedo_in_air_due_to_ambient_aerosol_particles", relation = "narrow", verified = 2026-12-29 }]
+
+[kinds.DeltaScaledSingleScatteringAlbedo]
+label = "Delta-Scaled Single Scattering Albedo"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the extinction." }
+description = "Single scattering albedo of a medium whose forward scattering peak is counted as light not scattered."
+
+[kinds.AsymmetryFactor]
+label = "Asymmetry Factor"
+specialization_of = "DimensionlessRatio"
+bounds = { low = -1, high = 1, unit = "UNITLESS", criterion = "The mean of a cosine." }
+description = "Mean cosine of the scattering angle, weighted by the phase function: 1 for light thrown forward, 0 for as much forward as backward. Its usual symbol, g, is also that of gravity."
+cf_standard_names = [{ name = "asymmetry_factor_of_ambient_aerosol_particles", relation = "narrow", verified = 2026-12-29 }]
+
+[kinds.DeltaScaledAsymmetryFactor]
+label = "Delta-Scaled Asymmetry Factor"
+specialization_of = "DimensionlessRatio"
+bounds = { low = -1, high = 1, unit = "UNITLESS", criterion = "The mean of a cosine." }
+description = "Asymmetry factor of the scattering left once the forward peak is counted as light not scattered."
+
+[kinds.ScatteringAngle]
+label = "Scattering Angle"
+specialization_of = "PlaneAngle"
+bounds = { low = 0, high = 180, unit = "DEG", criterion = "The angle between two directions, from 0 to 180 degrees." }
+description = "Deviation of a scattered ray from its first direction: 0 forward, 180 degrees backward. Henyey and Greenstein call it the phase angle, which in astronomy is another angle, 0 where this one is 180 degrees."
+
+[kinds.ScatteringPhaseFunction]
+label = "Scattering Phase Function"
+specialization_of = "DimensionlessRatio"
+units = ["PER-SR"]
+bounds = { low = 0, high = inf, unit = "PER-SR", criterion = "A part of the light, never negative." }
+description = "Part of the extinguished light that is scattered per unit solid angle, a function of the scattering angle: its integral over the sphere is the single scattering albedo. Other conventions make that integral 1 or 4 pi."
+
+[kinds.AerosolAngstromExponent]
+label = "Angstrom Exponent of the Aerosol Optical Depth"
+specialization_of = "DimensionlessRatio"
+description = "Exponent of the decrease of the aerosol optical depth with the wavelength: above 2 for fine particles, such as smoke, near 0 for coarse ones, such as desert dust (AERONET)."
+cf_standard_names = [{ name = "angstrom_exponent_of_ambient_aerosol_in_air", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.MassMixingRatioOfAerosol]
+label = "Mass Mixing Ratio of an Aerosol"
+specialization_of = "MassRatio"
+description = "Mass of an aerosol species per mass of air."
+
+[kinds.CloudLiquidWaterPath]
+label = "Cloud Liquid Water Path"
+specialization_of = "MassPerArea"
+bounds = { low = 0, high = inf, unit = "KiloGM-PER-M2", criterion = "A mass, never negative." }
+description = "Mass of the liquid water of a cloud, per unit area, along the vertical: the integral of its liquid water content. Not the precipitable water, which counts the vapour."
+cf_standard_names = [{ name = "atmosphere_mass_content_of_cloud_liquid_water", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.CloudDropletEffectiveRadius]
+label = "Effective Radius of Cloud Droplets"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "MicroM", criterion = "A radius, never negative." }
+description = "Ratio of the third to the second moment of the distribution of the radii of the droplets: their mean radius, weighted by their cross section."
+cf_standard_names = [{ name = "effective_radius_of_cloud_liquid_water_particles", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.CloudLongwaveEmissivity]
+label = "Longwave Emissivity of a Cloud"
+specialization_of = "Emissivity"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A ratio to the black body, the upper bound of thermal emission." }
+description = "Emissivity of a cloud layer taken as a grey body over the thermal spectrum: the part of the way from the flux that enters the layer to that of the black body. Not the emissivity of the whole sky."
+cf_standard_names = [{ name = "convective_cloud_longwave_emissivity", relation = "narrow", verified = 2026-12-29 }]
+
+[trade_terms.phase_angle]
+term = "phase angle"
+language = "en"
+
+[[trade_terms.phase_angle.meanings]]
+community = "scattering"
+kind = "ScatteringAngle"
+definition = "The deviation of the ray from the forward direction (Henyey and Greenstein 1941, p. 76)."
+sources = ["henyey_greenstein1941"]
+
+[[trade_terms.phase_angle.meanings]]
+community = "astronomy"
+kind = "LunarPhaseAngle"
+definition = "The angle between the Earth and the Sun as seen from the Moon (Krisciunas and Schaefer 1991, p. 1034): 0 at the full Moon, where the light is scattered backward."
+sources = ["krisciunas_schaefer1991"]
+
+# --- References -------------------------------------------------------
+
+[references.henyey_greenstein1941]
+authors = "Henyey, L. G.; Greenstein, J. L."
+year = 1941
+title = "Diffuse radiation in the Galaxy"
+container = "The Astrophysical Journal 93, 70-83"
+doi = "10.1086/144246"
+status = "verified"
+note = "Pages 75 and 76 read on the page images: equations 2 and 3, the phase function and its asymmetry."
+
+[references.aeronet_aod]
+authors = "AERONET, NASA Goddard Space Flight Center"
+title = "Aerosol Optical Depth"
+url = "https://aeronet.gsfc.nasa.gov/new_web/Documents/Aerosol_Optical_Depth.pdf"
+status = "verified"
+note = "Read: the law of Beer, Lambert and Bouguer (1a), the aerosol part of the total optical depth (1b), the Angstrom parameter, negative slope of the optical depth with the wavelength in logarithmic scale, typically from 440 to 870 nm. Undated."
+
+[references.kiedron_stierle2009]
+authors = "Kiedron, P.; Stierle, S."
+year = 2009
+title = "Rayleigh optical depths used by Brewer"
+container = "NOAA-EPA Brewer Network (NEUBrew)"
+status = "verified"
+note = "Read, 29 May 2009: the formulas of Hansen and Travis (1974) and Bodhaine et al. (1999) for the Rayleigh optical depth, 'sea level' and 1013.25 mb, compared at the wavelengths of the Brewer spectrophotometer, 306.3 to 320.1 nm (table 1)."
+
+[references.hansen_travis1974]
+authors = "Hansen, J. E.; Travis, L. D."
+year = 1974
+title = "Light scattering in planetary atmospheres"
+container = "Space Science Reviews 16, 527-610"
+doi = "10.1007/BF00168069"
+status = "verified"
+note = "Read on the page images: section 2.2, pages 543 and 544."
+
+[references.bodhaine1999]
+authors = "Bodhaine, B. A.; Wood, N. B.; Dutton, E. G.; Slusser, J. R."
+year = 1999
+title = "On Rayleigh optical depth calculations"
+container = "Journal of Atmospheric and Oceanic Technology 16, 1854-1861"
+doi = "10.1175/1520-0426(1999)016<1854:ORODC>2.0.CO;2"
+status = "verified"
+note = "Read: pages 1858 and 1859, equations 24 to 31."
+
+[references.stephens1978]
+authors = "Stephens, G. L."
+year = 1978
+title = "Radiation profiles in extended water clouds. II: Parameterization schemes"
+container = "Journal of the Atmospheric Sciences 35, 2123-2132"
+doi = "10.1175/1520-0469(1978)035<2123:RPIEWC>2.0.CO;2"
+status = "verified"
+note = "Read on the page images: pages 2123 to 2130. Its reflection and absorption of the solar radiation, equations 1 to 3 with the polynomials 11a and 11b, are not in the catalogue."
+
+# --- Attenuation of a beam --------------------------------------------
+
+[formulations.beer_lambert_transmittance]
+label = "Transmittance of a slant path, Beer-Lambert law"
+expression = "exp(-m * tau)"
+fixed_units = false
+note = "At one wavelength. The source writes the solar irradiance I = I_0 exp(-m tau); the transmittance is I/I_0."
+output = { identifier = "Tr", kind = "Transmittance", unit = "UNITLESS", description = "Direct transmittance, I/I_0" }
+inputs = [
+  { identifier = "m", kind = "RelativeOpticalAirMass", unit = "UNITLESS", description = "Relative optical air mass" },
+  { identifier = "tau", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth along the vertical" },
+]
+
+[[formulations.beer_lambert_transmittance.citations]]
+reference = "wmo2024"
+equation = "16.3"
+notation = { Tr = 'I/I_0', tau = '\tau' }
+
+[formulations.direct_transmittance_of_layer]
+label = "Direct transmittance of a plane-parallel layer"
+expression = "exp(-tau / mu_0)"
+fixed_units = false
+note = "The Beer-Lambert law with the air mass 1/mu_0 of a plane-parallel atmosphere."
+output = { identifier = "Tr", kind = "Transmittance", unit = "UNITLESS", description = "Transmittance of the layer to the direct beam" }
+inputs = [
+  { identifier = "tau", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth of the layer" },
+  { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the solar zenith angle" },
+]
+
+[[formulations.direct_transmittance_of_layer.domains]]
+bounds = { mu_0 = [0.0, 1.0] }
+excluded = { mu_0 = "low" }
+criterion = "The Sun above the horizon; on it, the formula would divide by 0."
+
+[[formulations.direct_transmittance_of_layer.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.94"
+note = "Applied there to the delta-scaled optical depth (p. 30)."
+notation = { Tr = 'T_0', mu_0 = '\mu_0' }
+
+# --- Optical properties of aerosols -----------------------------------
+
+[formulations.aerosol_optical_depth_of_layer]
+label = "Optical depth of an aerosol species in a layer"
+expression = "(p_2 - p_1) / g * q * beta"
+fixed_units = false
+note = "One term of the sum over the species: the optical depths add up."
+output = { identifier = "tau", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth of the species in the layer" }
+inputs = [
+  { identifier = "p_1", kind = "Pressure", unit = "PA", description = "Pressure at the top of the layer" },
+  { identifier = "p_2", kind = "Pressure", unit = "PA", description = "Pressure at the base of the layer" },
+  { identifier = "q", kind = "MassMixingRatioOfAerosol", unit = "KiloGM-PER-KiloGM", description = "Mass mixing ratio of the species" },
+  { identifier = "beta", kind = "MassAttenuationCoefficient", unit = "M2-PER-KiloGM", description = "Mass extinction coefficient of the species" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration due to gravity" },
+]
+
+[[formulations.aerosol_optical_depth_of_layer.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.65"
+notation = { g = 'g^0' }
+
+[formulations.absorption_optical_depth]
+label = "Absorption optical depth"
+expression = "(1 - omega) * tau"
+fixed_units = false
+output = { identifier = "tau_abs", kind = "AbsorptionOpticalDepth", unit = "UNITLESS", description = "Absorption optical depth" }
+inputs = [
+  { identifier = "tau", kind = "OpticalDepth", unit = "UNITLESS", description = "Extinction optical depth" },
+  { identifier = "omega", kind = "SingleScatteringAlbedo", unit = "UNITLESS", description = "Single scattering albedo" },
+]
+
+[[formulations.absorption_optical_depth.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.71"
+note = "For each species, with equation 2.65."
+
+[formulations.single_scattering_albedo_of_mixture]
+label = "Single scattering albedo of a mixture of two constituents"
+expression = "(tau_1 * omega_1 + tau_2 * omega_2) / (tau_1 + tau_2)"
+fixed_units = false
+note = "Weighted by the extinction. The source sums over any number of species: the mixture of two, of optical depth tau_1 + tau_2, mixes with a third in the same way."
+output = { identifier = "omega", kind = "SingleScatteringAlbedo", unit = "UNITLESS", description = "Single scattering albedo of the mixture" }
+inputs = [
+  { identifier = "tau_1", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth of the first constituent" },
+  { identifier = "omega_1", kind = "SingleScatteringAlbedo", unit = "UNITLESS", description = "Single scattering albedo of the first constituent" },
+  { identifier = "tau_2", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth of the second constituent" },
+  { identifier = "omega_2", kind = "SingleScatteringAlbedo", unit = "UNITLESS", description = "Single scattering albedo of the second constituent" },
+]
+
+[[formulations.single_scattering_albedo_of_mixture.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.66"
+note = "With q_j beta_j proportional to the optical depth of the species, equation 2.65."
+
+[formulations.asymmetry_factor_of_mixture]
+label = "Asymmetry factor of a mixture of two constituents"
+expression = "(tau_1 * omega_1 * g_1 + tau_2 * omega_2 * g_2) / (tau_1 * omega_1 + tau_2 * omega_2)"
+fixed_units = false
+note = "Weighted by the scattering. As for the single scattering albedo, more species mix two by two."
+output = { identifier = "g", kind = "AsymmetryFactor", unit = "UNITLESS", description = "Asymmetry factor of the mixture" }
+inputs = [
+  { identifier = "tau_1", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth of the first constituent" },
+  { identifier = "omega_1", kind = "SingleScatteringAlbedo", unit = "UNITLESS", description = "Single scattering albedo of the first constituent" },
+  { identifier = "g_1", kind = "AsymmetryFactor", unit = "UNITLESS", description = "Asymmetry factor of the first constituent" },
+  { identifier = "tau_2", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth of the second constituent" },
+  { identifier = "omega_2", kind = "SingleScatteringAlbedo", unit = "UNITLESS", description = "Single scattering albedo of the second constituent" },
+  { identifier = "g_2", kind = "AsymmetryFactor", unit = "UNITLESS", description = "Asymmetry factor of the second constituent" },
+]
+
+[[formulations.asymmetry_factor_of_mixture.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.67"
+note = "With q_j beta_j proportional to the optical depth of the species, equation 2.65."
+
+# --- Delta scaling ----------------------------------------------------
+
+[formulations.delta_scaled_optical_depth]
+label = "Delta-scaled optical depth"
+expression = "tau * (1 - omega * g ** 2)"
+fixed_units = false
+note = "A part f = g^2 of the scattered light is counted as light not scattered (Joseph et al. 1976, not read). The absorption, (1 - omega) tau, is unchanged by the scaling."
+output = { identifier = "tau_d", kind = "DeltaScaledOpticalDepth", unit = "UNITLESS", description = "Delta-scaled optical depth" }
+inputs = [
+  { identifier = "tau", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth" },
+  { identifier = "omega", kind = "SingleScatteringAlbedo", unit = "UNITLESS", description = "Single scattering albedo" },
+  { identifier = "g", kind = "AsymmetryFactor", unit = "UNITLESS", description = "Asymmetry factor" },
+]
+
+[[formulations.delta_scaled_optical_depth.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.68"
+note = "The source marks the scaled quantities with a prime."
+
+[formulations.delta_scaled_single_scattering_albedo]
+label = "Delta-scaled single scattering albedo"
+expression = "omega * (1 - g ** 2) / (1 - omega * g ** 2)"
+fixed_units = false
+output = { identifier = "omega_d", kind = "DeltaScaledSingleScatteringAlbedo", unit = "UNITLESS", description = "Delta-scaled single scattering albedo" }
+inputs = [
+  { identifier = "omega", kind = "SingleScatteringAlbedo", unit = "UNITLESS", description = "Single scattering albedo" },
+  { identifier = "g", kind = "AsymmetryFactor", unit = "UNITLESS", description = "Asymmetry factor" },
+]
+
+[[formulations.delta_scaled_single_scattering_albedo.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.69"
+note = "The source marks the scaled quantities with a prime."
+
+[formulations.delta_scaled_asymmetry_factor]
+label = "Delta-scaled asymmetry factor"
+expression = "g / (1 + g)"
+fixed_units = false
+note = "For a phase function with a forward peak; below g = -0.5, the result is beyond -1, hence no value."
+output = { identifier = "g_d", kind = "DeltaScaledAsymmetryFactor", unit = "UNITLESS", description = "Delta-scaled asymmetry factor" }
+inputs = [
+  { identifier = "g", kind = "AsymmetryFactor", unit = "UNITLESS", description = "Asymmetry factor" },
+]
+
+[[formulations.delta_scaled_asymmetry_factor.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.70"
+note = "The source marks the scaled quantities with a prime."
+
+# --- Phase function ---------------------------------------------------
+
+[formulations.henyey_greenstein1941]
+label = "Phase function of Henyey and Greenstein (1941)"
+expression = "omega * (1 - g ** 2) / (4 * pi) / (1 + g ** 2 - 2 * g * cos(Theta)) ** (3 / 2)"
+fixed_units = true
+note = "A one-parameter form, chosen for interstellar dust and widely used since for aerosols and clouds. Its integral over the sphere is the albedo omega, and that times g the integral weighted by cos(Theta) (equation 3)."
+output = { identifier = "Phi", kind = "ScatteringPhaseFunction", unit = "PER-SR", description = "Phase function" }
+inputs = [
+  { identifier = "Theta", kind = "ScatteringAngle", unit = "RAD", description = "Scattering angle, 0 forward" },
+  { identifier = "omega", kind = "SingleScatteringAlbedo", unit = "UNITLESS", description = "Single scattering albedo, the spherical albedo of the source" },
+  { identifier = "g", kind = "AsymmetryFactor", unit = "UNITLESS", description = "Asymmetry factor" },
+]
+
+[[formulations.henyey_greenstein1941.citations]]
+reference = "henyey_greenstein1941"
+equation = "2"
+notation = { Phi = '\Phi', Theta = '\alpha', omega = '\gamma' }
+
+# --- Spectral dependence of the optical depth -------------------------
+
+[formulations.angstrom_optical_depth]
+label = "Aerosol optical depth at another wavelength, Angstrom law"
+expression = "tau_0 * (lamda / lamda_0) ** (-alpha)"
+fixed_units = false
+output = { identifier = "tau", kind = "OpticalDepth", unit = "UNITLESS", description = "Aerosol optical depth at the wavelength lamda" }
+inputs = [
+  { identifier = "tau_0", kind = "OpticalDepth", unit = "UNITLESS", description = "Aerosol optical depth at the reference wavelength" },
+  { identifier = "lamda", kind = "Wavelength", unit = "NanoM", description = "Wavelength" },
+  { identifier = "lamda_0", kind = "Wavelength", unit = "NanoM", description = "Reference wavelength" },
+  { identifier = "alpha", kind = "AerosolAngstromExponent", unit = "UNITLESS", description = "Angstrom exponent" },
+]
+
+[[formulations.angstrom_optical_depth.citations]]
+reference = "cf_standard_names_96"
+note = "In the definition of angstrom_exponent_of_ambient_aerosol_in_air."
+
+[formulations.angstrom_exponent]
+label = "Angstrom exponent from two wavelengths"
+expression = "-ln(tau_1 / tau_2) / ln(lamda_1 / lamda_2)"
+fixed_units = false
+note = "The slope AERONET defines, taken between two wavelengths; with more, it fits a line by least squares."
+output = { identifier = "alpha", kind = "AerosolAngstromExponent", unit = "UNITLESS", description = "Angstrom exponent" }
+inputs = [
+  { identifier = "tau_1", kind = "OpticalDepth", unit = "UNITLESS", description = "Aerosol optical depth at the first wavelength" },
+  { identifier = "tau_2", kind = "OpticalDepth", unit = "UNITLESS", description = "Aerosol optical depth at the second wavelength" },
+  { identifier = "lamda_1", kind = "Wavelength", unit = "NanoM", description = "First wavelength" },
+  { identifier = "lamda_2", kind = "Wavelength", unit = "NanoM", description = "Second wavelength" },
+]
+
+[[formulations.angstrom_exponent.citations]]
+reference = "aeronet_aod"
+note = "Angstrom Parameter, equation 1, the derivative taken as a difference."
+
+[formulations.hansen_travis1974_rayleigh_optical_depth]
+label = "Rayleigh optical depth of the atmosphere (Hansen and Travis 1974)"
+expression = "A * lamda ** (-4) * (1 + B * lamda ** (-2) + C * lamda ** (-4))"
+fixed_units = true
+note = "For the pressure 1013.25 hPa at sea level; the optical depth of the molecules is proportional to the pressure at the surface."
+output = { identifier = "tau_R", kind = "OpticalDepth", unit = "UNITLESS", description = "Rayleigh optical depth" }
+inputs = [
+  { identifier = "lamda", kind = "Wavelength", unit = "MicroM", description = "Wavelength" },
+]
+coefficients = { A = 0.008569, B = 0.0113, C = 0.00013 }
+
+[[formulations.hansen_travis1974_rayleigh_optical_depth.citations]]
+reference = "hansen_travis1974"
+equation = "2.30"
+note = "Page 544; equation 2.31 makes the optical depth proportional to the pressure."
+
+[[formulations.hansen_travis1974_rayleigh_optical_depth.citations]]
+reference = "kiedron_stierle2009"
+note = "Page 1."
+
+[formulations.bodhaine1999_rayleigh_optical_depth]
+label = "Rayleigh optical depth of the atmosphere (Bodhaine et al. 1999)"
+expression = "A * (a_0 - a_1 * lamda ** (-2) - a_2 * lamda ** 2) / (1 + b_1 * lamda ** (-2) - b_2 * lamda ** 2)"
+fixed_units = true
+note = "For the pressure 1013.25 hPa at sea level and 45 degrees of latitude; the optical depth of the molecules is proportional to the pressure at the surface. The denominator crosses zero near 0.118 um, below which the formula has no meaning; at long wavelengths, it tends to a constant."
+output = { identifier = "tau_R", kind = "OpticalDepth", unit = "UNITLESS", description = "Rayleigh optical depth" }
+inputs = [
+  { identifier = "lamda", kind = "Wavelength", unit = "MicroM", description = "Wavelength" },
+]
+coefficients = { A = 0.002152, a_0 = 1.0455996, a_1 = 341.29061, a_2 = 0.90230850, b_1 = 0.0027059889, b_2 = 85.968563 }
+
+[[formulations.bodhaine1999_rayleigh_optical_depth.citations]]
+reference = "bodhaine1999"
+equation = "30"
+accuracy = "better than 0.01 % from 250 to 850 nm and 0.05 % up to 1000 nm, for the fit to the scattering cross section (equation 29)"
+note = "Page 1859, for dry air with 360 ppm of CO2. The authors prefer the calculation from first principles to this fit."
+units = { a_0 = "UNITLESS" }
+
+[[formulations.bodhaine1999_rayleigh_optical_depth.citations.domains]]
+bounds = { lamda = [0.25, 1.0] }
+criterion = "Wavelengths of table 3 and of the accuracy stated, from 250 to 1000 nm."
+
+[[formulations.bodhaine1999_rayleigh_optical_depth.citations]]
+reference = "kiedron_stierle2009"
+note = "Page 1."
+
+# --- Clouds of liquid water -------------------------------------------
+
+[formulations.cloud_optical_depth_from_effective_radius]
+label = "Optical depth of a water cloud, from its liquid water and its droplets"
+expression = "3 * W / (2 * rho_w * r_e)"
+fixed_units = false
+note = "For wavelengths much shorter than the droplets, visible and near infrared: the extinction efficiency is then close to 2."
+output = { identifier = "tau", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth of the cloud" }
+inputs = [
+  { identifier = "W", kind = "CloudLiquidWaterPath", unit = "GM-PER-M2", description = "Liquid water path of the cloud" },
+  { identifier = "rho_w", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of liquid water" },
+  { identifier = "r_e", kind = "CloudDropletEffectiveRadius", unit = "MicroM", description = "Effective radius of the droplets" },
+]
+
+[[formulations.cloud_optical_depth_from_effective_radius.citations]]
+reference = "stephens1978"
+equation = "7"
+note = "Page 2124, printed 3/2 W/r_e for W in g/m2 and r_e in um, for a density of water of 1 g/cm3."
+notation = { tau = '\tau_N' }
+
+[formulations.stephens1978_cloud_optical_depth_visible]
+label = "Optical depth of a water cloud, 0.3 to 0.75 um (Stephens 1978)"
+expression = "10 ** (a + b * ln(log10(W)))"
+fixed_units = true
+note = "A broadband value, from the liquid water alone: the size of the droplets is implied by the clouds of the fit. In this band the droplets hardly absorb."
+output = { identifier = "tau", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth of the cloud, 0.3 to 0.75 um" }
+inputs = [
+  { identifier = "W", kind = "CloudLiquidWaterPath", unit = "GM-PER-M2", description = "Liquid water path of the cloud" },
+]
+coefficients = { a = 0.2633, b = 1.7095 }
+
+[[formulations.stephens1978_cloud_optical_depth_visible.citations]]
+reference = "stephens1978"
+equation = "10a"
+note = "Page 2124, a fit to the Mie theory for eight types of clouds."
+
+[[formulations.stephens1978_cloud_optical_depth_visible.citations.domains]]
+bounds = { W = [10.0, 10000.0] }
+criterion = "Range over which the source draws its fit (figure 1, page 2125)."
+
+[formulations.stephens1978_cloud_optical_depth_near_infrared]
+label = "Optical depth of a water cloud, 0.75 to 4 um (Stephens 1978)"
+expression = "10 ** (a + b * ln(log10(W)))"
+fixed_units = true
+note = "A broadband value, from the liquid water alone: the size of the droplets is implied by the clouds of the fit. In this band the droplets absorb a part of the radiation."
+output = { identifier = "tau", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth of the cloud, 0.75 to 4 um" }
+inputs = [
+  { identifier = "W", kind = "CloudLiquidWaterPath", unit = "GM-PER-M2", description = "Liquid water path of the cloud" },
+]
+coefficients = { a = 0.3492, b = 1.6518 }
+
+[[formulations.stephens1978_cloud_optical_depth_near_infrared.citations]]
+reference = "stephens1978"
+equation = "10b"
+note = "Page 2124, a fit to the Mie theory for eight types of clouds."
+
+[[formulations.stephens1978_cloud_optical_depth_near_infrared.citations.domains]]
+bounds = { W = [10.0, 10000.0] }
+criterion = "Range over which the source draws its fit (figure 1, page 2125)."
+
+[formulations.stephens1978_cloud_emissivity_downward]
+label = "Longwave emissivity of a water cloud, downward flux (Stephens 1978)"
+expression = "1 - exp(-a * W)"
+fixed_units = true
+note = "An effective emissivity over the whole thermal spectrum, which includes the vapour within the cloud. A cloud is not a black body below about 30 g/m2."
+output = { identifier = "epsilon", kind = "CloudLongwaveEmissivity", unit = "UNITLESS", description = "Effective emissivity for the downward flux" }
+inputs = [
+  { identifier = "W", kind = "CloudLiquidWaterPath", unit = "GM-PER-M2", description = "Liquid water path of the cloud, from its top" },
+]
+coefficients = { a = 0.158 }
+
+[[formulations.stephens1978_cloud_emissivity_downward.citations]]
+reference = "stephens1978"
+equation = "15"
+note = "Page 2128, with the coefficient of equation 16, in m2/g, fitted in the U.S. Standard Atmosphere."
+notation = { a = 'a_0', epsilon = '\varepsilon' }
+
+[formulations.stephens1978_cloud_emissivity_upward]
+label = "Longwave emissivity of a water cloud, upward flux (Stephens 1978)"
+expression = "1 - exp(-a * W)"
+fixed_units = true
+note = "An effective emissivity over the whole thermal spectrum, which includes the vapour within the cloud. A cloud is not a black body below about 30 g/m2."
+output = { identifier = "epsilon", kind = "CloudLongwaveEmissivity", unit = "UNITLESS", description = "Effective emissivity for the upward flux" }
+inputs = [
+  { identifier = "W", kind = "CloudLiquidWaterPath", unit = "GM-PER-M2", description = "Liquid water path of the cloud, from its base" },
+]
+coefficients = { a = 0.130 }
+
+[[formulations.stephens1978_cloud_emissivity_upward.citations]]
+reference = "stephens1978"
+equation = "15"
+note = "Page 2128, with the coefficient of equation 16, in m2/g, fitted in the U.S. Standard Atmosphere."
+notation = { a = 'a_0', epsilon = '\varepsilon' }

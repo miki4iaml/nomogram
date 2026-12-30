@@ -21,16 +21,39 @@ and this project adheres to
   of Spencer (1971) and by those of FAO-56; equation of time, hour angle,
   sunset, zenith angle, refraction, air mass; the flux at the top of the
   atmosphere, at an instant and over a day.
+- Family `surface-radiation`: the shortwave, longwave and net fluxes at
+  the surface and their balances; the solar radiation from the sunshine
+  duration (Angstrom) and the net radiation of FAO-56; the longwave
+  radiation of the sky, clear or cloudy (Anderson 1954, König-Langlo and
+  Augstein 1994); the albedo of the sea; the net longwave flux over it.
 - Family `geodesy`: the geocentric latitude from the geodetic one and back,
   and the geocentric Cartesian coordinates of a point (EPSG method 9602), on
   the ellipsoid WGS 84. `docs/rosetta.md` tells the geodetic, geocentric,
   astronomical and geographic latitudes and longitudes apart.
-- `docs/rosetta.md` gathers the origins, directions and signs of the angles,
-  with the conversions from other conventions.
+- The radiation balance at the top of the atmosphere: outgoing shortwave
+  and longwave fluxes, planetary albedo, net fluxes; and what the
+  atmosphere absorbs between the top and the surface.
+- A guide, `docs/radiation-day.md`: a clear day of a SURFRAD station, the
+  position of the Sun, the solar and longwave radiation of a clear sky by
+  sixteen formulas and the radiation balance, against the measurements.
+- `docs/rosetta.md` gathers the origins, directions and signs of the angles
+  and of the fluxes, with the conversions from other conventions.
+- The solar radiation on a tilted surface: the angle of incidence of the
+  Sun, from its hour angle or from its azimuth, the direct beam projected
+  on the surface, the diffuse light of the sky (isotropic, or by the models
+  of Hay, Davies, Klucher and Reindl and of Perez et al., 1990), the light
+  the ground reflects, and their sum. A system gives the five steps of the
+  model of Perez in one call.
 - The azimuth of the Sun or of another celestial body, clockwise from
   north, and its elevation, negative below the horizon. A search for
   "altitude" or "elevation" tells this angle from the lengths of the same
   names.
+- The diffuse fraction of the solar radiation, from the clearness index
+  alone or with the air mass (Ruiz-Arias et al. 2010), and a system that
+  splits a global flux into its direct and diffuse parts.
+- The direct flux of the Sun from the transmittance of the atmosphere, 0
+  with the Sun below the horizon, where the transmittance has no value; the
+  global flux is then the diffuse one.
 - The part of the solar disk hidden by an eclipse (IFS CY50R1), from the
   angular radii of the Sun and of the Moon and the angle between them.
 - A piecewise definition may compare several inputs
@@ -39,13 +62,40 @@ and this project adheres to
 - The evaporation duct height of the Paulus-Jeske model in a calm: 0 below
   0.01 knot, where its bulk Richardson number has no value.
 - A physical domain may exclude an end of its bounds (`excluded`,
-  `ValidityDomain.excluded`), where the formula divides by zero.
+  `ValidityDomain.excluded`), where the formula divides by zero: the
+  horizon, for the formulas divided by the cosine of the zenith angle.
+- Family `atmospheric-optics`: the Beer-Lambert law; the optical depth,
+  single scattering albedo and asymmetry factor of aerosols and of their
+  mixtures, and their delta scaling; the Henyey-Greenstein phase function;
+  the Angstrom law; two Rayleigh optical depths (Hansen and Travis 1974,
+  Bodhaine et al. 1999); the optical depth and the longwave emissivity of
+  a water cloud, from its liquid water path (Stephens 1978).
 - The Moon, in the family `sun-moon-geometry`: its position and distance by
   the leading terms of Van Flandern and Pulkkinen (1979), its phase angle
   and illuminated fraction.
+- Family `moonlight`: the illuminance of the Moon, the luminance of the
+  moonlit sky (Krisciunas and Schaefer 1991), the reflectance and the
+  irradiance of its disk.
+- Family `sky-radiation`: the longwave and the solar radiation of a clear
+  sky by nineteen formulas, from Angstrom (1918) to Robledo and Soler
+  (2000), and the effect of the clouds on both; the photosynthetically
+  active radiation; other formulas of the net longwave flux and of the
+  albedo of the sea.
+  They are read in reviews and in the code of other tools: their original
+  references are marked `to-confirm`.
 - Six air masses down to the horizon, Kasten and Young (1989) among them,
   for the true or for the apparent zenith angle; the declination of
   Cooper (1969).
+- Family `multispectral`: the calibration of Landsat and Sentinel-2
+  images, from the digital number to a radiance, a reflectance or a
+  brightness temperature; the reflectance factor of Nicodemus et al.
+  (1977); seventeen spectral indices of vegetation, water, snow and fire,
+  the NDVI among them, each kind of index a kind of its own.
+- Family `land-surface-temperature`: the temperature of the land from
+  thermal images, by inversion of the radiative transfer, by single-channel
+  and mono-window algorithms and by split windows for Landsat 8 and GOES-R;
+  the emissivity of a surface and its vegetation area fraction from the
+  NDVI. The unit g/cm2 for a mass per area.
 - An input can name its spectral band (`Variable.band`, key `band` in the
   catalog), by the common names of STAC
   (`nomogram.semantics.SPECTRAL_BANDS`): the red and the near infrared of

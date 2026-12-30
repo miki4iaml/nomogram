@@ -181,6 +181,14 @@ def test_ignore_keeps_the_infinity_in_a_chain_too() -> None:
     assert found == {"y": math.inf, "z": 0.0}
 
 
+def test_the_index_of_a_vanishing_sum_has_no_value_in_a_system() -> None:
+    names = ("tucker1979_ndvi", "camps_valls2021_kndvi")
+    given = {"N": 0.02, "R": -0.02}
+    for key in names:
+        assert math.isnan(at(F[key], **given))
+    assert all(math.isnan(v) for v in solve(*(F[k] for k in names), **given).values())
+
+
 def test_an_infinity_an_inactive_piece_leaves_aside_removes_no_value() -> None:
     entries = (
         entry("y", "1 / x", "x"),
@@ -231,6 +239,15 @@ description = "k"
 """
     with pytest.raises(CatalogError, match=message):
         load_catalog([SOURCE + kind])
+
+
+def test_the_clearness_index_has_no_value_without_the_sun() -> None:
+    f = F["clearness_index"]
+    given: dict[str, Any] = {v.identifier: Q_(0.0, "W/m^2") for v in f.inputs}
+    assert math.isnan(f.evaluate(**given).magnitude)
+    first = f.inputs[0].identifier
+    given[first] = Q_(10.0, "W/m^2")
+    assert math.isnan(f.evaluate(**given).magnitude)
 
 
 # --- An end excluded -------------------------------------------------------------
@@ -312,7 +329,12 @@ def test_an_inverse_keeps_the_end_excluded() -> None:
 
 
 HORIZON = {
+    "chander2009_toa_reflectance": "theta_s",
+    "landsat8_toa_reflectance": "theta_s",
     "plane_parallel_air_mass": "z",
+    "direct_normal_shortwave_flux": "mu_0",
+    "direct_transmittance_of_layer": "mu_0",
+    "hdkr_sky_diffuse_flux_on_tilted_surface": "mu_0",
 }
 
 
@@ -330,6 +352,12 @@ def test_a_formula_divided_by_the_cosine_has_no_value_at_the_horizon(key: str) -
         if not cosine:
             given[name] = Q_(value, "degree")
         assert math.isfinite(f.evaluate(**given).magnitude) is valued
+
+
+def test_a_table_says_which_end_is_excluded() -> None:
+    f = F["direct_normal_shortwave_flux"]
+    text = table([f]).to_markdown()
+    assert "0 (excluded) to 1" in text
 
 
 # --- An input that is not used -----------------------------------------------------
@@ -362,6 +390,17 @@ def test_a_relative_bound_on_an_input_not_used_is_not_checked() -> None:
     assert at(f, u=-1.0, x=0.5) == 1.0
     assert math.isnan(at(f, u=0.2, x=0.5))
     assert at(f, u=0.7, x=0.5) == 0.5
+
+
+def test_the_global_flux_at_night_does_without_the_direct_one() -> None:
+    f = F["downwelling_shortwave_flux"]
+    names = {v.kind: v.identifier for v in f.inputs}
+    given: dict[str, Any] = {
+        names["CosineOfZenithAngle"]: Q_(np.array([-0.1, 0.5]), ""),
+        names["DiffuseDownwellingShortwaveFlux"]: Q_(20.0, "W/m^2"),
+        names["DirectNormalShortwaveFlux"]: Q_(-1.0, "W/m^2"),
+    }
+    np.testing.assert_array_equal(f.evaluate(**given).magnitude, [20.0, np.nan])
 
 
 def test_an_input_the_expression_simplifies_away_is_checked() -> None:

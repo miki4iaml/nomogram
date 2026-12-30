@@ -265,9 +265,26 @@ defines one, a sibling of the look-alikes
 | azimuth | clockwise from north; some astronomical and solar works count it from south, positive westward | navigation, meteorology, CF `solar_azimuth_angle` | `AzimuthOfCelestialBody`, `SurfaceAzimuthAngle` | ° | Reda and Andreas (2008), eq. 45 and 46 |
 | elevation, altitude (of a body in the sky) | angle above the horizon, 90° minus the zenith angle; negative below it, not a length; most formulas of nomogram take the zenith angle, true or apparent | astronomy, solar energy, CF `solar_elevation_angle` | `ElevationAngleOfCelestialBody` | ° | Glossary of The Astronomical Almanac; CF standard name table |
 | elevation (of a place) | height of the ground above mean sea level | geodesy, WMO | a length, not an angle ([vertical.md](vertical.md)) | m | WMO-No. 8 (2024), chapter 1 |
+| planetary albedo | outgoing over incoming solar flux at the top of the atmosphere, clouds and air included | climate, CF `planetary_albedo` | `PlanetaryAlbedo`, not `SurfaceAlbedo` | 1 | CF standard name table |
+| net longwave radiation | upwelling minus downwelling thermal flux at the surface, positive for a loss | agrometeorology | `NetUpwardLongwaveFlux` | MJ m⁻² d⁻¹ | FAO-56 (1998), eq. 39 |
+| net longwave radiation, net thermal radiation | downwelling minus upwelling thermal flux at the surface, negative for a loss | numerical weather prediction, CF `surface_net_downward_longwave_flux` | `NetDownwardLongwaveFlux` | W/m² | IFS CY50R1, Part IV, 2.8.1 |
+| relative shortwave radiation, clear-sky fraction | R_s/R_so, over the radiation of a clear sky | FAO-56 | `RelativeShortwaveRadiation` | 1 | FAO-56 (1998), eq. 39 |
+| clearness index | G/G₀, over the radiation at the top of the atmosphere, about 0.75 under a clear sky | WMO | `ClearnessIndex` | 1 | WMO-No. 8 (2024), 8.1.3.2 |
+| diffuse fraction | diffuse over global radiation on the horizontal, not over the radiation at the top of the atmosphere | solar energy | `DiffuseFraction` | 1 | Ruiz-Arias et al. (2010), eq. 3 |
+| sky clearness, ε | direct normal and diffuse fluxes over the diffuse flux, corrected for the zenith angle: 1 overcast, above 6.2 the clearest | solar energy, Perez | `SkyClearness` | 1 | Gilman et al. (2018), eq. 6.16 |
+| optical depth, optical thickness | integral of the extinction along the vertical, not along the slant path | aerosols, radiative transfer | `OpticalDepth` | 1 | WMO-No. 8 (2024), eq. 16.3 |
+| phase angle | deviation of a scattered ray, 0 forward | scattering | `ScatteringAngle` | rad | Henyey and Greenstein (1941), p. 76 |
 | phase angle | angle between the Earth and the Sun seen from the Moon, 0 at the full Moon | astronomy | `LunarPhaseAngle` | rad | Krisciunas and Schaefer (1991), p. 1034 |
 | obscuration (of a solar eclipse) | part of the area of the solar disk hidden, not of its diameter, which is the magnitude of the eclipse | astronomy | `SolarEclipseObscuration` | 1 | IFS CY50R1, Part IV, eq. 2.104 (f_eclip) |
+| precipitable water, integrated water vapour | mass of the vapour of a column per unit area; as a depth of liquid water, 1 kg/m² is 1 mm and 10 kg/m² are 1 cm | meteorology, CF `atmosphere_mass_content_of_water_vapor` | `PrecipitableWater` | kg/m² | CF standard name table; Flerchinger et al. (2009), table 1, in centimetres |
+| PAR, photosynthetically active radiation | energy received between 0.4 and 0.7 µm | meteorology, CF `surface_downwelling_photosynthetic_radiative_flux_in_air` | `PhotosyntheticallyActiveFlux` | W/m² | CF standard name table |
 | PAR, photosynthetic photon flux density (PPFD) | photons received between 0.4 and 0.7 µm, about 4.57 µmol for 1 J of daylight | plant physiology | `PhotosyntheticPhotonFluxDensity` | µmol/(m² s) | Noriega Gardea et al. (2021) |
+| reflectance (of a satellite product) | radiance over that of a perfect diffuser lit alike: a reflectance factor, which can exceed 1 | remote sensing | `TopOfAtmosphereReflectanceFactor`, `SurfaceReflectanceFactor` | 1 | Nicodemus et al. (1977), section II.B |
+| surface temperature (of the land, from a satellite), LST | temperature of the surface in view, its emissivity and the atmosphere corrected for; the brightness temperature corrects for neither | remote sensing | `LandSurfaceTemperature` | K | Cristobal et al. (2018); CF standard name table |
+| emissivity (of a surface) | ratio to the black body in one band of the thermal infrared, or the mean of two bands | remote sensing | `ThermalBandEmissivity` | 1 | Ermida et al. (2020), eq. 2 |
+| emissivity (of a surface) | ratio to the black body over the whole thermal spectrum, for a flux | meteorology, CF `surface_longwave_emissivity` | `SurfaceLongwaveEmissivity` | 1 | ECMWF IFS CY50R1, Part IV, 2.4.5 |
+| normalized difference water index (NDWI) | (green − near infrared)/(green + near infrared), open water | hydrology | `OpenWaterIndex` | 1 | McFeeters (2013), eq. 3 |
+| normalized difference water index (NDWI) | (near infrared − 1.24 µm)/(near infrared + 1.24 µm), water of the leaves | vegetation | `LeafWaterIndex` | 1 | Gao (1996), not read |
 | specific humidity | mass of water vapour per mass of moist air | meteorology (CF, NOAA), ASHRAE (γ) | `SpecificHumidity`, q = m/(m + m_d) | g/kg | CF standard name table; ASHRAE Handbook — Fundamentals, ch. 1 |
 | specific humidity | mass of water vapour per mass of dry air | engineering textbooks (Çengel: "absolute or specific humidity") | `MassRatioOfWaterVapourToDryGas` | g/kg | Çengel and Boles |
 | relative humidity | vapour mole fraction over the one at saturation over water, at the same pressure and temperature | WMO (CIMO), CCT | `RelativeHumidity`, U_w = x_v/x_vw (4.A.15) | % | WMO-No. 8 (2024), Annex 4.A; TEOS-10 manual |
@@ -370,7 +387,7 @@ code); since q is not linear in e, the two differ slightly.
 
 ## Origins, directions and signs
 
-An angle has no meaning without its origin and its positive
+An angle or a flux has no meaning without its origin and its positive
 direction. nomogram takes one convention per kind, written in the
 description of the kind; the value of a source or a tool that takes
 another is converted before it enters a formula.
@@ -453,6 +470,22 @@ lines through the same point give three latitudes.
   horizon; `CosineOfZenithAngle` turns negative there. The two agree by
   day only, and the zenith angle of a night cannot be found from the
   first.
+
+### Fluxes
+
+| Kinds | Positive | Other conventions |
+|---|---|---|
+| downwelling, upwelling, incoming, outgoing fluxes (`Irradiance`, `Radiosity`) | always: the name gives the direction | — |
+| net radiative fluxes `…NetDownward…`, at the surface and at the top of the atmosphere | downward | `NetUpwardLongwaveFlux`, upward, is that of FAO-56 |
+| `AtmosphereNetShortwaveAbsorption`, `AtmosphereNetLongwaveAbsorption` | a gain of the atmosphere | — |
+| `SurfaceDownwardSensibleHeatFlux`, `SurfaceDownwardLatentHeatFlux`, `SurfaceDownwardWaterVapourFlux` | downward, toward the surface, as the IFS | many works on turbulence and evaporation count them upward: change the sign |
+| `KinematicHeatFlux` | upward, as QUDT defines it | opposite to the three fluxes above |
+
+With these signs, the heat a surface gains is the plain sum of its net
+radiation, sensible and latent heat fluxes, all positive downward; and
+the net flux at the top of the atmosphere is the absorption by the
+atmosphere plus the net flux at the surface. A kinematic heat flux
+changes sign before it joins them.
 
 ## Physical assumptions
 
@@ -666,7 +699,13 @@ carries it.
     (`quantitykind:Incidence` is a term of epidemiology). nomogram
     declares the kinds it needs under `PlaneAngle`, or under `Azimuth`,
     with their origin and direction in their description.
-29. `quantitykind:CartesianCoordinates` is described for the points of a
+29. QUDT tells a received flux from a leaving one (`Irradiance`,
+    `Radiosity`), but has no kind for a net flux, whose sign needs a
+    direction: nomogram's are under `PowerPerArea`. Among the vertical
+    heat fluxes, only `quantitykind:KinematicHeatFlux` states its sign,
+    positive upward; `HeatFluxDensity` states none. CF puts the direction
+    in the name, which nomogram follows.
+30. `quantitykind:CartesianCoordinates` is described for the points of a
     plane, "by a pair of numerical coordinates". nomogram takes it as the
     parent of the three geocentric coordinates X, Y and Z.
 
