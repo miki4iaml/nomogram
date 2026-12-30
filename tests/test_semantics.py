@@ -75,6 +75,10 @@ def test_reference_case_kinds_are_present() -> None:
         assert name in CATALOG.quantity_kinds
 
 
+#: Units of levels and of their gradients.
+LOGARITHMIC = {"DeciB", "DeciBZ", "DeciB-PER-KiloM"}
+
+
 @pytest.mark.parametrize("name", sorted(CATALOG.units))
 def test_pint_expression_has_the_qudt_dimension(name: str) -> None:
     unit = CATALOG.units[name]
@@ -85,6 +89,11 @@ def test_pint_expression_has_the_qudt_dimension(name: str) -> None:
 def test_pint_expression_follows_the_qudt_conversion_rule(name: str) -> None:
     # QUDT: a value v in the unit is (v + offset) * multiplier in SI.
     unit = CATALOG.units[name]
+    if name in LOGARITHMIC:
+        # QUDT gives its logarithmic units the multiplier 0: the rule does
+        # not apply to them.
+        assert unit.multiplier == 0.0
+        return
     for value in (0.0, 10.0):
         si = Q_(value, unit.pint).to_base_units().magnitude
         # QUDT rounds the foot-candle, 10.7639 lx, to 10.764 lx.
@@ -96,7 +105,9 @@ def test_pint_expression_follows_the_qudt_conversion_rule(name: str) -> None:
 @pytest.mark.parametrize("name", sorted(CATALOG.units))
 def test_offset_units_are_the_qudt_units_with_an_offset(name: str) -> None:
     unit = CATALOG.units[name]
-    assert is_offset_unit(unit.pint) is (unit.offset != 0.0)
+    # A level has an offset too: 0 dB is a ratio of 1.
+    offset = unit.offset != 0.0 or name in {"DeciB", "DeciBZ"}
+    assert is_offset_unit(unit.pint) is offset
 
 
 #: Interval-scale kinds whose zero is a reference surface or point rather

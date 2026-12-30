@@ -843,6 +843,16 @@ KINDS: dict[str, KindSpec] = {
     "InverseTime": KindSpec(
         "ratio", delta=False, added_units=("PER-SEC",), checked="2026-12-30"
     ),
+    # The parent of the rates at which cloud water turns into rain, in mass
+    # per volume of air and per second.
+    "MassConcentrationRateOfChange": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("KiloGM-PER-M3-SEC", "GM-PER-M3-SEC"),
+        checked="2026-12-30",
+    ),
+    # The parent of the specific attenuation of a radio wave, in dB/km.
+    "Log10RatioPerLength": KindSpec("ratio", delta=False, checked="2026-12-30"),
     # The parent of the kinetic energy of rain per area and depth of water.
     "EnergyDensity": KindSpec("ratio", delta=False, checked="2026-12-30"),
 }
@@ -893,6 +903,32 @@ LOCAL_UNITS: dict[str, LocalUnit] = {
         ucum="mm6.m-3",
         pint="mm^6/m^3",
         kinds=("Volume",),
+    ),
+    # The level of the radar reflectivity factor over 1 mm6/m3, the canonical
+    # unit of CF for equivalent_reflectivity_factor. QUDT 3.5.5 has the
+    # decibel, not this one; its DeciB_Z is the Z weighting of acoustics.
+    # Multiplier 0, as QUDT writes its logarithmic units, and no kind: it is
+    # declared by the kind of the reflectivity factor (rain family), not for
+    # every volume.
+    "DeciBZ": LocalUnit(
+        label="Decibel relative to 1 mm⁶/m³",
+        symbol="dBZ",
+        dimension_vector="A0E0L3I0M0H0T0D0",
+        multiplier=0.0,
+        ucum=None,
+        pint="dBZ",
+        kinds=(),
+    ),
+    # The rate of accretion of Kessler (1995, equation 12). QUDT 3.5.5 has
+    # KiloGM- and MilliGM-PER-M3-SEC.
+    "GM-PER-M3-SEC": LocalUnit(
+        label="Gram per Cubic Metre Second",
+        symbol="g/(m³·s)",
+        dimension_vector="A0E0L-3I0M1H0T-1D0",
+        multiplier=0.001,
+        ucum="g.m-3.s-1",
+        pint="g/(m^3*s)",
+        kinds=("MassConcentrationRateOfChange",),
     ),
     # The specific differential phase of a radar. QUDT 3.5.5 has DEG-PER-M.
     "DEG-PER-KiloM": LocalUnit(
@@ -1047,6 +1083,9 @@ UNITS: dict[str, str] = {
     "PER-SEC": "1/s",
     "W": "W",
     "J-PER-M3": "J/m^3",
+    "KiloGM-PER-M3-SEC": "kg/(m^3*s)",
+    "DeciB": "dB",
+    "DeciB-PER-KiloM": "dB/km",
 }
 
 #: Date the links of a unit added after the extraction date of the
@@ -1095,6 +1134,9 @@ UNITS_CHECKED: dict[str, str] = dict.fromkeys(
         "PER-SEC",
         "W",
         "J-PER-M3",
+        "KiloGM-PER-M3-SEC",
+        "DeciB",
+        "DeciB-PER-KiloM",
     ),
     "2026-12-30",
 )
@@ -1225,6 +1267,7 @@ LOCAL_KIND_CF_NAMES: tuple[str, ...] = (
     "lwe_precipitation_rate",
     "rainfall_rate",
     "lwe_snowfall_rate",
+    "equivalent_reflectivity_factor",
 )
 
 #: Labels nomogram displays instead of QUDT's, with the reason.

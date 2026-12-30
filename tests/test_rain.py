@@ -11,10 +11,11 @@ their moments have to give back what the source states.
 import math
 
 import numpy as np
+import pint
 import pytest
 
 from nomogram.catalog import catalog
-from nomogram.comparison import feeds
+from nomogram.comparison import compare, feeds
 from nomogram.inversion import invert
 from nomogram.units import Q_
 
@@ -244,6 +245,22 @@ def test_a_z_r_relation_gives_the_rate_back() -> None:
     assert rate.to(MM_H).magnitude == pytest.approx((1e4 / 200) ** (1 / 1.6))
 
 
+def test_a_reflectivity_factor_reads_and_writes_in_dbz() -> None:
+    relation = F["fmh11_marshall_palmer_z_r"]
+    level = relation.evaluate(R=Q_(10, MM_H)).to("dBZ")
+    assert level.magnitude == pytest.approx(10 * math.log10(200 * 10**1.6))
+    name = "jpole_z_zdr_brandes_rainfall_rate"
+    linear = value(name, MM_H, Z=Q_(1e4, MM6_M3), Z_dr=2)
+    levels = {"Z": Q_(40, "dBZ"), "Z_dr": Q_(10 * math.log10(2), "dB")}
+    assert value(name, MM_H, **levels) == pytest.approx(linear)
+    # A number without unit is not a reflectivity factor.
+    with pytest.raises(pint.DimensionalityError):
+        value(name, MM_H, Z=40, Z_dr=2)
+    kinds = CATALOG.kinds
+    assert "DeciBZ" in kinds["RadarReflectivityFactor"].applicable_units
+    assert "DeciBZ" not in kinds["Volume"].applicable_units
+
+
 def test_the_rain_from_a_polarimetric_radar() -> None:
     phase = Q_(1, "degree/km")
     for name, rate in (("equilibrium", 44.0), ("brandes", 45.3)):
@@ -287,7 +304,13 @@ def test_the_attenuation_by_rain(
     assert k_v == pytest.approx(expected[2], abs=6e-6)
     assert a_v == pytest.approx(expected[3], abs=6e-5)
     # ITU-Rpy 0.5.1 gives 0.6959 dB/km at 25 mm/h, horizontal.
-    assert k_h * 25**a_h == pytest.approx(0.6959, abs=1e-4)
+    rain = Q_(25, MM_H)
+    attenuation = "itu_r_p838_specific_attenuation"
+    found = value(f"{attenuation}_horizontal", "dB/km", R=rain, f=f)
+    assert found == pytest.approx(0.6959, abs=1e-4)
+    assert value(attenuation, "dB/km", R=rain, k=k_h, alpha=a_h) == pytest.approx(found)
+    found = value(f"{attenuation}_vertical", "dB/km", R=rain, f=f)
+    assert found == pytest.approx(k_v * 25**a_v)
     k = {"k_H": k_h, "k_V": k_v}
     alpha = {"alpha_H": a_h, "alpha_V": a_v}
     for tilt, (one, other) in {0: (k_h, a_h), 90: (k_v, a_v)}.items():
@@ -313,6 +336,44 @@ def test_the_start_of_the_rain_in_a_cloud() -> None:
         "khairoutdinov_kogan2000_accretion_rate", "1/s", q_l=water, q_r=water
     )
     assert collected == pytest.approx(67 * 5e-4**2.3)
+
+
+def test_the_attenuations_of_two_polarizations_compare() -> None:
+    names = ("horizontal", "vertical")
+    one, other = (F[f"itu_r_p838_specific_attenuation_{p}"] for p in names)
+    compared = compare(
+        [other], one, {"RainfallRate": Q_([10.0], MM_H), "Frequency": Q_(10, "GHz")}
+    )
+    expected = 0.01129 * 10**1.2156 / (0.01217 * 10**1.2571) - 1
+    assert compared.relative_deviations[other.key][0] == pytest.approx(
+        expected, abs=1e-3
+    )
+
+
+def test_the_scheme_of_kessler() -> None:
+    def converted(water: float) -> float:
+        return value(
+            "kessler1995_autoconversion_rate",
+            "g/m^3/s",
+            m=Q_(water, "g/m^3"),
+            a=Q_(0.5, "g/m^3"),
+            k_1=Q_(1e-3, "1/s"),
+        )
+
+    assert converted(0.4) == 0
+    assert converted(1.5) == pytest.approx(1e-3)
+    cloud, rain = Q_(1, "g/m^3"), Q_(2, "g/m^3")
+    collected = value("kessler1995_accretion_rate", "g/m^3/s", m=cloud, M=rain, E=1)
+    assert collected == pytest.approx(6.96e-4 * 8e6**0.125 * 2**0.875)
+    # The fall speed of the drop of median volume, near that of Atlas et al.
+    speed = value("kessler1995_rain_fall_speed", "m/s", M=rain)
+    assert speed == pytest.approx(38.3 * (2 / 8e6) ** 0.125)
+    slope = Q_((math.pi * 8e3 * 1e-3 / 2) ** 0.25, "1/mm")
+    median = F["steiner2004_median_volume_diameter"].evaluate(
+        Lambda=slope, mu=Q_(0, "")
+    )
+    atlas = value("atlas1973_raindrop_fall_speed", "m/s", D=median)
+    assert speed == pytest.approx(atlas, rel=0.15)
 
 
 def test_the_kinetic_energy_of_rain() -> None:

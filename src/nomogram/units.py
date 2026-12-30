@@ -20,6 +20,14 @@ a temperature difference is expressed in ``delta_degC`` or ``K`` (OM's
 ambiguous operations such as adding two temperature points
 (:class:`pint.errors.OffsetUnitCalculusError`).
 
+Logarithmic units are pint's: the decibel ``dB``, and ``dBZ``, the level
+of a radar reflectivity factor over 1 mm6/m3, which nomogram adds to its
+registry under the name and the definition of MetPy. A value in ``dBZ`` is
+a reflectivity factor and converts to ``mm^6/m^3``, as a value in ``degC``
+converts to ``K``. A decibel per kilometre (attenuation) compares and
+plots, but pint neither converts it to another unit nor multiplies it by a
+distance: it raises an error.
+
 Quantity kinds (thermodynamic temperature, Celsius temperature,
 temperature difference...) come with the bundled QUDT and CF subsets.
 ``docs/rosetta.md`` maps this vocabulary across QUDT, the SI, pint, SymPy,
@@ -37,6 +45,9 @@ __all__ = ["Q_", "ScaleType", "convert", "is_offset_unit", "ureg"]
 
 #: The registry used by nomogram. Created once; never modified afterwards.
 ureg: pint.UnitRegistry = pint.UnitRegistry()
+# The level of a radar reflectivity factor, defined as MetPy does, so that
+# its quantities are read by name; still part of the creation of the registry.
+ureg.define("dBz = 1e-18 m^3; logbase: 10; logfactor: 10 = dBZ")
 
 #: Shortcut for building quantities in nomogram's registry.
 Q_ = ureg.Quantity
@@ -62,7 +73,10 @@ def is_offset_unit(unit: object) -> bool:
     A unit carries an offset (QUDT ``conversionOffset``; pint's
     non-multiplicative units) when its zero is not the zero of the
     corresponding base unit: 0 degC is 273.15 K, whereas 0 delta_degC is
-    0 K. The test relies on pint's public conversion only.
+    0 K. A logarithmic unit has one too: 0 dB is a ratio of 1. A logarithmic
+    unit per length (dB/km) has none: zero is no attenuation at all, though
+    pint does not convert it. The test relies on pint's public conversion
+    only.
 
     Parameters
     ----------
@@ -76,7 +90,10 @@ def is_offset_unit(unit: object) -> bool:
         ``True`` for units such as ``degC`` or ``degF``; ``False`` for
         multiplicative units such as ``K``, ``Pa`` or ``delta_degC``.
     """
-    zero = Q_(0.0, str(unit)).to_base_units().magnitude
+    try:
+        zero = Q_(0.0, str(unit)).to_base_units().magnitude
+    except (pint.errors.DimensionalityError, pint.errors.OffsetUnitCalculusError):
+        return False
     return bool(zero != 0.0)
 
 

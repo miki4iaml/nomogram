@@ -158,7 +158,7 @@ All sections are optional; a key may be defined in one file only.
   expression), `kind` (a quantity kind), `unit` (a QUDT unit name, or
   one of the units QUDT lacks that the extraction script declares
   (`LOCAL_UNITS`: g/(kg K), `GM-PER-KiloGM-K`; mm⁶/m³, `MilliM6-PER-M3`;
-  °/km, `DEG-PER-KiloM`; MJ/(ha mm), `MegaJ-PER-HA-MilliM`) and
+  dBZ, `DeciBZ`; °/km, `DEG-PER-KiloM`; g/(m³ s), `GM-PER-M3-SEC`; MJ/(ha mm), `MegaJ-PER-HA-MilliM`) and
   `description`. The unit must apply to the kind.
 - **`fixed_units`**: `true` when the coefficients only hold in the
   declared units (most empirical fits, such as the Magnus form). Inputs
@@ -1429,6 +1429,24 @@ reference = "coare36"
   variables it gives (`search(kind=...)`, `Catalog.systems_of`), by its
   reference (`search(source=...)`), and through its links: `uses` lists
   its formulations, kinds and reference.
+
+## Logarithmic units
+
+The decibel is a unit of a value, not a quantity of its own. A reflectivity
+factor is in mm⁶/m³ or in dBZ, as a temperature is in K or in °C, and a
+differential reflectivity is a number or in dB: an input takes both, and
+`.to("dBZ")` writes a result as a level. The specific attenuation of a
+radio wave is in dB/km.
+
+- **Average the factor, not its level**: the mean of 20 and 40 dBZ is
+  37.0 dBZ, `.to("mm^6/m^3").mean().to("dBZ")`, not 30 dBZ.
+- **pint does not convert dB/km**, not even to dB/m, and does not multiply
+  it by a distance: it raises an error. Do so with the magnitudes. The
+  extinction coefficient, which takes the natural logarithm, is
+  ln(10)/10 = 0.230 times the attenuation in dB per length.
+- **No rain has no level**: 0 mm⁶/m³ gives an infinite negative one.
+- In the extraction script, a logarithmic unit has the multiplier 0, as in
+  QUDT.
 
 ## Units of coefficients
 

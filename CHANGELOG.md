@@ -125,11 +125,14 @@ and this project adheres to
   the fall speed and the axis ratio of a drop; the radar equation, the
   height, the range and the velocity limits of a radar beam; ten relations
   between the reflectivity factor and the rate of rain, snow or hail (FMH-11);
-  the rain rate from a polarimetric radar (JPOLE); the coefficients of the
-  attenuation of radio waves by rain (ITU-R P.838-3); the start of the rain
-  in a cloud; its kinetic energy (RUSLE2). Some references are marked
-  `to-confirm`. The units mm, mm-1, mm/h, mm6/m3, degree/km, s-1, W, J/m3 and
-  MJ/(ha mm).
+  the rain rate from a polarimetric radar (JPOLE); the attenuation of radio
+  waves by rain (ITU-R P.838-3); the start of the rain in a cloud
+  (Khairoutdinov and Kogan 2000; Kessler 1995); its kinetic energy (RUSLE2). Some references are marked
+  `to-confirm`. The units mm, mm-1, mm/h, mm6/m3, degree/km, s-1, W, J/m3,
+  kg/(m3 s), g/(m3 s) and MJ/(ha mm).
+- Logarithmic units: a reflectivity factor is taken and written in dBZ as
+  well as in mm6/m3, a differential reflectivity in dB as well as a ratio;
+  attenuations are in dB/km. `ureg` knows `dBZ`, defined as in MetPy.
 
 ### Changed
 

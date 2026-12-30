@@ -120,6 +120,10 @@
       "canonical_units": "m",
       "pint": "m"
     },
+    "equivalent_reflectivity_factor": {
+      "canonical_units": "dBZ",
+      "pint": "dBZ"
+    },
     "geoid_height_above_reference_ellipsoid": {
       "canonical_units": "m",
       "pint": "m"
@@ -1505,6 +1509,22 @@
       "scale_type": "ratio",
       "specialization_of": null
     },
+    "Log10RatioPerLength": {
+      "added_units": [],
+      "applicable_units": [
+        "DeciB-PER-KiloM"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Log10RatioPerLength",
+      "label": "Logarithmic Ratio to Base 10 per Length",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
     "Luminance": {
       "added_units": [],
       "applicable_units": [
@@ -1665,6 +1685,25 @@
       "organized_under": null,
       "scale_type": "ratio",
       "specialization_of": "MassConcentration"
+    },
+    "MassConcentrationRateOfChange": {
+      "added_units": [
+        "KiloGM-PER-M3-SEC"
+      ],
+      "applicable_units": [
+        "GM-PER-M3-SEC",
+        "KiloGM-PER-M3-SEC"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-3I0M1H0T-1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/MassConcentrationRateOfChange",
+      "label": "Mass Concentration Rate of Change",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
     },
     "MassFlowRate": {
       "added_units": [],
@@ -3331,6 +3370,48 @@
       "ucum": "[degF]",
       "udunits": "\u00b0F"
     },
+    "DeciB": {
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/unit/DeciB",
+      "label": "Decibel",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q5329",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 0.0,
+      "offset": 0.0,
+      "pint": "dB",
+      "symbol": "dB",
+      "ucum": "dB",
+      "udunits": null
+    },
+    "DeciB-PER-KiloM": {
+      "dimension_vector": "A0E0L-1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/DeciB-PER-KiloM",
+      "label": "Decibel per Kilometre",
+      "matches": [],
+      "multiplier": 0.0,
+      "offset": 0.0,
+      "pint": "dB/km",
+      "symbol": "dB/km",
+      "ucum": "dB.km-1",
+      "udunits": null
+    },
+    "DeciBZ": {
+      "dimension_vector": "A0E0L3I0M0H0T0D0",
+      "iri": null,
+      "label": "Decibel relative to 1 mm\u2076/m\u00b3",
+      "matches": [],
+      "multiplier": 0.0,
+      "offset": 0.0,
+      "pint": "dBZ",
+      "symbol": "dBZ",
+      "ucum": null,
+      "udunits": null
+    },
     "FC": {
       "dimension_vector": "A0E0L-2I1M0H0T0D0",
       "iri": "http://qudt.org/vocab/unit/FC",
@@ -3467,6 +3548,18 @@
       "pint": "g/m^3",
       "symbol": "g/m\u00b3",
       "ucum": "g.m-3",
+      "udunits": null
+    },
+    "GM-PER-M3-SEC": {
+      "dimension_vector": "A0E0L-3I0M1H0T-1D0",
+      "iri": null,
+      "label": "Gram per Cubic Metre Second",
+      "matches": [],
+      "multiplier": 0.001,
+      "offset": 0.0,
+      "pint": "g/(m^3*s)",
+      "symbol": "g/(m\u00b3\u00b7s)",
+      "ucum": "g.m-3.s-1",
       "udunits": null
     },
     "GM-PER-MOL": {
@@ -3841,6 +3934,18 @@
       "pint": "kg/m^3",
       "symbol": "kg/m\u00b3",
       "ucum": "kg.m-3",
+      "udunits": null
+    },
+    "KiloGM-PER-M3-SEC": {
+      "dimension_vector": "A0E0L-3I0M1H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/KiloGM-PER-M3-SEC",
+      "label": "Kilogram per Cubic Metre Second",
+      "matches": [],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "kg/(m^3*s)",
+      "symbol": "kg/(m\u00b3\u00b7s)",
+      "ucum": "kg.m-3.s-1",
       "udunits": null
     },
     "KiloGM-PER-MOL": {
