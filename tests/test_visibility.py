@@ -256,3 +256,34 @@ def test_the_terms_of_visibility_are_found_together() -> None:
         "MeteorologicalOpticalRange",
         "AeronauticalVisibility",
     }
+
+
+def test_the_larger_range_is_the_runway_visual_range() -> None:
+    """FAA-E-2772B, 3.2.1.3: by the lights alone below 6.85 cd/m2."""
+    for contrast, lights, luminance, expected in (
+        (800, 500, 100, 800),
+        (300, 500, 100, 500),
+        (800, 500, 6.85, 800),
+        (800, 500, 6.8, 500),
+    ):
+        found = value(
+            "faa_runway_visual_range",
+            "m",
+            R_K=Q_(contrast, "m"),
+            R_A=Q_(lights, "m"),
+            B=Q_(luminance, "cd/m^2"),
+        )
+        assert found == expected
+
+
+def test_the_visibility_of_a_metar_by_day_and_by_night() -> None:
+    """A light of 1000 cd carries farther than contrast at night."""
+    sigma = Q_(3e-3, "1/m")
+    optical_range = F["wmo2024_meteorological_optical_range"].evaluate(sigma=sigma)
+    for threshold, by_light in ((1e-3, False), (10**-6.7, True)):
+        light = F["allard1876_visual_range_of_light"].evaluate(
+            I=Q_(1000, "cd"), sigma=sigma, E_t=Q_(threshold, LUX)
+        )
+        found = value("wmo2024_aeronautical_visibility", "m", P=optical_range, x=light)
+        larger = light if by_light else optical_range
+        assert found == pytest.approx(larger.to("m").magnitude)

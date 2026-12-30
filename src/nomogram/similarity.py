@@ -143,6 +143,9 @@ def profile_function(
     phi = _exact(gradient)
     z = sympy.Symbol(zeta.identifier, real=True)
     names = (zeta.identifier,)
+    if phi.has(sympy.Max):
+        msg = f"{gradient.key}: an expression that holds max() is not integrated"
+        raise DerivationError(msg)
     if phi.has(sympy.Piecewise) and not isinstance(phi, sympy.Piecewise):
         msg = f"{gradient.key}: a piecewise definition inside an expression is not integrated"
         raise DerivationError(msg)
@@ -258,6 +261,9 @@ def gradient_function(
     z = sympy.Symbol(zeta.identifier, real=True)
     psi = profile.sympy_expression
     factor = profile.output_factor
+    if psi.has(sympy.Max):
+        msg = f"{profile.key}: an expression that holds max() is not differentiated"
+        raise DerivationError(msg)
     if psi.has(sympy.Piecewise) and not isinstance(psi, sympy.Piecewise):
         msg = f"{profile.key}: a piecewise definition inside an expression is not differentiated"
         raise DerivationError(msg)

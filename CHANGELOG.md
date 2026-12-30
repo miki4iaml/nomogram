@@ -148,6 +148,7 @@ and this project adheres to
   beside the visibility for a contrast of 0.02; the contrast of a distant
   object; the visual range of a light (Allard's law); the runway visual
   range and the illuminance threshold of the eye, of WMO and of the FAA;
+  the visibility for aeronautical purposes, that of a METAR;
   the intensity of ships' lights (33 CFR 84.14); the attenuation of optical
   links by fog, haze and rain (ITU-R P.1814-1). The units cd and nautical
   mile.
@@ -184,6 +185,8 @@ and this project adheres to
   (no truncation of their sizes, fall speed as a power of the diameter,
   equilibrium shape, one size distribution for each rain rate) and the
   spherical Earth.
+- The largest of several values, `max(a, b, ...)`, in the expressions of
+  the catalog.
 
 ### Changed
 

@@ -17,7 +17,7 @@ can also be proposed through an issue (see the
   syntax: numbers, declared identifiers, `+ - * / **`, parentheses, the
   functions `exp`, `ln`, `log10`, `sqrt`, `sin`, `cos`, `atan` (the
   arctangent of one argument; `atan2` is not allowed) and `tanh`, the
-  constant
+  largest of several values `max(a, b, ...)`, the constant
   `pi` (a reserved name, which no identifier may take), and a
   [piecewise definition](#piecewise-definitions). LaTeX, numeric
   functions and symbolic results all derive from it. An angle in the
@@ -229,6 +229,18 @@ All sections are optional; a key may be defined in one file only.
   (`input="near infrared"`).
 - Every declared identifier must be used by the expression, and every
   identifier of the expression must be declared.
+
+### The largest of several values
+
+`max(a, b, ...)` takes two values or more, of the inputs as well as of
+expressions of them: the visibility of a METAR is `max(P, x)`, the greater
+of two ranges. The values are in one unit, 0 having every unit, and the
+result is NaN where one of them is. Unlike a
+[piecewise definition](#piecewise-definitions), it compares inputs with
+each other. LaTeX writes the values in an order that may not be that of the
+expression. A formulation that holds `max` is evaluated, compared and
+[examined for its monotonicity](approach.md); it is neither inverted,
+differentiated nor integrated, and an implicit equation holds none.
 
 ### Piecewise definitions
 
