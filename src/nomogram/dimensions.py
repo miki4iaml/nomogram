@@ -672,10 +672,9 @@ def _linear(
             dimension = basis(context.units[node.name])
             return {b: sympy.Rational(dimension.get(b, 0)) for b in bases}
         if isinstance(node, (sympy.Piecewise, sympy.Max)):
-            # Like a sum: a branch not depending on an unknown, if any.
-            branches = list(_values(node))
-            if isinstance(node, sympy.Max):
-                branches = list(_dimensioned(node))
+            # Like a sum: a branch not depending on an unknown, if any; a
+            # branch 0 says nothing.
+            branches = _dimensioned(node) or _values(node)
             fixed = [e for e in branches if not context.depends(e)]
             return vector(fixed[0] if fixed else branches[0])
         if node.is_Number or node.is_NumberSymbol or isinstance(node, sympy.Function):

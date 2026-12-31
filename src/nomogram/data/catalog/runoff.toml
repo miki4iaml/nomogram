@@ -1,0 +1,835 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# From the rain to the flow: depth of direct runoff, time of concentration,
+# and peak discharge of a small catchment.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "runoff"
+label = "Runoff: from the rain to the peak discharge"
+format = 2
+requires = ["precipitation-frequency"]
+keywords = ["runoff", "catchment", "watershed", "peak flow", "flood", "stormwater", "drainage"]
+
+# --- References -------------------------------------------------------
+
+[references.nrcs2004_neh630_ch10]
+authors = "USDA Natural Resources Conservation Service"
+year = 2004
+title = "National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall"
+status = "verified"
+note = "Pages 10-3, 10-4 and 10-9 read. A work of the United States Government."
+
+[references.nrcs2010_neh630_ch15]
+authors = "USDA Natural Resources Conservation Service"
+year = 2010
+title = "National Engineering Handbook, Part 630 Hydrology, Chapter 15: Time of Concentration"
+status = "verified"
+note = "Pages 15-3, 15-5, 15-6 and 15A-1 read. A work of the United States Government."
+
+[references.nrcs2007_neh630_ch16]
+authors = "USDA Natural Resources Conservation Service"
+year = 2007
+title = "National Engineering Handbook, Part 630 Hydrology, Chapter 16: Hydrographs"
+status = "verified"
+note = "Pages 16-7, 16A-2 and 16A-3 read. A work of the United States Government."
+
+[references.kilgore2024_hec22]
+authors = "Kilgore, R.; Atayee, A. T.; Herrmann, G."
+year = 2024
+title = "Urban Drainage Design, Hydraulic Engineering Circular No. 22, fourth edition"
+container = "Federal Highway Administration, FHWA-HIF-24-006"
+url = "https://www.fhwa.dot.gov/engineering/hydraulics/pubs/hif24006.pdf"
+status = "verified"
+note = "Pages 23 to 27, 31 and 34 read."
+
+[references.kilgore2024_hds2]
+authors = "Kilgore, R.; Atayee, A. T.; Herrmann, G.; Thompson, D. B."
+year = 2024
+title = "Highway Hydrology, Hydraulic Design Series No. 2, third edition"
+container = "Federal Highway Administration, FHWA-HIF-24-007"
+url = "https://www.fhwa.dot.gov/engineering/hydraulics/pubs/hif24007.pdf"
+status = "verified"
+note = "Pages 37 to 46, 149 and 150 read."
+
+[references.santikari_murdoch2018]
+authors = "Santikari, V. P.; Murdoch, L. C."
+year = 2018
+title = "Including effects of watershed heterogeneity in the curve number method using variable initial abstraction"
+container = "Hydrology and Earth System Sciences 22, 4725-4743"
+doi = "10.5194/hess-22-4725-2018"
+status = "verified"
+note = "Page 4726 read."
+
+[references.kerloch_maelstaf]
+authors = "Kerloc'h, B.; Maelstaf, D."
+title = "Le dimensionnement des réseaux d'assainissement des agglomérations"
+url = "https://www.pseau.org/outils/ouvrages/cerema_le_dimensionnement_des_reseaux_d_assainissement_pour_les_agglomerations_2014.pdf"
+status = "verified"
+note = "Pages 49 to 60 read; undated, in French. It reports the values of the technical instruction of 1977 (INT 77), not read."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.PeakDischarge]
+label = "Peak Discharge"
+specialization_of = "VolumeFlowRate"
+bounds = { low = 0, high = inf, unit = "M3-PER-SEC", criterion = "A volume of water over a time." }
+description = "Largest volume of water per time that a rain brings to the outlet of a catchment."
+
+[kinds.RunoffCoefficient]
+label = "Runoff Coefficient"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The peak does not exceed the rain that falls on the catchment." }
+description = "Part of the rainfall intensity that makes the peak discharge of a catchment: in the rational method, the discharge over the intensity times the area; other methods count apart the storage, the area or the course of the rain. Not the ratio of the volumes of a storm, nor that of a year."
+
+[kinds.DirectRunoffDepth]
+label = "Direct Runoff Depth"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth of water." }
+description = "Volume of the direct runoff of a storm over the area of the catchment. Also called rainfall excess, effective rainfall."
+
+[kinds.PotentialMaximumRetention]
+label = "Potential Maximum Retention"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth of water." }
+description = "Depth of water the ground may still retain once the runoff has begun, in the curve number method."
+
+[kinds.InitialAbstraction]
+label = "Initial Abstraction"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth of water." }
+description = "Depth of the rain that falls before the runoff begins: interception, early infiltration, puddles. The 'umbral de escorrentía' of Spain."
+
+[kinds.InitialAbstractionRatio]
+label = "Initial Abstraction Ratio"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the potential maximum retention." }
+description = "Initial abstraction over the potential maximum retention."
+
+[kinds.RunoffCurveNumber]
+label = "Runoff Curve Number"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 100, unit = "UNITLESS", criterion = "100 for a surface that retains nothing." }
+description = "Index of the runoff a soil and its cover give, read in tables; made for an initial abstraction of 0.2 times the retention."
+
+[kinds.TimeOfConcentration]
+label = "Time of Concentration"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A length of time." }
+description = "Time the runoff takes to reach the outlet from the point of the catchment whose water takes the longest."
+
+[kinds.CatchmentLagTime]
+label = "Catchment Lag Time"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A length of time." }
+description = "Time from the center of mass of the excess rainfall to the peak of the discharge. Other authors count it to the center of mass of the runoff."
+
+[kinds.TimeToPeak]
+label = "Time to Peak"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A length of time." }
+description = "Time from the beginning of the excess rainfall to the peak of the discharge."
+
+[kinds.ExcessRainfallDuration]
+label = "Excess Rainfall Duration"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A length of time." }
+description = "Length of time of the rain that runs off, that of a unit hydrograph."
+
+[kinds.SheetFlowTravelTime]
+label = "Sheet Flow Travel Time"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A length of time." }
+description = "Time the water takes to cross the strip where it flows as a thin sheet, at the head of the catchment."
+
+[kinds.DownstreamTravelTime]
+label = "Travel Time after the Sheet Flow"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A length of time." }
+description = "Time the water takes from the end of the sheet flow to the outlet, in gullies, gutters, pipes and channels."
+
+[kinds.FlowPathLength]
+label = "Flow Path Length"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A length." }
+description = "Length of the longest path of the water to the outlet of the catchment; the source of a formula says whether it begins at the divide or at the head of the channel."
+
+[kinds.SheetFlowLength]
+label = "Sheet Flow Length"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A length." }
+description = "Length of the strip where the water flows as a thin sheet."
+
+[kinds.CatchmentLandSlope]
+label = "Mean Land Slope of a Catchment"
+specialization_of = "Gradient"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A slope counted downward." }
+description = "Mean slope of the land over the catchment. Not that of the path of the water, much less steep as a rule."
+
+[kinds.FlowPathSlope]
+label = "Mean Slope of the Flow Path"
+specialization_of = "Gradient"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A slope counted downward." }
+description = "Mean slope of the longest path of the water to the outlet of the catchment, or of its channel."
+
+[kinds.SheetFlowSlope]
+label = "Slope of the Surface under a Sheet Flow"
+specialization_of = "Gradient"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A slope counted downward." }
+description = "Slope of the ground where the water flows as a thin sheet."
+
+[kinds.SheetFlowRoughnessCoefficient]
+label = "Roughness Coefficient for Sheet Flow"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A roughness." }
+description = "Number n of Manning for a flow a few centimeters deep at most, written as a pure number: formulas in meters and in feet take the same value, their own factor making up for the units."
+
+[kinds.RainfallUniformityCoefficient]
+label = "Coefficient of the Uniformity of the Rain in Time"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 1, high = inf, unit = "UNITLESS", criterion = "It raises the discharge of a uniform rain." }
+description = "Factor of the Spanish norm that raises the peak discharge, the rain not being uniform over the time of concentration."
+
+[kinds.CatchmentElongation]
+label = "Catchment Elongation"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two lengths." }
+description = "Length of the longest path of the water over the side of the square of the same area as the catchment."
+
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.rain_lasts_the_time_of_concentration]
+label = "Rain as long as the time of concentration"
+category = "framework"
+definition = "The rain that gives the highest peak discharge for a return period lasts the time of concentration of the catchment, at a uniform intensity, so that the whole catchment contributes at the peak."
+sources = [{ reference = "kilgore2024_hds2", section = "section 6.2.1, p. 149" }]
+keywords = ["critical duration", "design storm"]
+
+[assumptions.same_return_period_for_rain_and_discharge]
+label = "Same return period for the rain and the discharge"
+category = "approximation"
+definition = "The peak discharge has the return period of the rainfall it is computed from."
+sources = [{ reference = "kilgore2024_hds2", section = "section 6.2.1, p. 150" }]
+keywords = ["design flood", "frequency"]
+
+# --- Formulations -----------------------------------------------------
+
+# --- Depth of runoff: the curve number method -------------------------
+
+[formulations.nrcs2004_direct_runoff]
+label = "Direct runoff depth, curve number method"
+expression = "piecewise((0, P <= I_a), ((P - I_a) ** 2 / (P - I_a + S), P > I_a))"
+fixed_units = false
+note = "P is the rain since the beginning of the storm: for the course of a storm, apply it to the rain accumulated so far, not to that of each time step."
+output = { identifier = "Q", kind = "DirectRunoffDepth", unit = "MilliM", description = "Depth of direct runoff" }
+inputs = [
+  { identifier = "P", kind = "RainfallDepth", unit = "MilliM", description = "Rain of the storm" },
+  { identifier = "I_a", kind = "InitialAbstraction", unit = "MilliM", description = "Rain that falls before the runoff begins" },
+  { identifier = "S", kind = "PotentialMaximumRetention", unit = "MilliM", description = "Potential maximum retention" },
+]
+keywords = ["SCS", "NRCS", "SCS-CN", "rainfall excess", "effective rainfall"]
+
+[[formulations.nrcs2004_direct_runoff.citations]]
+reference = "nrcs2004_neh630_ch10"
+equation = "10-9"
+note = "Page 10-3."
+assumptions = [
+  "The part of the retention that is filled equals the part of the rain, less the initial abstraction, that runs off (equation 10-6, p. 10-3).",
+]
+
+[formulations.nrcs2004_initial_abstraction]
+label = "Initial abstraction from the potential maximum retention"
+expression = "c * S"
+fixed_units = false
+note = "The curve numbers of the handbook go with this ratio: another one asks for another set of numbers (p. 10-4)."
+output = { identifier = "I_a", kind = "InitialAbstraction", unit = "MilliM", description = "Rain that falls before the runoff begins" }
+inputs = [
+  { identifier = "S", kind = "PotentialMaximumRetention", unit = "MilliM", description = "Potential maximum retention" },
+]
+coefficients = { c = 0.2 }
+keywords = ["SCS", "NRCS", "SCS-CN"]
+
+[[formulations.nrcs2004_initial_abstraction.citations]]
+reference = "nrcs2004_neh630_ch10"
+equation = "10-10"
+note = "Page 10-3. Half of the points of small experimental watersheds are within the dashed lines of figure 10-1."
+
+[formulations.nrcs2004_retention_from_curve_number]
+label = "Potential maximum retention from the curve number"
+expression = "a / CN - b"
+fixed_units = true
+output = { identifier = "S", kind = "PotentialMaximumRetention", unit = "IN", description = "Potential maximum retention" }
+inputs = [
+  { identifier = "CN", kind = "RunoffCurveNumber", unit = "UNITLESS", description = "Runoff curve number" },
+]
+coefficients = { a = 1000, b = 10 }
+keywords = ["SCS", "NRCS", "SCS-CN"]
+
+[[formulations.nrcs2004_retention_from_curve_number.citations]]
+reference = "nrcs2004_neh630_ch10"
+equation = "10-12"
+note = "Page 10-4, solved for S: printed CN = 1000/(10 + S), and with S/25.4 for S in millimeters."
+
+[formulations.nrcs2004_direct_runoff_from_retention]
+label = "Direct runoff depth from the potential maximum retention"
+expression = "piecewise((0, P <= a * S), ((P - a * S) ** 2 / (P + b * S), P > a * S))"
+fixed_units = false
+note = "P is the rain since the beginning of the storm: for the course of a storm, apply it to the rain accumulated so far, not to that of each time step."
+output = { identifier = "Q", kind = "DirectRunoffDepth", unit = "MilliM", description = "Depth of direct runoff" }
+inputs = [
+  { identifier = "P", kind = "RainfallDepth", unit = "MilliM", description = "Rain of the storm" },
+  { identifier = "S", kind = "PotentialMaximumRetention", unit = "MilliM", description = "Potential maximum retention" },
+]
+coefficients = { a = 0.2, b = 0.8 }
+keywords = ["SCS", "NRCS", "SCS-CN", "rainfall excess", "effective rainfall"]
+
+[[formulations.nrcs2004_direct_runoff_from_retention.citations]]
+reference = "nrcs2004_neh630_ch10"
+equation = "10-11"
+note = "Page 10-4."
+assumptions = [
+  "The initial abstraction is 0.2 times the retention (p. 10-4).",
+]
+
+[formulations.santikari_murdoch2018_direct_runoff]
+label = "Direct runoff depth for any initial abstraction ratio"
+expression = "piecewise((0, P <= lam * S), ((P - lam * S) ** 2 / (P + (1 - lam) * S), P > lam * S))"
+fixed_units = false
+note = "0.2 is the value of the handbook of the NRCS; later studies suggest 0.05, the source reports. The retention S depends on the ratio: a curve number of the tables, made for 0.2, does not serve another ratio."
+output = { identifier = "Q", kind = "DirectRunoffDepth", unit = "MilliM", description = "Depth of direct runoff" }
+inputs = [
+  { identifier = "P", kind = "RainfallDepth", unit = "MilliM", description = "Rain of the storm" },
+  { identifier = "S", kind = "PotentialMaximumRetention", unit = "MilliM", description = "Potential maximum retention, for this ratio" },
+  { identifier = "lam", kind = "InitialAbstractionRatio", unit = "UNITLESS", description = "Initial abstraction ratio" },
+]
+keywords = ["SCS", "NRCS", "SCS-CN", "rainfall excess", "effective rainfall"]
+
+[[formulations.santikari_murdoch2018_direct_runoff.citations]]
+reference = "santikari_murdoch2018"
+equation = "4"
+note = "Page 4726."
+notation = { lam = '\lambda' }
+
+# --- Time of concentration --------------------------------------------
+
+[formulations.nrcs2010_catchment_lag]
+label = "Lag of a catchment, SCS method (Mockus 1961)"
+expression = "l ** 0.8 * (S + 1) ** 0.7 / (c * Y ** 0.5)"
+fixed_units = true
+output = { identifier = "L", kind = "CatchmentLagTime", unit = "HR", description = "Lag" }
+inputs = [
+  { identifier = "l", kind = "FlowPathLength", unit = "FT", description = "Longest path of the water, from the divide to the outlet" },
+  { identifier = "S", kind = "PotentialMaximumRetention", unit = "IN", description = "Retention, from the retardance factor, for which the curve number serves in practice" },
+  { identifier = "Y", kind = "CatchmentLandSlope", unit = "PERCENT", description = "Mean land slope of the catchment" },
+]
+coefficients = { c = 1900 }
+keywords = ["SCS", "NRCS", "lag time", "retardance"]
+assumptions = [
+  { text = "The catchment is like the 24 watersheds of the United States that give the fit.", names = ["regional_fit"], status = "deduced" },
+]
+
+[[formulations.nrcs2010_catchment_lag.citations]]
+reference = "nrcs2010_neh630_ch15"
+equation = "15-4a"
+note = "Page 15-5. The watersheds of the fit cover 1.3 acres to 9.2 square miles, most of them less than 2000 acres; a later study finds 19 square miles a reasonable upper limit (p. 15-6)."
+
+[[formulations.nrcs2010_catchment_lag.citations.domains]]
+bounds = { S = [0.5263157894736842, 10] }
+criterion = "'A CN of less than 50, or greater than 95 should not be used' (p. 15-6), that is S from 0.526 to 10 in."
+
+[formulations.nrcs2010_time_of_concentration]
+label = "Time of concentration, SCS lag method (Mockus 1961)"
+expression = "l ** 0.8 * (S + 1) ** 0.7 / (c * Y ** 0.5)"
+fixed_units = true
+output = { identifier = "T_c", kind = "TimeOfConcentration", unit = "HR", description = "Time of concentration" }
+inputs = [
+  { identifier = "l", kind = "FlowPathLength", unit = "FT", description = "Longest path of the water, from the divide to the outlet" },
+  { identifier = "S", kind = "PotentialMaximumRetention", unit = "IN", description = "Retention, from the retardance factor, for which the curve number serves in practice" },
+  { identifier = "Y", kind = "CatchmentLandSlope", unit = "PERCENT", description = "Mean land slope of the catchment" },
+]
+coefficients = { c = 1140 }
+keywords = ["SCS", "NRCS", "tc", "retardance"]
+assumptions = [
+  { text = "The catchment is like the 24 watersheds of the United States that give the fit.", names = ["regional_fit"], status = "deduced" },
+]
+
+[[formulations.nrcs2010_time_of_concentration.citations]]
+reference = "nrcs2010_neh630_ch15"
+equation = "15-4b"
+note = "Page 15-5. The watersheds of the fit cover 1.3 acres to 9.2 square miles, most of them less than 2000 acres; a later study finds 19 square miles a reasonable upper limit (p. 15-6)."
+assumptions = [
+  "The lag is 0.6 times the time of concentration (p. 15-5).",
+]
+
+[[formulations.nrcs2010_time_of_concentration.citations.domains]]
+bounds = { S = [0.5263157894736842, 10] }
+criterion = "'A CN of less than 50, or greater than 95 should not be used' (p. 15-6), that is S from 0.526 to 10 in."
+
+[formulations.nrcs2010_lag_from_time_of_concentration]
+label = "Lag of a catchment from its time of concentration"
+expression = "c * T_c"
+fixed_units = false
+output = { identifier = "L", kind = "CatchmentLagTime", unit = "HR", description = "Lag" }
+inputs = [
+  { identifier = "T_c", kind = "TimeOfConcentration", unit = "HR", description = "Time of concentration" },
+]
+coefficients = { c = 0.6 }
+keywords = ["SCS", "NRCS", "lag time", "tc"]
+
+[[formulations.nrcs2010_lag_from_time_of_concentration.citations]]
+reference = "nrcs2010_neh630_ch15"
+equation = "15-3"
+note = "Page 15-3."
+assumptions = [
+  "The watershed is in average natural conditions and the runoff is about uniform over it (p. 15-3).",
+]
+
+[formulations.nrcs2010_sheet_flow_travel_time]
+label = "Travel time of a sheet flow, from the rain of 2 years and 24 hours"
+expression = "c * (n * l) ** 0.8 / (P_2 ** 0.5 * S ** 0.4)"
+fixed_units = true
+note = "HEC-22 (equation 4.3) and HDS-2 (equation 3.7) print the same relation with 0.42 for minutes, 60 times 0.007, and with 5.5 for meters and millimeters."
+output = { identifier = "T_t", kind = "SheetFlowTravelTime", unit = "HR", description = "Travel time" }
+inputs = [
+  { identifier = "n", kind = "SheetFlowRoughnessCoefficient", unit = "UNITLESS", description = "Roughness coefficient of Manning for a sheet flow" },
+  { identifier = "l", kind = "SheetFlowLength", unit = "FT", description = "Length of the sheet flow" },
+  { identifier = "P_2", kind = "MaximumRainfallDepth", unit = "IN", description = "Rain of 24 hours for a return period of 2 years" },
+  { identifier = "S", kind = "SheetFlowSlope", unit = "UNITLESS", description = "Slope of the surface" },
+]
+coefficients = { c = 0.007 }
+keywords = ["overland flow", "kinematic wave", "velocity method", "TR-55"]
+
+[[formulations.nrcs2010_sheet_flow_travel_time.citations]]
+reference = "nrcs2010_neh630_ch15"
+equation = "15-8"
+note = "Page 15-6, after Welle and Woodward (1986). 'Typically, sheet flow occurs for no more than 100 feet'."
+
+[[formulations.nrcs2010_sheet_flow_travel_time.citations]]
+reference = "kilgore2024_hec22"
+equation = "4.3"
+note = "Page 27, where the length is 'rarely more than about 300 ft, but most often less than 100 ft'."
+notation = { T_t = 't_t', l = 'L' }
+
+[[formulations.nrcs2010_sheet_flow_travel_time.citations]]
+reference = "kilgore2024_hds2"
+equation = "3.7"
+note = "Page 40."
+notation = { T_t = 't_t', l = 'L' }
+
+[[formulations.nrcs2010_sheet_flow_travel_time.citations.domains]]
+bounds = { l = [0, 300] }
+criterion = "'TR-55 (SCS 1986) recommends an upper limit of L = 300 ft for this equation' (p. 40)."
+
+[formulations.kilgore2024_sheet_flow_travel_time]
+label = "Travel time of a sheet flow, from the rainfall intensity"
+expression = "a * (n * L) ** 0.6 / (i ** 0.4 * S ** 0.3)"
+fixed_units = true
+note = "The intensity is that of a rain as long as the time of concentration of the whole path, which depends on this travel time: the two are solved together. The source introduces it as the kinematic wave time of concentration."
+output = { identifier = "t_t", kind = "SheetFlowTravelTime", unit = "MIN", description = "Travel time" }
+inputs = [
+  { identifier = "n", kind = "SheetFlowRoughnessCoefficient", unit = "UNITLESS", description = "Roughness coefficient of Manning for a sheet flow" },
+  { identifier = "L", kind = "SheetFlowLength", unit = "M", description = "Length of the sheet flow" },
+  { identifier = "i", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity of the rain over the time of concentration" },
+  { identifier = "S", kind = "SheetFlowSlope", unit = "UNITLESS", description = "Slope of the surface" },
+]
+coefficients = { a = 6.9 }
+keywords = ["overland flow", "kinematic wave", "velocity method"]
+
+[[formulations.kilgore2024_sheet_flow_travel_time.citations]]
+reference = "kilgore2024_hds2"
+equation = "3.6"
+note = "Pages 37 and 38; 0.93 for feet and inches per hour. The length is 'rarely more than about 300 ft, but most often less than 100 ft' (p. 37)."
+notation = { a = '\alpha' }
+
+[formulations.kilgore2024_time_of_concentration_sum]
+label = "Time of concentration as the sum of travel times"
+expression = "t_s + t_r"
+fixed_units = false
+note = "The source sums any number of segments; here the sheet flow, and all that follows it. The travel time of a segment is its length over the speed of the water."
+output = { identifier = "t_c", kind = "TimeOfConcentration", unit = "MIN", description = "Time of concentration" }
+inputs = [
+  { identifier = "t_s", kind = "SheetFlowTravelTime", unit = "MIN", description = "Travel time of the sheet flow" },
+  { identifier = "t_r", kind = "DownstreamTravelTime", unit = "MIN", description = "Travel time from the end of the sheet flow to the outlet" },
+]
+keywords = ["velocity method", "segment method", "tc"]
+
+[[formulations.kilgore2024_time_of_concentration_sum.citations]]
+reference = "kilgore2024_hds2"
+equation = "3.5"
+note = "Page 37."
+
+[formulations.astee2017_time_of_concentration]
+label = "Time of concentration, type of Kirpich (ASTEE 2017)"
+expression = "a * L ** 0.77 * I ** -0.385"
+fixed_units = true
+note = "The handbook of the NRCS (equation 15A-1, for feet) prints 0.007 for the relation of Kirpich, about 10 % less than the value here once converted."
+output = { identifier = "t_c", kind = "TimeOfConcentration", unit = "MIN", description = "Time of concentration" }
+inputs = [
+  { identifier = "L", kind = "FlowPathLength", unit = "M", description = "Longest path of the water" },
+  { identifier = "I", kind = "FlowPathSlope", unit = "UNITLESS", description = "Mean slope of this path" },
+]
+coefficients = { a = 0.01947 }
+keywords = ["Kirpich", "tc", "urban"]
+assumptions = [
+  { text = "The catchment is like the seven rural watersheds of Tennessee, with well-defined channels and steep slopes, that gave the relation of Kirpich (handbook of the NRCS, p. 15A-1).", names = ["regional_fit"], status = "deduced" },
+]
+
+[[formulations.astee2017_time_of_concentration.citations]]
+reference = "astee2017"
+equation = "17"
+note = "Page 59: 'formulation du type Kirpich', for small catchments, 0.4 to 80 ha, where the water flows mostly in channels."
+
+[formulations.norma_5_2_ic_time_of_concentration]
+label = "Time of concentration (Spain, norm 5.2-IC)"
+expression = "a * L_c ** 0.76 * J_c ** -0.19"
+fixed_units = true
+note = "For the main catchments; the norm has another rule for the platform of a road and its margins. Several paths are tried, the longest time is kept."
+output = { identifier = "t_c", kind = "TimeOfConcentration", unit = "HR", description = "Time of concentration" }
+inputs = [
+  { identifier = "L_c", kind = "FlowPathLength", unit = "KiloM", description = "Length of the channel" },
+  { identifier = "J_c", kind = "FlowPathSlope", unit = "UNITLESS", description = "Mean slope of the channel" },
+]
+coefficients = { a = 0.3 }
+keywords = ["Témez", "tc", "Spain", "road drainage"]
+assumptions = [
+  { text = "The catchment is in Spain: the norm is that of the drainage of its roads.", names = ["regional_fit"], status = "deduced" },
+]
+
+[[formulations.norma_5_2_ic_time_of_concentration.citations]]
+reference = "norma_5_2_ic_2016"
+note = "Section 2.2.2.5, pages 18901 and 18902."
+
+[[formulations.norma_5_2_ic_time_of_concentration.citations.domains]]
+bounds = { t_c = [0.25, inf] }
+criterion = "The formula does not apply to a small main catchment, where it gives a time 'inferior a cero coma veinticinco horas' (p. 18902): the norm then sums the times of the sections of the path."
+
+[formulations.catchment_elongation]
+label = "Elongation of a catchment"
+expression = "L / sqrt(A)"
+fixed_units = false
+output = { identifier = "M", kind = "CatchmentElongation", unit = "UNITLESS", description = "Elongation, 1 when the path is the side of the square of the same area" }
+inputs = [
+  { identifier = "L", kind = "FlowPathLength", unit = "M", description = "Longest path of the water" },
+  { identifier = "A", kind = "Area", unit = "HA", description = "Area of the catchment" },
+]
+keywords = ["shape factor", "Caquot"]
+
+[[formulations.catchment_elongation.citations]]
+reference = "kerloch_maelstaf"
+note = "Page 53; a lower limit of 0.8 is set, p. 60."
+
+[[formulations.catchment_elongation.citations]]
+reference = "astee2017"
+note = "Page 61, with a lower limit of 0.8."
+
+[formulations.caquot_time_of_concentration]
+label = "Time of concentration in the method of Caquot"
+expression = "a * M ** 0.84 * I ** -0.41 * A ** 0.507 * Q ** -0.287"
+fixed_units = true
+note = "The peak discharge it takes depends on it: the two are solved together, and the closed form of the solution is known as the formula of Caquot. For an elongation of 2, the factor 0.28 M^0.84 is 0.50. The mean slope is that of a path of sections of lengths L_k and slopes I_k, (sum L_k / sum(L_k / sqrt(I_k)))^2 (p. 54), not the drop over the length."
+output = { identifier = "t_c", kind = "TimeOfConcentration", unit = "MIN", description = "Time of concentration" }
+inputs = [
+  { identifier = "M", kind = "CatchmentElongation", unit = "UNITLESS", description = "Elongation of the catchment" },
+  { identifier = "I", kind = "FlowPathSlope", unit = "UNITLESS", description = "Mean slope of the longest path of the water" },
+  { identifier = "A", kind = "Area", unit = "HA", description = "Area of the catchment" },
+  { identifier = "Q", kind = "PeakDischarge", unit = "M3-PER-SEC", description = "Peak discharge" },
+]
+coefficients = { a = 0.28 }
+keywords = ["Caquot", "INT 77", "urban", "France", "sewer"]
+
+[[formulations.caquot_time_of_concentration.citations]]
+reference = "kerloch_maelstaf"
+note = "Section 4.3, p. 53, with exponents c = -0.41, d = 0.507 and f = -0.287; the last line of the page rounds the last two to 0.51 and -0.29."
+notation = { Q = 'Q_p' }
+assumptions = [
+  { text = "The catchment is like the urban pilot catchments studied by the university of Montpellier, in France, which give the values (p. 52).", names = ["regional_fit"] },
+]
+
+[[formulations.caquot_time_of_concentration.citations.domains]]
+bounds = { M = [0.8, inf], I = [0.002, 0.05], A = [0, 200] }
+criterion = "The range of the pilot catchments: 200 ha at most, slopes 'comprises entre 0,2 % et 5 %', an elongation of 0.8 at least (p. 57)."
+
+[formulations.rainfall_duration_from_time_of_concentration]
+label = "Duration of the rain that gives the highest peak discharge"
+expression = "t_c"
+fixed_units = false
+note = "It leads from a time of the catchment to one of the rain, and so from the time of concentration to the intensity-duration-frequency relations."
+output = { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration of the rain" }
+inputs = [
+  { identifier = "t_c", kind = "TimeOfConcentration", unit = "HR", description = "Time of concentration" },
+]
+keywords = ["critical duration", "design storm", "rational method", "tc"]
+
+[[formulations.rainfall_duration_from_time_of_concentration.citations]]
+reference = "kilgore2024_hds2"
+note = "Page 38: 'the storm duration equals the time of concentration'."
+assumptions = [
+  { text = "The rain that lasts the time of concentration gives the highest peak discharge for a return period (p. 149).", names = ["rain_lasts_the_time_of_concentration"] },
+]
+
+[[formulations.rainfall_duration_from_time_of_concentration.citations]]
+reference = "norma_5_2_ic_2016"
+note = "Section 2.2.2.1, p. 18896."
+
+# --- Peak discharge ---------------------------------------------------
+
+[formulations.rational_method_peak_discharge]
+label = "Peak discharge, rational method"
+expression = "C * I * A"
+fixed_units = false
+note = "Printed with a divisor for units: 360 for m3/s, mm/h and hectares; 1.0 for ft3/s, in/h and acres, rounded from 0.992."
+output = { identifier = "Q", kind = "PeakDischarge", unit = "M3-PER-SEC", description = "Peak discharge" }
+inputs = [
+  { identifier = "C", kind = "RunoffCoefficient", unit = "UNITLESS", description = "Runoff coefficient" },
+  { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity of the rain over the time of concentration" },
+  { identifier = "A", kind = "Area", unit = "HA", description = "Area of the catchment" },
+]
+keywords = ["rational formula", "Kuichling", "storm drain", "peak flow"]
+
+[[formulations.rational_method_peak_discharge.citations]]
+reference = "kilgore2024_hec22"
+equation = "4.1"
+note = "Pages 23 to 25."
+assumptions = [
+  "The rain has the same intensity over the whole catchment (p. 24).",
+  { text = "The whole catchment contributes at the peak, and the rain is uniform over a time equal to the time of concentration (p. 24).", names = ["rain_lasts_the_time_of_concentration"] },
+  { text = "The peak discharge is as frequent as the rainfall intensity (p. 24).", names = ["same_return_period_for_rain_and_discharge"] },
+  "The runoff coefficient is the same for all storms, whatever their return period (p. 24).",
+]
+
+[[formulations.rational_method_peak_discharge.citations.domains]]
+bounds = { A = [0, 80] }
+criterion = "'drainage areas smaller than 200 ac (80 ha)', because of the assumptions (p. 25)."
+
+[[formulations.rational_method_peak_discharge.citations]]
+reference = "astee2017"
+equation = "18"
+note = "Page 59; for simple catchments of a few tens of hectares, rather impervious (p. 60)."
+notation = { C = 'C_r', I = 'i', A = 'S' }
+
+[formulations.norma_5_2_ic_mean_rainfall_intensity]
+label = "Mean rainfall intensity from the rain of the day (Spain, norm 5.2-IC)"
+expression = "P_d * K_A / t_d * F_a"
+fixed_units = false
+note = "The product P_d K_A / 24 h is the 'intensidad media diaria corregida' I_d of the norm. The norm takes for the factor the larger of F_a and of F_b, the ratio read on the curves of a nearby gauge."
+output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration of the factor" }
+inputs = [
+  { identifier = "P_d", kind = "MaximumDailyRainfallDepth", unit = "MilliM", description = "Rain of the day, averaged over the catchment, for the return period" },
+  { identifier = "K_A", kind = "ArealReductionFactor", unit = "UNITLESS", description = "Reduction factor for the area of the catchment" },
+  { identifier = "F_a", kind = "RainfallIntensityRatio", unit = "UNITLESS", description = "Intensity over the duration over that of the day" },
+]
+coefficients = { t_d = { value = 24, unit = "HR", unit_basis = "added", note = "The hours of the day: the source divides by 24 and gives mm/h." } }
+keywords = ["Témez", "Spain", "road drainage", "design rainfall"]
+
+[[formulations.norma_5_2_ic_mean_rainfall_intensity.citations]]
+reference = "norma_5_2_ic_2016"
+note = "Sections 2.2.2.1 and 2.2.2.2, p. 18896 and 18897, the two equations put together."
+notation = { F_a = 'F_{int}' }
+
+[formulations.norma_5_2_ic_runoff_coefficient]
+label = "Runoff coefficient from the rain of the day (Spain, norm 5.2-IC)"
+expression = "piecewise((0, P_d * K_A <= P_0), ((P_d * K_A / P_0 - 1) * (P_d * K_A / P_0 + 23) / (P_d * K_A / P_0 + 11) ** 2, P_d * K_A > P_0))"
+fixed_units = false
+note = "The threshold is that of the tables of the norm times a corrector by region and return period (section 2.2.3.2)."
+output = { identifier = "C", kind = "RunoffCoefficient", unit = "UNITLESS", description = "Runoff coefficient" }
+inputs = [
+  { identifier = "P_d", kind = "MaximumDailyRainfallDepth", unit = "MilliM", description = "Rain of the day, averaged over the catchment, for the return period" },
+  { identifier = "K_A", kind = "ArealReductionFactor", unit = "UNITLESS", description = "Reduction factor for the area of the catchment" },
+  { identifier = "P_0", kind = "InitialAbstraction", unit = "MilliM", description = "Runoff threshold, corrected" },
+]
+keywords = ["Témez", "Spain", "road drainage", "umbral de escorrentía"]
+
+[[formulations.norma_5_2_ic_runoff_coefficient.citations]]
+reference = "norma_5_2_ic_2016"
+note = "Section 2.2.3.1, p. 18903."
+
+[formulations.norma_5_2_ic_uniformity_coefficient]
+label = "Coefficient of the uniformity of the rain in time (Spain, norm 5.2-IC)"
+expression = "1 + t_c ** 1.25 / (t_c ** 1.25 + a)"
+fixed_units = true
+output = { identifier = "K_t", kind = "RainfallUniformityCoefficient", unit = "UNITLESS", description = "Coefficient of uniformity" }
+inputs = [
+  { identifier = "t_c", kind = "TimeOfConcentration", unit = "HR", description = "Time of concentration" },
+]
+coefficients = { a = 14 }
+keywords = ["Témez", "Spain", "road drainage"]
+assumptions = [
+  { text = "The rain falls in Spain: the norm is that of the drainage of its roads.", names = ["regional_fit"], status = "deduced" },
+]
+
+[[formulations.norma_5_2_ic_uniformity_coefficient.citations]]
+reference = "norma_5_2_ic_2016"
+note = "Section 2.2.5, p. 18917."
+
+[formulations.norma_5_2_ic_peak_discharge]
+label = "Peak discharge, rational method with the uniformity of the rain (Spain, norm 5.2-IC)"
+expression = "I * C * A * K_t"
+fixed_units = false
+note = "Printed with a divisor of 3.6 for mm/h and km2. For a homogeneous catchment; the norm sums the parts of another, and has a method of its own for the small catchments of the Levante and of the southeast beyond a return period of 25 years (section 2.3)."
+output = { identifier = "Q", kind = "PeakDischarge", unit = "M3-PER-SEC", description = "Peak discharge" }
+inputs = [
+  { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity of the rain over the time of concentration" },
+  { identifier = "C", kind = "RunoffCoefficient", unit = "UNITLESS", description = "Mean runoff coefficient" },
+  { identifier = "A", kind = "Area", unit = "KiloM2", description = "Area of the catchment" },
+  { identifier = "K_t", kind = "RainfallUniformityCoefficient", unit = "UNITLESS", description = "Coefficient of uniformity" },
+]
+keywords = ["Témez", "rational formula", "Spain", "road drainage", "peak flow"]
+
+[[formulations.norma_5_2_ic_peak_discharge.citations]]
+reference = "norma_5_2_ic_2016"
+note = "Section 2.2.1, p. 18895."
+notation = { Q = 'Q_T' }
+assumptions = [
+  { text = "The rain lasts the time of concentration (p. 18895).", names = ["rain_lasts_the_time_of_concentration"] },
+  { text = "The peak discharge has the return period of the rainfall intensity (p. 18895).", names = ["same_return_period_for_rain_and_discharge"] },
+]
+
+[[formulations.norma_5_2_ic_peak_discharge.citations.domains]]
+bounds = { A = [0, 50] }
+criterion = "The norm keeps the method for catchments 'de área inferior a cincuenta kilómetros cuadrados' (p. 18893)."
+
+[formulations.caquot_peak_discharge]
+label = "Peak discharge in the method of Caquot"
+expression = "C * i * A ** (1 - e) / (360 * k)"
+fixed_units = true
+note = "Printed with a divisor of 6 for an intensity in mm/min. The power of the area lowers the rain, not the same everywhere; k joins the ratio of the mean discharge to the peak and the water stored on the surfaces and in the network. The source finds the result known to 20 to 40 % (p. 58)."
+output = { identifier = "Q", kind = "PeakDischarge", unit = "M3-PER-SEC", description = "Peak discharge" }
+inputs = [
+  { identifier = "C", kind = "RunoffCoefficient", unit = "UNITLESS", description = "Runoff coefficient, the part of the area that is impervious and tied to the network" },
+  { identifier = "i", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity of the rain over the time of concentration" },
+  { identifier = "A", kind = "Area", unit = "HA", description = "Area of the catchment" },
+]
+coefficients = { e = 0.05, k = 1.1 }
+keywords = ["Caquot", "INT 77", "urban", "France", "sewer", "peak flow"]
+assumptions = [
+  { text = "The peak discharge has the return period of the rainfall it is computed from.", names = ["same_return_period_for_rain_and_discharge"], status = "deduced" },
+]
+
+[[formulations.caquot_peak_discharge.citations]]
+reference = "kerloch_maelstaf"
+note = "Pages 51 to 53."
+notation = { Q = 'Q_p', i = '\bar{i}_M', e = '\varepsilon', k = '(\beta + \delta)' }
+assumptions = [
+  { text = "The depth of rain is the largest over the time of concentration (p. 51).", names = ["rain_lasts_the_time_of_concentration"] },
+  { text = "The storage and the reduction by the area are those of the urban pilot catchments studied by the university of Montpellier, in France (p. 52).", names = ["regional_fit"] },
+]
+
+[[formulations.caquot_peak_discharge.citations.domains]]
+bounds = { C = [0.2, 1], A = [0, 200] }
+criterion = "The range of the pilot catchments: 200 ha at most, a runoff coefficient 'entre 0,20 et 1' (p. 57)."
+
+# --- Triangular hydrograph --------------------------------------------
+
+[formulations.nrcs2007_unit_rainfall_duration]
+label = "Duration of the excess rainfall of the unit hydrograph, SCS"
+expression = "c * T_c"
+fixed_units = false
+note = "About 0.2 times the time to peak; the source accepts a small variation, up to 0.25 times (p. 16A-3)."
+output = { identifier = "D", kind = "ExcessRainfallDuration", unit = "HR", description = "Duration of the unit excess rainfall" }
+inputs = [
+  { identifier = "T_c", kind = "TimeOfConcentration", unit = "HR", description = "Time of concentration" },
+]
+coefficients = { c = 0.133 }
+keywords = ["SCS", "NRCS", "unit hydrograph"]
+
+[[formulations.nrcs2007_unit_rainfall_duration.citations]]
+reference = "nrcs2007_neh630_ch16"
+equation = "16A-13"
+note = "Page 16A-3."
+notation = { D = '\Delta D' }
+
+[formulations.nrcs2007_time_to_peak]
+label = "Time to peak from the duration of the excess rainfall and the lag"
+expression = "D / 2 + L"
+fixed_units = false
+output = { identifier = "T_p", kind = "TimeToPeak", unit = "HR", description = "Time to peak" }
+inputs = [
+  { identifier = "D", kind = "ExcessRainfallDuration", unit = "HR", description = "Duration of the unit excess rainfall" },
+  { identifier = "L", kind = "CatchmentLagTime", unit = "HR", description = "Lag of the catchment" },
+]
+keywords = ["SCS", "NRCS", "unit hydrograph", "rise time"]
+
+[[formulations.nrcs2007_time_to_peak.citations]]
+reference = "nrcs2007_neh630_ch16"
+equation = "16A-7"
+note = "Page 16A-2."
+notation = { D = '\Delta D' }
+
+[formulations.nrcs2007_triangular_peak_discharge]
+label = "Peak discharge of the triangular hydrograph, SCS"
+expression = "K * A * Q / T_p"
+fixed_units = false
+note = "Printed 484 A Q/T_p for ft3/s, square miles, inches and hours: 484 is 645.33, a change of units, times 0.75. The factor 484 is 'known to vary from about 600 in steep terrain to 100 or less in flat, swampy country' (p. 16A-2)."
+output = { identifier = "q_p", kind = "PeakDischarge", unit = "M3-PER-SEC", description = "Peak discharge" }
+inputs = [
+  { identifier = "A", kind = "Area", unit = "KiloM2", description = "Area of the catchment" },
+  { identifier = "Q", kind = "DirectRunoffDepth", unit = "MilliM", description = "Depth of direct runoff" },
+  { identifier = "T_p", kind = "TimeToPeak", unit = "HR", description = "Time to peak" },
+]
+coefficients = { K = 0.75 }
+keywords = ["SCS", "NRCS", "unit hydrograph", "peak rate factor", "peak flow"]
+
+[[formulations.nrcs2007_triangular_peak_discharge.citations]]
+reference = "nrcs2007_neh630_ch16"
+equation = "16A-5"
+note = "Page 16A-2, with K = 0.75; equation 16A-6 puts the numbers together."
+assumptions = [
+  "The hydrograph is a triangle whose fall lasts 1.67 times its rise (p. 16A-2).",
+]
+
+# --- Systems ----------------------------------------------------------
+
+[systems.nrcs_peak_discharge]
+label = "Peak discharge from the curve number and the shape of the catchment, SCS"
+equations = [
+  { formulation = "nrcs2004_retention_from_curve_number" },
+  { formulation = "nrcs2010_time_of_concentration" },
+  { formulation = "nrcs2010_lag_from_time_of_concentration" },
+  { formulation = "nrcs2007_unit_rainfall_duration" },
+  { formulation = "nrcs2007_time_to_peak" },
+  { formulation = "nrcs2007_triangular_peak_discharge" },
+]
+reference = "nrcs2007_neh630_ch16"
+note = "The steps of appendix 16A, the time of concentration being that of chapter 15. The depth of runoff Q is that of the unit hydrograph, 1 in, or that of a burst of rain as short as D: a longer storm is a sum of such hydrographs, which the system does not make."
+
+[systems.norma_5_2_ic_peak_discharge_chain]
+label = "Peak discharge from the rain of the day (Spain, norm 5.2-IC)"
+equations = [
+  { formulation = "norma_5_2_ic_areal_reduction_factor" },
+  { formulation = "norma_5_2_ic_time_of_concentration" },
+  { formulation = "rainfall_duration_from_time_of_concentration" },
+  { formulation = "norma_5_2_ic_intensity_factor" },
+  { formulation = "norma_5_2_ic_mean_rainfall_intensity" },
+  { formulation = "norma_5_2_ic_runoff_coefficient" },
+  { formulation = "norma_5_2_ic_uniformity_coefficient" },
+  { formulation = "norma_5_2_ic_peak_discharge" },
+]
+reference = "norma_5_2_ic_2016"
+note = "The whole of section 2.2 for a homogeneous catchment. The intensity factor is that of the torrentiality index, F_a; where the norm has the curves of a nearby gauge, it takes the larger of the two."
+
+[systems.rational_method_with_sheet_flow]
+label = "Peak discharge by the rational method, with a sheet flow that depends on the rain"
+equations = [
+  { formulation = "kilgore2024_sheet_flow_travel_time" },
+  { formulation = "kilgore2024_time_of_concentration_sum", bind = { t_s = "t_t" } },
+  { formulation = "rainfall_duration_from_time_of_concentration" },
+  { formulation = "ram_babu2006_intensity_general", bind = { I = "i" } },
+  { formulation = "rational_method_peak_discharge", bind = { I = "i" } },
+]
+start = { i = "K * T ** a / ((t_r + 6.9 * (n * L) ** 0.6 / ((10 * K * T ** a / (t_r / 60 + b + 0.1) ** d) ** 0.4 * S ** 0.3)) / 60 + b) ** d" }
+reference = "kilgore2024_hds2"
+note = "The iteration of p. 38 and of example 3.2: the rain lasts the time of concentration, which depends on its intensity. The source reads the intensity on the curves of the place; here a general form stands for them, with the coefficients of the place. The first guess is one pass of the equations from a sheet flow of 0.1 h."
+
+[systems.caquot_peak_discharge_system]
+label = "Peak discharge of an urban catchment, method of Caquot"
+equations = [
+  { formulation = "caquot_time_of_concentration" },
+  { formulation = "rainfall_duration_from_time_of_concentration", bind = { t = "d" } },
+  { formulation = "astee2017_montana_intensity", bind = { I = "i" } },
+  { formulation = "caquot_peak_discharge" },
+]
+start = { Q = "C * a * A ** 0.95 / 6.6 * (0.28 * M ** 0.84 * I ** -0.41 * A ** 0.507 * (0.1 * C * A) ** -0.287) ** -b" }
+reference = "kerloch_maelstaf"
+note = "Its closed solution is the formula of Caquot, whose coefficients the source gives for three regions of France; here those of Montana, a and b, are inputs. They are written for a depth in mm and minutes, with b counted positive, where the source prints it negative. The first guess is one pass of the equations from 0.1 m3/s per hectare of impervious area."
