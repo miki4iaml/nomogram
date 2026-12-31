@@ -462,3 +462,10 @@ composition = { outer = "kothyari1990_intensity_india", inner = { T = "chow1953_
     ]
     with pytest.raises(CatalogError, match="PartialSeriesReturnPeriod"):
         load_catalog(texts)
+
+
+def test_a_frequency_factor_does_not_stand_for_the_enveloping_one() -> None:
+    """The one of a return period does not give the probable maximum rain."""
+    inputs = F["wmo2009_probable_maximum_precipitation"].inputs
+    assert "EnvelopingFrequencyFactor" in {variable.kind for variable in inputs}
+    assert not feeds("FrequencyFactor", "EnvelopingFrequencyFactor")

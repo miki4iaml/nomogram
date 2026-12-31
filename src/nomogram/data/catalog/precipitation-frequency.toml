@@ -144,6 +144,15 @@ container = "Massachusetts Institute of Technology, Ralph M. Parsons Laboratory,
 status = "to-confirm"
 note = "Not read; cited after Asquith (1999)."
 
+[references.koutsoyiannis_xanthopoulos1999]
+authors = "Koutsoyiannis, D.; Xanthopoulos, T."
+year = 1999
+title = "Engineering Hydrology"
+container = "National Technical University of Athens, 3rd edition, in Greek"
+doi = "10.13140/RG.2.1.4856.0888"
+status = "to-confirm"
+note = "Not read; cited through Koutsoyiannis and Iliopoulou (2022)."
+
 [references.koutsoyiannis_iliopoulou2022]
 authors = "Koutsoyiannis, D.; Iliopoulou, T."
 year = 2022
@@ -177,7 +186,7 @@ year = 2009
 title = "Manual on Estimation of Probable Maximum Precipitation (PMP)"
 container = "WMO-No. 1045"
 status = "verified"
-note = "Page 66 read; worked example of table 4.1 recomputed."
+note = "Pages 65, 66, 71 and 72 read; worked example of table 4.1 recomputed."
 
 # --- Quantity kinds ---------------------------------------------------
 
@@ -338,7 +347,7 @@ description = "Mean rainfall intensity over a duration over that of the day, for
 [kinds.MaximumDailyRainfallDepth]
 label = "Maximum Daily Rainfall Depth"
 specialization_of = "RainfallDepth"
-description = "Largest depth of rain of a day that begins at a fixed hour, for a return period. A little less, on average, than the largest of any 24 hours."
+description = "Largest depth of rain of a day that begins at a fixed hour, for a return period. Less, by about a tenth on average, than the largest of any 24 hours."
 
 [kinds.MeanOfAnnualMaximumRainfallDepth]
 label = "Mean of the Annual Maximum Rainfall Depths"
@@ -356,6 +365,11 @@ description = "Standard deviation, over the years, of the largest depth of rain 
 label = "Probable Maximum Precipitation"
 specialization_of = "PrecipitationDepth"
 description = "Greatest depth of precipitation held to be possible over a place for a duration. It has no return period."
+
+[kinds.EnvelopingFrequencyFactor]
+label = "Enveloping Frequency Factor"
+specialization_of = "DimensionlessRatio"
+description = "Number of standard deviations added to the mean of the annual maxima to envelop the largest rains observed over many stations. It has no return period, unlike the frequency factor."
 
 [kinds.ArealReductionFactor]
 label = "Areal Reduction Factor"
@@ -1070,12 +1084,12 @@ notation = { r = '\frac{I_1}{I_d}' }
 label = "Rainfall depth by duration, form of Montana"
 expression = "a * d ** (1 - b)"
 fixed_units = true
-note = "a and b are those of a station, a return period and a range of durations, two ranges at least from 5 min to 24 h: outside theirs, the depth may be far off, the source warns."
+note = "a and b are those of a station, a return period and a range of durations: at least two sets, one from 5 min to 1 or 2 h, another beyond. Outside its range, a set may give a depth far off, the source warns."
 output = { identifier = "H", kind = "MaximumRainfallDepth", unit = "MilliM", description = "Depth of rain over the duration" }
 inputs = [
   { identifier = "d", kind = "RainfallDuration", unit = "MIN", description = "Duration" },
-  { identifier = "a", kind = "IntensityDurationFrequencyCoefficient", unit = "UNITLESS", description = "Coefficient of the return period, for mm and minutes" },
-  { identifier = "b", kind = "DurationExponent", unit = "UNITLESS", description = "Exponent of the return period" },
+  { identifier = "a", kind = "IntensityDurationFrequencyCoefficient", unit = "UNITLESS", description = "Coefficient, for one return period, for mm and minutes" },
+  { identifier = "b", kind = "DurationExponent", unit = "UNITLESS", description = "Exponent of the duration, for one return period" },
 ]
 keywords = ["IDF", "intensity-duration-frequency", "DDF", "Montana", "France"]
 
@@ -1092,8 +1106,8 @@ note = "With the coefficients of the depth, for mm and minutes, not those of an 
 output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
 inputs = [
   { identifier = "d", kind = "RainfallDuration", unit = "MIN", description = "Duration" },
-  { identifier = "a", kind = "IntensityDurationFrequencyCoefficient", unit = "UNITLESS", description = "Coefficient of the return period, for mm and minutes" },
-  { identifier = "b", kind = "DurationExponent", unit = "UNITLESS", description = "Exponent of the return period" },
+  { identifier = "a", kind = "IntensityDurationFrequencyCoefficient", unit = "UNITLESS", description = "Coefficient, for one return period, for mm and minutes" },
+  { identifier = "b", kind = "DurationExponent", unit = "UNITLESS", description = "Exponent of the duration, for one return period" },
 ]
 keywords = ["IDF", "intensity-duration-frequency", "Montana", "France"]
 
@@ -1120,11 +1134,15 @@ equation = "1"
 note = "Page 2, after Rashid et al. (2012), who take it from the India Meteorological Department."
 notation = { P_24 = 'P_{24}' }
 
+[[formulations.al_mamun2018_depth_one_third_rule.citations.domains]]
+bounds = { t = [0, 24] }
+criterion = "The rule serves the 'short-duration (<24 h)' rain (p. 2)."
+
 [formulations.hershfield1961_24_hour_depth_from_day]
 label = "Rain of any 24 hours from that of the observational day"
 expression = "c * P_d"
 fixed_units = false
-note = "The same factor leads from the clock hour to any 60 minutes, for that duration."
+note = "The same factor leads from the clock hour to any 60 minutes. It is not for the largest 24 consecutive clock hours, about 1 % below the largest 1440 minutes (p. 1)."
 output = { identifier = "P", kind = "MaximumRainfallDepth", unit = "MilliM", description = "Largest rain of 1440 consecutive minutes, for the same return period" }
 inputs = [
   { identifier = "P_d", kind = "MaximumDailyRainfallDepth", unit = "MilliM", description = "Largest rain of an observational day" },
@@ -1177,7 +1195,7 @@ criterion = "The curves it fits: 'areas ranging from 0 to 400 square miles (mi2)
 label = "Areal reduction factor of the rain (Koutsoyiannis and Xanthopoulos 1999)"
 expression = "max(m, 1 - a * A ** (0.36 - 0.01 * ln(A)) / k ** 0.35)"
 fixed_units = true
-note = "The source reports that results from the eastern and the western United States agree with it."
+note = "The source reports that results from the eastern and the western United States agree with it, and that it could serve in other regions."
 output = { identifier = "ARF", kind = "ArealReductionFactor", unit = "UNITLESS", description = "Areal reduction factor" }
 inputs = [
   { identifier = "A", kind = "Area", unit = "KiloM2", description = "Area" },
@@ -1202,17 +1220,24 @@ assumptions = [
 bounds = { A = [1, 30000], k = [0.016666666666666666, 600] }
 criterion = "Range of the tables it fits: '1 to 30 000 km2' and '1 min to 25 days' (p. 20)."
 
+[[formulations.koutsoyiannis_xanthopoulos1999_areal_reduction_factor.citations]]
+reference = "koutsoyiannis_xanthopoulos1999"
+note = "Page 54, not read."
+
 [formulations.norma_5_2_ic_areal_reduction_factor]
 label = "Areal reduction factor of the rain (Spain, norm 5.2-IC)"
 expression = "piecewise((1, A < 1), (1 - ln(A) / (c * ln(10)), A >= 1))"
 fixed_units = true
-note = "It applies to the rain of the day, whatever the duration of the storm."
+note = "It applies to the rain of the day already averaged over the catchment (p. 18897), whatever the duration of the storm: it stands for the rain not falling everywhere at once."
 output = { identifier = "K_A", kind = "ArealReductionFactor", unit = "UNITLESS", description = "Areal reduction factor" }
 inputs = [
   { identifier = "A", kind = "Area", unit = "KiloM2", description = "Area of the catchment" },
 ]
 coefficients = { c = 15 }
 keywords = ["ARF", "Spain", "road drainage"]
+assumptions = [
+  { text = "The rain falls in Spain: the norm is that of the drainage of its roads.", status = "deduced" },
+]
 
 [[formulations.norma_5_2_ic_areal_reduction_factor.citations]]
 reference = "norma_5_2_ic_2016"
@@ -1222,12 +1247,12 @@ note = "Section 2.2.2.3, p. 18898, 1 - log10(A)/15."
 label = "Probable maximum precipitation, statistical method of Hershfield"
 expression = "x_m + K_m * s"
 fixed_units = false
-note = "K_m depends on the duration and on the mean, 20 at most on the figure; the source adjusts the mean and the standard deviation for the largest value and the length of the series by graphs, and the result for a fixed interval of observation."
+note = "K_m depends on the duration and on the mean, 20 at most on the figure; the source adjusts the mean and the standard deviation for the largest value and the length of the series by graphs, and the result for a fixed interval of observation. Mostly for quick estimates over basins of about 1000 km2 at most (p. 65). K_m may be too high for some regions and too low for others, up to 25 and 30 in later studies; the result tends to be lower than that of the meteorological methods (p. 72)."
 output = { identifier = "X_m", kind = "ProbableMaximumPrecipitation", unit = "MilliM", description = "Probable maximum precipitation at a point" }
 inputs = [
   { identifier = "x_m", kind = "MeanOfAnnualMaximumRainfallDepth", unit = "MilliM", description = "Mean of the annual maxima, adjusted" },
   { identifier = "s", kind = "StandardDeviationOfAnnualMaximumRainfallDepth", unit = "MilliM", description = "Standard deviation of the annual maxima, adjusted" },
-  { identifier = "K_m", kind = "FrequencyFactor", unit = "UNITLESS", description = "Number of standard deviations, read on figure 4.1" },
+  { identifier = "K_m", kind = "EnvelopingFrequencyFactor", unit = "UNITLESS", description = "Number of standard deviations, read on figure 4.1" },
 ]
 keywords = ["PMP", "Hershfield", "frequency factor"]
 
@@ -1237,5 +1262,5 @@ equation = "4.2"
 note = "Page 66, where the output is printed X_t."
 notation = { x_m = '\bar{X}_n', s = 'S_n' }
 assumptions = [
-  "The largest depth possible is a number of standard deviations above the mean, the largest number observed at some 2700 stations (p. 66).",
+  "The largest depth possible is a number of standard deviations above the mean, the largest number observed at some 2700 stations, 90 % of them in the United States (p. 65 and 66).",
 ]
