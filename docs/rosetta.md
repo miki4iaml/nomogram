@@ -282,6 +282,7 @@ defines one, a sibling of the look-alikes
 | attenuation, specific attenuation | decibels per length, the decimal logarithm of a ratio of powers; the extinction coefficient takes the natural one, 0.230 times as large in the same unit of length | radio propagation, ITU-R P.838 | `SpecificAttenuationByRain` | dB/km | ITU-R P.838-3 (2005) |
 | rain rate, rainfall intensity | depth of water per unit of time, 1 mm/h for 1 kg m⁻² h⁻¹; CF has both the rate and the mass flux, `rainfall_flux` | meteorology, hydrology | `RainfallRate` | mm/h | CF standard name table |
 | mean diameter (of raindrops) | weighted by the mass, D_m, or the diameter that halves the water, D₀; 9 % apart for an exponential distribution | cloud physics, radar | `RaindropMassWeightedMeanDiameter`, `RaindropMedianVolumeDiameter` | mm | Steiner et al. (2004), eq. 9 and 10 |
+| VIL, vertically integrated liquid | rain water of a column, from the reflectivity of a radar; not the liquid water path of a cloud, whose droplets such a radar does not see | radar meteorology | `VerticallyIntegratedLiquid` | kg/m² | Stumpf et al. (2004), eq. 1 |
 | phase angle | deviation of a scattered ray, 0 forward | scattering | `ScatteringAngle` | rad | Henyey and Greenstein (1941), p. 76 |
 | phase angle | angle between the Earth and the Sun seen from the Moon, 0 at the full Moon | astronomy | `LunarPhaseAngle` | rad | Krisciunas and Schaefer (1991), p. 1034 |
 | obscuration (of a solar eclipse) | part of the area of the solar disk hidden, not of its diameter, which is the magnitude of the eclipse | astronomy | `SolarEclipseObscuration` | 1 | IFS CY50R1, Part IV, eq. 2.104 (f_eclip) |
@@ -422,7 +423,9 @@ too, but that the wind blows *from* (WMO-No. 8).
 The formulas of the Sun and of the Moon give positions seen from the
 centre of the Earth. The parallax lowers a body near the horizon by
 0.0024° for the Sun, negligible here, and by about 1° for the Moon. The
-sidereal time takes UT1. UTC is kept within 0.9 s of it, 0.004° of hour
+sidereal time takes UT1; that of the IERS adds the precession, which
+counts the Terrestrial Time, to the Earth rotation angle, which does not
+start from the equinox. UTC is kept within 0.9 s of it, 0.004° of hour
 angle, until 20 May 2027; the leap seconds then stop (28th CGPM, 2026),
 and the difference may grow. The equinox of the date is the mean one in
 the sidereal time of the catalogue; the true one, with the nutation, is

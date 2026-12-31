@@ -68,6 +68,16 @@ specialization_of = "HourAngle"
 bounds = { low = 0, high = 180, unit = "DEG", criterion = "From no daylight, 0, to no night, 180 degrees." }
 description = "Hour angle of the Sun when its centre sets, without refraction; sunrise is at its opposite. The refraction and the radius of the disk delay the sunset observed, at a zenith angle of about 90.83 degrees."
 
+[kinds.EarthRotationAngle]
+label = "Earth Rotation Angle"
+specialization_of = "PlaneAngle"
+description = "Angle, along the equator of date, from the celestial to the terrestrial intermediate origin: the rotation of the Earth on itself, proportional to the time UT1. Not the sidereal time, which counts from the equinox, that precession moves."
+
+[kinds.GreenwichMeanSiderealTime]
+label = "Greenwich Mean Sidereal Time"
+specialization_of = "PlaneAngle"
+description = "Hour angle at Greenwich of the mean equinox of date, as an angle, 15 degrees per hour. The apparent sidereal time counts from the true equinox, with the nutation."
+
 [kinds.MeanAnomaly]
 label = "Mean Anomaly"
 specialization_of = "PlaneAngle"
@@ -732,6 +742,43 @@ reference = "allen1998_ch3"
 equation = "32, 33"
 
 # --- Hour angle -------------------------------------------------------
+
+[formulations.iers2010_earth_rotation_angle]
+label = "Earth rotation angle (IERS Conventions 2010)"
+expression = "2 * pi * (E_0 + E_1 * n)"
+fixed_units = true
+note = "The definition of the time UT1. Not reduced to one turn: only its sine and cosine have a meaning until a multiple of 2 pi is taken away."
+output = { identifier = "theta", kind = "EarthRotationAngle", unit = "RAD", description = "Earth rotation angle" }
+inputs = [
+  { identifier = "n", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0, in UT1, the fraction of the day included" },
+]
+coefficients = { E_0 = 0.7790572732640, E_1 = 1.00273781191135448 }
+keywords = ["ERA", "UT1", "rotation of the Earth"]
+
+[[formulations.iers2010_earth_rotation_angle.citations]]
+reference = "iers_tn36"
+equation = "5.14"
+note = "Page 52, after Capitaine et al. (2000)."
+notation = { theta = '\mathrm{ERA}', n = 'T_u' }
+
+[formulations.iers2010_greenwich_mean_sidereal_time]
+label = "Greenwich mean sidereal time (IERS Conventions 2010)"
+expression = "theta + pi / 648000 * (G_0 + G_1 * (n_TT / 36525) + G_2 * (n_TT / 36525) ** 2 - G_3 * (n_TT / 36525) ** 3 - G_4 * (n_TT / 36525) ** 4 - G_5 * (n_TT / 36525) ** 5)"
+fixed_units = true
+note = "The rotation of the Earth, in UT1, and the precession, in Terrestrial Time; with UT1 in its place, the angle changes by 0.0001 seconds of arc. The source counts the time in Julian centuries of 36525 days and the precession in seconds of arc. Not reduced to one turn."
+output = { identifier = "GMST", kind = "GreenwichMeanSiderealTime", unit = "RAD", description = "Greenwich mean sidereal time" }
+inputs = [
+  { identifier = "theta", kind = "EarthRotationAngle", unit = "RAD", description = "Earth rotation angle" },
+  { identifier = "n_TT", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0, in Terrestrial Time" },
+]
+coefficients = { G_0 = 0.014506, G_1 = 4612.156534, G_2 = 1.3915817, G_3 = 4.4e-7, G_4 = 2.9956e-5, G_5 = 3.68e-8 }
+keywords = ["GMST", "sidereal time", "precession"]
+
+[[formulations.iers2010_greenwich_mean_sidereal_time.citations]]
+reference = "iers_tn36"
+equation = "5.32"
+note = "Page 61, after Capitaine et al. (2003)."
+notation = { GMST = '\mathrm{GMST}', theta = '\mathrm{ERA}', n_TT = 'n_\mathrm{TT}' }
 
 [formulations.wmo_hour_angle]
 label = "Hour angle from the sidereal time (Astronomical Almanac, WMO-No. 8)"

@@ -129,6 +129,35 @@ def test_the_general_rains_of_kelkar(
     assert part == pytest.approx(1 - math.exp(-1), abs=5e-3)
 
 
+def test_the_median_diameter_of_kelkar() -> None:
+    # Page 559, against the median of the form of Best, with n of table 2.
+    for rate, n in ((5.1, 4.0), (12, 3.67), (34, 3.43)):
+        median = value("kelkar1961_median_volume_diameter", "mm", R=Q_(rate, MM_H))
+        assert median == pytest.approx(0.8 * rate**0.27)
+        scale = value("kelkar1961_diameter_scale", "mm", R=Q_(rate, MM_H))
+        assert median == pytest.approx(math.log(2) ** (1 / n) * scale, rel=0.2)
+
+
+def test_the_distribution_of_waldvogel() -> None:
+    # Spectrum c of table 2: W = 381 mm3/m3, Z = 8306 mm6/m3.
+    water, z = Q_(0.381, "g/m^3"), Q_(8306, MM6_M3)
+    slope = value("waldvogel1974_slope", "1/mm", M=water, Z=z)
+    assert slope == pytest.approx(2.2, abs=0.05)
+    assert slope == pytest.approx(6.12 * (381 / 8306) ** (1 / 3), rel=1e-3)
+    name = "waldvogel1974_number_in_class"
+    start = value(name, "1/m^3", M=water, Z=z, D=Q_(0, "mm"), dD=Q_(1, "mm"))
+    assert start == pytest.approx(2790, rel=5e-3)
+    # The distribution gives back its water and its reflectivity factor.
+    diameters = np.arange(WIDTH / 2, 30, WIDTH)
+    found = F[name].evaluate(
+        M=water, Z=z, D=Q_(diameters, "mm"), dD=Q_(WIDTH, "mm"), outside="ignore"
+    )
+    numbers = np.asarray(found.to("1/m^3").magnitude)
+    volume = np.sum(numbers * diameters**3) * math.pi / 6
+    assert volume == pytest.approx(381, rel=1e-4)
+    assert np.sum(numbers * diameters**6) == pytest.approx(8306, rel=1e-4)
+
+
 @pytest.mark.parametrize("mu", [0.0, 3.0])
 def test_the_mean_and_the_median_diameters(mu: float) -> None:
     slope = 2.5
@@ -163,6 +192,14 @@ def test_the_shapes_of_raindrops() -> None:
     joined = ratio("beard_chuang1987", 4.4)
     assert ratio("andsager1999", 4.4) == pytest.approx(joined, abs=0.01)
     assert math.isnan(ratio("andsager1999", 0.5))
+    # Thurai et al. (2007): spheres, then two fits that meet at 1.5 mm.
+    assert ratio("thurai2007", 0.5) == 1
+    assert ratio("thurai2007", 1) == pytest.approx(0.9861)
+    assert ratio("thurai2007", 1.499) == pytest.approx(
+        ratio("thurai2007", 1.5), abs=0.004
+    )
+    assert ratio("thurai2007", 4) == pytest.approx(0.7897, abs=1e-4)
+    assert math.isnan(ratio("thurai2007", 11))
 
 
 # --- Weather radar ----------------------------------------------------
@@ -228,6 +265,11 @@ def test_the_radar_equation() -> None:
         ("fmh11_winter_stratiform_east_z_r", 130, 2.0),
         ("fmh11_winter_stratiform_west_z_r", 75, 2.0),
         ("fmh11_snow_z_r", 2000, 2.0),
+        ("thompson2015_tropical_ocean_z_r", 216, 1.39),
+        ("thompson2015_tropical_ocean_convective_z_r", 126, 1.46),
+        ("thompson2015_tropical_ocean_stratiform_z_r", 291, 1.55),
+        ("srivastava_kapoor1961_steady_z_r", 277, 1.54),
+        ("srivastava_kapoor1961_thunderstorm_z_r", 197, 1.7),
         ("douglas1963_wet_hail_z_r", 84000, 1.29),
         ("douglas1963_dry_hail_z_r", 22500, 1.17),
     ],
@@ -235,6 +277,104 @@ def test_the_radar_equation() -> None:
 def test_the_z_r_relations(name: str, a: float, b: float) -> None:
     assert value(name, MM6_M3, R=Q_(20, MM_H)) == pytest.approx(a * 20**b)
     assert value(name, MM6_M3, R=Q_(0, MM_H)) == 0
+
+
+@pytest.mark.parametrize(
+    ("kind", "a", "b"),
+    [("", 0.021, 0.72), ("convective_", 0.037, 0.68), ("stratiform_", 0.026, 0.64)],
+)
+def test_the_tropical_relations_serve_both_ways(kind: str, a: float, b: float) -> None:
+    # Table 4 of Thompson et al. (2015) prints R = a z^b too, to two digits.
+    z = value(f"thompson2015_tropical_ocean_{kind}z_r", MM6_M3, R=Q_(10, MM_H))
+    assert a * z**b == pytest.approx(10, rel=0.05)
+
+
+def test_the_monsoon_rain_of_new_delhi() -> None:
+    # Srivastava and Kapoor (1961), equation 4; and p. 101, a thunderstorm
+    # reflects less than a steady rain below about 13 mm/h, more above.
+    name = "srivastava_kapoor1961"
+    diameter = value(f"{name}_median_volume_diameter", "mm", R=Q_(10, MM_H))
+    assert diameter == pytest.approx(1.22 * 10**0.16)
+    for rate, more in ((5, False), (20, True)):
+        steady, storm = (
+            value(f"{name}_{kind}_z_r", MM6_M3, R=Q_(rate, MM_H))
+            for kind in ("steady", "thunderstorm")
+        )
+        assert (storm > steady) is more
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("wet_spell", 4.9491),
+        ("dry_spell", 4.7752),
+        ("convective", 4.2101),
+        ("stratiform", 4.6788),
+    ],
+)
+def test_the_slope_of_a_gamma_distribution_in_the_western_ghats(
+    name: str, expected: float
+) -> None:
+    key = f"murali_krishna2021_{name}_slope"
+    assert value(key, "1/mm", mu=3) == pytest.approx(expected, abs=1e-4)
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("premonsoon", 5.4707),
+        ("southwest_monsoon", 5.2379),
+        ("northeast_monsoon", 4.5333),
+    ],
+)
+def test_the_shape_of_a_gamma_distribution_at_gadanki(
+    name: str, expected: float
+) -> None:
+    key = f"abhijeet2023_{name}_shape_parameter"
+    assert value(key, Lambda=Q_(5, "1/mm")) == pytest.approx(expected, abs=1e-4)
+
+
+def test_the_ground_distance_of_a_radar_target() -> None:
+    # Equation 3 of Gao et al. (2005), with the height of the beam.
+    radius = 4 / 3 * 6374
+    angle = math.radians(0.5)
+    height = value(
+        "rinehart2010_radar_beam_height",
+        "km",
+        r=Q_(230, "km"),
+        phi=Q_(angle, "rad"),
+        H_0=Q_(0, "km"),
+    )
+    found = value(
+        "gao2005_radar_ground_distance",
+        "km",
+        r=Q_(230, "km"),
+        theta=Q_(angle, "rad"),
+        a_e=Q_(radius, "km"),
+    )
+    expected = radius * math.asin(230 * math.cos(angle) / (radius + height))
+    assert found == pytest.approx(expected, rel=1e-12)
+
+
+def test_the_vertically_integrated_liquid() -> None:
+    def content(level: float) -> float:
+        return value("stumpf2004_rain_water_content", "g/m^3", Z=Q_(level, "dBZ"))
+
+    # The distribution of Marshall and Palmer gives the same coefficient.
+    water = value("marshall_palmer1948_rain_water_content", "g/m^3", R=Q_(20, MM_H))
+    z = F["marshall_palmer1948_reflectivity_factor"].evaluate(R=Q_(20, MM_H))
+    assert content(z.to("dBZ").magnitude) == pytest.approx(water, rel=2e-3)
+    # Above 56 dBZ, ice: the content stays.
+    assert content(56) == pytest.approx(5.452, abs=1e-3)
+    assert content(65) == content(60) == pytest.approx(content(56))
+    layer = value(
+        "stumpf2004_vertically_integrated_liquid_of_layer",
+        "kg/m^2",
+        Z_1=Q_(0, MM6_M3),
+        Z_2=Q_(2e4, MM6_M3),
+        dh=Q_(500, "m"),
+    )
+    assert layer == pytest.approx(3.44e-6 * 1e4 ** (4 / 7) * 500)
 
 
 def test_a_z_r_relation_gives_the_rate_back() -> None:
@@ -403,5 +543,9 @@ def test_the_search_finds_the_rain() -> None:
         "Marshall-Palmer": "marshall_palmer1948_slope",
         "Nyquist": "fmh11_maximum_unambiguous_velocity",
         "rain erosivity": "rusle2_unit_kinetic_energy_of_rain",
+        "monsoon": "srivastava_kapoor1961_steady_z_r",
+        "tropical rain": "thompson2015_tropical_ocean_z_r",
+        "N0 jump": "waldvogel1974_slope",
+        "VIL": "stumpf2004_vertically_integrated_liquid_of_layer",
     }.items():
         assert f"formulations.{name}" in CATALOG.search(words).refs

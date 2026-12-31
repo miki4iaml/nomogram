@@ -31,6 +31,12 @@ label = "Wet Term of the Radio Refractivity"
 specialization_of = "DimensionlessRatio"
 description = "Part of the radio refractivity due to the water vapour (ITU-R P.453, equation 4)."
 
+[kinds.ZenithHydrostaticDelay]
+label = "Zenith Hydrostatic Delay"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "The air slows the wave down." }
+description = "Extra length that a radio wave coming from the zenith seems to travel because of the refractivity of the air in hydrostatic equilibrium: the density of the moist air, without the other part of the refractivity of the vapour, the wet delay. About 2.3 m at sea level."
+
 [kinds.ModifiedRadioRefractivity]
 label = "Modified Radio Refractivity"
 specialization_of = "DimensionlessRatio"
@@ -38,6 +44,26 @@ scale_type = "interval"
 description = "M = N + h/a x 10^6, the radio refractivity corrected for the curvature of the Earth (a: its radius); ITU-R P.453 calls its unit the M-unit. Its zero depends on the origin of heights: an interval scale."
 
 # --- Formulations -----------------------------------------------------
+
+[formulations.iers2010_zenith_hydrostatic_delay]
+label = "Zenith hydrostatic delay of a radio wave (Saastamoinen 1972, Davis et al. 1985)"
+expression = "k * P / (1 - c_phi * cos(2 * phi) - c_H * H)"
+fixed_units = true
+note = "The denominator follows gravity with the latitude and the height. For radio waves up to 30 GHz."
+output = { identifier = "D_hz", kind = "ZenithHydrostaticDelay", unit = "M", description = "Zenith hydrostatic delay" }
+inputs = [
+  { identifier = "P", kind = "Pressure", unit = "HectoPA", description = "Total pressure at the antenna" },
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Geodetic latitude of the antenna" },
+  { identifier = "H", kind = "EllipsoidalHeight", unit = "M", description = "Geodetic height of the antenna" },
+]
+coefficients = { k = 0.0022768, c_phi = 0.00266, c_H = 2.8e-7 }
+keywords = ["GNSS", "GPS", "tropospheric delay", "Saastamoinen", "VLBI"]
+
+[[formulations.iers2010_zenith_hydrostatic_delay.citations]]
+reference = "iers_tn36"
+equation = "9.11"
+note = "Page 135, with 9.4, page 133."
+notation = { D_hz = 'D_\mathrm{hz}', P = 'P_0', phi = '\varphi' }
 
 [formulations.itu_r_p453_refractive_index]
 label = "Radio refractive index from the refractivity (ITU-R P.453)"

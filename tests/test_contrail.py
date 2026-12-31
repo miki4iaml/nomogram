@@ -631,6 +631,36 @@ def test_the_highest_critical_temperature_is_that_of_figure_4() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("p", "printed"),
+    # Table 1 of AWS/TR-81/001 (1981), in degC at 0, 60, 90 and 100 %.
+    [
+        (100, [-61.5, -58.9, -56.0, -53.0]),
+        (200, [-55.4, -52.6, -49.6, -46.2]),
+        (300, [-51.5, -48.6, -45.6, -42.0]),
+        (500, [-46.5, -43.3, -40.3, -36.7]),
+        (1000, [-39.2, -36.0, -32.9, -28.9]),
+    ],
+)
+def test_the_critical_temperatures_of_the_air_weather_service(
+    p: float, printed: list[float]
+) -> None:
+    found = [
+        np.nanmax(
+            value(
+                "appleman1953_critical_temperature_fixed_mixing",
+                "degC",
+                outside="ignore",
+                f_w=Q_(f_w, "percent"),
+                p=Q_(p, "hPa"),
+                dT=Q_(np.geomspace(0.5, 60, 241), "K"),
+            )
+        )
+        for f_w in (0, 60, 90, 100)
+    ]
+    assert found == pytest.approx(printed, abs=0.5)
+
+
 def test_the_example_of_appleman() -> None:
     # p. 19: at 200 mb, 60 % and -60 degC, a trail forms where the
     # environment/exhaust ratio is 150:1, Delta T = 10 000 / (12 N 0.24).

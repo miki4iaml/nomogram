@@ -152,3 +152,19 @@ def test_vapour_pressure_from_density() -> None:
     # Observation: 216.7 is close to 100 / R_v with R_v in J/(g K).
     ideal = 10.0e-3 * 461.51805 * 300.0 / 100.0
     assert e == pytest.approx(ideal, rel=1e-3)
+
+
+def test_the_zenith_hydrostatic_delay() -> None:
+    # The delay is 1e-6 k_1 R_d P / g_m, g_m = 9.784 (1 - ...) m/s2 being the
+    # gravity at the centre of mass of the column (Davis et al. 1985).
+    def delay(latitude: float, height: float) -> float:
+        return value(
+            "iers2010_zenith_hydrostatic_delay",
+            P=Q_(1013.25, "hPa"),
+            phi=Q_(latitude, "degree"),
+            H=Q_(height, "m"),
+        )
+
+    assert delay(45, 0) == pytest.approx(1e-6 * 0.776 * 287.06 * 101325 / 9.784, 2e-4)
+    assert delay(0, 0) / delay(45, 0) == pytest.approx(1 / (1 - 0.00266))
+    assert delay(45, 1000) / delay(45, 0) == pytest.approx(1 / (1 - 0.00028))
