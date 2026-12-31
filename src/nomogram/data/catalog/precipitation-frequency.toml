@@ -33,11 +33,11 @@ doi = "10.5194/hess-30-2637-2026"
 status = "verified"
 note = "Page 2639 read."
 
-[references.usgs2019_bulletin_17c]
+[references.england2018_bulletin_17c]
 authors = "England, J. F.; Cohn, T. A.; Faber, B. A.; Stedinger, J. R.; Thomas, W. O.; Veilleux, A. G.; Kiang, J. E.; Mason, R. R."
-year = 2019
+year = 2018
 title = "Guidelines for Determining Flood Flow Frequency, Bulletin 17C"
-container = "U.S. Geological Survey Techniques and Methods, book 4, chapter B5, version 1.1"
+container = "U.S. Geological Survey Techniques and Methods, book 4, chapter B5, version 1.1 of May 2019"
 doi = "10.3133/tm4B5"
 status = "verified"
 note = "Pages 5, 23 and 24 read. The guidelines are for floods; the two relations taken here hold for any annual series."
@@ -405,7 +405,7 @@ assumptions = [
   "The process is stationary and its values are independent: 'The iid hypothesis implies the over-time (strict) process stationarity' (p. 2639).",
 ]
 
-[formulations.usgs2019_exceedance_probability_over_years]
+[formulations.england2018_exceedance_probability_over_years]
 label = "Probability of at least one exceedance in several years"
 expression = "1 - (1 - p) ** n"
 fixed_units = false
@@ -416,8 +416,8 @@ inputs = [
 ]
 keywords = ["risk", "hydrologic risk", "encounter probability", "design life", "AEP"]
 
-[[formulations.usgs2019_exceedance_probability_over_years.citations]]
-reference = "usgs2019_bulletin_17c"
+[[formulations.england2018_exceedance_probability_over_years.citations]]
+reference = "england2018_bulletin_17c"
 equation = "1"
 note = "Page 5."
 assumptions = [
@@ -434,14 +434,14 @@ inputs = [
   { identifier = "T_M", kind = "ReturnPeriod", unit = "YR", description = "Return period of the annual maximum" },
 ]
 keywords = ["Langbein", "annual exceedances", "AMS", "PDS", "POT", "ARI", "AEP"]
-assumptions = [
-  { text = "The events are independent and random, and many in a year beside those that reach the value.", status = "deduced" },
-]
 
 [[formulations.chow1953_return_period_partial_from_annual.citations]]
 reference = "chow1953"
 equation = "3"
 note = "Page 17. The ratio T_E / T_M Langbein observed is slightly below this one."
+assumptions = [
+  "The events are independent and random, and the number of those that reach the value in a year is small beside that of all the events (p. 17).",
+]
 
 [formulations.chow1953_return_period_annual_from_partial]
 label = "Return period of the annual maximum, from that counted on all the events (Chow 1953)"
@@ -453,16 +453,16 @@ inputs = [
   { identifier = "T_E", kind = "PartialSeriesReturnPeriod", unit = "YR", description = "Return period, every event counted" },
 ]
 keywords = ["Langbein", "annual exceedances", "AMS", "PDS", "POT", "ARI", "AEP"]
-assumptions = [
-  { text = "The events are independent and random, and many in a year beside those that reach the value.", status = "deduced" },
-]
 
 [[formulations.chow1953_return_period_annual_from_partial.citations]]
 reference = "chow1953"
 equation = "2"
 note = "Page 17."
+assumptions = [
+  "The events are independent and random, and the number of those that reach the value in a year is small beside that of all the events (p. 17).",
+]
 
-[formulations.usgs2019_plotting_position]
+[formulations.england2018_plotting_position]
 label = "Plotting position of a value of a series"
 expression = "(i - a) / (n + 1 - 2 * a)"
 fixed_units = false
@@ -474,13 +474,13 @@ inputs = [
 ]
 keywords = ["Weibull", "Cunnane", "Gringorten", "Hazen", "empirical probability", "rank"]
 
-[[formulations.usgs2019_plotting_position.citations]]
-reference = "usgs2019_bulletin_17c"
+[[formulations.england2018_plotting_position.citations]]
+reference = "england2018_bulletin_17c"
 equation = "2"
 note = "Pages 23 and 24; the values of a are in table 5-1."
 notation = { p = 'p_i' }
 
-[[formulations.usgs2019_plotting_position.citations.domains]]
+[[formulations.england2018_plotting_position.citations.domains]]
 bounds = { a = [0, 0.5] }
 criterion = "'a is a plotting position parameter (0 <= a <= 0.5)' (p. 24)."
 
@@ -632,7 +632,7 @@ note = "Page 2."
 label = "Rainfall intensity by duration and return period, every event counted (Koutsoyiannis et al. 2024)"
 expression = "lam * ((T / beta) ** xi - 1) / (1 + k / alpha) ** eta"
 fixed_units = false
-note = "The source prefers it to the relation for annual maxima, even with parameters fitted on them; it holds below one year."
+note = "The source prefers it to the relation for annual maxima, even with parameters fitted on them; it holds below one year. At scales of minutes to a few days, where the source finds its simplifications negligible (manuscript, p. 7)."
 output = { identifier = "x", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
 inputs = [
   { identifier = "T", kind = "PartialSeriesReturnPeriod", unit = "YR", description = "Return period, every event counted" },
@@ -645,6 +645,16 @@ inputs = [
 ]
 keywords = ["IDF", "intensity-duration-frequency", "ombrian", "Pareto"]
 
+[[formulations.koutsoyiannis2024_intensity_all_events.domains]]
+bounds = { xi = [0, inf] }
+criterion = "The relation is empty for xi = 0, whose limit is a logarithm."
+excluded = { xi = "low" }
+
+[[formulations.koutsoyiannis2024_intensity_all_events.domains]]
+bounds = { alpha = [0, inf] }
+criterion = "A division by alpha."
+excluded = { alpha = "low" }
+
 [[formulations.koutsoyiannis2024_intensity_all_events.citations]]
 reference = "koutsoyiannis2024"
 equation = "9"
@@ -655,22 +665,14 @@ assumptions = [
 ]
 
 [[formulations.koutsoyiannis2024_intensity_all_events.citations.domains]]
-bounds = { xi = [0, inf] }
-criterion = "'xi > 0 the upper tail index of the process' (manuscript, p. 8)."
-
-[[formulations.koutsoyiannis2024_intensity_all_events.citations.domains]]
 bounds = { eta = [0, 1] }
 criterion = "'eta a dimensionless parameter with 0 < eta < 1' (manuscript, p. 8)."
-
-[[formulations.koutsoyiannis2024_intensity_all_events.citations.domains]]
-bounds = { alpha = [0, inf] }
-criterion = "'alpha a timescale parameter in units of timescale (e.g. h) with alpha > 0' (manuscript, p. 8)."
 
 [formulations.koutsoyiannis2024_intensity_annual_maxima]
 label = "Rainfall intensity by duration and return period, annual maxima (Koutsoyiannis et al. 2024)"
 expression = "lam * ((-(beta / Delta) * ln(1 - Delta / T)) ** -xi - 1) / (1 + k / alpha) ** eta"
 fixed_units = false
-note = "The relation for every event, with the return period of the annual maximum converted as Chow (1953) does. No value for a return period of 1 year or less."
+note = "The relation for every event, with the return period of the annual maximum converted as Chow (1953) does. No value for a return period of 1 year or less. At scales of minutes to a few days, where the source finds its simplifications negligible (manuscript, p. 7)."
 output = { identifier = "x", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
 inputs = [
   { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
@@ -684,6 +686,16 @@ inputs = [
 coefficients = { Delta = 1 }
 keywords = ["IDF", "intensity-duration-frequency", "ombrian", "GEV", "EV2"]
 
+[[formulations.koutsoyiannis2024_intensity_annual_maxima.domains]]
+bounds = { xi = [0, inf] }
+criterion = "The relation is empty for xi = 0, whose limit is a logarithm."
+excluded = { xi = "low" }
+
+[[formulations.koutsoyiannis2024_intensity_annual_maxima.domains]]
+bounds = { alpha = [0, inf] }
+criterion = "A division by alpha."
+excluded = { alpha = "low" }
+
 [[formulations.koutsoyiannis2024_intensity_annual_maxima.citations]]
 reference = "koutsoyiannis2024"
 equation = "12"
@@ -695,16 +707,8 @@ assumptions = [
 ]
 
 [[formulations.koutsoyiannis2024_intensity_annual_maxima.citations.domains]]
-bounds = { xi = [0, inf] }
-criterion = "'xi > 0 the upper tail index of the process' (manuscript, p. 8)."
-
-[[formulations.koutsoyiannis2024_intensity_annual_maxima.citations.domains]]
 bounds = { eta = [0, 1] }
 criterion = "'eta a dimensionless parameter with 0 < eta < 1' (manuscript, p. 8)."
-
-[[formulations.koutsoyiannis2024_intensity_annual_maxima.citations.domains]]
-bounds = { alpha = [0, inf] }
-criterion = "'alpha a timescale parameter in units of timescale (e.g. h) with alpha > 0' (manuscript, p. 8)."
 
 [formulations.ulrich2020_intensity_duration_dependent_gev]
 label = "Rainfall intensity by duration and return period, duration-dependent extreme value law (Ulrich et al. 2020)"
@@ -751,7 +755,7 @@ coefficients = { C = 40.10 }
 keywords = ["IDF", "intensity-duration-frequency", "India"]
 assumptions = [
   { text = "The rain falls in India: the fit takes the records of 80 stations there, of 10 to 33 years.", status = "deduced" },
-  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5.", status = "deduced" },
+  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
 ]
 
 [[formulations.kothyari1990_intensity_india_without_depth.citations]]
@@ -777,7 +781,7 @@ coefficients = { C = 8.31 }
 keywords = ["IDF", "intensity-duration-frequency", "India"]
 assumptions = [
   { text = "The rain falls in India: the fit takes the records of 80 stations there, of 10 to 33 years.", status = "deduced" },
-  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5.", status = "deduced" },
+  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
 ]
 
 [[formulations.kothyari1990_intensity_india.citations]]
@@ -804,13 +808,13 @@ coefficients = { C = 8.0 }
 keywords = ["IDF", "intensity-duration-frequency", "India"]
 assumptions = [
   { text = "The rain falls in northern India: C is fitted to the stations of this zone of figure 1.", status = "deduced" },
-  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5.", status = "deduced" },
+  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
 ]
 
 [[formulations.kothyari1990_intensity_northern_india.citations]]
 reference = "kothyari1990"
 equation = "3"
-note = "Page 485; C in figure 1, p. 484, zone 'Northern'. Most of the points within 18 %."
+note = "Page 485; C in figure 1, p. 484, zone 'Northern'. Most of the points within 18 %. The value of the western zone, hard to read in the copy, is not entered."
 notation = { P_24 = 'P_{24}' }
 
 [[formulations.kothyari1990_intensity_northern_india.citations.domains]]
@@ -831,13 +835,13 @@ coefficients = { C = 7.7 }
 keywords = ["IDF", "intensity-duration-frequency", "India"]
 assumptions = [
   { text = "The rain falls in central India: C is fitted to the stations of this zone of figure 1.", status = "deduced" },
-  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5.", status = "deduced" },
+  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
 ]
 
 [[formulations.kothyari1990_intensity_central_india.citations]]
 reference = "kothyari1990"
 equation = "3"
-note = "Page 485; C in figure 1, p. 484, zone 'Central'. Most of the points within 18 %."
+note = "Page 485; C in figure 1, p. 484, zone 'Central'. Most of the points within 18 %. The value of the western zone, hard to read in the copy, is not entered."
 notation = { P_24 = 'P_{24}' }
 
 [[formulations.kothyari1990_intensity_central_india.citations.domains]]
@@ -858,13 +862,13 @@ coefficients = { C = 9.1 }
 keywords = ["IDF", "intensity-duration-frequency", "India"]
 assumptions = [
   { text = "The rain falls in eastern India: C is fitted to the stations of this zone of figure 1.", status = "deduced" },
-  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5.", status = "deduced" },
+  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
 ]
 
 [[formulations.kothyari1990_intensity_eastern_india.citations]]
 reference = "kothyari1990"
 equation = "3"
-note = "Page 485; C in figure 1, p. 484, zone 'Eastern'. Most of the points within 18 %."
+note = "Page 485; C in figure 1, p. 484, zone 'Eastern'. Most of the points within 18 %. The value of the western zone, hard to read in the copy, is not entered."
 notation = { P_24 = 'P_{24}' }
 
 [[formulations.kothyari1990_intensity_eastern_india.citations.domains]]
@@ -885,13 +889,13 @@ coefficients = { C = 7.1 }
 keywords = ["IDF", "intensity-duration-frequency", "India"]
 assumptions = [
   { text = "The rain falls in southern India: C is fitted to the stations of this zone of figure 1.", status = "deduced" },
-  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5.", status = "deduced" },
+  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
 ]
 
 [[formulations.kothyari1990_intensity_southern_india.citations]]
 reference = "kothyari1990"
 equation = "3"
-note = "Page 485; C in figure 1, p. 484, zone 'Southern'. Most of the points within 18 %."
+note = "Page 485; C in figure 1, p. 484, zone 'Southern'. Most of the points within 18 %. The value of the western zone, hard to read in the copy, is not entered."
 notation = { P_24 = 'P_{24}' }
 
 [[formulations.kothyari1990_intensity_southern_india.citations.domains]]
@@ -902,7 +906,7 @@ criterion = "Range of the data (p. 484)."
 label = "Rainfall intensity in northern India (Ram Babu et al. 2006)"
 expression = "K * T ** a / (t + b) ** d"
 fixed_units = true
-note = "The source does not say whether the return period counts the annual maxima or all the events."
+note = "The source does not say whether the return period counts the annual maxima or all the events. Its table prints one equation for the central and the eastern zones, which are not entered."
 output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "CentiM-PER-HR", description = "Mean intensity over the duration" }
 inputs = [
   { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
@@ -922,7 +926,7 @@ note = "Table 1, p. 3; 20 to 30 % between the equation of a station and that of 
 label = "Rainfall intensity in western India (Ram Babu et al. 2006)"
 expression = "K * T ** a / (t + b) ** d"
 fixed_units = true
-note = "The source does not say whether the return period counts the annual maxima or all the events."
+note = "The source does not say whether the return period counts the annual maxima or all the events. Its table prints one equation for the central and the eastern zones, which are not entered."
 output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "CentiM-PER-HR", description = "Mean intensity over the duration" }
 inputs = [
   { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
@@ -942,7 +946,7 @@ note = "Table 1, p. 3; 20 to 30 % between the equation of a station and that of 
 label = "Rainfall intensity in southern India (Ram Babu et al. 2006)"
 expression = "K * T ** a / (t + b) ** d"
 fixed_units = true
-note = "The source does not say whether the return period counts the annual maxima or all the events. The depth I t falls beyond 10.4 h. The nomograph of figure 2 runs from 10 to 100 years and from 0.1 to 24 h."
+note = "The source does not say whether the return period counts the annual maxima or all the events. Its table prints one equation for the central and the eastern zones, which are not entered. The depth I t falls beyond 10.4 h. The nomograph of figure 2 runs from 10 to 100 years and from 0.1 to 24 h."
 output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "CentiM-PER-HR", description = "Mean intensity over the duration" }
 inputs = [
   { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
@@ -960,15 +964,15 @@ note = "Table 1, p. 3; 20 to 30 % between the equation of a station and that of 
 
 [formulations.dahlstrom2010_intensity_sweden]
 label = "Rainfall intensity in Sweden (Dahlström 2010)"
-expression = "a * (12 * T) ** (1 / 3) * ln(t) / t ** 0.98 + b"
+expression = "a * (m * T) ** (1 / 3) * ln(t) / t ** 0.98 + b"
 fixed_units = true
-note = "12 is the number of months in a year, the source taking the return period in months. It does not say whether the return period counts the annual maxima or all the events."
+note = "The source takes the return period in months, hence m, the months in a year. It does not say whether it counts the annual maxima or all the events."
 output = { identifier = "i", kind = "MaximumMeanRainfallIntensity", unit = "L-PER-SEC-HA", description = "Mean intensity over the duration" }
 inputs = [
   { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
   { identifier = "t", kind = "RainfallDuration", unit = "MIN", description = "Duration" },
 ]
-coefficients = { a = 190, b = 2 }
+coefficients = { a = 190, b = 2, m = 12 }
 keywords = ["IDF", "intensity-duration-frequency", "Sweden", "block rain", "blockregn"]
 assumptions = [
   { text = "The rain falls in Sweden: the relation is given for Swedish conditions.", status = "deduced" },
@@ -977,24 +981,25 @@ assumptions = [
 [[formulations.dahlstrom2010_intensity_sweden.citations]]
 reference = "dahlstrom2010"
 note = "Not read."
+units = { m = "UNITLESS" }
 
 [[formulations.dahlstrom2010_intensity_sweden.citations]]
 reference = "hernebring2019"
 equation = "3-1"
-note = "Page 11."
+note = "Page 11. For places without established statistics of their own (p. 11). Of the relation that followed it in 2012, the report says that it described long durations and rare rains with difficulty (p. 12)."
 notation = { t = 'T_R' }
 
 [formulations.dahlstrom2021_depth_sweden]
 label = "Rainfall depth in Sweden by duration and return period (Dahlström 2021)"
-expression = "a * (12 * T) ** 0.27 * ln(t) / t ** 0.93 * t / 60"
+expression = "a * (m * T) ** 0.27 * ln(t) / t ** 0.93 * (t / h)"
 fixed_units = true
-note = "12 is the number of months in a year, the source taking the return period in months. It does not say whether the return period counts the annual maxima or all the events."
+note = "The source takes the return period in months, hence m, the months in a year. It does not say whether it counts the annual maxima or all the events."
 output = { identifier = "R", kind = "MaximumRainfallDepth", unit = "MilliM", description = "Depth of rain over the duration" }
 inputs = [
   { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
   { identifier = "t", kind = "RainfallDuration", unit = "MIN", description = "Duration" },
 ]
-coefficients = { a = 81 }
+coefficients = { a = 81, m = 12, h = 60 }
 keywords = ["IDF", "intensity-duration-frequency", "DDF", "Sweden", "block rain"]
 assumptions = [
   { text = "The rain falls in Sweden: the coefficient is fitted to its intensity-duration-frequency data.", status = "deduced" },
@@ -1004,7 +1009,8 @@ assumptions = [
 reference = "dahlstrom2021"
 equation = "5"
 note = "Page 6."
-notation = { t = '\Delta t', T = '\tau', R = 'R_{ij}' }
+notation = { t = '\Delta t', R = 'R_{ij}' }
+units = { m = "UNITLESS", h = "MIN" }
 
 [[formulations.dahlstrom2021_depth_sweden.citations.domains]]
 bounds = { t = [5, 1440] }
@@ -1012,15 +1018,15 @@ criterion = "'the intervals from 5 min to 24 h' (p. 6)."
 
 [formulations.dahlstrom2021_depth_london]
 label = "Rainfall depth in London by duration and return period (Dahlström 2021)"
-expression = "a * (12 * T) ** 0.27 * ln(t) / t ** 0.93 * t / 60"
+expression = "a * (m * T) ** 0.27 * ln(t) / t ** 0.93 * (t / h)"
 fixed_units = true
-note = "12 is the number of months in a year, the source taking the return period in months. It does not say whether the return period counts the annual maxima or all the events."
+note = "The source takes the return period in months, hence m, the months in a year. It does not say whether it counts the annual maxima or all the events."
 output = { identifier = "R", kind = "MaximumRainfallDepth", unit = "MilliM", description = "Depth of rain over the duration" }
 inputs = [
   { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
   { identifier = "t", kind = "RainfallDuration", unit = "MIN", description = "Duration" },
 ]
-coefficients = { a = 79.6 }
+coefficients = { a = 79.6, m = 12, h = 60 }
 keywords = ["IDF", "intensity-duration-frequency", "DDF", "London", "block rain"]
 assumptions = [
   { text = "The rain falls in London: the coefficient is fitted to its intensity-duration-frequency data.", status = "deduced" },
@@ -1030,7 +1036,8 @@ assumptions = [
 reference = "dahlstrom2021"
 equation = "5"
 note = "Page 6, where the coefficient for London follows equation 5."
-notation = { t = '\Delta t', T = '\tau', R = 'R_{ij}' }
+notation = { t = '\Delta t', R = 'R_{ij}' }
+units = { m = "UNITLESS", h = "MIN" }
 
 [[formulations.dahlstrom2021_depth_london.citations.domains]]
 bounds = { t = [5, 1440] }
@@ -1040,7 +1047,7 @@ criterion = "'the intervals from 5 min to 24 h' (p. 6)."
 label = "Ratio of the rainfall intensity to that of the day, from the torrentiality index (Spain, norm 5.2-IC)"
 expression = "r ** (a - b * t ** 0.1)"
 fixed_units = true
-note = "1 at a duration of 28 h, the index itself at 1 h."
+note = "1 at a duration of 28 h, the index itself at 1 h. The intensity of the day is the one the norm corrects by the area of the catchment."
 output = { identifier = "F_a", kind = "RainfallIntensityRatio", unit = "UNITLESS", description = "Mean intensity over the duration over that of the day" }
 inputs = [
   { identifier = "r", kind = "TorrentialityRatio", unit = "UNITLESS", description = "Torrentiality index I_1/I_d, 8 to 12 on the map of figure 2.4" },
@@ -1054,7 +1061,7 @@ assumptions = [
 
 [[formulations.norma_5_2_ic_intensity_factor.citations]]
 reference = "norma_5_2_ic_2016"
-note = "Section 2.2.2.4 a), p. 18899. The norm takes the larger of F_a and of F_b, the ratio read on the curves of a nearby gauge."
+note = "Section 2.2.2.4 a), p. 18899. The norm takes the larger of F_a and of F_b, the ratio read on the curves of a nearby gauge, times 1.13 by default."
 notation = { r = '\frac{I_1}{I_d}' }
 
 # --- From the rain of the day, or of a point, to a duration or an area -

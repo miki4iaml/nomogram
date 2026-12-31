@@ -65,7 +65,7 @@ def test_the_risk_over_several_years_of_bulletin_17c(
     years: int, printed: float
 ) -> None:
     """Page 5, in whole percents: 39.5 % is printed 40 %."""
-    found = value("usgs2019_exceedance_probability_over_years", "", p=0.01, n=years)
+    found = value("england2018_exceedance_probability_over_years", "", p=0.01, n=years)
     assert found == pytest.approx(printed, abs=0.0051)
 
 
@@ -102,7 +102,7 @@ def test_a_return_period_does_not_stand_for_the_other_nor_for_a_duration() -> No
     ],
 )
 def test_plotting_positions_of_scipy(a: float, rank: int, position: float) -> None:
-    found = value("usgs2019_plotting_position", "", i=rank, n=10, a=a)
+    found = value("england2018_plotting_position", "", i=rank, n=10, a=a)
     assert found == pytest.approx(position, abs=5e-6)
 
 
