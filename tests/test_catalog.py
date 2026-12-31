@@ -69,6 +69,7 @@ def test_formulations_are_grouped_by_computed_kind() -> None:
         "buck1996",
         "goff_gratch1946",
         "goff1957",
+        "fao56_saturation_vapour_pressure",
         "bechtold2015_saturation_vapour_pressure_constant_latent_heat",
         "bechtold2015_magnus_water",
         "ambaum2020",
@@ -564,6 +565,13 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
     # with their units, shared by its phases and by what reaches them.
     assert not any("metpy171" in k[1] for k in origins)
     assert origins == {
+        # The numbers of FAO-56 and of its companions that carry a unit there.
+        ("fao56_air_pressure", "p_0"): "stated",
+        ("fao56_air_pressure", "T_0"): "stated",
+        ("fao56_air_pressure", "Gamma"): "stated",
+        # Products of factors: one pure number must be said to be one.
+        ("priestley_taylor1972_potential_evapotranspiration", "alpha_PT"): "stated",
+        ("makkink_potential_evapotranspiration", "c_1"): "stated",
         # The year of a series of annual maxima.
         ("calvani_perona2026_return_period", "Delta"): "added",
         ("norma_5_2_ic_mean_rainfall_intensity", "t_d"): "added",

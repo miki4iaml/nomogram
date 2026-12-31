@@ -91,6 +91,9 @@ NEEDED = {
     ("dahlstrom2021_depth_sweden", "h"),
     ("dahlstrom2021_depth_london", "m"),
     ("dahlstrom2021_depth_london", "h"),
+    # alpha R_n / lambda: the unit of lambda follows from that of alpha.
+    ("priestley_taylor1972_potential_evapotranspiration", "alpha_PT"),
+    ("makkink_potential_evapotranspiration", "c_1"),
 }
 
 

@@ -9,4 +9,4 @@
 name = "hydrology"
 label = "Hydrology"
 format = 2
-requires = ["precipitation-frequency", "soil-water", "runoff"]
+requires = ["precipitation-frequency", "soil-water", "runoff", "evapotranspiration"]
