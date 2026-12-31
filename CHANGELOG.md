@@ -264,6 +264,9 @@ and this project adheres to
   Müller, Wong and Parker), the width, depth and velocity of a river from its
   discharge (Leopold and Maddock), and the soil loss of a slope (universal soil
   loss equation, slope factors of RUSLE2).
+- The extreme rainfall of western India (Kothyari et al. 1990) and of its
+  central and eastern zones (Ram Babu et al. 1979), and the travel time of a
+  flow over land of the Federal Aviation Administration.
 - The return period of the annual maximum and the one that counts every
   event are two kinds, with the relations of Chow (1953) between them.
   Neither is the duration of the rain.
