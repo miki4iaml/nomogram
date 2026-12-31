@@ -382,12 +382,6 @@ category = "idealization"
 definition = "The air in contact with the surface is saturated at the temperature of the surface; the text says whether the salt of sea water counts."
 sources = [{ reference = "large_yeager2004", section = "p. 7" }]
 
-[assumptions.dry_air_specific_heat]
-label = "Specific heat of dry air"
-category = "approximation"
-definition = "The specific heat of the air is replaced by that of dry air in the term the text names; the water vapour may count elsewhere in the formula."
-sources = [{ reference = "ecmwf_ifs_cy49r1", section = "section 3.1, p. 46" }]
-
 # --- Quantity kinds ---------------------------------------------------
 
 [kinds.ObukhovLength]

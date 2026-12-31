@@ -362,6 +362,15 @@ doi = "10.1175/1520-0450(1999)038<0385:NMSMSO>2.0.CO;2"
 status = "verified"
 note = "Read in part, table 1. The Unified Post Processor of NOAA (CALVIS), read, writes the same exponents, for contents in g/m3 and an extinction in km-1."
 
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.no_scattering]
+label = "No scattering"
+category = "approximation"
+definition = "The medium absorbs and emits, but does not scatter the radiation."
+sources = [{ reference = "noaa_acha_atbd2020", section = "p. 26" }, { reference = "ecmwf_ifs_cy50r1_part4", section = "section 2.3, p. 18" }]
+keywords = ["non-scattering"]
+
 # --- Humidity at which clouds form ------------------------------------
 
 [formulations.ecmwf_ifs_cloud_formation_relative_humidity]
@@ -386,6 +395,9 @@ reference = "ecmwf_ifs_cy50r1_part4"
 equation = "7.19"
 note = "Page 127, with sigma = p/p_surf."
 notation = { RH_crit = 'RH_\mathrm{crit}', RH_c = 'RH_c', p_s = 'p_\mathrm{surf}' }
+assumptions = [
+  "The humidity of the clear air varies within the grid box: a cloud forms before the mean reaches saturation (p. 127).",
+]
 
 [formulations.ecmwf_ifs_homogeneous_nucleation_relative_humidity]
 label = "Relative humidity over ice at which ice nucleates in clear air (IFS, after Karcher and Lohmann 2002)"
@@ -399,6 +411,9 @@ inputs = [
   { identifier = "q_i", kind = "SaturationSpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Saturation specific humidity over ice" },
 ]
 keywords = ["ice", "nucleation", "homogeneous freezing", "supersaturation", "cirrus", "IFS"]
+assumptions = [
+  { text = "The ice forms by homogeneous freezing only: no particle lowers the threshold.", status = "deduced" },
+]
 
 [formulations.ecmwf_ifs_homogeneous_nucleation_relative_humidity.coefficients]
 a = 2.583
@@ -458,12 +473,14 @@ keywords = ["ice", "nucleation", "supersaturation", "cirrus", "IFS"]
 reference = "ecmwf_ifs_cy50r1_part4"
 note = "Page 128, in the text under equation 7.23."
 notation = { RH_crit = 'RH_\mathrm{crit}', RH_lim = 'RH_\mathrm{lim}' }
+assumptions = [
+  "The fluctuations of the humidity of the clear air are uniformly distributed, with a constant variance (p. 128).",
+]
 
 [formulations.ecmwf_ifs_maximum_specific_humidity]
 label = "Highest specific humidity of a grid box with ice clouds (IFS)"
 expression = "q_s * (a + (1 - a) * RH_lim)"
 fixed_units = false
-note = "The cloudy part is at ice saturation, the clear part at the threshold of nucleation."
 output = { identifier = "q_max", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Highest mean specific humidity of the grid box" }
 inputs = [
   { identifier = "q_s", kind = "SaturationSpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Saturation specific humidity over ice" },
@@ -471,18 +488,24 @@ inputs = [
   { identifier = "RH_lim", kind = "IceNucleationRelativeHumidityThreshold", unit = "UNITLESS", description = "Threshold of ice nucleation" },
 ]
 keywords = ["ice", "supersaturation", "cirrus", "IFS"]
+assumptions = [
+  { text = "The clear part of the grid box is at the threshold of nucleation.", status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_maximum_specific_humidity.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
 equation = "7.24"
 note = "Page 128."
 notation = { q_max = 'q_\mathrm{v}^\mathrm{max}', RH_lim = 'RH_\mathrm{lim}' }
+assumptions = [
+  "The cloudy part of the grid box is exactly at ice saturation, the deposition being rapid relative to the time step (p. 128).",
+]
 
 [formulations.meyers1992_ice_crystal_number]
 label = "Number of ice crystals in air saturated over water (Meyers et al. 1992, as the IFS quotes it)"
 expression = "1000 * exp(a * (e_w - e_i) / e_i - b)"
 fixed_units = true
-note = "At water saturation, a function of the temperature alone. The IFS lets supercooled water freeze this way only below -5 degC."
+note = "A function of the temperature alone. The IFS lets supercooled water freeze this way only below -5 degC."
 output = { identifier = "N_i", kind = "IceCrystalNumberConcentration", unit = "PER-M3", description = "Number of ice crystals per volume of air" }
 inputs = [
   { identifier = "e_w", kind = "SaturationVapourPressureOverWater", unit = "PA", description = "Saturation vapour pressure over water" },
@@ -496,6 +519,9 @@ reference = "ecmwf_ifs_cy50r1_part4"
 equation = "7.67"
 note = "Page 137; the documentation prints no unit, and the mass of a crystal, 1e-12 kg, times N_i over the density of air gives the mass per mass of 7.68 for N_i in m-3."
 notation = { e_w = 'e_{sl}', e_i = 'e_{si}' }
+assumptions = [
+  "The air is at saturation over liquid water (p. 137).",
+]
 
 [[formulations.meyers1992_ice_crystal_number.citations]]
 reference = "meyers1992"
@@ -554,7 +580,7 @@ label = "Temperature of air after the condensation of its excess vapour, or the 
 expression = "T + L(T=T) / c_pd * (q_v - q_sat(T=T, p=p)) / (1 + L(T=T) / c_pd * s_q(T=T, p=p))"
 calls = { L = "ecmwf_ifs_latent_heat_mixed_phase", q_sat = "ecmwf_ifs_saturation_specific_humidity", s_q = "ecmwf_ifs_saturation_specific_humidity_slope" }
 fixed_units = false
-note = "At constant pressure and enthalpy, linear about the initial temperature. Air that is not saturated is cooled to saturation, which supposes enough water to evaporate. One step, to which the source gives an accuracy of the order of 1e-3 K; its deviation grows as the square of the distance to saturation: computed by nomogram at 300 K and 1000 hPa, 0.001 K for an excess of 2 %, 0.03 K for 10 %, and 1 K for air at 50 % of saturation. The slope counts the variation of the liquid fraction with the temperature."
+note = "Air that is not saturated is cooled to saturation, which supposes enough water to evaporate. One step, to which the source gives an accuracy of the order of 1e-3 K; its deviation grows as the square of the distance to saturation: computed by nomogram at 300 K and 1000 hPa, 0.001 K for an excess of 2 %, 0.03 K for 10 %, and 1 K for air at 50 % of saturation. The slope counts the variation of the liquid fraction with the temperature."
 output = { identifier = "T_adj", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature after the adjustment" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
@@ -563,12 +589,20 @@ inputs = [
 ]
 constants = ["c_pd_ecmwf_ifs"]
 keywords = ["condensation", "evaporation", "saturation adjustment", "latent heat", "IFS"]
+assumptions = [
+  { text = "The pressure is constant.", status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_saturation_adjustment_temperature.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "12.19"
 note = "With 12.13, 12.15 and 12.20."
 notation = { T_adj = 'T^*', q_v = 'q_{\mathrm{v}}' }
+assumptions = [
+  "The enthalpy is conserved (p. 248).",
+  "The saturation specific humidity is linear in the temperature about the initial temperature (p. 248).",
+  { text = "The latent heats of vaporization and of sublimation are constant, and the specific heat is that of dry air, whatever the water (p. 246); the latent heat of the mixed phase varies with the liquid fraction only (p. 248).", names = ["constant_latent_heat", "dry_air_specific_heat"] },
+]
 
 [formulations.ecmwf_ifs_condensate_after_adjustment]
 label = "Water condensed by the saturation adjustment, liquid and ice, from the adjusted temperature (IFS)"
@@ -605,6 +639,9 @@ keywords = ["mixed phase", "cloud water", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "12.23"
 notation = { alpha = '\alpha', q_li = 'q_{l,\mathrm{i}}' }
+assumptions = [
+  "The liquid fraction depends on the temperature alone; it may not be consistent with the prognostic microphysics (p. 248).",
+]
 
 [formulations.ecmwf_ifs_condensate_ice]
 label = "Ice part of the condensed water (IFS)"
@@ -621,6 +658,9 @@ keywords = ["mixed phase", "ice", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "12.23"
 notation = { alpha = '\alpha', q_li = 'q_{l,\mathrm{i}}', q_i = 'q_{\mathrm{i}}' }
+assumptions = [
+  "The liquid fraction depends on the temperature alone; it may not be consistent with the prognostic microphysics (p. 248).",
+]
 
 [formulations.ecmwf_ifs_virtual_temperature_condensates]
 label = "Virtual temperature with the weight of the condensed water (IFS)"
@@ -638,6 +678,9 @@ inputs = [
 ]
 constants = ["R_v_ecmwf_ifs", "R_d_ecmwf_ifs"]
 keywords = ["virtual temperature", "buoyancy", "condensate", "IFS"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_virtual_temperature_condensates.citations]]
 reference = "ecmwf_ifs_cy49r1"
@@ -679,18 +722,24 @@ inputs = [
 ]
 constants = ["c_pd_ecmwf_ifs", "c_pv_ecmwf_ifs", "c_l_ecmwf_ifs", "c_s_ecmwf_ifs"]
 keywords = ["specific heat", "heat capacity", "IFS"]
+assumptions = [
+  { text = "Each constituent keeps its own specific heat in the mixture.", status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_moist_specific_heat.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "12.34"
 notation = { c_s = 'c_{\mathrm{i}}', q_l = 'q_l', q_i = 'q_{\mathrm{i}}', q_r = 'q_{\mathrm{r}}', q_s = 'q_{\mathrm{s}}', q_v = 'q_{\mathrm{v}}' }
+assumptions = [
+  { text = "The specific heats of liquid water and of ice are constant, their values being those of the triple point (p. 246).", names = ["constant_condensate_specific_heat"] },
+]
 
 [formulations.ecmwf_ifs_moist_enthalpy_liquid_reference]
 label = "Moist static energy from the vapour and the ice, latent heats varying with the temperature (IFS)"
 expression = "(c_pd + (q_v + q_l + q_i + q_r + q_s) * (c_l - c_pd)) * T + L_v(T=T) * q_v - (L_s(T=T) - L_v(T=T)) * (q_i + q_s) + Phi"
 calls = { L_v = "ecmwf_ifs_latent_heat_vaporization", L_s = "ecmwf_ifs_latent_heat_sublimation" }
 fixed_units = false
-note = "Conserved by an adiabatic transformation of air whose total water is constant; the integration constant is left out. It differs from ecmwf_ifs_moist_enthalpy_vapour_reference by a constant times the total water: two values compare only within one form."
+note = "The integration constant is left out. It differs from ecmwf_ifs_moist_enthalpy_vapour_reference by a constant times the total water: two values compare only within one form."
 output = { identifier = "h", kind = "MoistStaticEnergy", unit = "J-PER-KiloGM", description = "Moist static energy" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
@@ -708,13 +757,18 @@ keywords = ["moist enthalpy", "moist static energy", "latent heat", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "12.27"
 notation = { q_l = 'q_l', q_i = 'q_{\mathrm{i}}', q_r = 'q_{\mathrm{r}}', q_s = 'q_{\mathrm{s}}', q_v = 'q_{\mathrm{v}}' }
+assumptions = [
+  "An adiabatic transformation of a closed system, whose total water is constant (p. 248).",
+  { text = "The hydrostatic approximation turns the work of the pressure into the geopotential (p. 249).", names = ["hydrostatic"] },
+  { text = "The specific heats of liquid water and of ice are constant, their values being those of the triple point (p. 246).", names = ["constant_condensate_specific_heat"] },
+]
 
 [formulations.ecmwf_ifs_moist_enthalpy_vapour_reference]
 label = "Moist static energy from the condensed water, latent heats varying with the temperature (IFS)"
 expression = "(c_pd + (q_v + q_l + q_i + q_r + q_s) * (c_pv - c_pd)) * T - L_v(T=T) * (q_l + q_r) - L_s(T=T) * (q_i + q_s) + Phi"
 calls = { L_v = "ecmwf_ifs_latent_heat_vaporization", L_s = "ecmwf_ifs_latent_heat_sublimation" }
 fixed_units = false
-note = "Conserved by an adiabatic transformation of air whose total water is constant; the integration constant is left out. It differs from ecmwf_ifs_moist_enthalpy_liquid_reference by a constant times the total water: two values compare only within one form."
+note = "The integration constant is left out. It differs from ecmwf_ifs_moist_enthalpy_liquid_reference by a constant times the total water: two values compare only within one form."
 output = { identifier = "h", kind = "MoistStaticEnergy", unit = "J-PER-KiloGM", description = "Moist static energy" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
@@ -732,6 +786,11 @@ keywords = ["moist enthalpy", "moist static energy", "latent heat", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "12.28"
 notation = { q_l = 'q_l', q_i = 'q_{\mathrm{i}}', q_r = 'q_{\mathrm{r}}', q_s = 'q_{\mathrm{s}}', q_v = 'q_{\mathrm{v}}' }
+assumptions = [
+  "An adiabatic transformation of a closed system, whose total water is constant (p. 248).",
+  { text = "The hydrostatic approximation turns the work of the pressure into the geopotential (p. 249).", names = ["hydrostatic"] },
+  { text = "The specific heats of liquid water and of ice are constant, their values being those of the triple point (p. 246).", names = ["constant_condensate_specific_heat"] },
+]
 
 [formulations.ecmwf_ifs_moist_enthalpy_open_system]
 label = "Moist static energy of air that gains or loses water, with the reference enthalpies of Marquet (IFS)"
@@ -751,11 +810,17 @@ inputs = [
 ]
 constants = ["c_pd_ecmwf_ifs", "c_l_ecmwf_ifs", "T_0_ecmwf_ifs", "h_ld0_ecmwf_ifs"]
 keywords = ["moist enthalpy", "moist static energy", "open system", "Marquet", "IFS"]
+assumptions = [
+  { text = "The hydrostatic approximation, as in equations 12.27 and 12.28.", names = ["hydrostatic"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_moist_enthalpy_open_system.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "12.30"
 notation = { h_ld0 = 'h_{\mathrm{ld}0}', q_l = 'q_l', q_i = 'q_{\mathrm{i}}', q_r = 'q_{\mathrm{r}}', q_s = 'q_{\mathrm{s}}', q_v = 'q_{\mathrm{v}}' }
+assumptions = [
+  { text = "The specific heats of liquid water and of ice are constant, their values being those of the triple point (p. 246).", names = ["constant_condensate_specific_heat"] },
+]
 
 [formulations.ecmwf_ifs_moist_enthalpy_open_system_vapour]
 label = "Moist static energy of air that gains or loses water, from the condensed water, with the reference enthalpies of Marquet (IFS)"
@@ -775,12 +840,18 @@ inputs = [
 ]
 constants = ["c_pd_ecmwf_ifs", "c_pv_ecmwf_ifs", "T_0_ecmwf_ifs", "h_vd0_marquet2015"]
 keywords = ["moist enthalpy", "moist static energy", "open system", "Marquet", "IFS"]
+assumptions = [
+  { text = "The hydrostatic approximation, as in equations 12.27 and 12.28.", names = ["hydrostatic"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_moist_enthalpy_open_system_vapour.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "12.31"
 note = "Printed with h_vd0 = 2373 kJ/kg, which is 2603 kJ/kg less (c_pv - c_pd) T_0 = 230 kJ/kg: the equation would subtract this term twice, and depart from 12.30 by 230 kJ per kg of water."
 notation = { h_vd0 = 'h_{\mathrm{vd}0}', q_l = 'q_l', q_i = 'q_{\mathrm{i}}', q_r = 'q_{\mathrm{r}}', q_s = 'q_{\mathrm{s}}', q_v = 'q_{\mathrm{v}}' }
+assumptions = [
+  { text = "The specific heats of liquid water and of ice are constant, their values being those of the triple point (p. 246).", names = ["constant_condensate_specific_heat"] },
+]
 
 [[formulations.ecmwf_ifs_moist_enthalpy_open_system_vapour.citations]]
 reference = "marquet2015"
@@ -791,7 +862,7 @@ note = "The reference enthalpies only."
 label = "Moist static energy that the physics of the IFS conserves, latent heats constant"
 expression = "c_pd * T + L_v0 * q_v - (L_s0 - L_v0) * (q_i + q_s) + Phi"
 fixed_units = false
-note = "The forms above made linear at the triple point, with constant specific and latent heats, as in the saturation adjustment; the liquid water does not appear. It does not represent the change of enthalpy that a change in water vapour creates, which the form for an open system does (p. 249)."
+note = "The liquid water does not appear. It does not represent the change of enthalpy that a change in water vapour creates, which the form for an open system does (p. 249)."
 output = { identifier = "h", kind = "MoistStaticEnergy", unit = "J-PER-KiloGM", description = "Moist static energy" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
@@ -802,11 +873,17 @@ inputs = [
 ]
 constants = ["c_pd_ecmwf_ifs", "L_v0_ecmwf_ifs", "L_s0_ecmwf_ifs"]
 keywords = ["moist enthalpy", "moist static energy", "conservation", "IFS"]
+assumptions = [
+  { text = "The hydrostatic approximation, as in equations 12.27 and 12.28.", names = ["hydrostatic"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_moist_enthalpy.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "12.32"
 notation = { q_v = 'q_{\mathrm{v}}', q_i = 'q_{\mathrm{i}}', q_s = 'q_{\mathrm{s}}', L_v0 = 'L_{\mathrm{v0}}', L_s0 = 'L_{\mathrm{s0}}' }
+assumptions = [
+  { text = "Linear about the triple point, with constant specific and latent heats, the specific heat being that of dry air (p. 249).", names = ["constant_latent_heat", "dry_air_specific_heat"] },
+]
 
 [formulations.ecmwf_ifs_moist_static_energy]
 label = "Moist static energy of the convection, without condensate (IFS)"
@@ -822,11 +899,17 @@ inputs = [
 ]
 constants = ["c_pd_ecmwf_ifs", "g_n_cgpm1901"]
 keywords = ["moist static energy", "convection", "IFS"]
+assumptions = [
+  { text = "The gravity does not depend on the height.", names = ["constant_gravity"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_moist_static_energy.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "6.36"
 notation = { c_pd = 'c_p', g_n = 'g' }
+assumptions = [
+  { text = "The specific heat is that of dry air, whatever the water (p. 246).", names = ["dry_air_specific_heat"] },
+]
 
 # --- Number and size of the droplets ----------------------------------
 
@@ -908,6 +991,9 @@ keywords = ["cloud", "droplet", "aerosol", "stratocumulus", "IFS"]
 reference = "ecmwf_ifs_cy50r1_part4"
 equation = "2.57"
 note = "Page 23."
+assumptions = [
+  "The number of droplets equals that of the activated condensation nuclei (p. 23).",
+]
 
 [[formulations.martin1994_droplet_number_sea.citations]]
 reference = "martin1994"
@@ -928,6 +1014,9 @@ keywords = ["cloud", "droplet", "aerosol", "stratocumulus", "IFS"]
 reference = "ecmwf_ifs_cy50r1_part4"
 equation = "2.58"
 note = "Page 23."
+assumptions = [
+  "The number of droplets equals that of the activated condensation nuclei (p. 23).",
+]
 
 [[formulations.martin1994_droplet_number_land.citations]]
 reference = "martin1994"
@@ -936,12 +1025,15 @@ reference = "martin1994"
 label = "Shape factor of the distribution of the droplets, from its relative dispersion"
 expression = "(1 + D ** 2) ** 3 / (1 + 3 * D ** 2) ** 2"
 fixed_units = false
-note = "Exact for a distribution without skewness, whose mean cube of the radii is 1 + 3 D^2 times the cube of their mean (deduced, not stated by the source). It decreases down to 0.5 at D = 1, then increases again."
+note = "It decreases down to 0.5 at D = 1, then increases again."
 output = { identifier = "k", kind = "DropletSpectrumShapeFactor", unit = "UNITLESS", description = "Shape factor" }
 inputs = [
   { identifier = "D", kind = "DropletRadiusRelativeDispersion", unit = "UNITLESS", description = "Standard deviation of the radii over their mean" },
 ]
 keywords = ["cloud", "droplet", "IFS"]
+assumptions = [
+  { text = "The distribution of the radii has no skewness: their mean cube is 1 + 3 D^2 times the cube of their mean.", status = "deduced" },
+]
 
 [[formulations.droplet_spectrum_shape_factor.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
@@ -985,6 +1077,9 @@ keywords = ["cloud", "droplet", "effective radius", "IFS"]
 reference = "ecmwf_ifs_cy50r1_part4"
 equation = "2.55"
 note = "Page 22."
+assumptions = [
+  { text = "The droplets are spheres (p. 22).", names = ["spherical_particles"] },
+]
 
 [[formulations.martin1994_droplet_effective_radius.citations]]
 reference = "martin1994"
@@ -1039,6 +1134,9 @@ reference = "ecmwf_ifs_cy50r1_part4"
 equation = "2.56"
 note = "Page 23: the factor 'multiplies the effective radius in Eq. 2.55'; the equation prints it under the cube root."
 notation = { L = 'LWC', R = 'RWC' }
+assumptions = [
+  { text = "The drops are spheres (p. 22).", names = ["spherical_particles"] },
+]
 
 # --- Size of the ice particles ----------------------------------------
 
@@ -1046,7 +1144,7 @@ notation = { L = 'LWC', R = 'RWC' }
 label = "Effective diameter of cloud ice particles, from their water and the temperature (Sun and Rikus 1999, Sun 2001, as ecRad writes it)"
 expression = "(1.2351 + 0.0105 * (T - 273.15)) * (45.8966 * IWC ** 0.2214 + 0.7957 * IWC ** 0.2535 * (T - 83.15))"
 fixed_units = true
-note = "The IFS then keeps it between 20 + 10 cos(latitude) and 155 um."
+note = "The IFS then keeps it between 20 + 10 cos(latitude) and 155 um, and gives the snow the optical properties of the cloud ice (p. 24)."
 output = { identifier = "D_e", kind = "CloudIceEffectiveDiameter", unit = "MicroM", description = "Effective diameter of the ice particles" }
 inputs = [
   { identifier = "IWC", kind = "CloudIceWaterContent", unit = "GM-PER-M3", description = "Ice water content within the cloud, snow included in the IFS" },
@@ -1184,6 +1282,10 @@ reference = "ecmwf_ifs_cy50r1_part4"
 equation = "2.51"
 note = "Page 21."
 notation = { epsilon = '\varepsilon_\mathrm{cld}', W = 'U_\mathrm{LWP}' }
+assumptions = [
+  { text = "The atmosphere does not scatter the longwave radiation (section 2.3, p. 18).", names = ["no_scattering"] },
+  "The atmosphere is in local thermodynamic equilibrium (section 2.3, p. 18).",
+]
 
 [[formulations.smith_shi1992_cloud_emissivity.citations]]
 reference = "smith_shi1992"
@@ -1260,7 +1362,7 @@ note = "The visibility in km, for a contrast of 0.02."
 label = "Visible extinction of cloud ice, from its water alone (Stoelinga and Warner 1999, as the IFS quotes it)"
 expression = "a * Q"
 fixed_units = true
-note = "For plates in random orientation. In the visibility of the IFS since cycle 47R3."
+note = "In the visibility of the IFS since cycle 47R3."
 output = { identifier = "beta", kind = "CloudExtinctionCoefficient", unit = "PER-M", description = "Extinction coefficient" }
 inputs = [
   { identifier = "Q", kind = "CloudIceWaterContent", unit = "GM-PER-M3", description = "Cloud ice water content, the mean of the grid box in the IFS" },
@@ -1273,6 +1375,9 @@ reference = "ecmwf_ifs_cy50r1_part4"
 equation = "3.165"
 note = "Page 74, printed 163.9e-3, which states Q in kg/m3; taken here in g/m3, the unit of the same relation in the code of NOAA, whose coefficient is 327.8 for an extinction in km-1, twice that of the IFS."
 notation = { beta = '\beta_\mathrm{ice}', Q = 'Q_i' }
+assumptions = [
+  "The crystals are two-dimensional plates in random orientation, with the relation of Rutledge and Hobbs (1983) between mass and diameter (p. 74).",
+]
 
 [[formulations.stoelinga_warner1999_extinction_ice.citations]]
 reference = "stoelinga_warner1999"
@@ -1385,7 +1490,7 @@ notation = { r_eff = 'r_\mathrm{eff}' }
 label = "Extinction efficiency of ice particles, anomalous diffraction (Schumann 2012)"
 expression = "2 - 4 / (4 * pi * r_eff * (kappa - 1) / lamda) * (sin(4 * pi * r_eff * (kappa - 1) / lamda) - (1 - cos(4 * pi * r_eff * (kappa - 1) / lamda)) / (4 * pi * r_eff * (kappa - 1) / lamda))"
 fixed_units = false
-note = "An approximation of the Mie theory for spheres that do not absorb: it oscillates around 2 for large particles, and tends to 0 for small ones. The refractive index is that of visible light: not for the thermal infrared, where ice absorbs."
+note = "It oscillates around 2 for large particles, and tends to 0 for small ones. The refractive index is that of visible light: not for the thermal infrared, where ice absorbs."
 output = { identifier = "Q_ext", kind = "ExtinctionEfficiency", unit = "UNITLESS", description = "Extinction efficiency" }
 inputs = [
   { identifier = "r_eff", kind = "CloudIceEffectiveRadius", unit = "MicroM", description = "Effective radius of the ice particles" },
@@ -1393,12 +1498,18 @@ inputs = [
 ]
 coefficients = { kappa = { value = 1.31, note = "Refractive index of ice, its real part." } }
 keywords = ["contrail", "ice", "extinction", "scattering"]
+assumptions = [
+  { text = "The particles are spheres that do not absorb, all of the same radius, the effective radius.", names = ["spherical_particles"], status = "deduced" },
+]
 
 [[formulations.schumann2012_extinction_efficiency.citations]]
 reference = "schumann2012"
 equation = "61"
 note = "Page 559, with rho_lambda = 4 pi r_eff (kappa - 1) / lambda; the source prints a parenthesis fewer, and the form here is the one that tends to 0 for small particles."
 notation = { Q_ext = 'Q_\mathrm{ext}', r_eff = 'r_\mathrm{eff}', kappa = '\kappa', lamda = '\lambda' }
+assumptions = [
+  "An approximation of the Mie theory (p. 559).",
+]
 
 [formulations.schumann2012_contrail_extinction]
 label = "Extinction coefficient of a contrail (Schumann 2012)"
@@ -1444,7 +1555,7 @@ notation = { D_eff = 'D_\mathrm{eff}' }
 label = "Radiance above a cloud, in an infrared window (NOAA ACHA)"
 expression = "e_c * R_ac + t_ac * e_c * B_c + R_clr * (1 - e_c)"
 fixed_units = false
-note = "One layer of cloud that does not scatter. It holds in each channel; planck_brightness_temperature turns the radiance into a brightness temperature."
+note = "It holds in each channel; planck_brightness_temperature turns the radiance into a brightness temperature."
 output = { identifier = "R_obs", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Radiance at the top of the atmosphere" }
 inputs = [
   { identifier = "e_c", kind = "CloudSpectralEmissivity", unit = "UNITLESS", description = "Emissivity of the cloud in the channel" },
@@ -1460,6 +1571,10 @@ reference = "noaa_acha_atbd2020"
 equation = "1"
 note = "Page 25."
 notation = { R_obs = 'R_\mathrm{obs}', R_ac = 'R_\mathrm{ac}', t_ac = 't_\mathrm{ac}', B_c = 'B(T_c)', R_clr = 'R_\mathrm{clr}' }
+assumptions = [
+  { text = "The cloud does not scatter (p. 26).", names = ["no_scattering"] },
+  "The cloud is a single layer (p. 26).",
+]
 
 [formulations.acha_optical_depth_ratio]
 label = "Ratio beta of the infrared optical depths of a cloud, from its emissivities in two channels (NOAA ACHA)"
@@ -1544,12 +1659,18 @@ inputs = [
   { identifier = "e_c", kind = "CloudSpectralEmissivity", unit = "UNITLESS", description = "Emissivity of the cloud along the line of sight" },
 ]
 keywords = ["satellite", "infrared", "cirrus"]
+assumptions = [
+  { text = "The cloud does not scatter: its emissivity comes from the absorption alone.", names = ["no_scattering"], status = "deduced" },
+]
 
 [[formulations.acha_infrared_optical_depth.citations]]
 reference = "noaa_acha_atbd2020"
 equation = "37"
 note = "Page 41."
 notation = { tau_abs = '\tau_\mathrm{abs}' }
+assumptions = [
+  { text = "The cloud is a single plane-parallel layer (p. 22).", names = ["plane_parallel"] },
+]
 
 [formulations.acha_visible_optical_depth]
 label = "Visible optical depth of a cloud, from its infrared one (NOAA ACHA)"

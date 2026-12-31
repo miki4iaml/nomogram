@@ -1351,7 +1351,7 @@ inputs = [
 ]
 coefficients = { H_a = 0.001277 }
 assumptions = [
-  { text = "The atmosphere is a homogeneous shell of depth H around a spherical Earth, without refraction.", names = ["straight_rays"], status = "deduced" },
+  { text = "The atmosphere is a homogeneous shell of depth H around a spherical Earth, without refraction.", names = ["straight_rays", "spherical_earth"], status = "deduced" },
 ]
 
 [[formulations.ecmwf_ifs_effective_cosine.domains]]

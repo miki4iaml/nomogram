@@ -582,3 +582,28 @@ def test_the_level_of_the_reflectances_of_an_index_is_stated() -> None:
     assert {"huete2002_evi", "jiang2008_evi2"} <= surface
     assert {"mcfeeters1996_ndwi", "xu2006_mndwi"} <= above
     assert not surface & above
+
+
+def test_a_reflectivity_factor_from_the_rain_rate_supposes_one_drop_spectrum() -> None:
+    found = {
+        f.key
+        for f in CATALOG.search(
+            assumption="one_drop_spectrum_per_rain_rate"
+        ).formulations
+    }
+    assert {"fmh11_marshall_palmer_z_r", "srivastava_kapoor1961_steady_z_r"} <= found
+    assert not {"fmh11_snow_z_r", "douglas1963_wet_hail_z_r"} & found
+
+
+def test_the_radar_and_the_clear_sky_share_rayleigh_scattering() -> None:
+    found = {
+        f.key for f in CATALOG.search(assumption="rayleigh_scattering").formulations
+    }
+    assert {"fmh11_radar_equation", "bodhaine1999_rayleigh_optical_depth"} <= found
+
+
+def test_the_number_of_drops_of_a_class_supposes_a_narrow_class() -> None:
+    narrow = {f.key for f in CATALOG.search(assumption="class is narrow").formulations}
+    assert narrow == {
+        key for key in CATALOG.formulations if key.endswith("_number_in_class")
+    }

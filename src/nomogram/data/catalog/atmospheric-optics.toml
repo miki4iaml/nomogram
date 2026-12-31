@@ -173,6 +173,20 @@ note = "Read on the page images: pages 2123 to 2130. Its reflection and absorpti
 
 # --- Named assumptions ------------------------------------------------
 
+[assumptions.rayleigh_scattering]
+label = "Rayleigh scattering"
+category = "framework"
+definition = "The particles are much smaller than the wavelength, in the air and within the particle."
+sources = [{ reference = "hansen_travis1974", section = "section 2.2, p. 540" }]
+keywords = ["small particles", "molecular scattering"]
+
+[assumptions.spherical_particles]
+label = "Spherical particles"
+category = "idealization"
+definition = "Each drop or particle is a sphere."
+sources = [{ reference = "ecmwf_ifs_cy50r1_part4", section = "p. 22" }]
+keywords = ["spheres", "Mie"]
+
 [assumptions.delta_scaling]
 label = "Delta scaling"
 category = "approximation"
@@ -442,6 +456,7 @@ assumptions = [
   { text = "The gravity and the scattering coefficient per unit mass do not depend on the height (p. 543).", names = ["constant_gravity"] },
   "The air is a single gas, of depolarization factor 0.031 (p. 544).",
   "The wavelength is outside the absorption bands (p. 543).",
+  { text = "The molecules of the air scatter the light by Rayleigh scattering (section 2.2).", names = ["rayleigh_scattering"] },
 ]
 
 [[formulations.hansen_travis1974_rayleigh_optical_depth.citations]]
@@ -458,6 +473,9 @@ inputs = [
   { identifier = "lamda", kind = "Wavelength", unit = "MicroM", description = "Wavelength" },
 ]
 coefficients = { A = 0.002152, a_0 = 1.0455996, a_1 = 341.29061, a_2 = 0.90230850, b_1 = 0.0027059889, b_2 = 85.968563 }
+assumptions = [
+  { text = "The mass of the air column is the pressure divided by the gravity: hydrostatic equilibrium.", names = ["hydrostatic"], status = "deduced" },
+]
 
 [[formulations.bodhaine1999_rayleigh_optical_depth.citations]]
 reference = "bodhaine1999"
@@ -467,6 +485,7 @@ note = "Page 1859. The authors prefer the calculation from first principles to t
 units = { a_0 = "UNITLESS" }
 assumptions = [
   { text = "The air is dry, with 360 ppm of CO2 (p. 1859).", names = ["dry_air"] },
+  { text = "The molecules of the air scatter the light by Rayleigh scattering (p. 1854).", names = ["rayleigh_scattering"] },
 ]
 
 [[formulations.bodhaine1999_rayleigh_optical_depth.citations.domains]]
@@ -500,6 +519,7 @@ note = "Page 2124, printed 3/2 W/r_e for W in g/m2 and r_e in um, for a density 
 notation = { tau = '\tau_N' }
 assumptions = [
   "The wavelength is much shorter than the droplets: the extinction efficiency is about 2 (p. 2124).",
+  { text = "The droplets are spheres (equations 4 to 6, p. 2124).", names = ["spherical_particles"] },
 ]
 
 [formulations.stephens1978_cloud_optical_depth_visible]

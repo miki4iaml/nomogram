@@ -248,6 +248,18 @@ definition = "The acceleration of gravity decreases with the height z as (r_0 / 
 sources = [{ reference = "ussa1976", section = "p. 8, equation 17" }]
 keywords = ["Newton's law of gravitation"]
 
+[assumptions.dry_air_specific_heat]
+label = "Specific heat of dry air"
+category = "approximation"
+definition = "The specific heat of the air is replaced by that of dry air in the term the text names; the water vapour may count elsewhere in the formula."
+sources = [{ reference = "ecmwf_ifs_cy49r1", section = "section 3.1, p. 46" }]
+
+[assumptions.spherical_earth]
+label = "Spherical Earth"
+category = "idealization"
+definition = "The Earth is a sphere of constant radius: its flattening is left out."
+sources = [{ reference = "era5_documentation", section = "Spatial reference systems and Earth model" }]
+
 [assumptions.constant_gravity]
 label = "Constant gravity"
 category = "approximation"
@@ -660,7 +672,7 @@ reference = "era5_documentation"
 notation = { z = '\mathrm{alt}', Z = "h", R_e = '\mathrm{Re}' }
 assumptions = [
   "The horizontal variations of the gravitational acceleration are neglected.",
-  "The Earth is a perfect sphere.",
+  { text = "The Earth is a perfect sphere.", names = ["spherical_earth"] },
 ]
 
 [formulations.wmo_geopotential_height_from_normal_gravity]
