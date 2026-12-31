@@ -768,7 +768,7 @@ inputs = [
 coefficients = { C = 40.10 }
 keywords = ["IDF", "intensity-duration-frequency", "India"]
 assumptions = [
-  { text = "The rain falls in India: the fit takes the records of 80 stations there, of 10 to 33 years.", status = "deduced" },
+  { text = "The rain falls in India: the fit takes the records of 80 stations there, of 10 to 33 years.", names = ["regional_fit"], status = "deduced" },
   { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
 ]
 
@@ -794,7 +794,7 @@ inputs = [
 coefficients = { C = 8.31 }
 keywords = ["IDF", "intensity-duration-frequency", "India"]
 assumptions = [
-  { text = "The rain falls in India: the fit takes the records of 80 stations there, of 10 to 33 years.", status = "deduced" },
+  { text = "The rain falls in India: the fit takes the records of 80 stations there, of 10 to 33 years.", names = ["regional_fit"], status = "deduced" },
   { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
 ]
 
@@ -821,7 +821,7 @@ inputs = [
 coefficients = { C = 8.0 }
 keywords = ["IDF", "intensity-duration-frequency", "India"]
 assumptions = [
-  { text = "The rain falls in northern India: C is fitted to the stations of this zone of figure 1.", status = "deduced" },
+  { text = "The rain falls in northern India: C is fitted to the stations of this zone of figure 1.", names = ["regional_fit"], status = "deduced" },
   { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
 ]
 
@@ -848,7 +848,7 @@ inputs = [
 coefficients = { C = 7.7 }
 keywords = ["IDF", "intensity-duration-frequency", "India"]
 assumptions = [
-  { text = "The rain falls in central India: C is fitted to the stations of this zone of figure 1.", status = "deduced" },
+  { text = "The rain falls in central India: C is fitted to the stations of this zone of figure 1.", names = ["regional_fit"], status = "deduced" },
   { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
 ]
 
@@ -875,7 +875,7 @@ inputs = [
 coefficients = { C = 9.1 }
 keywords = ["IDF", "intensity-duration-frequency", "India"]
 assumptions = [
-  { text = "The rain falls in eastern India: C is fitted to the stations of this zone of figure 1.", status = "deduced" },
+  { text = "The rain falls in eastern India: C is fitted to the stations of this zone of figure 1.", names = ["regional_fit"], status = "deduced" },
   { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
 ]
 
@@ -902,7 +902,7 @@ inputs = [
 coefficients = { C = 7.1 }
 keywords = ["IDF", "intensity-duration-frequency", "India"]
 assumptions = [
-  { text = "The rain falls in southern India: C is fitted to the stations of this zone of figure 1.", status = "deduced" },
+  { text = "The rain falls in southern India: C is fitted to the stations of this zone of figure 1.", names = ["regional_fit"], status = "deduced" },
   { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
 ]
 
@@ -929,7 +929,7 @@ inputs = [
 coefficients = { K = 4.4008, a = 0.2239, b = 0.40, d = 0.9323 }
 keywords = ["IDF", "intensity-duration-frequency", "India"]
 assumptions = [
-  { text = "The rain falls in northern India: the fit takes the 12 stations of this zone.", status = "deduced" },
+  { text = "The rain falls in northern India: the fit takes the 12 stations of this zone.", names = ["regional_fit"], status = "deduced" },
 ]
 
 [[formulations.ram_babu2006_intensity_northern_india.citations]]
@@ -949,7 +949,7 @@ inputs = [
 coefficients = { K = 5.7557, a = 0.2131, b = 0.60, d = 0.9676 }
 keywords = ["IDF", "intensity-duration-frequency", "India"]
 assumptions = [
-  { text = "The rain falls in western India: the fit takes the 14 stations of this zone.", status = "deduced" },
+  { text = "The rain falls in western India: the fit takes the 14 stations of this zone.", names = ["regional_fit"], status = "deduced" },
 ]
 
 [[formulations.ram_babu2006_intensity_western_india.citations]]
@@ -969,7 +969,7 @@ inputs = [
 coefficients = { K = 8.0787, a = 0.1838, b = 0.80, d = 1.0771 }
 keywords = ["IDF", "intensity-duration-frequency", "India"]
 assumptions = [
-  { text = "The rain falls in southern India: the fit takes the 65 stations of this zone.", status = "deduced" },
+  { text = "The rain falls in southern India: the fit takes the 65 stations of this zone.", names = ["regional_fit"], status = "deduced" },
 ]
 
 [[formulations.ram_babu2006_intensity_southern_india.citations]]
@@ -989,7 +989,7 @@ inputs = [
 coefficients = { a = 190, b = 2, m = 12 }
 keywords = ["IDF", "intensity-duration-frequency", "Sweden", "block rain", "blockregn"]
 assumptions = [
-  { text = "The rain falls in Sweden: the relation is given for Swedish conditions.", status = "deduced" },
+  { text = "The rain falls in Sweden: the relation is given for Swedish conditions.", names = ["regional_fit"], status = "deduced" },
 ]
 
 [[formulations.dahlstrom2010_intensity_sweden.citations]]
@@ -1016,7 +1016,7 @@ inputs = [
 coefficients = { a = 81, m = 12, h = 60 }
 keywords = ["IDF", "intensity-duration-frequency", "DDF", "Sweden", "block rain"]
 assumptions = [
-  { text = "The rain falls in Sweden: the coefficient is fitted to its intensity-duration-frequency data.", status = "deduced" },
+  { text = "The rain falls in Sweden: the coefficient is fitted to its intensity-duration-frequency data.", names = ["regional_fit"], status = "deduced" },
 ]
 
 [[formulations.dahlstrom2021_depth_sweden.citations]]
@@ -1043,7 +1043,7 @@ inputs = [
 coefficients = { a = 79.6, m = 12, h = 60 }
 keywords = ["IDF", "intensity-duration-frequency", "DDF", "London", "block rain"]
 assumptions = [
-  { text = "The rain falls in London: the coefficient is fitted to its intensity-duration-frequency data.", status = "deduced" },
+  { text = "The rain falls in London: the coefficient is fitted to its intensity-duration-frequency data.", names = ["regional_fit"], status = "deduced" },
 ]
 
 [[formulations.dahlstrom2021_depth_london.citations]]
@@ -1070,7 +1070,7 @@ inputs = [
 coefficients = { a = 3.5287, b = 2.5287 }
 keywords = ["IDF", "intensity-duration-frequency", "Spain", "torrencialidad", "road drainage"]
 assumptions = [
-  { text = "The rain falls in Spain: the index is mapped for that country only.", status = "deduced" },
+  { text = "The rain falls in Spain: the index is mapped for that country only.", names = ["regional_fit"], status = "deduced" },
 ]
 
 [[formulations.norma_5_2_ic_intensity_factor.citations]]
@@ -1150,7 +1150,7 @@ inputs = [
 coefficients = { c = 1.13 }
 keywords = ["fixed interval", "observational day", "clock hour", "sliding window"]
 assumptions = [
-  { text = "The rain falls in the United States, whose stations give the factor.", status = "deduced" },
+  { text = "The rain falls in the United States, whose stations give the factor.", names = ["regional_fit"], status = "deduced" },
 ]
 
 [[formulations.hershfield1961_24_hour_depth_from_day.citations]]
@@ -1172,7 +1172,7 @@ inputs = [
 coefficients = { a = 1.1, b = 0.01 }
 keywords = ["ARF", "depth-area", "TP-29"]
 assumptions = [
-  { text = "The rain falls in the eastern United States: the fit takes the curves of Technical Paper 29, from networks east of the Mississippi.", status = "deduced" },
+  { text = "The rain falls in the eastern United States: the fit takes the curves of Technical Paper 29, from networks east of the Mississippi.", names = ["regional_fit"], status = "deduced" },
 ]
 
 [[formulations.leclerc_schaake1972_areal_reduction_factor.citations]]
@@ -1204,7 +1204,7 @@ inputs = [
 coefficients = { m = 0.25, a = 0.048 }
 keywords = ["ARF", "depth-area", "NERC"]
 assumptions = [
-  { text = "The rain falls in the United Kingdom: the fit takes the tables of the NERC (1975).", status = "deduced" },
+  { text = "The rain falls in the United Kingdom: the fit takes the tables of the NERC (1975).", names = ["regional_fit"], status = "deduced" },
 ]
 
 [[formulations.koutsoyiannis_xanthopoulos1999_areal_reduction_factor.citations]]
@@ -1236,7 +1236,7 @@ inputs = [
 coefficients = { c = 15 }
 keywords = ["ARF", "Spain", "road drainage"]
 assumptions = [
-  { text = "The rain falls in Spain: the norm is that of the drainage of its roads.", status = "deduced" },
+  { text = "The rain falls in Spain: the norm is that of the drainage of its roads.", names = ["regional_fit"], status = "deduced" },
 ]
 
 [[formulations.norma_5_2_ic_areal_reduction_factor.citations]]

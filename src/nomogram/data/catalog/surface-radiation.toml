@@ -22,7 +22,7 @@ keywords = ["radiation", "surface energy balance", "solar radiation", "thermal r
 label = "Surface Downwelling Shortwave Flux"
 specialization_of = "Irradiance"
 bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power received, never negative." }
-description = "Solar irradiance of a horizontal surface, direct and diffuse together: the global irradiance of a pyranometer."
+description = "Solar irradiance of a horizontal surface, direct and diffuse together, at an instant or averaged over a period: the global irradiance of a pyranometer."
 cf_standard_names = [{ name = "surface_downwelling_shortwave_flux_in_air", relation = "exact", verified = 2026-12-29 }]
 
 [kinds.ClearSkyDownwellingShortwaveFlux]
@@ -30,6 +30,18 @@ label = "Surface Downwelling Shortwave Flux, Clear Sky"
 specialization_of = "DownwellingShortwaveFlux"
 description = "Solar irradiance a horizontal surface would receive without clouds."
 cf_standard_names = [{ name = "surface_downwelling_shortwave_flux_in_air_assuming_clear_sky", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.DailyMeanDownwellingShortwaveFlux]
+label = "Surface Downwelling Shortwave Flux, Mean over a Day"
+specialization_of = "DownwellingShortwaveFlux"
+description = "Solar irradiance of a horizontal surface, averaged over a day, night included: the daily global radiation of agrometeorology, given as an energy per day, 1 MJ m-2 d-1 for 11.574 W/m2."
+cf_standard_names = [{ name = "surface_downwelling_shortwave_flux_in_air", relation = "broad", verified = 2026-12-31 }]
+
+[kinds.DailyMeanClearSkyDownwellingShortwaveFlux]
+label = "Surface Downwelling Shortwave Flux, Clear Sky, Mean over a Day"
+specialization_of = "ClearSkyDownwellingShortwaveFlux"
+description = "Solar irradiance a horizontal surface would receive without clouds, averaged over a day, night included."
+cf_standard_names = [{ name = "surface_downwelling_shortwave_flux_in_air_assuming_clear_sky", relation = "broad", verified = 2026-12-31 }]
 
 [kinds.DirectNormalShortwaveFlux]
 label = "Direct Shortwave Flux Normal to the Beam"
@@ -674,7 +686,7 @@ assumptions = [
 label = "Daily global radiation from the clearness index"
 expression = "K_T * R_a"
 fixed_units = false
-output = { identifier = "R_s", kind = "DownwellingShortwaveFlux", unit = "MegaJ-PER-M2-DAY", description = "Daily global radiation" }
+output = { identifier = "R_s", kind = "DailyMeanDownwellingShortwaveFlux", unit = "MegaJ-PER-M2-DAY", description = "Daily global radiation" }
 inputs = [
   { identifier = "K_T", kind = "ClearnessIndex", unit = "UNITLESS", description = "Clearness index" },
   { identifier = "R_a", kind = "DailyExtraterrestrialRadiation", unit = "MegaJ-PER-M2-DAY", description = "Daily extraterrestrial radiation" },
@@ -698,7 +710,7 @@ label = "Daily clear-sky global radiation (FAO-56)"
 expression = "(a_0 + a_1 * z) * R_a"
 fixed_units = true
 note = "For want of calibrated Angstrom constants; with them, the source takes a_s + b_s times R_a near sea level (equation 36)."
-output = { identifier = "R_so", kind = "ClearSkyDownwellingShortwaveFlux", unit = "MegaJ-PER-M2-DAY", description = "Daily clear-sky global radiation" }
+output = { identifier = "R_so", kind = "DailyMeanClearSkyDownwellingShortwaveFlux", unit = "MegaJ-PER-M2-DAY", description = "Daily clear-sky global radiation" }
 inputs = [
   { identifier = "z", kind = "SurfaceAltitude", unit = "M", description = "Elevation of the station above sea level" },
   { identifier = "R_a", kind = "DailyExtraterrestrialRadiation", unit = "MegaJ-PER-M2-DAY", description = "Daily extraterrestrial radiation" },
@@ -1219,7 +1231,7 @@ reference = "anderson1954"
 equation = "88"
 accuracy = "It might be hazarded, the source writes, that 10 % accuracy is to be expected (p. 94)."
 assumptions = [
-  "The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air.",
+  { text = "The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air.", names = ["regional_fit"] },
   { text = "The vapour pressure at 2 m stands for the water vapour of the whole column, and the air temperature at 2 m for the mean temperature of this vapour (p. 92).", names = ["surface_values_for_column"] },
 ]
 notation = { L_down = 'Q_a', T = 'T_2', e = 'e_2' }
@@ -1246,7 +1258,7 @@ reference = "anderson1954"
 equation = "88"
 accuracy = "It might be hazarded, the source writes, that 10 % accuracy is to be expected (p. 94)."
 assumptions = [
-  "The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air.",
+  { text = "The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air.", names = ["regional_fit"] },
   { text = "The vapour pressure at 2 m stands for the water vapour of the whole column, and the air temperature at 2 m for the mean temperature of this vapour (p. 92).", names = ["surface_values_for_column"] },
 ]
 notation = { L_down = 'Q_a', T = 'T_2', e = 'e_2' }
@@ -1273,7 +1285,7 @@ reference = "anderson1954"
 equation = "88"
 accuracy = "It might be hazarded, the source writes, that 10 % accuracy is to be expected (p. 94)."
 assumptions = [
-  "The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air.",
+  { text = "The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air.", names = ["regional_fit"] },
   { text = "The vapour pressure at 2 m stands for the water vapour of the whole column, and the air temperature at 2 m for the mean temperature of this vapour (p. 92).", names = ["surface_values_for_column"] },
 ]
 notation = { L_down = 'Q_a', T = 'T_2', e = 'e_2' }
@@ -1300,7 +1312,7 @@ reference = "anderson1954"
 equation = "88"
 accuracy = "It might be hazarded, the source writes, that 10 % accuracy is to be expected (p. 94)."
 assumptions = [
-  "The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air.",
+  { text = "The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air.", names = ["regional_fit"] },
   { text = "The vapour pressure at 2 m stands for the water vapour of the whole column, and the air temperature at 2 m for the mean temperature of this vapour (p. 92).", names = ["surface_values_for_column"] },
 ]
 notation = { L_down = 'Q_a', T = 'T_2', e = 'e_2' }
@@ -1329,7 +1341,7 @@ reference = "anderson1954"
 equation = "89"
 accuracy = "Around 5 to 10 % (p. 95)."
 assumptions = [
-  "The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma.",
+  { text = "The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma.", names = ["regional_fit"] },
   { text = "The vapour pressure at 2 m stands for the water vapour of the whole column, and the air temperature at 2 m for the mean temperature of this vapour (p. 92).", names = ["surface_values_for_column"] },
 ]
 notation = { L_down = 'Q_a', T = 'T_2', e = 'e_2' }
@@ -1351,6 +1363,7 @@ inputs = [
 coefficients = { a = 0.765, b = 0.22 }
 constants = ["sigma_codata2022"]
 assumptions = [
+  { text = "The relation, fitted on measurements at two polar stations, Neumayer and Koldewey, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
   { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
 ]
 

@@ -212,6 +212,12 @@ and this project adheres to
 - The assumptions of the formulas of visibility, with names for the uniform
   extinction along the path, the scattered light lost and the gamma size
   distribution of the drops.
+- `search(assumption="regional_fit")` lists the formulas fitted on the
+  measurements of one place or region; each names it, in the assumptions
+  its legend shows.
+- The solar radiation averaged over a day, under any sky or a clear one, has
+  its own two kinds: a formula made for an instant no longer passes for one
+  of a day.
 - The largest of several values, `max(a, b, ...)`, in the expressions of
   the catalog.
 - `docs/rosetta.md` tells how to read the angles, the cloud cover and the

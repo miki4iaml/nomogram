@@ -885,10 +885,13 @@ keywords = ["constant temperature"]
   inputs is a validity domain.
 - **A name enters when three formulations declare it themselves** and a
   source that states it was read; until then, a text is enough. It goes
-  in the lowest family that all of them load.
+  in the lowest family that all of them load; `regional_fit`, which
+  belongs to no field, stays in `core`.
 - **To choose a name**: a bound on an input is a domain; a value agreed
   on is a scale, a constant or a coefficient; the origin of a formula goes
-  in its citation or its note. None of these is an assumption. Otherwise, take the name
+  in its citation or its note. None of these is an assumption; using a
+  formula away from the place of its data is one, `regional_fit`, whose
+  text names the place. Otherwise, take the name
   whose definition the text implies, and the strongest one if one
   implies another; failing that, the text alone. "Neglected here" does
   not imply "nil everywhere".

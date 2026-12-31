@@ -120,6 +120,17 @@ def test_planetary_albedo_is_not_the_surface_albedo() -> None:
     assert not feeds("ToaOutgoingLongwaveFlux", "UpwellingLongwaveFlux")
 
 
+def test_a_mean_over_a_day_enters_a_balance_but_an_instant_is_not_a_day() -> None:
+    for name in ("DownwellingShortwaveFlux", "ClearSkyDownwellingShortwaveFlux"):
+        assert feeds(f"DailyMean{name}", name)
+        assert not feeds(name, f"DailyMean{name}")
+    kinds = {
+        key: CATALOG.formulations[key].output.kind
+        for key in ("fao56_clear_sky_solar_radiation", "haurwitz1945_clear_sky")
+    }
+    assert len(set(kinds.values())) == 2
+
+
 def test_fao56_examples_10_to_12() -> None:
     extraterrestrial = Q_(25.1, DAILY)
     solar = value(
