@@ -169,6 +169,41 @@ def test_the_limited_height_is_the_stable_one_at_delta_over_l_equal_to_one() -> 
     assert stable == pytest.approx(delta, rel=1e-12)
 
 
+def test_the_stable_height_is_outside_its_domain_beyond_the_obukhov_length() -> None:
+    # Step 4 (c): the model takes the limited height there.
+    given: dict[str, Any] = {"Delta_N_p": Q_(-3.5, "ppm"), "L": Q_(11.56, "m")}
+    key = "paulus1989_evaporation_duct_height_stable"
+    assert 11.56 < value(key, **given) < 40
+    assert math.isnan(value(key, outside="nan", **given))
+    limited = value(
+        "paulus1989_evaporation_duct_height_limited", Delta_N_p=given["Delta_N_p"]
+    )
+    assert limited == pytest.approx(13.44, abs=0.01)
+
+
+def test_the_screen_of_ereps() -> None:
+    # EREPS 3.0 (1994), p. 37: air 16 degC, sea 15 degC, 70 %, 10 knots, a duct
+    # of 12.2 m and a Richardson number of -0.0771.
+    assert paulus_jeske(16, 15, 70, 10) == pytest.approx(12.2, abs=0.05)
+    ri_b = value(
+        "paulus1989_bulk_richardson_number",
+        T_a=Q_(287.2, "K"),
+        T_s=Q_(288.2, "K"),
+        u=Q_(10, "knot"),
+    )
+    assert ri_b == pytest.approx(-0.0771, abs=5e-5)
+
+
+def test_the_limited_height_of_tr_960() -> None:
+    # NOSC TR 960 (1984): 80 m by the model of Jeske, before the test of p. 7
+    # and the cap at 40 m, for 20 and 19 degC, 78 % and 3 m/s.
+    t_ak, t_sk = 293.2, 292.2
+    e = 0.78 * saturation(t_ak)
+    knots = Q_(3, "m/s").to("knot").magnitude
+    height = duct_height(knots, t_ak, t_sk, e, saturation(t_sk))
+    assert height == pytest.approx(80, abs=0.5)
+
+
 def test_no_duct_without_a_negative_refractivity_difference() -> None:
     delta = value(
         "paulus1989_evaporation_duct_height_stable",

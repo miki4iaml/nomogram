@@ -90,9 +90,10 @@ def test_the_clouds_add_longwave_radiation(
 def test_clouds_seen_through_the_solar_radiation() -> None:
     crawford = [
         value("crawford_duchon1999_cloudy_sky", "W/m^2", L_clr=CLEAR, T=T, s=s)
-        for s in (1.0, 0.5, 0.0)
+        for s in (1.2, 1.0, 0.5, 0.0)
     ]
-    assert crawford == pytest.approx([299.91, 345.4, BLACK], abs=0.06)
+    # Above the radiation of a clear sky, no cloud (p. 476).
+    assert crawford == pytest.approx([299.91, 299.91, 345.4, BLACK], abs=0.06)
     lhomme = [
         value("lhomme2007_cloudy_sky", "W/m^2", L_clr=CLEAR, s=s) for s in (0.5, 0.0)
     ]

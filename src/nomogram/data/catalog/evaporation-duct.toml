@@ -28,6 +28,14 @@ url = "https://archive.org/details/DTIC_ADA213841"
 status = "verified"
 note = "Read in the copy of the Internet Archive (DTIC collection), approved for public release, distribution unlimited: section 1.0 (potential refractivity), Table 1 (inputs, outputs and limits), section 3.0 (the six steps of the model), Table 2 (37 test cases, to within 0.1 m), appendix A (development, after Jeske) and the FORTRAN listing of appendix D. No DOI. The model, proposed as a Navy standard of the Oceanographic and Atmospheric Master Library, is called Paulus-Jeske; it follows Jeske (1965, 1971, 1973) with the modifications of Paulus (1985), not read."
 
+[references.patterson1994_ereps3]
+authors = "Patterson, W. L.; Hattan, C. P.; Lindem, G. E.; Paulus, R. A.; Hitney, H. V.; Anderson, K. D.; Barrios, A. E."
+year = 1994
+title = "Engineer's Refractive Effects Prediction System (EREPS) Version 3.0"
+container = "Naval Command, Control and Ocean Surveillance Center, San Diego, Technical Document 2648, May 1994 (AD-A283 748)"
+url = "https://archive.org/details/DTIC_ADA283748"
+status = "verified"
+
 [references.fairall1978_nps]
 authors = "Fairall, C. W., Davidson, K. L., Schacher, G. E. and Houlihan, T. M."
 year = 1978
@@ -274,11 +282,19 @@ criterion = "Neutral and stable conditions, 0 <= Ri_b <= 1 (step 4, p. 5); L', a
 bounds = { delta = [0, 40] }
 criterion = "Limits of the output of the model (Table 1): an evaporation duct height from 0 to 40 m; the model gives none above, limiting it to 40 m (step 6)."
 
+[[formulations.paulus1989_evaporation_duct_height_stable.citations.domains]]
+at_most = { delta = "L" }
+criterion = "delta/L' <= 1: beyond, the model takes the limited height (step 4 (c), p. 6), as Jeske recommends (appendix A, after A-13)."
+
+[[formulations.paulus1989_evaporation_duct_height_stable.citations]]
+reference = "patterson1994_ereps3"
+equation = "166"
+
 [formulations.paulus1989_evaporation_duct_height_limited]
 label = "Evaporation duct height at delta/L' = 1 (Paulus-Jeske, NOSC TD 1596)"
 expression = "(Delta_N_p * (1 + a) - b_1 * a * z_1) / (b_1 * ln(z_1 / z_0))"
 fixed_units = true
-note = "Step 4 (c): equation A-12 with delta = L', which Jeske recommends delta/L' not to exceed (appendix A, after A-13); the model takes it where step 4 (b) gives delta < 0 or delta/L' > 1."
+note = "Step 4 (c): equation A-12 with delta = L', which Jeske recommends delta/L' not to exceed (appendix A, after A-13); the model takes it only where step 4 (b) (paulus1989_evaporation_duct_height_stable) gives delta < 0 or delta/L' > 1: this expression, without L', cannot tell."
 output = { identifier = "delta", kind = "EvaporationDuctHeight", unit = "M", description = "Evaporation duct height" }
 inputs = [
   { identifier = "Delta_N_p", kind = "PotentialRadioRefractivityDifference", unit = "PPM", description = "Potential refractivity of the air minus that at the sea surface" },
@@ -295,6 +311,10 @@ units = { z_0 = "M", z_1 = "M" }
 [[formulations.paulus1989_evaporation_duct_height_limited.citations.domains]]
 bounds = { delta = [0, 40] }
 criterion = "Limits of the output of the model (Table 1): an evaporation duct height from 0 to 40 m; the model gives none above, limiting it to 40 m (step 6)."
+
+[[formulations.paulus1989_evaporation_duct_height_limited.citations]]
+reference = "patterson1994_ereps3"
+equation = "167"
 
 [formulations.paulus1989_evaporation_duct_height_unstable]
 label = "Evaporation duct height, unstable conditions (Paulus-Jeske, NOSC TD 1596)"

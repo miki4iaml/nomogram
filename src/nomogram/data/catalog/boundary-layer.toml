@@ -2140,7 +2140,7 @@ notation = { z_0T = 'z_{ot}', R_r = 'r_r' }
 label = "Roughness length for heat over sea, with the sea state (IFS from CY49R1)"
 expression = "sqrt((-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_H * nu / u_s) + sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_H * nu / u_s)**2))**2) ** ((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + (-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_H * nu / u_s) + sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_H * nu / u_s)**2))) / ((-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_H * nu / u_s) + sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_H * nu / u_s)**2)) - (-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_H * nu / u_s) - sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_H * nu / u_s)**2)))) * sqrt((-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_H * nu / u_s) - sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_H * nu / u_s)**2))**2) ** ((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + (-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_H * nu / u_s) - sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_H * nu / u_s)**2))) / ((-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_H * nu / u_s) - sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_H * nu / u_s)**2)) - (-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_H * nu / u_s) + sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_H * nu / u_s)**2))))"
 fixed_units = true
-note = "Equations 3.30 to 3.32, after Janssen (1997) and Janssen and Bidlot (2018), in SI units: z_m = beta_hq (alpha_Ch u_*^2/g - z_b), z_nu = alpha_H nu/u_*, z_+- = -(z_m + 0.5 z_nu) +- (z_m^2 + (0.5 z_nu)^2)^(1/2), and z_0H = f_zz(z_m, z_+, z_-) f_zz(z_m, z_-, z_+) with f_zz(z_m, a, b) = |a|^((z_m + a)/(a - b)), |a| written (a^2)^(1/2). With z_m = 0 it is the smooth-surface length z_nu (ecmwf_ifs_roughness_length_heat_sea); 3.34 approximates it (ecmwf_ifs_roughness_length_heat_sea_simplified). alpha_Ch and z_b come from the wave model; without it, alpha_Ch = 0.018."
+note = "Equations 3.30 to 3.32, after Janssen (1997) and Janssen and Bidlot (2018), in SI units: z_m = beta_hq (alpha_Ch u_*^2/g - z_b), z_nu = alpha_H nu/u_*, z_+- = -(z_m + 0.5 z_nu) +- (z_m^2 + (0.5 z_nu)^2)^(1/2), and z_0H = f_zz(z_m, z_+, z_-) f_zz(z_m, z_-, z_+) with f_zz(z_m, a, b) = |a|^((z_m + a)/(a - b)), |a| written (a^2)^(1/2). With z_m = 0 it is the smooth-surface length z_nu (ecmwf_ifs_roughness_length_heat_sea); 3.34 is an approximation that suits beta_hq = 1 (ecmwf_ifs_roughness_length_heat_sea_simplified gives its departure). alpha_Ch and z_b come from the wave model; without it, alpha_Ch = 0.018."
 output = { identifier = "z_0H", kind = "RoughnessLengthForHeat", unit = "M", description = "Roughness length for heat" }
 inputs = [
   { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity" },
@@ -2167,7 +2167,7 @@ notation = { z_0H = 'z_{0\mathrm{H}}', beta_hq = '\beta_{\mathrm{hq}}', alpha_Ch
 label = "Roughness length for humidity over sea, with the sea state (IFS from CY49R1)"
 expression = "sqrt((-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_Q * nu / u_s) + sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_Q * nu / u_s)**2))**2) ** ((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + (-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_Q * nu / u_s) + sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_Q * nu / u_s)**2))) / ((-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_Q * nu / u_s) + sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_Q * nu / u_s)**2)) - (-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_Q * nu / u_s) - sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_Q * nu / u_s)**2)))) * sqrt((-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_Q * nu / u_s) - sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_Q * nu / u_s)**2))**2) ** ((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + (-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_Q * nu / u_s) - sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_Q * nu / u_s)**2))) / ((-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_Q * nu / u_s) - sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_Q * nu / u_s)**2)) - (-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_Q * nu / u_s) + sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_Q * nu / u_s)**2))))"
 fixed_units = true
-note = "Equations 3.30 to 3.32, after Janssen (1997) and Janssen and Bidlot (2018), in SI units: z_m = beta_hq (alpha_Ch u_*^2/g - z_b), z_nu = alpha_Q nu/u_*, z_+- = -(z_m + 0.5 z_nu) +- (z_m^2 + (0.5 z_nu)^2)^(1/2), and z_0Q = f_zz(z_m, z_+, z_-) f_zz(z_m, z_-, z_+) with f_zz(z_m, a, b) = |a|^((z_m + a)/(a - b)), |a| written (a^2)^(1/2). With z_m = 0 it is the smooth-surface length z_nu (ecmwf_ifs_roughness_length_humidity_sea); 3.34 approximates it (ecmwf_ifs_roughness_length_humidity_sea_simplified). alpha_Ch and z_b come from the wave model; without it, alpha_Ch = 0.018."
+note = "Equations 3.30 to 3.32, after Janssen (1997) and Janssen and Bidlot (2018), in SI units: z_m = beta_hq (alpha_Ch u_*^2/g - z_b), z_nu = alpha_Q nu/u_*, z_+- = -(z_m + 0.5 z_nu) +- (z_m^2 + (0.5 z_nu)^2)^(1/2), and z_0Q = f_zz(z_m, z_+, z_-) f_zz(z_m, z_-, z_+) with f_zz(z_m, a, b) = |a|^((z_m + a)/(a - b)), |a| written (a^2)^(1/2). With z_m = 0 it is the smooth-surface length z_nu (ecmwf_ifs_roughness_length_humidity_sea); 3.34 is an approximation that suits beta_hq = 1 (ecmwf_ifs_roughness_length_humidity_sea_simplified gives its departure). alpha_Ch and z_b come from the wave model; without it, alpha_Ch = 0.018."
 output = { identifier = "z_0Q", kind = "RoughnessLengthForHumidity", unit = "M", description = "Roughness length for humidity" }
 inputs = [
   { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity" },
@@ -2194,7 +2194,7 @@ notation = { z_0Q = 'z_{0\mathrm{Q}}', beta_hq = '\beta_{\mathrm{hq}}', alpha_Ch
 label = "Background roughness length of gravity-capillary waves, Charnock relation (IFS wave model until CY49R1)"
 expression = "alpha_hat * u_s**2 / g_n"
 fixed_units = false
-note = "Equation 3.11 of part VII (3.33 of part IV): alpha^ was 0.0095 before CY38R1, 0.0060 from CY38R1 to CY46R1 (part VII, 3.23 and 3.24), and a function of the wind at 10 m from CY47R1 (ecmwf_wam_background_charnock_coefficient); since CY49R1, z_b comes from a simple model of the gravity-capillary spectrum instead."
+note = "Equation 3.11 of part VII (3.33 of part IV): alpha^ was 0.0095 before CY38R1, 0.0060 from CY38R1 until CY46R1 (part VII, 3.23 and 3.24), 0.0062 in CY46R1 (3.27), and a function of the wind at 10 m from CY47R1 (ecmwf_wam_background_charnock_coefficient); since CY49R1, z_b comes from a simple model of the gravity-capillary spectrum instead."
 output = { identifier = "z_b", kind = "BackgroundRoughnessLength", unit = "M", description = "Background roughness of gravity-capillary waves" }
 inputs = [
   { identifier = "alpha_hat", kind = "BackgroundCharnockCoefficient", unit = "UNITLESS", description = "Background Charnock coefficient" },
@@ -2225,18 +2225,18 @@ notation = { z_b = 'z_\mathrm{b}', alpha_hat = '\hat{\alpha}', u_s = 'u_*', g_n 
 label = "Background Charnock coefficient from the wind at 10 m (IFS wave model from CY47R1 until CY49R1)"
 expression = "alpha_min + 0.5 * (alpha_o - alpha_min) * (1 - tanh(U_10 - 33))"
 fixed_units = true
-note = "Equation 3.15 of part VII, with the values found 'by trial and error' since CY47R1 (3.25): alpha^ falls from alpha^_o under strong tropical winds, above 33 m/s, to reduce the Charnock parameter there; replaced with CY49R1 by a direct calculation of z_b."
+note = "Equation 3.15 of part VII, with the values of the operational physics since CY47R1 (3.28); the option of before CY46R1 (iphys = 0), no longer used in operations, has alpha^_o = 0.0060 (3.25). alpha^ falls from alpha^_o under strong tropical winds, above 33 m/s, to reduce the Charnock parameter there; replaced with CY49R1 by a direct calculation of z_b."
 output = { identifier = "alpha_hat", kind = "BackgroundCharnockCoefficient", unit = "UNITLESS", description = "Background Charnock coefficient" }
 inputs = [
   { identifier = "U_10", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 10 m" },
 ]
-coefficients = { alpha_o = 0.0060, alpha_min = 0.0001 }
+coefficients = { alpha_o = 0.0065, alpha_min = 0.0001 }
 keywords = ["Charnock", "sea surface", "sea state", "wave model", "IFS"]
 
 [[formulations.ecmwf_wam_background_charnock_coefficient.citations]]
 reference = "ecmwf_ifs_cy50r1_part7"
 equation = "3.15"
-note = "p. 16; the values of equation 3.25, p. 19."
+note = "p. 16; the values of equation 3.28."
 notation = { alpha_hat = '\hat{\alpha}', alpha_min = '\hat{\alpha}_\mathrm{min}', alpha_o = '\hat{\alpha}_o', U_10 = 'U_{10}' }
 
 [[formulations.ecmwf_wam_background_charnock_coefficient.citations]]
@@ -3347,7 +3347,7 @@ notation = { z_0Q = 'z_{0Q}', nu = '\nu', u_s = 'u_*' }
 label = "Roughness length for heat over sea, sea-state approximation (IFS from CY49R1)"
 expression = "sqrt(alpha_H * nu / u_s * z_0M)"
 fixed_units = false
-note = "Equation 3.34, the geometric mean of the smooth-surface length z_nu = alpha_H nu/u_* (3.30) and of the roughness length for momentum, the approximation of 3.31 by Janssen and Bidlot (2018) used for the simplified physics (tangent linear and adjoint)."
+note = "Equation 3.34, the geometric mean of the smooth-surface length z_nu = alpha_H nu/u_* (3.30) and of the roughness length for momentum, the approximation of 3.31 by Janssen and Bidlot (2018) used for the simplified physics (tangent linear and adjoint). With beta_hq = 1, 3.34 is 9 % below 3.31 at u_* = 0.3 m/s and 0.5 % at 1 m/s, for heat (alpha_Ch = 0.018, z_b = 0, computed by nomogram); with the beta_hq = 0.25 of the IFS, the departure from ecmwf_ifs_roughness_length_heat_sea_state is -28 % at 0.1 m/s, +54 % at 0.3 m/s and +96 % at 1 m/s."
 output = { identifier = "z_0H", kind = "RoughnessLengthForHeat", unit = "M", description = "Roughness length for heat" }
 inputs = [
   { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity" },
@@ -3372,7 +3372,7 @@ notation = { z_0H = 'z_{0\mathrm{H}}', alpha_H = '\alpha_{\mathrm{H}}', nu = '\n
 label = "Roughness length for humidity over sea, sea-state approximation (IFS from CY49R1)"
 expression = "sqrt(alpha_Q * nu / u_s * z_0M)"
 fixed_units = false
-note = "Equation 3.34, the geometric mean of the smooth-surface length z_nu = alpha_Q nu/u_* (3.30) and of the roughness length for momentum, the approximation of 3.31 by Janssen and Bidlot (2018) used for the simplified physics (tangent linear and adjoint)."
+note = "Equation 3.34, the geometric mean of the smooth-surface length z_nu = alpha_Q nu/u_* (3.30) and of the roughness length for momentum, the approximation of 3.31 by Janssen and Bidlot (2018) used for the simplified physics (tangent linear and adjoint). With the beta_hq = 0.25 of the IFS, its departure from ecmwf_ifs_roughness_length_humidity_sea_state is -41 % at u_* = 0.1 m/s, +41 % at 0.3 m/s and +95 % at 1 m/s (alpha_Ch = 0.018, z_b = 0, computed by nomogram)."
 output = { identifier = "z_0Q", kind = "RoughnessLengthForHumidity", unit = "M", description = "Roughness length for humidity" }
 inputs = [
   { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity" },

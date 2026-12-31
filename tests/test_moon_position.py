@@ -97,7 +97,7 @@ def test_the_four_series_term_by_term() -> None:
 
 
 @pytest.mark.parametrize("longitude", [10, 100, 190, 280, 350])
-@pytest.mark.parametrize("latitude", [-5, 0, 5])
+@pytest.mark.parametrize("latitude", [-89, -70, -5, 0, 5, 40, 80])
 def test_the_equatorial_coordinates(longitude: float, latitude: float) -> None:
     """Equations 6 of Van Flandern and Pulkkinen (1979), as printed."""
     l, b, e = (math.radians(x) for x in (longitude, latitude, 23.44))

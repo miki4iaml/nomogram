@@ -926,9 +926,9 @@ note = "Table 2, written on the emissivities."
 
 [formulations.crawford_duchon1999_cloudy_sky]
 label = "Longwave radiation of the cloudy sky, from the solar radiation (Crawford and Duchon 1999)"
-expression = "(1 - s) * sigma * T ** 4 + s * L_clr"
+expression = "piecewise(((1 - s) * sigma * T ** 4 + s * L_clr, s < 1), (L_clr, s >= 1))"
 fixed_units = true
-note = "1 - s stands for the cloud cover, in daytime only. Tian et al. (2023) define s with the radiation at the top of the atmosphere, which makes a cloud of a quarter of a clear sky."
+note = "1 - s stands for the cloud cover, in daytime only; the source sets a negative one to 0, which gives the clear sky when s is above 1. Tian et al. (2023) define s with the radiation at the top of the atmosphere, which makes a cloud of a quarter of a clear sky."
 output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
 inputs = [
   { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" },
@@ -940,7 +940,7 @@ constants = ["sigma_codata2022"]
 [[formulations.crawford_duchon1999_cloudy_sky.citations]]
 reference = "crawford_duchon1999"
 equation = "11"
-note = "With equation 3 for the cloud fraction, 1 - s, set to 0 when negative."
+note = "With equation 3 for the cloud fraction, 1 - s, whose negative values are set to 0 (p. 476)."
 
 [[formulations.crawford_duchon1999_cloudy_sky.citations]]
 reference = "flerchinger2009"
