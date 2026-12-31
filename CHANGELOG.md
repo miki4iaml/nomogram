@@ -210,6 +210,13 @@ and this project adheres to
   peak discharge by the rational method, by the Spanish norm, by the method
   of Caquot and by the triangular hydrograph of the SCS. Four systems chain
   them; two solve the loop between the rain and the time of concentration.
+- Response of a catchment, in the same family: times of concentration of
+  Kerby, Giandotti, Passini and Bransby-Williams; the time of the wave and
+  that of the water down a plane (Beven 2020); the linear reservoir, its
+  recession, the cascade of Nash and the routing step of Muskingum; the
+  compactness of Gravelius, the topographic index and the deficits of
+  TOPMODEL; the volume of a retention basin (ASTEE 2017). A named
+  assumption, `linear_reservoir`.
 - Family `hydrology`, an aggregate of the extreme rainfall and the runoff.
 - The return period of the annual maximum and the one that counts every
   event are two kinds, with the relations of Chow (1953) between them.
