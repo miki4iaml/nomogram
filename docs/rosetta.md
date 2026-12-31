@@ -291,6 +291,9 @@ defines one, a sibling of the look-alikes
 | rainfall intensity | maximum depth of water over a duration, for a return period, divided by the duration: a mean over the duration and a quantile over the years | hydrology, IDF curves | `MaximumMeanRainfallIntensity` | mm/h | Chow 1953; Ulrich et al. 2020 |
 | return period, recurrence interval | one over the probability that the maximum of a year reaches the value (annual maximum series, AEP) | hydrology | `ReturnPeriod` | a | Chow 1953, sections 7, 10 and 14 |
 | return period, average recurrence interval (ARI) | mean interval between all the events that reach the value (partial duration series, peaks over threshold); for the same value, shorter than the other by 0.5 to 0.6 year from 2 years up | hydrology | `PartialSeriesReturnPeriod` | a | Chow 1953, sections 8, 10 and 16, equation 3 |
+| time of concentration | time the runoff takes to reach the outlet from the point whose water takes the longest; on a hydrograph, from the end of the excess rainfall to the inflection of the recession | hydrology | `TimeOfConcentration` | h, min | NRCS 2010, chapter 15, p. 15-3 |
+| lag (of a catchment) | from the center of mass of the excess rainfall to the peak of the discharge; some authors count it to the center of mass of the runoff | hydrology | `CatchmentLagTime` | h | NRCS 2010, chapter 15, p. 15-3 |
+| runoff coefficient | in the rational method, peak discharge over the rainfall intensity times the area; elsewhere, volume that runs off over the volume of rain, of a storm or of a year | hydrology, urban drainage | `RunoffCoefficient` for the first | 1 | HEC-22 (2024), eq. 4.1 |
 | mean diameter (of raindrops) | weighted by the mass, D_m, or the diameter that halves the water, D₀; 9 % apart for an exponential distribution | cloud physics, radar | `RaindropMassWeightedMeanDiameter`, `RaindropMedianVolumeDiameter` | mm | Steiner et al. (2004), eq. 9 and 10 |
 | VIL, vertically integrated liquid | rain water of a column, from the reflectivity of a radar; not the liquid water path of a cloud, whose droplets such a radar does not see | radar meteorology | `VerticallyIntegratedLiquid` | kg/m² | Stumpf et al. (2004), eq. 1 |
 | phase angle | deviation of a scattered ray, 0 forward | scattering | `ScatteringAngle` | rad | Henyey and Greenstein (1941), p. 76 |
@@ -911,3 +914,7 @@ qualifier P9758 *symbol represents*).
 - Ulrich, J. et al. (2020), *Estimating IDF Curves Consistently over
   Durations with Spatial Covariates*, Water 12 (11), 3119,
   doi:10.3390/w12113119.
+- USDA Natural Resources Conservation Service (2010), *National Engineering
+  Handbook*, Part 630 Hydrology, Chapter 15, *Time of Concentration*.
+- Federal Highway Administration (2024), *Urban Drainage Design*, Hydraulic
+  Engineering Circular No. 22, fourth edition, FHWA-HIF-24-006.

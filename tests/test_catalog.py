@@ -566,6 +566,7 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
     assert origins == {
         # The year of a series of annual maxima.
         ("calvani_perona2026_return_period", "Delta"): "added",
+        ("norma_5_2_ic_mean_rainfall_intensity", "t_d"): "added",
         ("koutsoyiannis2024_empirical_return_period", "D"): "added",
         ("koutsoyiannis2024_intensity_annual_maxima", "Delta"): "stated",
         # The months in a year and the minutes in an hour.

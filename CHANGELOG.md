@@ -204,6 +204,13 @@ and this project adheres to
   any 24 hours, and from a point to an area (Leclerc and Schaake 1972,
   Koutsoyiannis and Xanthopoulos 1999, Spanish norm 5.2-IC); the probable
   maximum precipitation by the statistical method of Hershfield.
+- Family `runoff`: from the rain to the peak discharge of a small
+  catchment. The curve number method of the NRCS; times of concentration and
+  lag (SCS, sheet flow, type of Kirpich, Spanish norm 5.2-IC, Caquot); the
+  peak discharge by the rational method, by the Spanish norm, by the method
+  of Caquot and by the triangular hydrograph of the SCS. Four systems chain
+  them; two solve the loop between the rain and the time of concentration.
+- Family `hydrology`, an aggregate of the extreme rainfall and the runoff.
 - The return period of the annual maximum and the one that counts every
   event are two kinds, with the relations of Chow (1953) between them.
   Neither is the duration of the rain.
@@ -262,6 +269,8 @@ and this project adheres to
 
 ### Fixed
 
+- The inference of the units of the coefficients accepts a piecewise
+  definition with a branch 0 and an unknown coefficient in the others.
 - A closed-form inverse and a derived profile function keep all the
   assumptions of their source: those noted on it, or on its parts, were lost.
 - Newton's method no longer gives up on a system where a variable without a

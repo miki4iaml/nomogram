@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Hydrology: everything about the rain that falls on a catchment and the
+# water that leaves it. Hand-written, validated when loaded by
+# nomogram.catalog.
+
+[catalog]
+name = "hydrology"
+label = "Hydrology"
+format = 2
+requires = ["precipitation-frequency", "runoff"]
