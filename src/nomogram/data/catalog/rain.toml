@@ -35,6 +35,19 @@ specialization_of = "PrecipitationRate"
 description = "Depth of liquid water of the falling snow, once melted, per unit of time. Not the depth of the snow on the ground."
 cf_standard_names = [{ name = "lwe_snowfall_rate", relation = "exact", verified = 2026-12-30 }]
 
+[kinds.PrecipitationDepth]
+label = "Precipitation Depth"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth of water." }
+description = "Depth of liquid water that the precipitation, rain, snow or hail once melted, brings over a stated time."
+cf_standard_names = [{ name = "lwe_thickness_of_precipitation_amount", relation = "exact", verified = 2026-12-31 }]
+
+[kinds.RainfallDepth]
+label = "Rainfall Depth"
+specialization_of = "PrecipitationDepth"
+description = "Depth of water that the rain brings over a stated time; also called the rainfall amount."
+cf_standard_names = [{ name = "thickness_of_rainfall_amount", relation = "exact", verified = 2026-12-31 }]
+
 [kinds.RaindropDiameter]
 label = "Raindrop Diameter"
 specialization_of = "Diameter"

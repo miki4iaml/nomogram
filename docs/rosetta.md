@@ -288,6 +288,9 @@ defines one, a sibling of the look-alikes
 | minimum visibility | the shortest of the directions: that of a SYNOP, with national exceptions, and of the METARs of France until 1 November 2005; a METAR adds it to the prevailing one under conditions | meteorology, SYNOP; aviation | none | m | WMO-No. 306 (2019), Volume I.1, FM 12; Météo-France, aviation guide (2006) |
 | runway visual range (RVR) | range at which a pilot sees the markings or the lights of the runway; it depends on the lights and on the background | aviation | `RunwayVisualRange` | m | WMO-No. 8 (2024), Volume III, 2.4 |
 | rain rate, rainfall intensity | depth of water per unit of time, 1 mm/h for 1 kg m⁻² h⁻¹; CF has both the rate and the mass flux, `rainfall_flux` | meteorology, hydrology | `RainfallRate` | mm/h | CF standard name table |
+| rainfall intensity | maximum depth of water over a duration, for a return period, divided by the duration: a mean over the duration and a quantile over the years | hydrology, IDF curves | `MaximumMeanRainfallIntensity` | mm/h | Chow 1953; Ulrich et al. 2020 |
+| return period, recurrence interval | one over the probability that the maximum of a year reaches the value (annual maximum series, AEP) | hydrology | `ReturnPeriod` | a | Chow 1953, sections 7, 10 and 14 |
+| return period, average recurrence interval (ARI) | mean interval between all the events that reach the value (partial duration series, peaks over threshold); for the same value, shorter than the other by 0.5 to 0.6 year from 2 years up | hydrology | `PartialSeriesReturnPeriod` | a | Chow 1953, sections 8, 10 and 16, equation 3 |
 | mean diameter (of raindrops) | weighted by the mass, D_m, or the diameter that halves the water, D₀; 9 % apart for an exponential distribution | cloud physics, radar | `RaindropMassWeightedMeanDiameter`, `RaindropMedianVolumeDiameter` | mm | Steiner et al. (2004), eq. 9 and 10 |
 | VIL, vertically integrated liquid | rain water of a column, from the reflectivity of a radar; not the liquid water path of a cloud, whose droplets such a radar does not see | radar meteorology | `VerticallyIntegratedLiquid` | kg/m² | Stumpf et al. (2004), eq. 1 |
 | phase angle | deviation of a scattered ray, 0 forward | scattering | `ScatteringAngle` | rad | Henyey and Greenstein (1941), p. 76 |
@@ -901,3 +904,9 @@ qualifier P9758 *symbol represents*).
   as Resolution 5; the adopted text was not read.
 - OpenMDAO, *Details of the N2 diagram*,
   <https://openmdao.org/newdocs/versions/latest/features/model_visualization/n2_details/n2_details.html>.
+- Chow, V. T. (1953), *Frequency Analysis of Hydrologic Data with Special
+  Application to Rainfall Intensities*, University of Illinois Engineering
+  Experiment Station, Bulletin 414, <https://hdl.handle.net/2142/4107>.
+- Ulrich, J. et al. (2020), *Estimating IDF Curves Consistently over
+  Durations with Spatial Covariates*, Water 12 (11), 3119,
+  doi:10.3390/w12113119.

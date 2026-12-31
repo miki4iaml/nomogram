@@ -1,0 +1,1266 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Extreme rainfall: return period and probability, extreme value laws, and
+# the mean intensity of the rain by duration and return period.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "precipitation-frequency"
+label = "Extreme rainfall: intensity, duration and return period"
+format = 2
+requires = ["rain"]
+keywords = ["IDF", "DDF", "intensity-duration-frequency", "design rainfall", "return period", "extreme rainfall"]
+
+# --- References -------------------------------------------------------
+
+[references.chow1953]
+authors = "Chow, V. T."
+year = 1953
+title = "Frequency Analysis of Hydrologic Data with Special Application to Rainfall Intensities"
+container = "University of Illinois Engineering Experiment Station, Bulletin 414"
+url = "https://hdl.handle.net/2142/4107"
+status = "verified"
+note = "Pages 17 and 23 read."
+
+[references.calvani_perona2026]
+authors = "Calvani, G.; Perona, P."
+year = 2026
+title = "Return period analysis of weakly non-stationary processes with trends"
+container = "Hydrology and Earth System Sciences 30, 2637-2649"
+doi = "10.5194/hess-30-2637-2026"
+status = "verified"
+note = "Page 2639 read."
+
+[references.england2018_bulletin_17c]
+authors = "England, J. F.; Cohn, T. A.; Faber, B. A.; Stedinger, J. R.; Thomas, W. O.; Veilleux, A. G.; Kiang, J. E.; Mason, R. R."
+year = 2018
+title = "Guidelines for Determining Flood Flow Frequency, Bulletin 17C"
+container = "U.S. Geological Survey Techniques and Methods, book 4, chapter B5, version 1.1 of May 2019"
+doi = "10.3133/tm4B5"
+status = "verified"
+note = "Pages 5, 23 and 24 read. The guidelines are for floods; the two relations taken here hold for any annual series."
+
+[references.sane2018]
+authors = "Sane, Y.; Panthou, G.; Bodian, A.; Vischel, T.; Lebel, T.; Dacosta, H.; Quantin, G.; Wilcox, C.; Ndiaye, O.; Diongue-Niang, A.; Diop Kane, M."
+year = 2018
+title = "Intensity-duration-frequency (IDF) rainfall curves in Senegal"
+container = "Natural Hazards and Earth System Sciences 18, 1849-1866"
+doi = "10.5194/nhess-18-1849-2018"
+status = "verified"
+note = "Pages 1853 and 1854 read."
+
+[references.ulrich2020]
+authors = "Ulrich, J.; Jurado, O. E.; Peter, M.; Scheibel, M.; Rust, H. W."
+year = 2020
+title = "Estimating IDF Curves Consistently over Durations with Spatial Covariates"
+container = "Water 12 (11), 3119"
+doi = "10.3390/w12113119"
+status = "verified"
+note = "Page 5 read."
+
+[references.koutsoyiannis2024]
+authors = "Koutsoyiannis, D.; Iliopoulou, T.; Koukouvinos, A.; Malamos, N."
+year = 2024
+title = "A stochastic framework for rainfall intensity-time scale-return period relationships. Part I: theory and estimation strategies"
+container = "Hydrological Sciences Journal 69 (8), 1082-1091"
+doi = "10.1080/02626667.2024.2345813"
+status = "verified"
+note = "Read in the revised manuscript of 18 March 2024 (HSJ-2023-0523.R1), whose pages and equations are cited; not compared with the published version."
+
+[references.kothyari1990]
+authors = "Kothyari, U. C.; Verma, S. K.; Garde, R. J."
+year = 1990
+title = "Rainfall intensity duration frequency analysis"
+container = "MAUSAM 41 (3)"
+doi = "10.54302/mausam.v41i3.2750"
+status = "verified"
+note = "Read; the printed pages are 483 to 486."
+
+[references.ram_babu2006]
+authors = "Ram Babu; Dhyani, B. L.; Kumar, Nirmal"
+year = 2006
+title = "Development of Rainfall Intensity-Duration-Return Period Equations and Nomographs of India"
+container = "14th International Soil Conservation Organization Conference, Marrakech"
+status = "verified"
+note = "Pages 2 to 4 read."
+
+[references.hernebring2019]
+authors = "Hernebring, C.; Dahlström, B.; Kjellström, E."
+year = 2019
+title = "Regnintensitet i ett förändrat klimat i Sverige"
+container = "Svenskt Vatten Utveckling, project 04-14, final report"
+status = "verified"
+note = "Page 11 read; in Swedish."
+
+[references.dahlstrom2010]
+authors = "Dahlström, B."
+year = 2010
+title = "Regnintensitet: en molnfysikalisk betraktelse"
+container = "Svenskt Vatten Utveckling, report 2010-05"
+status = "to-confirm"
+note = "Not read; cited after Hernebring et al. (2019)."
+
+[references.dahlstrom2021]
+authors = "Dahlström, B."
+year = 2021
+title = "Cloud Physical and Climatological Factors for the Determination of Rain Intensity"
+container = "Water 13 (16), 2292"
+doi = "10.3390/w13162292"
+status = "verified"
+note = "Pages 5 to 9 read."
+
+[references.norma_5_2_ic_2016]
+authors = "Ministerio de Fomento (Spain)"
+year = 2016
+title = "Norma 5.2-IC, drenaje superficial, de la Instrucción de Carreteras"
+container = "BOE 60, 10 March 2016"
+url = "https://www.boe.es/eli/es/o/2016/02/15/fom298"
+status = "verified"
+note = "Pages 18899 to 18901 read; in Spanish."
+
+[references.astee2017]
+authors = "ASTEE"
+year = 2017
+title = "Mémento technique 2017: conception et dimensionnement des systèmes de gestion des eaux pluviales et de collecte des eaux usées"
+status = "verified"
+note = "Pages 43 and 44 read; in French."
+
+[references.asquith1999]
+authors = "Asquith, W. H."
+year = 1999
+title = "Areal-reduction factors for the precipitation of the 1-day design storm in Texas"
+container = "U.S. Geological Survey Water-Resources Investigations Report 99-4267"
+doi = "10.3133/wri994267"
+status = "verified"
+note = "Page 7 read."
+
+[references.leclerc_schaake1972]
+authors = "Leclerc, G.; Schaake, J. C."
+year = 1972
+title = "Derivation of hydrologic frequency curves"
+container = "Massachusetts Institute of Technology, Ralph M. Parsons Laboratory, Report 142"
+status = "to-confirm"
+note = "Not read; cited after Asquith (1999)."
+
+[references.koutsoyiannis_xanthopoulos1999]
+authors = "Koutsoyiannis, D.; Xanthopoulos, T."
+year = 1999
+title = "Engineering Hydrology"
+container = "National Technical University of Athens, 3rd edition, in Greek"
+doi = "10.13140/RG.2.1.4856.0888"
+status = "to-confirm"
+note = "Not read; cited through Koutsoyiannis and Iliopoulou (2022)."
+
+[references.koutsoyiannis_iliopoulou2022]
+authors = "Koutsoyiannis, D.; Iliopoulou, T."
+year = 2022
+title = "Ombrian curves advanced to stochastic modeling of rainfall intensity"
+container = "Rainfall: Modeling, Measurement and Applications, Elsevier, 261-284"
+doi = "10.1016/B978-0-12-822544-8.00003-2"
+status = "verified"
+note = "Read in the preprint, whose pages and equations are cited; not compared with the published chapter."
+
+[references.al_mamun2018]
+authors = "Al Mamun, A.; bin Salleh, M. N.; Noor, H. M."
+year = 2018
+title = "Estimation of short-duration rainfall intensity from daily rainfall values in Klang Valley, Malaysia"
+container = "Applied Water Science 8, 203"
+doi = "10.1007/s13201-018-0854-z"
+status = "verified"
+note = "Page 2 read."
+
+[references.hershfield1961_tp40]
+authors = "Hershfield, D. M."
+year = 1961
+title = "Rainfall Frequency Atlas of the United States for Durations from 30 Minutes to 24 Hours and Return Periods from 1 to 100 Years"
+container = "U.S. Weather Bureau, Technical Paper 40"
+url = "https://www.weather.gov/media/owp/oh/hdsc/docs/TechnicalPaper_No40.pdf"
+status = "verified"
+note = "Page 1 read."
+
+[references.wmo2009_no1045]
+authors = "World Meteorological Organization"
+year = 2009
+title = "Manual on Estimation of Probable Maximum Precipitation (PMP)"
+container = "WMO-No. 1045"
+status = "verified"
+note = "Pages 65, 66, 71 and 72 read; worked example of table 4.1 recomputed."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.ReturnPeriod]
+label = "Return Period"
+specialization_of = "TimePerCount"
+bounds = { low = 0, high = inf, unit = "YR", criterion = "A mean interval." }
+description = "Mean interval between the years whose maximum reaches a value; also the return period of a source that does not say what it counts. Not the duration of the rain."
+
+[kinds.PartialSeriesReturnPeriod]
+label = "Return Period in a Partial Duration Series"
+specialization_of = "TimePerCount"
+bounds = { low = 0, high = inf, unit = "YR", criterion = "A mean interval." }
+description = "Mean interval between the events that reach a value, all of them counted, several in one year if need be. It may be shorter than a year."
+
+[kinds.AnnualExceedanceProbability]
+label = "Annual Exceedance Probability"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A probability." }
+description = "Probability that the maximum of a year reaches or exceeds a value."
+
+[kinds.ExceedanceProbabilityOverYears]
+label = "Exceedance Probability over Several Years"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A probability." }
+description = "Probability that a value is reached or exceeded at least once in a given number of years."
+
+[kinds.NumberOfYears]
+label = "Number of Years"
+specialization_of = "Count"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A number." }
+description = "Number of years of the period in which the risk is counted."
+
+[kinds.SampleSize]
+label = "Sample Size"
+specialization_of = "Count"
+bounds = { low = 1, high = inf, unit = "UNITLESS", criterion = "A series has one value at least." }
+description = "Number of values of a series."
+
+[kinds.DescendingRank]
+label = "Rank from the Largest"
+specialization_of = "Count"
+bounds = { low = 1, high = inf, unit = "UNITLESS", criterion = "The first rank is 1." }
+description = "Rank of a value in a series sorted from the largest, of rank 1."
+
+[kinds.AscendingRank]
+label = "Rank from the Smallest"
+specialization_of = "Count"
+bounds = { low = 1, high = inf, unit = "UNITLESS", criterion = "The first rank is 1." }
+description = "Rank of a value in a series sorted from the smallest, of rank 1."
+
+[kinds.PlottingPositionParameter]
+label = "Plotting Position Parameter"
+specialization_of = "DimensionlessRatio"
+description = "Parameter a of the plotting position (i - a)/(n + 1 - 2 a)."
+
+[kinds.FrequencyFactor]
+label = "Frequency Factor"
+specialization_of = "DimensionlessRatio"
+description = "Number of standard deviations between the mean of a series and its value for a return period."
+
+[kinds.RainfallDuration]
+label = "Rainfall Duration"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A length of time." }
+description = "Length of the window over which the rain is counted."
+
+[kinds.RainfallDurationOffset]
+label = "Offset or Scale of the Rainfall Duration"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A length of time." }
+description = "Time added to the duration, or that divides it, in a relation between intensity and duration: the intensity stays finite at short durations."
+
+[kinds.MaximumRainfallDepth]
+label = "Maximum Rainfall Depth"
+specialization_of = "RainfallDepth"
+description = "Largest depth of rain over any window of a duration, for a return period."
+
+[kinds.MaximumMeanRainfallIntensity]
+label = "Maximum Mean Rainfall Intensity"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "A depth of water over a time." }
+description = "Maximum rainfall depth over a duration, for a return period, divided by that duration. A mean over the duration and a quantile over the years: it feeds no relation that takes the rainfall rate of a moment."
+
+[kinds.MeanOfAnnualMaximumRainfallIntensity]
+label = "Mean of the Annual Maximum Rainfall Intensities"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "A depth of water over a time." }
+description = "Mean, over the years, of the largest mean rainfall intensity of each year for a duration. Not the intensity of return period 2 years."
+
+[kinds.StandardDeviationOfAnnualMaximumRainfallIntensity]
+label = "Standard Deviation of the Annual Maximum Rainfall Intensities"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "A standard deviation." }
+description = "Standard deviation, over the years, of the largest mean rainfall intensity of each year for a duration."
+
+[kinds.RainfallIntensityLocationParameter]
+label = "Location Parameter of the Rainfall Intensity"
+specialization_of = "VolumetricFlux"
+description = "Location parameter of the extreme value law of the annual maximum rainfall intensity."
+
+[kinds.RainfallIntensityScaleParameter]
+label = "Scale Parameter of the Rainfall Intensity"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "A scale." }
+description = "Scale parameter of the law of the rainfall intensity; the source of a formula says of which law."
+
+[kinds.ExtremeValueShapeParameter]
+label = "Shape Parameter of an Extreme Value Law"
+specialization_of = "DimensionlessRatio"
+description = "Shape parameter xi, positive for a heavy upper tail. Some authors write it with the opposite sign."
+
+[kinds.RescaledLocationParameter]
+label = "Rescaled Location Parameter"
+specialization_of = "DimensionlessRatio"
+description = "Location over scale parameter of an extreme value law, the same at every duration."
+
+[kinds.DurationDependentScaleCoefficient]
+label = "Scale Coefficient of a Law by Duration"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A scale." }
+description = "Number sigma_0 of the scale parameter sigma_0 (d + theta)^-eta, in mm/h with the durations in hours."
+
+[kinds.IntensityDurationFrequencyCoefficient]
+label = "Coefficient of an Intensity-Duration-Frequency Relation"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The intensity is not negative." }
+description = "Number that multiplies the powers of the return period and of the duration; it holds in the units of the relation only."
+
+[kinds.ReturnPeriodExponent]
+label = "Exponent of the Return Period"
+specialization_of = "DimensionlessRatio"
+description = "Exponent of the return period in an intensity-duration-frequency relation."
+
+[kinds.DurationExponent]
+label = "Exponent of the Duration"
+specialization_of = "DimensionlessRatio"
+description = "Exponent of the duration, or of the duration plus an offset, in the divisor of an intensity-duration-frequency relation."
+
+[kinds.ReturnPeriodScale]
+label = "Return Period Scale"
+specialization_of = "TimePerCount"
+bounds = { low = 0, high = inf, unit = "YR", criterion = "A scale." }
+description = "Time beta that divides the return period in the relations of Koutsoyiannis et al. (2024): the intensity is zero for a return period equal to it."
+
+[kinds.TorrentialityRatio]
+label = "Torrentiality Index"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two intensities." }
+description = "Mean rainfall intensity over one hour over that of the day, for the same return period; the 'indice de torrencialidad' of Spain."
+
+[kinds.RainfallIntensityRatio]
+label = "Ratio of the Rainfall Intensity to that of the Day"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two intensities." }
+description = "Mean rainfall intensity over a duration over that of the day, for the same return period."
+
+[kinds.MaximumDailyRainfallDepth]
+label = "Maximum Daily Rainfall Depth"
+specialization_of = "RainfallDepth"
+description = "Largest depth of rain of a day that begins at a fixed hour, for a return period. Less, by about a tenth on average, than the largest of any 24 hours."
+
+[kinds.MeanOfAnnualMaximumRainfallDepth]
+label = "Mean of the Annual Maximum Rainfall Depths"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth of water." }
+description = "Mean, over the years, of the largest depth of rain of each year for a duration."
+
+[kinds.StandardDeviationOfAnnualMaximumRainfallDepth]
+label = "Standard Deviation of the Annual Maximum Rainfall Depths"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A standard deviation." }
+description = "Standard deviation, over the years, of the largest depth of rain of each year for a duration."
+
+[kinds.ProbableMaximumPrecipitation]
+label = "Probable Maximum Precipitation"
+specialization_of = "PrecipitationDepth"
+description = "Greatest depth of precipitation held to be possible over a place for a duration. It has no return period."
+
+[kinds.EnvelopingFrequencyFactor]
+label = "Enveloping Frequency Factor"
+specialization_of = "DimensionlessRatio"
+description = "Number of standard deviations added to the mean of the annual maxima to envelop the largest rains observed over many stations. It has no return period, unlike the frequency factor."
+
+[kinds.ArealReductionFactor]
+label = "Areal Reduction Factor"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The mean over an area does not exceed the largest at a point." }
+description = "Mean depth of rain over an area over the depth at a point, for the same duration and return period."
+
+# --- Trade terms ------------------------------------------------------
+
+[trade_terms.return_period]
+term = "return period, recurrence interval"
+language = "en"
+
+[[trade_terms.return_period.meanings]]
+community = "annual maximum series (AMS)"
+kind = "ReturnPeriod"
+definition = "One over the probability that the maximum of a year reaches the value: annual maxima, AEP. Longer than a year (Chow 1953, sections 7, 10 and 14)."
+sources = ["chow1953"]
+
+[[trade_terms.return_period.meanings]]
+community = "partial duration series (PDS), peaks over threshold (POT)"
+kind = "PartialSeriesReturnPeriod"
+definition = "Mean interval between all the events that reach the value: annual exceedances, average recurrence interval (ARI). It may be shorter than a year (Chow 1953, sections 8, 10 and 16)."
+sources = ["chow1953"]
+
+# --- Formulations -----------------------------------------------------
+
+# --- Return period and probability ------------------------------------
+
+[formulations.calvani_perona2026_return_period]
+label = "Return period from the annual exceedance probability"
+expression = "Delta / p"
+fixed_units = false
+output = { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" }
+inputs = [
+  { identifier = "p", kind = "AnnualExceedanceProbability", unit = "UNITLESS", description = "Probability that the maximum of a year reaches the value" },
+]
+coefficients = { Delta = { value = 1, unit = "YR", unit_basis = "added", note = "The interval of observation, one year for annual maxima." } }
+keywords = ["recurrence interval", "AEP", "annual maxima"]
+
+[[formulations.calvani_perona2026_return_period.citations]]
+reference = "calvani_perona2026"
+equation = "1"
+note = "Page 2639, written for an interval of observation of any length, one year here."
+notation = { T = '\overline{T}', p = 'P(X \geq x)', Delta = '\Delta\tau' }
+assumptions = [
+  "The process is stationary and its values are independent: 'The iid hypothesis implies the over-time (strict) process stationarity' (p. 2639).",
+]
+
+[formulations.england2018_exceedance_probability_over_years]
+label = "Probability of at least one exceedance in several years"
+expression = "1 - (1 - p) ** n"
+fixed_units = false
+output = { identifier = "p_n", kind = "ExceedanceProbabilityOverYears", unit = "UNITLESS", description = "Probability of at least one exceedance in n years" }
+inputs = [
+  { identifier = "p", kind = "AnnualExceedanceProbability", unit = "UNITLESS", description = "Annual exceedance probability" },
+  { identifier = "n", kind = "NumberOfYears", unit = "UNITLESS", description = "Number of years" },
+]
+keywords = ["risk", "hydrologic risk", "encounter probability", "design life", "AEP"]
+
+[[formulations.england2018_exceedance_probability_over_years.citations]]
+reference = "england2018_bulletin_17c"
+equation = "1"
+note = "Page 5."
+assumptions = [
+  "The events of one year are independent of those of the others, and the frequency curve is accurate (p. 5).",
+]
+
+[formulations.chow1953_return_period_partial_from_annual]
+label = "Return period counted on all the events, from that of the annual maximum (Chow 1953)"
+expression = "1 / (ln(T_M) - ln(T_M - 1))"
+fixed_units = true
+note = "No value for T_M of 1 year or less."
+output = { identifier = "T_E", kind = "PartialSeriesReturnPeriod", unit = "YR", description = "Return period, every event counted" }
+inputs = [
+  { identifier = "T_M", kind = "ReturnPeriod", unit = "YR", description = "Return period of the annual maximum" },
+]
+keywords = ["Langbein", "annual exceedances", "AMS", "PDS", "POT", "ARI", "AEP"]
+
+[[formulations.chow1953_return_period_partial_from_annual.citations]]
+reference = "chow1953"
+equation = "3"
+note = "Page 17. The ratio T_E / T_M Langbein observed is slightly below this one."
+assumptions = [
+  "The events are independent and random, and the number of those that reach the value in a year is small beside that of all the events (p. 17).",
+]
+
+[formulations.chow1953_return_period_annual_from_partial]
+label = "Return period of the annual maximum, from that counted on all the events (Chow 1953)"
+expression = "1 / (1 - exp(-1 / T_E))"
+fixed_units = true
+note = "Equation 2, P_M = 1 - exp(-P_E), written with equation 1, T = 1/P: the inverse of equation 3."
+output = { identifier = "T_M", kind = "ReturnPeriod", unit = "YR", description = "Return period of the annual maximum" }
+inputs = [
+  { identifier = "T_E", kind = "PartialSeriesReturnPeriod", unit = "YR", description = "Return period, every event counted" },
+]
+keywords = ["Langbein", "annual exceedances", "AMS", "PDS", "POT", "ARI", "AEP"]
+
+[[formulations.chow1953_return_period_annual_from_partial.citations]]
+reference = "chow1953"
+equation = "2"
+note = "Page 17."
+assumptions = [
+  "The events are independent and random, and the number of those that reach the value in a year is small beside that of all the events (p. 17).",
+]
+
+[formulations.england2018_plotting_position]
+label = "Plotting position of a value of a series"
+expression = "(i - a) / (n + 1 - 2 * a)"
+fixed_units = false
+output = { identifier = "p", kind = "AnnualExceedanceProbability", unit = "UNITLESS", description = "Exceedance probability given to the value" }
+inputs = [
+  { identifier = "i", kind = "DescendingRank", unit = "UNITLESS", description = "Rank of the value, 1 for the largest" },
+  { identifier = "n", kind = "SampleSize", unit = "UNITLESS", description = "Number of values of the series" },
+  { identifier = "a", kind = "PlottingPositionParameter", unit = "UNITLESS", description = "Parameter: 0 for Weibull, 0.40 for Cunnane, 0.44 for Gringorten, 0.50 for Hazen" },
+]
+keywords = ["Weibull", "Cunnane", "Gringorten", "Hazen", "empirical probability", "rank"]
+
+[[formulations.england2018_plotting_position.citations]]
+reference = "england2018_bulletin_17c"
+equation = "2"
+note = "Pages 23 and 24; the values of a are in table 5-1."
+notation = { p = 'p_i' }
+
+[[formulations.england2018_plotting_position.citations.domains]]
+bounds = { a = [0, 0.5] }
+criterion = "'a is a plotting position parameter (0 <= a <= 0.5)' (p. 24)."
+
+[formulations.koutsoyiannis2024_empirical_return_period]
+label = "Empirical return period of a value of a series of annual maxima (Koutsoyiannis et al. 2024)"
+expression = "D * (n + A) / (n - i + B)"
+fixed_units = false
+note = "The source writes it for a series of any interval D, one year here."
+output = { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period given to the value" }
+inputs = [
+  { identifier = "i", kind = "AscendingRank", unit = "UNITLESS", description = "Rank of the value, 1 for the smallest" },
+  { identifier = "n", kind = "SampleSize", unit = "UNITLESS", description = "Number of values of the series" },
+]
+coefficients = { D = { value = 1, unit = "YR", unit_basis = "added", note = "The interval of the series, one year for annual maxima." }, A = { value = 0.526, note = "e^(1 - gamma) - 1, gamma being the constant of Euler." }, B = { value = 0.561, note = "e^-gamma." } }
+keywords = ["plotting position", "empirical probability", "rank", "order statistics"]
+
+[[formulations.koutsoyiannis2024_empirical_return_period.citations]]
+reference = "koutsoyiannis2024"
+equation = "24"
+note = "Page 15 of the manuscript; an unbiased estimate of the logarithm of the return period, says the source."
+notation = { T = 'T_{(i:n)}' }
+
+# --- Laws of the annual maxima ----------------------------------------
+
+[formulations.chow1953_intensity_from_frequency_factor]
+label = "Rainfall intensity from the mean, the standard deviation and a frequency factor"
+expression = "x_m + K * s"
+fixed_units = false
+output = { identifier = "y", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Intensity of the return period of K" }
+inputs = [
+  { identifier = "x_m", kind = "MeanOfAnnualMaximumRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean of the annual maxima" },
+  { identifier = "s", kind = "StandardDeviationOfAnnualMaximumRainfallIntensity", unit = "MilliM-PER-HR", description = "Standard deviation of the annual maxima" },
+  { identifier = "K", kind = "FrequencyFactor", unit = "UNITLESS", description = "Frequency factor" },
+]
+keywords = ["IDF", "intensity-duration-frequency"]
+
+[[formulations.chow1953_intensity_from_frequency_factor.citations]]
+reference = "chow1953"
+equation = "17"
+note = "Page 23."
+notation = { x_m = '\bar{y}', s = '\sigma' }
+
+[formulations.chow1953_gumbel_frequency_factor]
+label = "Frequency factor of the Gumbel law (Chow 1953)"
+expression = "-sqrt(6) / pi * (gamma + ln(ln(T) - ln(T - 1)))"
+fixed_units = true
+note = "No value for a return period of 1 year or less. For the mean and the standard deviation of the law, those of an endless series: the factors tabulated for a short one are larger."
+output = { identifier = "K", kind = "FrequencyFactor", unit = "UNITLESS", description = "Frequency factor" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+]
+coefficients = { gamma = { value = 0.5772156649015329, note = "The constant of Euler, which the page does not give in figures." } }
+keywords = ["Gumbel", "extreme value type I", "EV1"]
+
+[[formulations.chow1953_gumbel_frequency_factor.citations]]
+reference = "chow1953"
+equation = "18"
+note = "Page 23."
+notation = { T = 'T_M', gamma = '\gamma' }
+assumptions = [
+  "The annual maxima follow the law of Gumbel (equation 14, p. 23).",
+]
+
+[formulations.chow1953_gumbel_intensity]
+label = "Rainfall intensity for a return period, Gumbel law"
+expression = "mu - sigma * ln(ln(T) - ln(T - 1))"
+fixed_units = true
+note = "No value for a return period of 1 year or less. mu and sigma are the parameters of the law, not the mean and the standard deviation of the series."
+output = { identifier = "i", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "mu", kind = "RainfallIntensityLocationParameter", unit = "MilliM-PER-HR", description = "Location parameter" },
+  { identifier = "sigma", kind = "RainfallIntensityScaleParameter", unit = "MilliM-PER-HR", description = "Scale parameter" },
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+]
+keywords = ["IDF", "intensity-duration-frequency", "Gumbel", "extreme value type I", "EV1", "quantile"]
+
+[[formulations.chow1953_gumbel_intensity.citations]]
+reference = "chow1953"
+equation = "16"
+note = "Page 23, y = -a - c ln[ln T_M - ln(T_M - 1)]: mu is -a and sigma is c."
+assumptions = [
+  "The annual maxima follow the law of Gumbel (equation 14, p. 23).",
+]
+
+[formulations.sane2018_gev_intensity]
+label = "Rainfall intensity for a return period, generalized extreme value law"
+expression = "mu + sigma / xi * ((-ln(1 - 1 / T)) ** -xi - 1)"
+fixed_units = true
+note = "No value for xi = 0, where the law is that of Gumbel, nor for a return period of 1 year or less."
+output = { identifier = "i", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "mu", kind = "RainfallIntensityLocationParameter", unit = "MilliM-PER-HR", description = "Location parameter" },
+  { identifier = "sigma", kind = "RainfallIntensityScaleParameter", unit = "MilliM-PER-HR", description = "Scale parameter" },
+  { identifier = "xi", kind = "ExtremeValueShapeParameter", unit = "UNITLESS", description = "Shape parameter, positive for a heavy upper tail" },
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+]
+keywords = ["IDF", "intensity-duration-frequency", "GEV", "quantile"]
+
+[[formulations.sane2018_gev_intensity.citations]]
+reference = "sane2018"
+equation = "8, 11"
+note = "Page 1854; the value of the return period is equation 8 solved for i, by nomogram."
+notation = { i = 'i_T' }
+assumptions = [
+  "The maximum of each year follows the generalized extreme value law, the blocks being large enough (p. 1854).",
+]
+
+# --- Intensity, duration and return period ----------------------------
+
+[formulations.astee2017_mean_rainfall_intensity]
+label = "Mean rainfall intensity from the depth and the duration"
+expression = "h / d"
+fixed_units = false
+output = { identifier = "i", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "h", kind = "MaximumRainfallDepth", unit = "MilliM", description = "Depth of rain over the duration" },
+  { identifier = "d", kind = "RainfallDuration", unit = "HR", description = "Duration" },
+]
+keywords = ["IDF", "intensity-duration-frequency", "DDF", "depth-duration-frequency"]
+
+[[formulations.astee2017_mean_rainfall_intensity.citations]]
+reference = "astee2017"
+equation = "4"
+note = "Page 44."
+notation = { i = 'I', h = 'H' }
+
+[formulations.ram_babu2006_intensity_general]
+label = "Rainfall intensity, general form with the coefficients of a station"
+expression = "K * T ** a / (t + b) ** d"
+fixed_units = true
+note = "With d above 1, the depth I t falls when the duration exceeds b/(d - 1)."
+output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "CentiM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration" },
+  { identifier = "K", kind = "IntensityDurationFrequencyCoefficient", unit = "UNITLESS", description = "Coefficient, for cm/h, years and hours" },
+  { identifier = "a", kind = "ReturnPeriodExponent", unit = "UNITLESS", description = "Exponent of the return period" },
+  { identifier = "b", kind = "RainfallDurationOffset", unit = "HR", description = "Offset of the duration" },
+  { identifier = "d", kind = "DurationExponent", unit = "UNITLESS", description = "Exponent of the duration" },
+]
+keywords = ["IDF", "intensity-duration-frequency"]
+
+[[formulations.ram_babu2006_intensity_general.citations]]
+reference = "ram_babu2006"
+equation = "1"
+note = "Page 2."
+
+[formulations.koutsoyiannis2024_intensity_all_events]
+label = "Rainfall intensity by duration and return period, every event counted (Koutsoyiannis et al. 2024)"
+expression = "lam * ((T / beta) ** xi - 1) / (1 + k / alpha) ** eta"
+fixed_units = false
+note = "The source prefers it to the relation for annual maxima, even with parameters fitted on them; it holds below one year. At scales of minutes to a few days, where the source finds its simplifications negligible (manuscript, p. 7)."
+output = { identifier = "x", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "PartialSeriesReturnPeriod", unit = "YR", description = "Return period, every event counted" },
+  { identifier = "k", kind = "RainfallDuration", unit = "HR", description = "Duration, the time scale" },
+  { identifier = "lam", kind = "RainfallIntensityScaleParameter", unit = "MilliM-PER-HR", description = "Scale parameter lambda of the intensity" },
+  { identifier = "beta", kind = "ReturnPeriodScale", unit = "YR", description = "Scale of the return period" },
+  { identifier = "alpha", kind = "RainfallDurationOffset", unit = "HR", description = "Scale of the duration" },
+  { identifier = "eta", kind = "DurationExponent", unit = "UNITLESS", description = "Exponent of the duration" },
+  { identifier = "xi", kind = "ExtremeValueShapeParameter", unit = "UNITLESS", description = "Shape parameter, positive for a heavy upper tail" },
+]
+keywords = ["IDF", "intensity-duration-frequency", "ombrian", "Pareto"]
+
+[[formulations.koutsoyiannis2024_intensity_all_events.domains]]
+bounds = { xi = [0, inf] }
+criterion = "The relation is empty for xi = 0, whose limit is a logarithm."
+excluded = { xi = "low" }
+
+[[formulations.koutsoyiannis2024_intensity_all_events.domains]]
+bounds = { alpha = [0, inf] }
+criterion = "A division by alpha."
+excluded = { alpha = "low" }
+
+[[formulations.koutsoyiannis2024_intensity_all_events.citations]]
+reference = "koutsoyiannis2024"
+equation = "9"
+note = "Page 8 of the manuscript."
+notation = { lam = '\lambda', beta = '\beta', alpha = '\alpha', eta = '\eta', xi = '\xi' }
+assumptions = [
+  "The exceedances of the full series follow a Pareto law (p. 8).",
+]
+
+[[formulations.koutsoyiannis2024_intensity_all_events.citations.domains]]
+bounds = { eta = [0, 1] }
+criterion = "'eta a dimensionless parameter with 0 < eta < 1' (manuscript, p. 8)."
+
+[formulations.koutsoyiannis2024_intensity_annual_maxima]
+label = "Rainfall intensity by duration and return period, annual maxima (Koutsoyiannis et al. 2024)"
+expression = "lam * ((-(beta / Delta) * ln(1 - Delta / T)) ** -xi - 1) / (1 + k / alpha) ** eta"
+fixed_units = false
+note = "The relation for every event, with the return period of the annual maximum converted as Chow (1953) does. No value for a return period of 1 year or less. At scales of minutes to a few days, where the source finds its simplifications negligible (manuscript, p. 7)."
+output = { identifier = "x", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "k", kind = "RainfallDuration", unit = "HR", description = "Duration, the time scale" },
+  { identifier = "lam", kind = "RainfallIntensityScaleParameter", unit = "MilliM-PER-HR", description = "Scale parameter lambda of the intensity" },
+  { identifier = "beta", kind = "ReturnPeriodScale", unit = "YR", description = "Scale of the return period" },
+  { identifier = "alpha", kind = "RainfallDurationOffset", unit = "HR", description = "Scale of the duration" },
+  { identifier = "eta", kind = "DurationExponent", unit = "UNITLESS", description = "Exponent of the duration" },
+  { identifier = "xi", kind = "ExtremeValueShapeParameter", unit = "UNITLESS", description = "Shape parameter, positive for a heavy upper tail" },
+]
+coefficients = { Delta = 1 }
+keywords = ["IDF", "intensity-duration-frequency", "ombrian", "GEV", "EV2"]
+
+[[formulations.koutsoyiannis2024_intensity_annual_maxima.domains]]
+bounds = { xi = [0, inf] }
+criterion = "The relation is empty for xi = 0, whose limit is a logarithm."
+excluded = { xi = "low" }
+
+[[formulations.koutsoyiannis2024_intensity_annual_maxima.domains]]
+bounds = { alpha = [0, inf] }
+criterion = "A division by alpha."
+excluded = { alpha = "low" }
+
+[[formulations.koutsoyiannis2024_intensity_annual_maxima.citations]]
+reference = "koutsoyiannis2024"
+equation = "12"
+note = "Page 9 of the manuscript."
+notation = { lam = '\lambda', beta = '\beta', alpha = '\alpha', eta = '\eta', xi = '\xi', Delta = '\Delta' }
+units = { Delta = "YR" }
+assumptions = [
+  "The annual maxima follow the extreme value law of type 2 (p. 8).",
+]
+
+[[formulations.koutsoyiannis2024_intensity_annual_maxima.citations.domains]]
+bounds = { eta = [0, 1] }
+criterion = "'eta a dimensionless parameter with 0 < eta < 1' (manuscript, p. 8)."
+
+[formulations.ulrich2020_intensity_duration_dependent_gev]
+label = "Rainfall intensity by duration and return period, duration-dependent extreme value law (Ulrich et al. 2020)"
+expression = "sigma_0 * (d + theta) ** -eta * (mu_r + ((-ln(1 - 1 / T)) ** -xi - 1) / xi)"
+fixed_units = true
+note = "No value for xi = 0 nor for a return period of 1 year or less."
+output = { identifier = "q", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "d", kind = "RainfallDuration", unit = "HR", description = "Duration" },
+  { identifier = "mu_r", kind = "RescaledLocationParameter", unit = "UNITLESS", description = "Location over scale parameter" },
+  { identifier = "sigma_0", kind = "DurationDependentScaleCoefficient", unit = "UNITLESS", description = "Scale coefficient, for mm/h and hours" },
+  { identifier = "xi", kind = "ExtremeValueShapeParameter", unit = "UNITLESS", description = "Shape parameter, positive for a heavy upper tail" },
+  { identifier = "theta", kind = "RainfallDurationOffset", unit = "HR", description = "Offset of the duration" },
+  { identifier = "eta", kind = "DurationExponent", unit = "UNITLESS", description = "Exponent of the duration" },
+]
+keywords = ["IDF", "intensity-duration-frequency", "GEV", "d-GEV"]
+
+[[formulations.ulrich2020_intensity_duration_dependent_gev.citations]]
+reference = "ulrich2020"
+equation = "8"
+note = "Page 5; the value of the return period is equation 8 solved for z, with p = 1 - 1/T, by nomogram. Equation 9 prints the bracket with the opposite sign."
+notation = { q = 'q_{d,p}' }
+assumptions = [
+  "The annual maxima follow the generalized extreme value law at every duration, its shape and the ratio of its location to its scale being the same (equations 5 to 7).",
+]
+
+[[formulations.ulrich2020_intensity_duration_dependent_gev.citations.domains]]
+bounds = { eta = [0, 1] }
+criterion = "'duration exponent 0 < eta <= 1' (p. 5)."
+
+# --- Relations fitted in one region -----------------------------------
+
+[formulations.kothyari1990_intensity_india_without_depth]
+label = "Rainfall intensity in India, without the 24-hour depth (Kothyari et al. 1990)"
+expression = "C * T ** 0.20 / t ** 0.70"
+fixed_units = true
+output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration" },
+]
+coefficients = { C = 40.10 }
+keywords = ["IDF", "intensity-duration-frequency", "India"]
+assumptions = [
+  { text = "The rain falls in India: the fit takes the records of 80 stations there, of 10 to 33 years.", status = "deduced" },
+  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
+]
+
+[[formulations.kothyari1990_intensity_india_without_depth.citations]]
+reference = "kothyari1990"
+equation = "2"
+note = "Page 485; 'about 90 per cent data' within 30 %. The source holds this error too large and goes on to equation 3."
+
+[[formulations.kothyari1990_intensity_india_without_depth.citations.domains]]
+bounds = { t = [1, 24], T = [2, 100] }
+criterion = "Range of the data (p. 484)."
+
+[formulations.kothyari1990_intensity_india]
+label = "Rainfall intensity in India (Kothyari et al. 1990)"
+expression = "C * T ** 0.20 * P_24 ** 0.33 / t ** 0.71"
+fixed_units = true
+output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration" },
+  { identifier = "P_24", kind = "MaximumRainfallDepth", unit = "MilliM", description = "24-hour rainfall of return period 2 years, whatever T" },
+]
+coefficients = { C = 8.31 }
+keywords = ["IDF", "intensity-duration-frequency", "India"]
+assumptions = [
+  { text = "The rain falls in India: the fit takes the records of 80 stations there, of 10 to 33 years.", status = "deduced" },
+  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
+]
+
+[[formulations.kothyari1990_intensity_india.citations]]
+reference = "kothyari1990"
+equation = "3"
+note = "Page 485; 95 % of the points within 30 %."
+notation = { P_24 = 'P_{24}' }
+
+[[formulations.kothyari1990_intensity_india.citations.domains]]
+bounds = { t = [1, 24], T = [2, 100], P_24 = [50, 165] }
+criterion = "Range of the data (p. 484)."
+
+[formulations.kothyari1990_intensity_northern_india]
+label = "Rainfall intensity in northern India (Kothyari et al. 1990)"
+expression = "C * T ** 0.20 * P_24 ** 0.33 / t ** 0.71"
+fixed_units = true
+output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration" },
+  { identifier = "P_24", kind = "MaximumRainfallDepth", unit = "MilliM", description = "24-hour rainfall of return period 2 years, whatever T" },
+]
+coefficients = { C = 8.0 }
+keywords = ["IDF", "intensity-duration-frequency", "India"]
+assumptions = [
+  { text = "The rain falls in northern India: C is fitted to the stations of this zone of figure 1.", status = "deduced" },
+  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
+]
+
+[[formulations.kothyari1990_intensity_northern_india.citations]]
+reference = "kothyari1990"
+equation = "3"
+note = "Page 485; C in figure 1, p. 484, zone 'Northern'. Most of the points within 18 %. The value of the western zone, hard to read in the copy, is not entered."
+notation = { P_24 = 'P_{24}' }
+
+[[formulations.kothyari1990_intensity_northern_india.citations.domains]]
+bounds = { t = [1, 24], T = [2, 100], P_24 = [50, 165] }
+criterion = "Range of the data (p. 484)."
+
+[formulations.kothyari1990_intensity_central_india]
+label = "Rainfall intensity in central India (Kothyari et al. 1990)"
+expression = "C * T ** 0.20 * P_24 ** 0.33 / t ** 0.71"
+fixed_units = true
+output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration" },
+  { identifier = "P_24", kind = "MaximumRainfallDepth", unit = "MilliM", description = "24-hour rainfall of return period 2 years, whatever T" },
+]
+coefficients = { C = 7.7 }
+keywords = ["IDF", "intensity-duration-frequency", "India"]
+assumptions = [
+  { text = "The rain falls in central India: C is fitted to the stations of this zone of figure 1.", status = "deduced" },
+  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
+]
+
+[[formulations.kothyari1990_intensity_central_india.citations]]
+reference = "kothyari1990"
+equation = "3"
+note = "Page 485; C in figure 1, p. 484, zone 'Central'. Most of the points within 18 %. The value of the western zone, hard to read in the copy, is not entered."
+notation = { P_24 = 'P_{24}' }
+
+[[formulations.kothyari1990_intensity_central_india.citations.domains]]
+bounds = { t = [1, 24], T = [2, 100], P_24 = [50, 165] }
+criterion = "Range of the data (p. 484)."
+
+[formulations.kothyari1990_intensity_eastern_india]
+label = "Rainfall intensity in eastern India (Kothyari et al. 1990)"
+expression = "C * T ** 0.20 * P_24 ** 0.33 / t ** 0.71"
+fixed_units = true
+output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration" },
+  { identifier = "P_24", kind = "MaximumRainfallDepth", unit = "MilliM", description = "24-hour rainfall of return period 2 years, whatever T" },
+]
+coefficients = { C = 9.1 }
+keywords = ["IDF", "intensity-duration-frequency", "India"]
+assumptions = [
+  { text = "The rain falls in eastern India: C is fitted to the stations of this zone of figure 1.", status = "deduced" },
+  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
+]
+
+[[formulations.kothyari1990_intensity_eastern_india.citations]]
+reference = "kothyari1990"
+equation = "3"
+note = "Page 485; C in figure 1, p. 484, zone 'Eastern'. Most of the points within 18 %. The value of the western zone, hard to read in the copy, is not entered."
+notation = { P_24 = 'P_{24}' }
+
+[[formulations.kothyari1990_intensity_eastern_india.citations.domains]]
+bounds = { t = [1, 24], T = [2, 100], P_24 = [50, 165] }
+criterion = "Range of the data (p. 484)."
+
+[formulations.kothyari1990_intensity_southern_india]
+label = "Rainfall intensity in southern India (Kothyari et al. 1990)"
+expression = "C * T ** 0.20 * P_24 ** 0.33 / t ** 0.71"
+fixed_units = true
+output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration" },
+  { identifier = "P_24", kind = "MaximumRainfallDepth", unit = "MilliM", description = "24-hour rainfall of return period 2 years, whatever T" },
+]
+coefficients = { C = 7.1 }
+keywords = ["IDF", "intensity-duration-frequency", "India"]
+assumptions = [
+  { text = "The rain falls in southern India: C is fitted to the stations of this zone of figure 1.", status = "deduced" },
+  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
+]
+
+[[formulations.kothyari1990_intensity_southern_india.citations]]
+reference = "kothyari1990"
+equation = "3"
+note = "Page 485; C in figure 1, p. 484, zone 'Southern'. Most of the points within 18 %. The value of the western zone, hard to read in the copy, is not entered."
+notation = { P_24 = 'P_{24}' }
+
+[[formulations.kothyari1990_intensity_southern_india.citations.domains]]
+bounds = { t = [1, 24], T = [2, 100], P_24 = [50, 165] }
+criterion = "Range of the data (p. 484)."
+
+[formulations.ram_babu2006_intensity_northern_india]
+label = "Rainfall intensity in northern India (Ram Babu et al. 2006)"
+expression = "K * T ** a / (t + b) ** d"
+fixed_units = true
+note = "The source does not say whether the return period counts the annual maxima or all the events. Its table prints one equation for the central and the eastern zones, which are not entered."
+output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "CentiM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration" },
+]
+coefficients = { K = 4.4008, a = 0.2239, b = 0.40, d = 0.9323 }
+keywords = ["IDF", "intensity-duration-frequency", "India"]
+assumptions = [
+  { text = "The rain falls in northern India: the fit takes the 12 stations of this zone.", status = "deduced" },
+]
+
+[[formulations.ram_babu2006_intensity_northern_india.citations]]
+reference = "ram_babu2006"
+note = "Table 1, p. 3; 20 to 30 % between the equation of a station and that of its zone (p. 4)."
+
+[formulations.ram_babu2006_intensity_western_india]
+label = "Rainfall intensity in western India (Ram Babu et al. 2006)"
+expression = "K * T ** a / (t + b) ** d"
+fixed_units = true
+note = "The source does not say whether the return period counts the annual maxima or all the events. Its table prints one equation for the central and the eastern zones, which are not entered."
+output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "CentiM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration" },
+]
+coefficients = { K = 5.7557, a = 0.2131, b = 0.60, d = 0.9676 }
+keywords = ["IDF", "intensity-duration-frequency", "India"]
+assumptions = [
+  { text = "The rain falls in western India: the fit takes the 14 stations of this zone.", status = "deduced" },
+]
+
+[[formulations.ram_babu2006_intensity_western_india.citations]]
+reference = "ram_babu2006"
+note = "Table 1, p. 3; 20 to 30 % between the equation of a station and that of its zone (p. 4)."
+
+[formulations.ram_babu2006_intensity_southern_india]
+label = "Rainfall intensity in southern India (Ram Babu et al. 2006)"
+expression = "K * T ** a / (t + b) ** d"
+fixed_units = true
+note = "The source does not say whether the return period counts the annual maxima or all the events. Its table prints one equation for the central and the eastern zones, which are not entered. The depth I t falls beyond 10.4 h. The nomograph of figure 2 runs from 10 to 100 years and from 0.1 to 24 h."
+output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "CentiM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration" },
+]
+coefficients = { K = 8.0787, a = 0.1838, b = 0.80, d = 1.0771 }
+keywords = ["IDF", "intensity-duration-frequency", "India"]
+assumptions = [
+  { text = "The rain falls in southern India: the fit takes the 65 stations of this zone.", status = "deduced" },
+]
+
+[[formulations.ram_babu2006_intensity_southern_india.citations]]
+reference = "ram_babu2006"
+note = "Table 1, p. 3; 20 to 30 % between the equation of a station and that of its zone (p. 4)."
+
+[formulations.dahlstrom2010_intensity_sweden]
+label = "Rainfall intensity in Sweden (Dahlström 2010)"
+expression = "a * (m * T) ** (1 / 3) * ln(t) / t ** 0.98 + b"
+fixed_units = true
+note = "The source takes the return period in months, hence m, the months in a year. It does not say whether it counts the annual maxima or all the events."
+output = { identifier = "i", kind = "MaximumMeanRainfallIntensity", unit = "L-PER-SEC-HA", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "t", kind = "RainfallDuration", unit = "MIN", description = "Duration" },
+]
+coefficients = { a = 190, b = 2, m = 12 }
+keywords = ["IDF", "intensity-duration-frequency", "Sweden", "block rain", "blockregn"]
+assumptions = [
+  { text = "The rain falls in Sweden: the relation is given for Swedish conditions.", status = "deduced" },
+]
+
+[[formulations.dahlstrom2010_intensity_sweden.citations]]
+reference = "dahlstrom2010"
+note = "Not read."
+units = { m = "UNITLESS" }
+
+[[formulations.dahlstrom2010_intensity_sweden.citations]]
+reference = "hernebring2019"
+equation = "3-1"
+note = "Page 11. For places without established statistics of their own (p. 11). Of the relation that followed it in 2012, the report says that it described long durations and rare rains with difficulty (p. 12)."
+notation = { t = 'T_R' }
+
+[formulations.dahlstrom2021_depth_sweden]
+label = "Rainfall depth in Sweden by duration and return period (Dahlström 2021)"
+expression = "a * (m * T) ** 0.27 * ln(t) * t ** 0.07 / h"
+fixed_units = true
+note = "The source takes the return period in months, hence m, the months in a year. It does not say whether it counts the annual maxima or all the events."
+output = { identifier = "R", kind = "MaximumRainfallDepth", unit = "MilliM", description = "Depth of rain over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "t", kind = "RainfallDuration", unit = "MIN", description = "Duration" },
+]
+coefficients = { a = 81, m = 12, h = 60 }
+keywords = ["IDF", "intensity-duration-frequency", "DDF", "Sweden", "block rain"]
+assumptions = [
+  { text = "The rain falls in Sweden: the coefficient is fitted to its intensity-duration-frequency data.", status = "deduced" },
+]
+
+[[formulations.dahlstrom2021_depth_sweden.citations]]
+reference = "dahlstrom2021"
+equation = "5"
+note = "Page 6, printed with the intensity, in t^-0.93, times t/60."
+notation = { t = '\Delta t', R = 'R_{ij}' }
+units = { m = "UNITLESS", h = "MIN" }
+
+[[formulations.dahlstrom2021_depth_sweden.citations.domains]]
+bounds = { t = [5, 1440] }
+criterion = "'the intervals from 5 min to 24 h' (p. 6)."
+
+[formulations.dahlstrom2021_depth_london]
+label = "Rainfall depth in London by duration and return period (Dahlström 2021)"
+expression = "a * (m * T) ** 0.27 * ln(t) * t ** 0.07 / h"
+fixed_units = true
+note = "The source takes the return period in months, hence m, the months in a year. It does not say whether it counts the annual maxima or all the events."
+output = { identifier = "R", kind = "MaximumRainfallDepth", unit = "MilliM", description = "Depth of rain over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "t", kind = "RainfallDuration", unit = "MIN", description = "Duration" },
+]
+coefficients = { a = 79.6, m = 12, h = 60 }
+keywords = ["IDF", "intensity-duration-frequency", "DDF", "London", "block rain"]
+assumptions = [
+  { text = "The rain falls in London: the coefficient is fitted to its intensity-duration-frequency data.", status = "deduced" },
+]
+
+[[formulations.dahlstrom2021_depth_london.citations]]
+reference = "dahlstrom2021"
+equation = "5"
+note = "Page 6, where the coefficient for London follows equation 5, printed with the intensity, in t^-0.93, times t/60."
+notation = { t = '\Delta t', R = 'R_{ij}' }
+units = { m = "UNITLESS", h = "MIN" }
+
+[[formulations.dahlstrom2021_depth_london.citations.domains]]
+bounds = { t = [5, 1440] }
+criterion = "'the intervals from 5 min to 24 h' (p. 6)."
+
+[formulations.norma_5_2_ic_intensity_factor]
+label = "Ratio of the rainfall intensity to that of the day, from the torrentiality index (Spain, norm 5.2-IC)"
+expression = "r ** (a - b * t ** 0.1)"
+fixed_units = true
+note = "1 at a duration of 28 h, the index itself at 1 h. The intensity of the day is the one the norm corrects by the area of the catchment."
+output = { identifier = "F_a", kind = "RainfallIntensityRatio", unit = "UNITLESS", description = "Mean intensity over the duration over that of the day" }
+inputs = [
+  { identifier = "r", kind = "TorrentialityRatio", unit = "UNITLESS", description = "Torrentiality index I_1/I_d, 8 to 12 on the map of figure 2.4" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration" },
+]
+coefficients = { a = 3.5287, b = 2.5287 }
+keywords = ["IDF", "intensity-duration-frequency", "Spain", "torrencialidad", "road drainage"]
+assumptions = [
+  { text = "The rain falls in Spain: the index is mapped for that country only.", status = "deduced" },
+]
+
+[[formulations.norma_5_2_ic_intensity_factor.citations]]
+reference = "norma_5_2_ic_2016"
+note = "Section 2.2.2.4 a), p. 18899. The norm takes the larger of F_a and of F_b, the ratio read on the curves of a nearby gauge, times 1.13 by default."
+notation = { r = '\frac{I_1}{I_d}' }
+
+# --- From the rain of the day, or of a point, to a duration or an area -
+
+[formulations.astee2017_montana_depth]
+label = "Rainfall depth by duration, form of Montana"
+expression = "a * d ** (1 - b)"
+fixed_units = true
+note = "a and b are those of a station, a return period and a range of durations: at least two sets, one from 5 min to 1 or 2 h, another beyond. Outside its range, a set may give a depth far off, the source warns."
+output = { identifier = "H", kind = "MaximumRainfallDepth", unit = "MilliM", description = "Depth of rain over the duration" }
+inputs = [
+  { identifier = "d", kind = "RainfallDuration", unit = "MIN", description = "Duration" },
+  { identifier = "a", kind = "IntensityDurationFrequencyCoefficient", unit = "UNITLESS", description = "Coefficient, for one return period, for mm and minutes" },
+  { identifier = "b", kind = "DurationExponent", unit = "UNITLESS", description = "Exponent of the duration, for one return period" },
+]
+keywords = ["IDF", "intensity-duration-frequency", "DDF", "Montana", "France"]
+
+[[formulations.astee2017_montana_depth.citations]]
+reference = "astee2017"
+equation = "3"
+note = "Page 44."
+
+[formulations.astee2017_montana_intensity]
+label = "Mean rainfall intensity by duration, form of Montana"
+expression = "60 * a * d ** -b"
+fixed_units = true
+note = "With the coefficients of the depth, for mm and minutes, not those of an intensity: the two forms look alike. They hold for one station, one return period and one range of durations."
+output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "d", kind = "RainfallDuration", unit = "MIN", description = "Duration" },
+  { identifier = "a", kind = "IntensityDurationFrequencyCoefficient", unit = "UNITLESS", description = "Coefficient, for one return period, for mm and minutes" },
+  { identifier = "b", kind = "DurationExponent", unit = "UNITLESS", description = "Exponent of the duration, for one return period" },
+]
+keywords = ["IDF", "intensity-duration-frequency", "Montana", "France"]
+
+[[formulations.astee2017_montana_intensity.citations]]
+reference = "astee2017"
+equation = "4"
+note = "Page 44."
+
+[formulations.al_mamun2018_depth_one_third_rule]
+label = "Rainfall depth of a short duration from the rain of the day, one-third rule"
+expression = "P_24 * (t / 24) ** (1 / 3)"
+fixed_units = true
+note = "A reduction by the duration alone, whatever the climate."
+output = { identifier = "P_t", kind = "MaximumRainfallDepth", unit = "MilliM", description = "Depth of rain over the duration, for the same return period" }
+inputs = [
+  { identifier = "P_24", kind = "MaximumDailyRainfallDepth", unit = "MilliM", description = "Rain of the day" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration of the rain" },
+]
+keywords = ["IDF", "intensity-duration-frequency", "IMD", "short duration", "disaggregation"]
+
+[[formulations.al_mamun2018_depth_one_third_rule.citations]]
+reference = "al_mamun2018"
+equation = "1"
+note = "Page 2, after Rashid et al. (2012), who take it from the India Meteorological Department."
+notation = { P_24 = 'P_{24}' }
+
+[[formulations.al_mamun2018_depth_one_third_rule.citations.domains]]
+bounds = { t = [0, 24] }
+criterion = "The rule serves the 'short-duration (<24 h)' rain (p. 2)."
+
+[formulations.hershfield1961_24_hour_depth_from_day]
+label = "Rain of any 24 hours from that of the observational day"
+expression = "c * P_d"
+fixed_units = false
+note = "The same factor leads from the clock hour to any 60 minutes. It is not for the largest 24 consecutive clock hours, about 1 % below the largest 1440 minutes (p. 1)."
+output = { identifier = "P", kind = "MaximumRainfallDepth", unit = "MilliM", description = "Largest rain of 1440 consecutive minutes, for the same return period" }
+inputs = [
+  { identifier = "P_d", kind = "MaximumDailyRainfallDepth", unit = "MilliM", description = "Largest rain of an observational day" },
+]
+coefficients = { c = 1.13 }
+keywords = ["fixed interval", "observational day", "clock hour", "sliding window"]
+assumptions = [
+  { text = "The rain falls in the United States, whose stations give the factor.", status = "deduced" },
+]
+
+[[formulations.hershfield1961_24_hour_depth_from_day.citations]]
+reference = "hershfield1961_tp40"
+note = "Page 1."
+assumptions = [
+  "The relation is an average one, not a causal one: the two maxima of a year need not come from the same storm (p. 1).",
+]
+
+[formulations.leclerc_schaake1972_areal_reduction_factor]
+label = "Areal reduction factor of the rain (Leclerc and Schaake 1972)"
+expression = "1 - exp(-a * t ** 0.25) + exp(-a * t ** 0.25 - b * A)"
+fixed_units = true
+output = { identifier = "ARF", kind = "ArealReductionFactor", unit = "UNITLESS", description = "Areal reduction factor" }
+inputs = [
+  { identifier = "A", kind = "Area", unit = "MI2", description = "Area" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration of the rain" },
+]
+coefficients = { a = 1.1, b = 0.01 }
+keywords = ["ARF", "depth-area", "TP-29"]
+assumptions = [
+  { text = "The rain falls in the eastern United States: the fit takes the curves of Technical Paper 29, from networks east of the Mississippi.", status = "deduced" },
+]
+
+[[formulations.leclerc_schaake1972_areal_reduction_factor.citations]]
+reference = "leclerc_schaake1972"
+note = "Not read."
+
+[[formulations.leclerc_schaake1972_areal_reduction_factor.citations]]
+reference = "asquith1999"
+equation = "1"
+note = "Page 7."
+assumptions = [
+  "The relation between depth and area does not depend on the return period, up to 100 years (p. 7).",
+]
+
+[[formulations.leclerc_schaake1972_areal_reduction_factor.citations.domains]]
+bounds = { A = [0, 400], t = [0, 24] }
+criterion = "The curves it fits: 'areas ranging from 0 to 400 square miles (mi2) for storm durations less than or equal to 24 hours' (p. 7)."
+
+[formulations.koutsoyiannis_xanthopoulos1999_areal_reduction_factor]
+label = "Areal reduction factor of the rain (Koutsoyiannis and Xanthopoulos 1999)"
+expression = "max(m, 1 - a * A ** (0.36 - 0.01 * ln(A)) / k ** 0.35)"
+fixed_units = true
+note = "The source reports that results from the eastern and the western United States agree with it, and that it could serve in other regions."
+output = { identifier = "ARF", kind = "ArealReductionFactor", unit = "UNITLESS", description = "Areal reduction factor" }
+inputs = [
+  { identifier = "A", kind = "Area", unit = "KiloM2", description = "Area" },
+  { identifier = "k", kind = "RainfallDuration", unit = "HR", description = "Duration, the time scale" },
+]
+coefficients = { m = 0.25, a = 0.048 }
+keywords = ["ARF", "depth-area", "NERC"]
+assumptions = [
+  { text = "The rain falls in the United Kingdom: the fit takes the tables of the NERC (1975).", status = "deduced" },
+]
+
+[[formulations.koutsoyiannis_xanthopoulos1999_areal_reduction_factor.citations]]
+reference = "koutsoyiannis_iliopoulou2022"
+equation = "46"
+note = "Page 20 of the preprint, after Koutsoyiannis and Xanthopoulos (1999, p. 54)."
+notation = { ARF = '\varphi' }
+assumptions = [
+  "The return period has no effect (p. 20).",
+]
+
+[[formulations.koutsoyiannis_xanthopoulos1999_areal_reduction_factor.citations.domains]]
+bounds = { A = [1, 30000], k = [0.016666666666666666, 600] }
+criterion = "Range of the tables it fits: '1 to 30 000 km2' and '1 min to 25 days' (p. 20)."
+
+[[formulations.koutsoyiannis_xanthopoulos1999_areal_reduction_factor.citations]]
+reference = "koutsoyiannis_xanthopoulos1999"
+note = "Page 54, not read."
+
+[formulations.norma_5_2_ic_areal_reduction_factor]
+label = "Areal reduction factor of the rain (Spain, norm 5.2-IC)"
+expression = "piecewise((1, A < 1), (1 - ln(A) / (c * ln(10)), A >= 1))"
+fixed_units = true
+note = "It applies to the rain of the day already averaged over the catchment (p. 18897), whatever the duration of the storm: it stands for the rain not falling everywhere at once."
+output = { identifier = "K_A", kind = "ArealReductionFactor", unit = "UNITLESS", description = "Areal reduction factor" }
+inputs = [
+  { identifier = "A", kind = "Area", unit = "KiloM2", description = "Area of the catchment" },
+]
+coefficients = { c = 15 }
+keywords = ["ARF", "Spain", "road drainage"]
+assumptions = [
+  { text = "The rain falls in Spain: the norm is that of the drainage of its roads.", status = "deduced" },
+]
+
+[[formulations.norma_5_2_ic_areal_reduction_factor.citations]]
+reference = "norma_5_2_ic_2016"
+note = "Section 2.2.2.3, p. 18898, 1 - log10(A)/15."
+
+[formulations.wmo2009_probable_maximum_precipitation]
+label = "Probable maximum precipitation, statistical method of Hershfield"
+expression = "x_m + K_m * s"
+fixed_units = false
+note = "K_m depends on the duration and on the mean, 20 at most on the figure; the source adjusts the mean and the standard deviation for the largest value and the length of the series by graphs, and the result for a fixed interval of observation. Mostly for quick estimates over basins of about 1000 km2 at most (p. 65). K_m may be too high for some regions and too low for others, up to 25 and 30 in later studies; the result tends to be lower than that of the meteorological methods (p. 72)."
+output = { identifier = "X_m", kind = "ProbableMaximumPrecipitation", unit = "MilliM", description = "Probable maximum precipitation at a point" }
+inputs = [
+  { identifier = "x_m", kind = "MeanOfAnnualMaximumRainfallDepth", unit = "MilliM", description = "Mean of the annual maxima, adjusted" },
+  { identifier = "s", kind = "StandardDeviationOfAnnualMaximumRainfallDepth", unit = "MilliM", description = "Standard deviation of the annual maxima, adjusted" },
+  { identifier = "K_m", kind = "EnvelopingFrequencyFactor", unit = "UNITLESS", description = "Number of standard deviations, read on figure 4.1" },
+]
+keywords = ["PMP", "Hershfield", "frequency factor"]
+
+[[formulations.wmo2009_probable_maximum_precipitation.citations]]
+reference = "wmo2009_no1045"
+equation = "4.2"
+note = "Page 66, where the output is printed X_t."
+notation = { x_m = '\bar{X}_n', s = 'S_n' }
+assumptions = [
+  "The largest depth possible is a number of standard deviations above the mean, the largest number observed at some 2700 stations, 90 % of them in the United States (p. 65 and 66).",
+]

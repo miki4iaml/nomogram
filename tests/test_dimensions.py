@@ -84,6 +84,13 @@ NEEDED = {
     ("fairall1978_evaporation_duct_height", "c"),
     ("frederickson1994_evaporation_duct_height", "k"),
     ("frederickson1994_evaporation_duct_height", "c"),
+    # a (m T)^p t^q / h: a hidden months in a year or minutes in an hour leave
+    # the unit of the coefficient open too.
+    ("dahlstrom2010_intensity_sweden", "m"),
+    ("dahlstrom2021_depth_sweden", "m"),
+    ("dahlstrom2021_depth_sweden", "h"),
+    ("dahlstrom2021_depth_london", "m"),
+    ("dahlstrom2021_depth_london", "h"),
 }
 
 

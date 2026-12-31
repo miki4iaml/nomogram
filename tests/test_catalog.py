@@ -564,6 +564,16 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
     # with their units, shared by its phases and by what reaches them.
     assert not any("metpy171" in k[1] for k in origins)
     assert origins == {
+        # The year of a series of annual maxima.
+        ("calvani_perona2026_return_period", "Delta"): "added",
+        ("koutsoyiannis2024_empirical_return_period", "D"): "added",
+        ("koutsoyiannis2024_intensity_annual_maxima", "Delta"): "stated",
+        # The months in a year and the minutes in an hour.
+        ("dahlstrom2010_intensity_sweden", "m"): "stated",
+        ("dahlstrom2021_depth_sweden", "m"): "stated",
+        ("dahlstrom2021_depth_sweden", "h"): "stated",
+        ("dahlstrom2021_depth_london", "m"): "stated",
+        ("dahlstrom2021_depth_london", "h"): "stated",
         ("iapws_sr1_86", "T_c"): "stated",
         ("marshall_palmer1948_rain_water_content", "rho_w"): "added",
         ("iso2533_acceleration_of_free_fall", "r"): "stated",
