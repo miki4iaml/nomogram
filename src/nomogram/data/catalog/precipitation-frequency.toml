@@ -1005,7 +1005,7 @@ notation = { t = 'T_R' }
 
 [formulations.dahlstrom2021_depth_sweden]
 label = "Rainfall depth in Sweden by duration and return period (Dahlström 2021)"
-expression = "a * (m * T) ** 0.27 * ln(t) / t ** 0.93 * (t / h)"
+expression = "a * (m * T) ** 0.27 * ln(t) * t ** 0.07 / h"
 fixed_units = true
 note = "The source takes the return period in months, hence m, the months in a year. It does not say whether it counts the annual maxima or all the events."
 output = { identifier = "R", kind = "MaximumRainfallDepth", unit = "MilliM", description = "Depth of rain over the duration" }
@@ -1022,7 +1022,7 @@ assumptions = [
 [[formulations.dahlstrom2021_depth_sweden.citations]]
 reference = "dahlstrom2021"
 equation = "5"
-note = "Page 6."
+note = "Page 6, printed with the intensity, in t^-0.93, times t/60."
 notation = { t = '\Delta t', R = 'R_{ij}' }
 units = { m = "UNITLESS", h = "MIN" }
 
@@ -1032,7 +1032,7 @@ criterion = "'the intervals from 5 min to 24 h' (p. 6)."
 
 [formulations.dahlstrom2021_depth_london]
 label = "Rainfall depth in London by duration and return period (Dahlström 2021)"
-expression = "a * (m * T) ** 0.27 * ln(t) / t ** 0.93 * (t / h)"
+expression = "a * (m * T) ** 0.27 * ln(t) * t ** 0.07 / h"
 fixed_units = true
 note = "The source takes the return period in months, hence m, the months in a year. It does not say whether it counts the annual maxima or all the events."
 output = { identifier = "R", kind = "MaximumRainfallDepth", unit = "MilliM", description = "Depth of rain over the duration" }
@@ -1049,7 +1049,7 @@ assumptions = [
 [[formulations.dahlstrom2021_depth_london.citations]]
 reference = "dahlstrom2021"
 equation = "5"
-note = "Page 6, where the coefficient for London follows equation 5."
+note = "Page 6, where the coefficient for London follows equation 5, printed with the intensity, in t^-0.93, times t/60."
 notation = { t = '\Delta t', R = 'R_{ij}' }
 units = { m = "UNITLESS", h = "MIN" }
 
