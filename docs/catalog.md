@@ -874,7 +874,11 @@ keywords = ["constant temperature"]
   least one.
 - `implies` names those that hold wherever it holds, without any further
   assumption; a search finds a formulation under them too. An assumption
-  is not named beside one that implies it, here or in a formulation.
+  is not named beside one that implies it, here or in one assumption of
+  a formulation; two sources may each state their own.
+- A formulation inherits the assumptions of those it calls: one of them
+  may bear on a quantity it does not use, such as the humidity in a
+  formula of the temperature alone.
 - `criterion` says where it stops holding, with its source: a remark,
   never a check. A bound the source of a formula states on one of its
   inputs is a validity domain.

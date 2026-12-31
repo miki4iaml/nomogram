@@ -859,7 +859,6 @@ inputs = [
 coefficients = { C_A = { value = 0.0336, note = "As in appleman1953_available_moisture (pp. 14-15)." }, eps = { value = 0.622, unit = "UNITLESS", unit_basis = "added", note = "The ratio of the molar masses of water and dry air in the mixing ratio w_s = eps e / (p - e), which Appleman does not give: a pure number." } }
 keywords = ["contrail", "Appleman", "critical temperature"]
 assumptions = [
-  { text = "The critical temperature is where the moisture available equals the moisture required, the intersection of the curves Appleman draws (section 5, Figure 1); he prints no equation for it.", status = "deduced" },
   { text = "The saturation vapour pressure over water is that of Goff and Gratch (1946), which Appleman does not name: it reproduces Table I within 1.2 % and the inset of Figure 1 within 0.1 K, better than Sonntag (1994).", status = "suspected" },
   { text = "The saturation mixing ratio is eps e / (p - e) with eps = 0.622, which Appleman does not give: at 100 hPa and -40 degC, for a rise of 40 degrees, it gives the 0.982 g/kg per degree of Table I (p. 15), where eps e / p gives 0.920 (computed by nomogram).", status = "deduced" },
 ]
@@ -871,7 +870,7 @@ criterion = "The exhaust saturates the mixture only where the saturation mixing 
 [[formulations.appleman1953_critical_temperature_fixed_mixing.citations]]
 reference = "appleman1953"
 equation = "section 5"
-note = "pp. 15-16; the inset of Figure 1 (p. 16) prints T_c for P = 500 mb and Delta T = 5 degrees (N = 700): -39.1, -40.0, -40.7, -41.9, -44.0, -45.6 and -48.2 degC for f_w = 100, 95, 90, 80, 60, 40 and 0 %."
+note = "pp. 15-16; the inset of Figure 1 (p. 16) prints T_c for P = 500 mb and Delta T = 5 degrees (N = 700): -39.1, -40.0, -40.7, -41.9, -44.0, -45.6 and -48.2 degC for f_w = 100, 95, 90, 80, 60, 40 and 0 %. He draws the two curves, whose intersection is the critical temperature (section 5, Figure 1), and prints no equation for it."
 notation = { T_c = 'T_c', f_w = 'f_w', dT = '\Delta T', eps = '\varepsilon' }
 units = { C_A = "GM-PER-KiloGM-K" }
 assumptions = [

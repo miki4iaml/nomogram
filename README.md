@@ -24,7 +24,7 @@ nomogram does not hard-code functions: it catalogs formulas, each one
 
 - **meaningful**: QUDT quantity kinds and units, links to CF,
   Wikidata and the SI Digital Framework, its source, its validity domain
-  when stated;
+  and its assumptions when stated;
 - **checked**: dimensions and units on loading, equivalences proved
   symbolically, monotonicity proved by interval arithmetic, values
   cross-checked against references;

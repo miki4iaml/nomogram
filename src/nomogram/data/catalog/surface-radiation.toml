@@ -336,16 +336,16 @@ note = "Page 4 read on the page image: the net back radiation Q_b, not numbered,
 [assumptions.unit_emissivity]
 label = "Emissivity taken as 1"
 category = "approximation"
-definition = "In a balance of longwave fluxes, the surface or the cloud that the text names radiates as a black body."
+definition = "In a longwave flux, the surface, the cloud or the covered sky that the text names radiates as a black body."
 sources = [{ reference = "large_yeager2004", section = "p. 11" }]
-keywords = ["black surface", "black cloud"]
+keywords = ["black body", "black surface", "black cloud"]
 
 [assumptions.surface_values_for_column]
 label = "Surface values for the air column"
 category = "approximation"
 definition = "The air temperature or the humidity near the ground, or both as the text says, stands for that of the whole column of air."
 sources = [{ reference = "anderson1954", section = "p. 92" }]
-keywords = ["screen-level", "effective emissivity"]
+keywords = ["screen-level"]
 
 [assumptions.small_temperature_difference]
 label = "Small temperature difference"

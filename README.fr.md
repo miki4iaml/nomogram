@@ -25,7 +25,7 @@ chacune
 
 - **signifiante** : kinds et unités de QUDT, liens vers CF, Wikidata et
   le SI Digital Framework du BIPM, sa source, son domaine de validité
-  quand il est indiqué ;
+  et ses hypothèses quand ils sont indiqués ;
 - **vérifiée** : dimensions et unités au chargement, équivalences
   prouvées symboliquement, monotonie prouvée par arithmétique
   d'intervalles, valeurs recoupées avec des références ;

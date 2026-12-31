@@ -348,9 +348,12 @@ def test_leaving_out_the_enhancement_factor_lowers_e_as_stated() -> None:
     found = {
         f.key for f in CATALOG.search(assumption="enhancement factor").formulations
     }
-    assert found == {
+    assert found >= {
         "mass_concentration_ideal_gas",
         "vapour_pressure_from_relative_humidity",
+        "metpy171_saturation_mixing_ratio",
+        "ecmwf_ifs_relative_humidity",
+        "relative_humidity_ice_from_relative_humidity",
     }
     assert "0.47 % at 1000 hPa and 0.50 % at 1100 hPa" in (
         CATALOG.formulations["mass_concentration_ideal_gas"].assumptions[1].text or ""
@@ -629,3 +632,26 @@ def test_the_laws_of_visibility_suppose_a_uniform_extinction() -> None:
         "koschmieder1924_apparent_contrast",
         "allard1876_illuminance",
     } <= found
+
+
+def test_no_formula_of_the_humidity_assumes_dry_air() -> None:
+    found = CATALOG.search(assumption="dry_air").formulations
+    assert found
+    for f in found:
+        kinds = {f.output.kind, *(v.kind for v in f.inputs)}
+        assert not {k for k in kinds if "Humidity" in k or "Vapour" in k}, f.key
+
+
+def test_what_two_layers_do_not_share() -> None:
+    def names(key: str) -> set[str]:
+        return {
+            n.key
+            for a in CATALOG.formulations[key].assumptions
+            for m in a.names
+            for n in (m, *m.implied)
+        }
+
+    isothermal = names("ussa1976_pressure_layer_isothermal")
+    assert isothermal ^ names("ussa1976_pressure_layer_gradient") == {
+        "isothermal_layer"
+    }

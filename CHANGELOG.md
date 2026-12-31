@@ -166,7 +166,8 @@ and this project adheres to
   its sources and the assumptions it implies (ideal gas, hydrostatic equilibrium,
   constant flux layer...). `search(assumption="ideal_gas")` finds the
   formulations under it, whatever the words of their sources; the legend
-  gives them, and `stats` counts the formulations that declare some.
+  gives them, and `stats` counts the formulations that declare some
+  (`Catalog.assumptions`, `NamedAssumption`).
 - The assumptions of the formulas of water vapour, moist air, the
   atmosphere, contrails, radio refractivity and sea water, read in their
   sources: ideal gas, dry air, hydrostatic equilibrium... Three more are named:
@@ -206,7 +207,8 @@ and this project adheres to
 - **Breaking:** `Citation.assumptions` holds `Assumption` objects, as
   `Formulation.assumptions` does, and no longer texts: read their `text`.
   In `Formulation.assumptions`, a deduced assumption may have names and no
-  text, which is then `None`.
+  text, which is then `None`. A catalog that writes them as texts loads as
+  before.
 - **Breaking:** the physical validity domains of a formulation (an air mass
   only with the Sun above the horizon) always apply. `basis` is now
   `"all"`, the default, or `"physical"`, which leaves aside the domains the
