@@ -656,8 +656,8 @@ keywords = ["gradient function", "Monin-Obukhov", "unstable", "IFS"]
 [[formulations.ecmwf_ifs_gradient_function_momentum_unstable.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.21"
+note = "Section 3.2.2 (i), for zeta < 0."
 notation = { Phi_M = '\Phi_{\mathrm{M}}', zeta = '\zeta' }
-assumptions = ["Unstable conditions, zeta = z/L < 0 (section 3.2.2 (i))."]
 
 [[formulations.ecmwf_ifs_gradient_function_momentum_unstable.citations]]
 reference = "dyer1974"
@@ -715,8 +715,9 @@ keywords = ["gradient function", "Monin-Obukhov", "unstable", "IFS"]
 [[formulations.ecmwf_ifs_gradient_function_heat_unstable.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.21"
+note = "Section 3.2.2 (i), for zeta < 0."
 notation = { Phi_H = '\Phi_{\mathrm{H}}', zeta = '\zeta' }
-assumptions = ["Unstable conditions, zeta = z/L < 0 (section 3.2.2 (i)).", "The same function for specific humidity, Phi_Q = Phi_H."]
+assumptions = ["The same function for specific humidity, Phi_Q = Phi_H."]
 
 [[formulations.ecmwf_ifs_gradient_function_heat_unstable.citations]]
 reference = "dyer1974"
@@ -770,8 +771,8 @@ keywords = ["gradient function", "Monin-Obukhov", "stable", "IFS"]
 [[formulations.ecmwf_ifs_gradient_function_momentum_stable.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.23"
+note = "Section 3.2.2 (ii), for zeta > 0."
 notation = { Phi_M = '\Phi_{\mathrm{M}}', zeta = '\zeta' }
-assumptions = ["Stable conditions, zeta = z/L > 0 (section 3.2.2 (ii))."]
 
 [[formulations.ecmwf_ifs_gradient_function_momentum_stable.citations]]
 reference = "hogstrom1988"
@@ -805,7 +806,7 @@ keywords = ["gradient function", "Monin-Obukhov", "stable", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.23"
 notation = { Phi_H = '\Phi_{\mathrm{H}}', zeta = '\zeta' }
-assumptions = ["Stable conditions, zeta = z/L > 0 (section 3.2.2 (ii)).", "The same function for specific humidity, Phi_Q = Phi_H."]
+assumptions = ["The same function for specific humidity, Phi_Q = Phi_H."]
 
 [[formulations.ecmwf_ifs_gradient_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -832,7 +833,6 @@ reference = "businger1971"
 equation = "7"
 note = "p. 184."
 notation = { Phi_M = '\phi_m', zeta = '\zeta', gamma_1 = '\gamma_1' }
-assumptions = ["Unstable conditions: the formula is 'intended for unstable conditions' (p. 184)."]
 
 [[formulations.businger1971_keyps.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -854,7 +854,6 @@ reference = "businger1971"
 equation = "12"
 note = "p. 185, the Businger-Dyer form with gamma_4 = 9."
 notation = { Phi_H = '\phi_h/\phi_h(0)', zeta = '\zeta' }
-assumptions = ["Unstable conditions (p. 185)."]
 
 [[formulations.businger1971_gradient_function_heat_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -882,7 +881,6 @@ reference = "long1984"
 equation = "1.6"
 note = "p. 9: a composite of tower data suggests it, according to Carl et al. (1973)."
 notation = { Phi_M = '\varphi_m', zeta = 'z/L' }
-assumptions = ["Unstable conditions, -z/L >= 0 (p. 9)."]
 
 [[formulations.carl1973_gradient_function_momentum_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -913,7 +911,6 @@ reference = "long1984"
 equation = "2.2a"
 note = "p. 7, from 1.7a (p. 6)."
 notation = { Phi_M = '\varphi_m', eta = '\eta_m' }
-assumptions = ["Unstable conditions, eta >= 0 (p. 7)."]
 
 [[formulations.long1984_gust_momentum.citations.domains]]
 bounds = { eta = [0, inf] }
@@ -940,7 +937,6 @@ reference = "long1984"
 equation = "2.2b"
 note = "p. 7, from 1.7b (p. 6)."
 notation = { Phi_H = '\varphi_h', eta = '\eta_h' }
-assumptions = ["Unstable conditions, eta >= 0 (p. 7)."]
 
 [[formulations.long1984_gust_heat.citations.domains]]
 bounds = { eta = [0, inf] }
@@ -1309,7 +1305,6 @@ reference = "businger1985"
 equation = "42"
 note = "p. 20."
 notation = { Phi_H = '\phi_\theta', zeta = '\zeta' }
-assumptions = ["Stable conditions (p. 20)."]
 
 [[formulations.businger1985_gradient_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1330,7 +1325,6 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "log-linear", "Busing
 reference = "businger1985"
 note = "p. 22, psi_1."
 notation = { Psi_M = '\psi_1', zeta = '\zeta' }
-assumptions = ["Stable conditions (p. 22)."]
 
 [[formulations.businger1985_profile_function_momentum_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1351,7 +1345,6 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "log-linear", "Busing
 reference = "businger1985"
 note = "p. 22, psi_2."
 notation = { Psi_H = '\psi_2', zeta = '\zeta' }
-assumptions = ["Stable conditions (p. 22)."]
 
 [[formulations.businger1985_profile_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1378,7 +1371,6 @@ keywords = ["profile function", "Monin-Obukhov", "unstable", "COARE", "free conv
 reference = "coare36"
 note = "psiu_26, zeta < 0 (lines 770 to 776)."
 notation = { Psi_M = '\psi_u', zeta = '\zeta' }
-assumptions = ["Unstable conditions, zeta < 0."]
 
 [[formulations.coare36_profile_function_momentum_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -1400,7 +1392,6 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "COARE", "Holtslag"]
 reference = "coare36"
 note = "psiu_26, zeta >= 0 (lines 764 to 769)."
 notation = { Psi_M = '\psi_u', zeta = '\zeta' }
-assumptions = ["Stable conditions, zeta >= 0."]
 
 [[formulations.coare36_profile_function_momentum_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1421,7 +1412,6 @@ keywords = ["profile function", "Monin-Obukhov", "unstable", "COARE", "free conv
 reference = "coare36"
 note = "psit_26, zeta < 0 (lines 751 to 757)."
 notation = { Psi_H = '\psi_t', zeta = '\zeta' }
-assumptions = ["Unstable conditions, zeta < 0."]
 
 [[formulations.coare36_profile_function_heat_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -1442,7 +1432,6 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "COARE", "Beljaars"]
 reference = "coare36"
 note = "psit_26, zeta >= 0 (lines 749 and 750)."
 notation = { Psi_H = '\psi_t', zeta = '\zeta' }
-assumptions = ["Stable conditions, zeta >= 0."]
 
 [[formulations.coare36_profile_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1484,7 +1473,6 @@ reference = "businger1985"
 equation = "38"
 note = "p. 20: 'the stable range may be approximated by' it."
 notation = { Ri = '\mathrm{Ri}', zeta = '\zeta' }
-assumptions = ["Stable conditions (p. 20)."]
 
 [[formulations.businger1985_gradient_richardson_number_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1506,7 +1494,6 @@ reference = "businger1985"
 equation = "41"
 note = "p. 20."
 notation = { Phi_M = '\phi_u', Ri = '\mathrm{Ri}' }
-assumptions = ["Unstable conditions (p. 20)."]
 
 [[formulations.fleagle_businger1980_gradient_function_momentum_unstable.citations.domains]]
 bounds = { Ri = [-inf, 0] }
@@ -1602,7 +1589,6 @@ keywords = ["profile function", "Monin-Obukhov", "unstable", "Paulson", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.22"
 notation = { Psi_M = '\Psi_{\mathrm{M}}', zeta = '\zeta' }
-assumptions = ["Unstable conditions, zeta = z/L < 0 (section 3.2.2 (i))."]
 
 [[formulations.ecmwf_ifs_profile_function_momentum_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -1640,7 +1626,7 @@ keywords = ["profile function", "Monin-Obukhov", "unstable", "Paulson", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.22"
 notation = { Psi_H = '\Psi_{\mathrm{H}}', zeta = '\zeta' }
-assumptions = ["Unstable conditions, zeta = z/L < 0 (section 3.2.2 (i)).", "The same function for specific humidity, Psi_Q = Psi_H."]
+assumptions = ["The same function for specific humidity, Psi_Q = Psi_H."]
 
 [[formulations.ecmwf_ifs_profile_function_heat_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -1680,7 +1666,6 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "Holtslag", "Beljaars
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.24"
 notation = { Psi_M = '\Psi_{\mathrm{M}}', zeta = '\zeta' }
-assumptions = ["Stable conditions, zeta = z/L > 0 (section 3.2.2 (ii))."]
 
 [[formulations.ecmwf_ifs_profile_function_momentum_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1710,7 +1695,7 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "Holtslag", "Beljaars
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.24"
 notation = { Psi_H = '\Psi_{\mathrm{H}}', zeta = '\zeta' }
-assumptions = ["Stable conditions, zeta = z/L > 0 (section 3.2.2 (ii)).", "The same function for specific humidity, Psi_Q = Psi_H."]
+assumptions = ["The same function for specific humidity, Psi_Q = Psi_H."]
 
 [[formulations.ecmwf_ifs_profile_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, inf] }

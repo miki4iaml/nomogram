@@ -429,7 +429,6 @@ keywords = ["gradient function", "Monin-Obukhov", "unstable", "Fairall", "Busing
 reference = "fairall1978_nps"
 note = "Appendix B, p. B-1; with the diffusivity ratio alpha_u = 1 of equation 8 (p. 20)."
 notation = { Phi_M = '\phi_U', zeta = '\xi' }
-assumptions = ["Unstable conditions, xi = Z/L < 0 (appendix B)."]
 
 [[formulations.fairall1978_gradient_function_momentum_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -461,7 +460,6 @@ keywords = ["gradient function", "Monin-Obukhov", "stable", "Fairall", "Businger
 reference = "fairall1978_nps"
 note = "Appendix B, p. B-1; with the diffusivity ratio alpha_u = 1 of equation 8 (p. 20)."
 notation = { Phi_M = '\phi_U', zeta = '\xi' }
-assumptions = ["Stable conditions, xi = Z/L > 0 (appendix B)."]
 
 [[formulations.fairall1978_gradient_function_momentum_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -504,7 +502,7 @@ keywords = ["gradient function", "Monin-Obukhov", "unstable", "Fairall"]
 reference = "fairall1978_nps"
 note = "Appendix B, p. B-1."
 notation = { Phi_H = '\phi_T', zeta = '\xi' }
-assumptions = ["Unstable conditions, xi = Z/L < 0 (appendix B).", "The same function for the water vapour mixing ratio, phi_q = phi_T, with alpha_q = alpha_T (p. 23)."]
+assumptions = ["The same function for the water vapour mixing ratio, phi_q = phi_T, with alpha_q = alpha_T (p. 23)."]
 
 [[formulations.fairall1978_gradient_function_heat_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -525,7 +523,7 @@ keywords = ["gradient function", "Monin-Obukhov", "stable", "Fairall", "Businger
 reference = "fairall1978_nps"
 note = "Appendix B, p. B-1."
 notation = { Phi_H = '\phi_T', zeta = '\xi' }
-assumptions = ["Stable conditions, xi = Z/L > 0 (appendix B).", "The same function for the water vapour mixing ratio, phi_q = phi_T, with alpha_q = alpha_T (p. 23)."]
+assumptions = ["The same function for the water vapour mixing ratio, phi_q = phi_T, with alpha_q = alpha_T (p. 23)."]
 
 [[formulations.fairall1978_gradient_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
