@@ -393,6 +393,11 @@ reference = "faa_e_2772b"
 note = "3.2.1.3.4 (p. 7), Allard's law. Tables 3-1 to 3-3 (p. 8): the edge lights have a nominal 10000 cd at the highest setting, the centerline lights 5000 cd, and the intensity to take depends on the range."
 notation = { sigma = '\sigma' }
 
+[[formulations.faa_runway_visual_range_lights.citations]]
+reference = "wmo2024_vol3"
+equation = "2.3"
+note = "Page 42, for a forward scatter meter."
+
 [formulations.faa_runway_visual_range]
 label = "Runway visual range, the larger of the ranges by contrast and by the lights (FAA)"
 expression = "piecewise((R_A, B < 6.85), (max(R_K, R_A), B >= 6.85))"

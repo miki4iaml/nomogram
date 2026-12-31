@@ -344,6 +344,13 @@ doi = "10.1175/1520-0442(1996)009<2058:AAPOTS>2.0.CO;2"
 status = "to-confirm"
 note = "Not read: cited by the IFS documentation."
 
+[references.kunkel1982]
+authors = "Kunkel, B. A."
+year = 1982
+title = "Microphysical properties of fog at Otis AFB"
+container = "Air Force Geophysics Laboratory, Hanscom Air Force Base, report AFGL-TR-82-0026, 26 January 1982 (AD-A119 928)"
+status = "verified"
+
 [references.gultepe2006]
 authors = "Gultepe, I.; Müller, M. D.; Boybeyi, Z."
 year = 2006
@@ -1357,6 +1364,25 @@ notation = { beta = '\beta_\mathrm{liq}', Q = 'Q_l', N = 'N_l' }
 reference = "gultepe2006"
 equation = "9"
 note = "The visibility in km, for a contrast of 0.02."
+
+[formulations.kunkel1982_extinction_liquid]
+label = "Visible extinction of fog droplets, from their water alone (Kunkel 1982)"
+expression = "a * W ** b"
+fixed_units = true
+note = "Not the relation of Kunkel (1984), 144.7 W^0.88, which many models quote: 19 % lower than it at 0.01 g/m3, 7 % at 0.1 g/m3 and 1 % higher at 0.4 g/m3."
+output = { identifier = "beta", kind = "CloudExtinctionCoefficient", unit = "PER-KiloM", description = "Extinction coefficient" }
+inputs = [
+  { identifier = "W", kind = "CloudLiquidWaterContent", unit = "GM-PER-M3", description = "Cloud liquid water content" },
+]
+coefficients = { a = 154.9, b = 0.94 }
+keywords = ["fog", "extinction", "visibility", "advection fog"]
+
+[[formulations.kunkel1982_extinction_liquid.citations]]
+reference = "kunkel1982"
+equation = "10"
+note = "1525 size distributions of droplets of 0.5 to 47 um in diameter, in the advection fogs of the summer of 1980 at Otis Air Force Base, 5 and 30 m above the ground. From one fog to another, the exponent goes from 0.96 to 1.14 and the coefficient from 110 to 253."
+notation = { beta = '\mathrm{EXCO}' }
+assumptions = ["The extinction is computed from the droplets, not measured; in a dense fog it exceeds the measured one."]
 
 [formulations.stoelinga_warner1999_extinction_ice]
 label = "Visible extinction of cloud ice, from its water alone (Stoelinga and Warner 1999, as the IFS quotes it)"

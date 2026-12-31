@@ -143,6 +143,7 @@ and this project adheres to
   zenith hydrostatic delay of radio waves, of the IERS Conventions (2010).
 - The roughness Reynolds numbers for heat and humidity of the LKB model of
   the sea surface (Liu, Katsaros and Businger 1979).
+- The extinction of fog from its water, by Kunkel (1982).
 - Family `visibility`: the meteorological optical range, from the extinction
   coefficient, a transmissometer or a light (WMO-No. 8), a kind of its own
   beside the visibility for a contrast of 0.02; the contrast of a distant

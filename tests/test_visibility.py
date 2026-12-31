@@ -287,3 +287,64 @@ def test_the_visibility_of_a_metar_by_day_and_by_night() -> None:
         found = value("wmo2024_aeronautical_visibility", "m", P=optical_range, x=light)
         larger = light if by_light else optical_range
         assert found == pytest.approx(larger.to("m").magnitude)
+
+
+#: Federal Meteorological Handbook No. 1 (2019), tables D-1 and D-2: the
+#: transmittances over 250 ft, by day and by night, between two reported
+#: ranges, here at the middle of them, in feet, light setting 5.
+FMH1 = [
+    (700, 0.1038, 0.0113), (900, 0.1974, 0.0351), (1100, 0.2905, 0.0707),
+    (1300, 0.3746, 0.1134), (1500, 0.4479, 0.1590), (1700, 0.5107, 0.2048),
+    (1900, 0.5644, 0.2492), (2100, 0.6104, 0.2913), (2300, 0.6499, 0.3307),
+    (2500, 0.6840, 0.3674), (2700, 0.7136, 0.4014), (2900, 0.7395, 0.4328),
+    (3250, 0.7774, 0.4820), (3750, None, 0.5415), (4250, None, 0.5906),
+    (4750, None, 0.6317), (5250, None, 0.6662), (5750, None, 0.6957),
+    (6250, None, 0.7209),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("feet", "day", "night"), FMH1)
+def test_the_runway_visual_range_of_fmh_1(
+    feet: float, day: float | None, night: float
+) -> None:
+    # 10000 cd, and 1000 or 2 mile-candles, inferred from the tables: the
+    # transmittance that gives the range back is the printed one.
+    formula = CATALOG.formulations["wmo2024_runway_visual_range_transmissometer"]
+    mile_candle = 1 / 1609.344**2
+    for threshold, printed in ((1000, day), (2, night)):
+        if printed is None:  # by day, the contrast decides
+            continue
+        ends = [
+            formula.evaluate(
+                I=Q_(1e4, "cd"),
+                T=Q_(printed + half, ""),
+                a=Q_(250, "ft"),
+                E_t=Q_(threshold * mile_candle, "lux"),
+            )
+            .to("ft")
+            .magnitude
+            for half in (-6e-5, 6e-5)
+        ]
+        assert ends[0] < feet < ends[1]
+
+
+@pytest.mark.parametrize(
+    ("feet", "printed"),
+    [(4250, 0.8384), (4750, 0.8541), (5250, 0.8671), (5750, 0.8779), (6250, 0.8871)],
+)
+def test_the_range_by_contrast_of_fmh_1(feet: float, printed: float) -> None:
+    # Table D-2, by day, where the contrast of 5 % decides.
+    formula = CATALOG.formulations[
+        "wmo2024_meteorological_optical_range_transmissometer"
+    ]
+    ends = [
+        formula.evaluate(T=Q_(printed + half, ""), a=Q_(250, "ft")).to("ft").magnitude
+        for half in (-6e-5, 6e-5)
+    ]
+    assert ends[0] < feet < ends[1]
+
+
+def test_the_fog_of_kunkel() -> None:
+    formula = CATALOG.formulations["kunkel1982_extinction_liquid"]
+    extinction = formula.evaluate(W=Q_([0.01, 0.1, 0.4], "g/m^3")).to("1/km")
+    np.testing.assert_allclose(extinction.magnitude, [2.04, 17.78, 65.46], atol=0.01)
