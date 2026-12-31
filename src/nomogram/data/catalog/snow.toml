@@ -189,7 +189,7 @@ notation = { p_snow = 'p_{\mathrm{snow}}', T_a = 'T_{\mathrm{a}}', RH = '\mathrm
 label = "Probability of snow from the temperature, the humidity and the pressure"
 expression = "1 / (1 + exp(a + b * T_a + c * RH + d * P_s))"
 fixed_units = true
-note = "The source counts the precipitation as snow from a probability of 0.5. The page does not give the unit of the pressure: the kilopascal is that of programs which use the formula, and the only one that gives values near those of the formula without the pressure."
+note = "The source counts the precipitation as snow from a probability of 0.5. The page does not give the unit of the pressure: the kilopascal is that of programs which use the formula, and gives values near those of the formula without the pressure."
 output = { identifier = "p_snow", kind = "SnowfallProbability", unit = "UNITLESS", description = "Probability of snow" }
 inputs = [
   { identifier = "T_a", kind = "CelsiusTemperature", unit = "DEG_C", description = "Air temperature", scale = "its90", scale_basis = "inferred-from-date" },
@@ -245,6 +245,7 @@ inputs = [
   { identifier = "rho_s", kind = "SnowDensity", unit = "KiloGM-PER-M3", description = "Density of the snow, mean over its depth" },
 ]
 coefficients = { rho_w = 1000 }
+keywords = ["SWE"]
 
 [[formulations.snow_water_equivalent.citations]]
 reference = "usace1998_em_1110_2_1406"
@@ -261,6 +262,7 @@ inputs = [
   { identifier = "h", kind = "SnowDepth", unit = "MilliM", description = "Snow depth" },
 ]
 coefficients = { A = 0.146, a_1 = 1.102 }
+keywords = ["SWE"]
 assumptions = [
   { text = "The snow is like that of the stations of the western United States, Alaska and British Columbia.", names = ["regional_fit"], status = "deduced" },
 ]
@@ -285,6 +287,7 @@ inputs = [
   { identifier = "D", kind = "DayOfWaterYear", unit = "UNITLESS", description = "Days since 1 October" },
 ]
 coefficients = { A = 0.0533, a_1 = 0.9480, a_2 = 0.1701, a_3 = -0.1314, a_4 = 0.2922, B = 0.0481, b_1 = 1.0395, b_2 = 0.1699, b_3 = -0.0461, b_4 = 0.1804, D_c = 180 }
+keywords = ["SWE"]
 assumptions = [
   { text = "The snow is like that of the stations of the western United States, Alaska and British Columbia.", names = ["regional_fit"], status = "deduced" },
 ]

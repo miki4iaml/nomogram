@@ -308,6 +308,9 @@ defines one, a sibling of the look-alikes
 | aridity index | precipitation over potential evapotranspiration for the UNEP: small where it is dry; the inverse in the works after Budyko: large where it is dry | climatology, hydrology | `UnepAridityIndex` for the first | 1 | Pereira et al. 2025, box 2.4; McMahon et al. 2013, p. 1345 |
 | actual evapotranspiration | what a surface or a catchment does give to the air, limited by the water it holds | hydrology | `MeanAnnualActualEvapotranspiration` for a catchment over many years | mm/a | McMahon et al. 2013, eq. 25 |
 | heat index | sum over the year of a power of the monthly temperatures; elsewhere, the temperature that the human body feels in a humid air | hydrology; weather services | `AnnualHeatIndex` for the first | 1 | McMahon et al. 2013, eq. S9.3 |
+| snow depth, snowfall depth, snow water equivalent (SWE) | the thickness of the snow on the ground, or the depth of water it would give once melted; a snowfall is given either as a thickness of fresh snow or as a depth of water | hydrology, weather services | `SnowDepth` for the thickness, `SnowWaterEquivalent` for the water of the snow on the ground, `SnowfallDepth` for the water of the snow that falls | m, mm | USACE 1998, p. 10-2; McCabe and Markstrom 2007, p. 1 |
+| snow density | mass over volume; often a percentage of the density of the water: 20 % is 200 kg/m³ | hydrology | `SnowDensity`, `FreshSnowDensity` for the snow that has just fallen | kg/m³ | USACE 1998, p. 10-2; Vionnet et al. 2012, eq. 1 |
+| day of the year | counted from 1 January; from 1 October, the start of the water year, in works on the snow, under the same symbol DOY | hydrology | `DayOfWaterYear` for the second | 1 | Hill et al. 2019, p. 1774 |
 | mean diameter (of raindrops) | weighted by the mass, D_m, or the diameter that halves the water, D₀; 9 % apart for an exponential distribution | cloud physics, radar | `RaindropMassWeightedMeanDiameter`, `RaindropMedianVolumeDiameter` | mm | Steiner et al. (2004), eq. 9 and 10 |
 | VIL, vertically integrated liquid | rain water of a column, from the reflectivity of a radar; not the liquid water path of a cloud, whose droplets such a radar does not see | radar meteorology | `VerticallyIntegratedLiquid` | kg/m² | Stumpf et al. (2004), eq. 1 |
 | phase angle | deviation of a scattered ray, 0 forward | scattering | `ScatteringAngle` | rad | Henyey and Greenstein (1941), p. 76 |
@@ -954,4 +957,15 @@ qualifier P9758 *symbol represents*).
 - McMahon, T. A. et al. (2013), *Estimating actual, potential, reference crop
   and pan evaporation using standard meteorological data*, Hydrology and Earth
   System Sciences, 17, 1331-1363. <https://doi.org/10.5194/hess-17-1331-2013>
+- U.S. Army Corps of Engineers (1998), *Runoff from Snowmelt*, Engineer Manual
+  1110-2-1406.
+- McCabe, G. J. and Markstrom, S. L. (2007), *A Monthly Water-Balance Model
+  Driven By a Graphical User Interface*, U.S. Geological Survey Open-File
+  Report 2007-1088.
+- Vionnet, V. et al. (2012), *The detailed snowpack scheme Crocus and its
+  implementation in SURFEX v7.2*, Geoscientific Model Development, 5, 773-791.
+  <https://doi.org/10.5194/gmd-5-773-2012>
+- Hill, D. F. et al. (2019), *Converting snow depth to snow water equivalent
+  using climatological variables*, The Cryosphere, 13, 1767-1784.
+  <https://doi.org/10.5194/tc-13-1767-2019>
 - ASTEE (2017), *Mémento technique 2017*.
