@@ -434,7 +434,8 @@ def test_a_name_belongs_to_the_lowest_family_its_formulations_load() -> None:
         # Two families may be common to all and neither load the other.
         lower = {name for name in common if loaded(name) > loaded(home)}
         assert home in common, (key, home, common)
-        assert not lower, (key, home, lower)
+        # A regional fit belongs to no field: any family may need its name.
+        assert not lower or key == "regional_fit", (key, home, lower)
 
 
 def test_an_isothermal_layer_is_found_among_constant_lapse_rates() -> None:
@@ -655,3 +656,35 @@ def test_what_two_layers_do_not_share() -> None:
     assert isothermal ^ names("ussa1976_pressure_layer_gradient") == {
         "isothermal_layer"
     }
+
+
+def test_a_regional_fit_names_its_place() -> None:
+    """The name alone would not tell where the data come from."""
+    found = CATALOG.search(assumption="regional_fit").formulations
+    texts = {
+        f.key: [
+            a.text or ""
+            for a in f.assumptions
+            if "regional_fit" in {name.key for name in a.names}
+        ]
+        for f in found
+    }
+    assert len(found) >= 50
+    generic = {"The", "Lake", "I"}
+    for key, own in texts.items():
+        assert own, key
+        for text in own:
+            # A proper noun, or the elevation or latitudes of the site.
+            nouns = set(re.findall(r"(?<!^)\b[A-Z][a-z]+", text)) - generic
+            assert nouns or re.search(r"site, \d+ m|latitudes|polar", text), key
+
+
+def test_the_place_of_a_formula_is_searched_by_its_name() -> None:
+    for place, expected in (
+        ("Hamburg", "kasten_czeplak1980_cloudy_sky"),
+        ("Oklahoma", "anderson1954_brunt"),
+        ("Benin", "moumouni2021_gamma_number_in_class"),
+        ("Barrow", "maykut_church1973_cloudy_sky"),
+    ):
+        found = CATALOG.search(assumption=place).formulations
+        assert expected in {f.key for f in found}, place

@@ -848,6 +848,7 @@ inputs = [
 coefficients = { N_0 = 30000, a = 5.7, b = 0.21 }
 keywords = ["drop size distribution", "exponential distribution", "drizzle"]
 assumptions = [
+  { text = "The size distribution of the drops measured at Locarno, Switzerland, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
   { text = "The class is narrow: N(D) is constant over its width.", status = "deduced" },
   { text = "The rain rate alone sets the size distribution of the drops.", names = ["one_drop_spectrum_per_rain_rate"], status = "deduced" },
 ]
@@ -878,6 +879,7 @@ inputs = [
 coefficients = { N_0 = 7000, a = 4.1, b = 0.21 }
 keywords = ["drop size distribution", "exponential distribution", "widespread"]
 assumptions = [
+  { text = "The size distribution of the drops measured at Locarno, Switzerland, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
   { text = "The class is narrow: N(D) is constant over its width.", status = "deduced" },
   { text = "The rain rate alone sets the size distribution of the drops.", names = ["one_drop_spectrum_per_rain_rate"], status = "deduced" },
 ]
@@ -908,6 +910,7 @@ inputs = [
 coefficients = { N_0 = 1400, a = 3.0, b = 0.21 }
 keywords = ["drop size distribution", "exponential distribution", "thunderstorm"]
 assumptions = [
+  { text = "The size distribution of the drops measured at Locarno, Switzerland, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
   { text = "The class is narrow: N(D) is constant over its width.", status = "deduced" },
   { text = "The rain rate alone sets the size distribution of the drops.", names = ["one_drop_spectrum_per_rain_rate"], status = "deduced" },
 ]
@@ -938,6 +941,7 @@ inputs = [
 coefficients = { kappa = 167745.2, alpha = 0.374, d_1 = 1, beta = 0.136, mu = 7.05, lambda_ = 7.69 }
 keywords = ["drop size distribution", "gamma distribution", "tropical rain", "monsoon", "West Africa"]
 assumptions = [
+  { text = "The size distribution of the drops measured at Djougou, Benin, in the rain of the West African monsoon, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
   { text = "The class is narrow: N(D) is constant over its width.", status = "deduced" },
   { text = "The rain rate alone sets the size distribution of the drops.", names = ["one_drop_spectrum_per_rain_rate"], status = "deduced" },
   { text = "The distribution holds at every diameter, from zero to infinity.", names = ["untruncated_size_distribution"], status = "deduced" },
@@ -966,6 +970,7 @@ inputs = [
 coefficients = { chi = 63.65242, alpha = 0.374, beta = 0.136, sigma = 1.34, theta = 1.06 }
 keywords = ["drop size distribution", "lognormal distribution", "tropical rain", "monsoon", "West Africa"]
 assumptions = [
+  { text = "The size distribution of the drops measured at Djougou, Benin, in the rain of the West African monsoon, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
   { text = "The class is narrow: N(D) is constant over its width.", status = "deduced" },
   { text = "The rain rate alone sets the size distribution of the drops.", names = ["one_drop_spectrum_per_rain_rate"], status = "deduced" },
   { text = "The distribution holds at every diameter, from zero to infinity.", names = ["untruncated_size_distribution"], status = "deduced" },
@@ -1538,6 +1543,9 @@ inputs = [
 ]
 coefficients = { a = 130, b = 2.0 }
 keywords = ["Z-R relation"]
+assumptions = [
+  { text = "The precipitation falls in the United States, east of the Continental Divide, for which the relation is given.", names = ["regional_fit"], status = "deduced" },
+]
 
 [[formulations.fmh11_winter_stratiform_east_z_r.citations]]
 reference = "fmh11_part_b"
@@ -1559,6 +1567,9 @@ inputs = [
 ]
 coefficients = { a = 75, b = 2.0 }
 keywords = ["Z-R relation"]
+assumptions = [
+  { text = "The precipitation falls in the United States, west of the Continental Divide, for which the relation is given.", names = ["regional_fit"], status = "deduced" },
+]
 
 [[formulations.fmh11_winter_stratiform_west_z_r.citations]]
 reference = "fmh11_part_b"
@@ -1794,6 +1805,9 @@ inputs = [
 ]
 coefficients = { a = 44.0, b = 0.822 }
 keywords = ["polarimetric radar", "S band"]
+assumptions = [
+  { text = "The relation, from drop sizes measured in Oklahoma, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
+]
 
 [[formulations.jpole_kdp_equilibrium_rainfall_rate.citations]]
 reference = "ryzhkov2003_jpole"
@@ -1815,6 +1829,9 @@ inputs = [
 ]
 coefficients = { a = 45.3, b = 0.786 }
 keywords = ["polarimetric radar", "S band"]
+assumptions = [
+  { text = "The relation, from drop sizes measured in Oklahoma, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
+]
 
 [[formulations.jpole_kdp_brandes_rainfall_rate.citations]]
 reference = "ryzhkov2003_jpole"
@@ -1837,6 +1854,9 @@ inputs = [
 ]
 coefficients = { a = 0.0142, b = 0.77, c = -1.67 }
 keywords = ["polarimetric radar", "S band"]
+assumptions = [
+  { text = "The relation, from drop sizes measured in Oklahoma, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
+]
 
 [[formulations.jpole_z_zdr_equilibrium_rainfall_rate.citations]]
 reference = "ryzhkov2003_jpole"
@@ -1859,6 +1879,9 @@ inputs = [
 ]
 coefficients = { a = 0.0149, b = 0.752, c = -1.24 }
 keywords = ["polarimetric radar", "S band"]
+assumptions = [
+  { text = "The relation, from drop sizes measured in Oklahoma, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
+]
 
 [[formulations.jpole_z_zdr_brandes_rainfall_rate.citations]]
 reference = "ryzhkov2003_jpole"
@@ -2076,7 +2099,7 @@ reference = "khairoutdinov_kogan2000"
 equation = "29"
 note = "Page 234."
 assumptions = [
-  "Developed and tested for stratocumulus of middle latitudes and of the extratropics, over upwelling off the west coasts of continents: 'it may not be valid to extrapolate its use to other cloud types and conditions' (p. 243).",
+  { text = "Developed and tested for stratocumulus of middle latitudes and of the extratropics, over upwelling off the west coasts of continents: 'it may not be valid to extrapolate its use to other cloud types and conditions' (p. 243).", names = ["regional_fit"] },
   "The water contents and the number of droplets are local values, at the scale of the eddies, not means over a large grid box (p. 231).",
 ]
 
@@ -2107,7 +2130,7 @@ reference = "khairoutdinov_kogan2000"
 equation = "33"
 note = "Page 235."
 assumptions = [
-  "Developed and tested for stratocumulus of middle latitudes and of the extratropics, over upwelling off the west coasts of continents: 'it may not be valid to extrapolate its use to other cloud types and conditions' (p. 243).",
+  { text = "Developed and tested for stratocumulus of middle latitudes and of the extratropics, over upwelling off the west coasts of continents: 'it may not be valid to extrapolate its use to other cloud types and conditions' (p. 243).", names = ["regional_fit"] },
   "The accretion rate depends only on the water contents of the cloud and of the drizzle (p. 235).",
   "The water contents are local values, at the scale of the eddies, not means over a large grid box (p. 231).",
 ]

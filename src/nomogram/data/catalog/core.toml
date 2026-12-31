@@ -114,6 +114,24 @@ url = "https://physics.nist.gov/constants"
 status = "verified"
 note = "Table XXXIII (p. 025002-49): molar gas constant N_A k = 8.314 462 618... J/(mol K) and Stefan-Boltzmann constant (pi^2/60) k^4/(hbar^3 c^2) = 5.670 374 419... e-8 W/(m2 K4), both exact and printed truncated; the same values in the NIST listing of the 2022 adjustment."
 
+[references.reno2012]
+authors = "Reno, M. J.; Hansen, C. W.; Stein, J. S."
+year = 2012
+title = "Global Horizontal Irradiance Clear Sky Models: Implementation and Analysis"
+container = "Sandia National Laboratories, SAND2012-2389"
+doi = "10.2172/1039404"
+status = "verified"
+note = "Section 2.3 read on the page images (pp. 14 and 15): equations 14 to 25, 'empirical correlations based on measurements for a site location'."
+
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.regional_fit]
+label = "Regional fit"
+category = "approximation"
+definition = "The formula is fitted on the measurements of a place or of a region: its coefficients are those of that place, and hold elsewhere only where the conditions are alike."
+sources = [{ reference = "reno2012", section = "section 2.3, p. 14" }]
+keywords = ["region", "site", "local", "empirical"]
+
 # --- Notations --------------------------------------------------------
 
 [notations.wmo]

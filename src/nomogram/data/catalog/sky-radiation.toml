@@ -69,15 +69,6 @@ doi = "10.5194/hess-20-4641-2016"
 status = "verified"
 note = "Page 4644 read on the page image: tables 1 and 2."
 
-[references.reno2012]
-authors = "Reno, M. J.; Hansen, C. W.; Stein, J. S."
-year = 2012
-title = "Global Horizontal Irradiance Clear Sky Models: Implementation and Analysis"
-container = "Sandia National Laboratories, SAND2012-2389"
-doi = "10.2172/1039404"
-status = "verified"
-note = "Section 2.3 read on the page images (pp. 14 and 15): equations 14 to 25, 'empirical correlations based on measurements for a site location'."
-
 [references.seferian2018]
 authors = "Seferian, R.; Baek, S.; Boucher, O.; Dufresne, J.-L.; Decharme, B.; Saint-Martin, D.; Roehrig, R."
 year = 2018
@@ -638,6 +629,7 @@ inputs = [
 coefficients = { a = 119.0, b = 1.06 }
 constants = ["sigma_codata2022"]
 assumptions = [
+  { text = "The relation, from measurements in England, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
   { text = "The temperature of the air near the ground stands for that of the whole column.", names = ["surface_values_for_column"], status = "deduced" },
 ]
 
@@ -668,6 +660,7 @@ inputs = [
 coefficients = { a = 0.23, b = 0.48 }
 constants = ["sigma_codata2022"]
 assumptions = [
+  { text = "The relation, fitted on the Greenland Ice Sheet, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
   { text = "The temperature and the humidity of the air near the ground stand for those of the whole column.", names = ["surface_values_for_column"], status = "deduced" },
 ]
 
@@ -791,6 +784,7 @@ inputs = [
 coefficients = { k = 0.275, a = 0.67, b = 0.05 }
 constants = ["sigma_codata2022"]
 assumptions = [
+  { text = "The sky is that of the Arctic, whose radiation balance the source studies.", names = ["regional_fit"], status = "deduced" },
   { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
   { text = "The temperature and the humidity of the air near the ground stand for those of the whole column.", names = ["surface_values_for_column"], status = "deduced" },
 ]
@@ -817,6 +811,7 @@ inputs = [
 coefficients = { k = 0.27, a = 0.601, b = 5.95e-05, T_1 = 1500.0 }
 constants = ["sigma_codata2022"]
 assumptions = [
+  { text = "The sky is that of the polar regions, for which the emissivity is given.", names = ["regional_fit"], status = "deduced" },
   { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
   { text = "The temperature and the humidity of the air near the ground stand for those of the whole column.", names = ["surface_values_for_column"], status = "deduced" },
 ]
@@ -848,6 +843,7 @@ inputs = [
 coefficients = { X = 0.35, Y = 100.0, Z = 0.35 }
 constants = ["sigma_codata2022"]
 assumptions = [
+  { text = "The relation, fitted on measurements at one lowland site, 212 m above sea level, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
   { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
 ]
 
@@ -876,6 +872,7 @@ inputs = [
 coefficients = { X = 0.43, Y = 115.0, Z = 0.5 }
 constants = ["sigma_codata2022"]
 assumptions = [
+  { text = "The relation, fitted on measurements at one mountain site, 1489 m above sea level, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
   { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
 ]
 
@@ -946,6 +943,7 @@ inputs = [
 ]
 coefficients = { a = 0.22, n = 2.75 }
 assumptions = [
+  { text = "The relation, fitted on measurements at Barrow, Alaska, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
   { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
 ]
 
@@ -1048,6 +1046,9 @@ inputs = [
   { identifier = "s", kind = "RelativeShortwaveRadiation", unit = "UNITLESS", description = "Solar radiation received over that of a clear sky" },
 ]
 coefficients = { a = 1.37, b = 0.34 }
+assumptions = [
+  { text = "The relation, fitted on the Andean Altiplano, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
+]
 
 [[formulations.lhomme2007_cloudy_sky.citations]]
 reference = "lhomme2007"
@@ -1098,6 +1099,9 @@ inputs = [
   { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
 ]
 coefficients = { a = 1098.0, b = 0.059 }
+assumptions = [
+  { text = "The relation, fitted on measurements at Blue Hill, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
+]
 
 [[formulations.haurwitz1945_clear_sky.domains]]
 bounds = { z = [0.0, 1.5707963267948966] }
@@ -1127,6 +1131,9 @@ inputs = [
   { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
 ]
 coefficients = { a = 950.2, b = 0.075 }
+assumptions = [
+  { text = "The relation, published for Iran, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
+]
 
 [[formulations.daneshyar1978_direct.domains]]
 bounds = { z = [0.0, 1.5707963267948966] }
@@ -1153,6 +1160,9 @@ inputs = [
   { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
 ]
 coefficients = { a = 14.29, b = 21.04 }
+assumptions = [
+  { text = "The relation, published for Iran, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
+]
 
 [[formulations.daneshyar1978_diffuse.domains]]
 bounds = { z = [0.0, 1.5707963267948966] }
@@ -1205,6 +1215,9 @@ inputs = [
   { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
 ]
 coefficients = { a = 910.0, b = 30.0 }
+assumptions = [
+  { text = "The relation, fitted on measurements at Hamburg, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
+]
 
 [[formulations.kasten_czeplak1980_clear_sky.domains]]
 bounds = { z = [0.0, 1.5378] }
@@ -1304,6 +1317,7 @@ inputs = [
 ]
 coefficients = { a = 0.75, n = 3.4 }
 assumptions = [
+  { text = "The relation, fitted on measurements at Hamburg, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
   { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
 ]
 
@@ -1360,6 +1374,9 @@ inputs = [
   { identifier = "k_t", kind = "ClearnessIndex", unit = "UNITLESS", description = "Clearness index" },
 ]
 coefficients = { a = 0.15, b = 0.401, c = 0.635 }
+assumptions = [
+  { text = "The relation, fitted on measurements at Bloemfontein, South Africa, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
+]
 
 [[formulations.tsubo_walker2005_daily.citations]]
 reference = "tsubo_walker2005"
@@ -1378,6 +1395,9 @@ inputs = [
   { identifier = "k_t", kind = "ClearnessIndex", unit = "UNITLESS", description = "Clearness index" },
 ]
 coefficients = { a = 0.121, b = 0.334, c = 0.613 }
+assumptions = [
+  { text = "The relation, fitted on measurements at Bloemfontein, South Africa, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
+]
 
 [[formulations.tsubo_walker2005_hourly.citations]]
 reference = "tsubo_walker2005"
@@ -1480,6 +1500,7 @@ inputs = [
 coefficients = { a = 0.653, b = 0.00535, k_0 = 0.1762 }
 constants = ["sigma_codata2022"]
 assumptions = [
+  { text = "The sea is the Mediterranean, for which the relation is given.", names = ["regional_fit"], status = "deduced" },
   { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
   { text = "The temperature and the humidity of the air near the ground stand for those of the whole column.", names = ["surface_values_for_column"], status = "deduced" },
 ]
@@ -1507,6 +1528,7 @@ inputs = [
 coefficients = { a = 0.955, b_0 = 18.44, b_1 = 2.34, b_2 = 10.77 }
 constants = ["sigma_codata2022"]
 assumptions = [
+  { text = "The sea lies at middle or high latitudes, for which the relation is given.", names = ["regional_fit"], status = "deduced" },
   { text = "The temperature of the air near the surface, adjusted for the clouds, stands for that of the whole column.", names = ["surface_values_for_column"], status = "deduced" },
 ]
 
@@ -1539,6 +1561,7 @@ inputs = [
 coefficients = { a = 0.955, b_0 = 18.44, b_1 = 2.34, b_2 = 10.77, d = 0.84, D_0 = 4.01 }
 constants = ["sigma_codata2022"]
 assumptions = [
+  { text = "The sea lies at middle or high latitudes, for which the relation is given.", names = ["regional_fit"], status = "deduced" },
   { text = "The temperature of the air near the surface, adjusted for the clouds, stands for that of the whole column.", names = ["surface_values_for_column"], status = "deduced" },
 ]
 
