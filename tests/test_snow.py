@@ -110,7 +110,7 @@ def test_snow_water_equivalent() -> None:
 
 
 def test_snow_water_equivalent_from_the_depth() -> None:
-    # Computed by an independent program, 1 m of snow.
+    # The formula written again, for 1 m of snow.
     assert value(
         "hill2019_snow_water_equivalent_from_depth", "mm", h=(1, "m")
     ) == pytest.approx(0.146 * 1000**1.102, rel=1e-9)
@@ -144,7 +144,7 @@ def test_snow_water_equivalent_from_the_climate() -> None:
 @pytest.mark.parametrize(("temperature", "melt"), [(35, 0.18), (48, 0.96), (30, 0)])
 def test_degree_day_snowmelt(temperature: float, melt: float) -> None:
     # National Engineering Handbook, part 630, chapter 11, example 11-1:
-    # 0.06 in per degree Fahrenheit and day above 32 degF.
+    # 0.06 in per degree Fahrenheit and day above 32 degF. Nothing melts below.
     assert value(
         "degree_day_snowmelt",
         "inch/day",
@@ -158,8 +158,9 @@ def test_degree_day_snowmelt(temperature: float, melt: float) -> None:
     ("rain", "wind", "melt"), [(3, 15, 3.24), (0.5, 15, 2.92), (0.5, 3, 1.11)]
 )
 def test_rain_on_snow_melt(rain: float, wind: float, melt: float) -> None:
-    # EM 1110-2-1406, table 5-4 (p. 5-14), at 50 degF: computed there with the
-    # equation in inches; the metric one departs from it by up to 2 %.
+    # EM 1110-2-1406, table 5-4 (p. 5-14), at 50 degF: the table adds the
+    # components, with 0.07 in a day for the sun and the ground, where the
+    # equation has 0.09.
     assert value(
         "usace1998_rain_on_snow_melt_open",
         "inch/day",
@@ -171,7 +172,8 @@ def test_rain_on_snow_melt(rain: float, wind: float, melt: float) -> None:
 
 
 def test_rain_on_snow_melt_of_the_example() -> None:
-    # EM 1110-2-1406, p. 10-2: 8.1 cm in a day, from the equation in inches.
+    # EM 1110-2-1406, p. 10-2: 8.1 cm in a day, at 12 degC rounded to
+    # 54 degF.
     rain = (89, "mm/day")
     air = (12, "degC")
     in_the_open = value(

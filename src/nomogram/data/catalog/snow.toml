@@ -21,7 +21,7 @@ year = 1998
 title = "Runoff from Snowmelt"
 container = "Engineer Manual 1110-2-1406"
 status = "verified"
-note = "Pages 5-6, 5-7, 5-14, 6-1, 10-2 and E-1 read, those with equations on the page images. Approved for public release."
+note = "Pages 3-1, 5-4 to 5-8, 5-14, 6-1, 6-2, 10-2 and E-1 read, those with equations on the page images. Approved for public release."
 
 [references.jennings_molotch2019]
 authors = "Jennings, K. S.; Molotch, N. P."
@@ -140,6 +140,15 @@ label = "Annual Range of the Temperature"
 specialization_of = "TemperatureDifference"
 description = "Mean temperature of the warmest month minus that of the coldest month."
 
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.melting_snowpack]
+label = "Snow at the melting point through its depth"
+category = "regime"
+definition = "The whole depth of the snow is at 0 degC, so that the heat it receives melts it and does not warm it."
+sources = [{ reference = "usace1998_em_1110_2_1406", section = "p. 5-6" }]
+keywords = ["ripe snow", "isothermal snowpack"]
+
 # --- Rain or snow -----------------------------------------------------
 
 [formulations.usgs_monthly_snowfall]
@@ -189,7 +198,7 @@ notation = { p_snow = 'p_{\mathrm{snow}}', T_a = 'T_{\mathrm{a}}', RH = '\mathrm
 label = "Probability of snow from the temperature, the humidity and the pressure"
 expression = "1 / (1 + exp(a + b * T_a + c * RH + d * P_s))"
 fixed_units = true
-note = "The source counts the precipitation as snow from a probability of 0.5. The page does not give the unit of the pressure: the kilopascal is that of programs which use the formula, and gives values near those of the formula without the pressure."
+note = "The source counts the precipitation as snow from a probability of 0.5. The page does not give the unit of the pressure: the kilopascal is that of a program which uses the formula, TopoPyScale, and gives values near those of the formula without the pressure."
 output = { identifier = "p_snow", kind = "SnowfallProbability", unit = "UNITLESS", description = "Probability of snow" }
 inputs = [
   { identifier = "T_a", kind = "CelsiusTemperature", unit = "DEG_C", description = "Air temperature", scale = "its90", scale_basis = "inferred-from-date" },
@@ -249,7 +258,7 @@ keywords = ["SWE"]
 
 [[formulations.snow_water_equivalent.citations]]
 reference = "usace1998_em_1110_2_1406"
-note = "Used in words on p. 10-2; the density of the water p. 5-6."
+note = "In words on p. 3-1, with an example p. 10-2; the density of the water p. 5-6."
 units = { rho_w = "KiloGM-PER-M3" }
 
 [formulations.hill2019_snow_water_equivalent_from_depth]
@@ -272,7 +281,7 @@ reference = "hill2019"
 equation = "1"
 note = "Page 1773."
 notation = { SWE = '\mathrm{SWE}' }
-accuracy = "Root-mean-square error of 102 mm and bias of -19.5 mm on the stations kept for the validation (table 2, p. 1775)."
+accuracy = "Root-mean-square error of 102 mm and bias of -19.5 mm on the half of the data kept for the validation (table 2, p. 1775)."
 
 [formulations.hill2019_snow_water_equivalent_from_climate]
 label = "Snow water equivalent from the depth, the date and the climate (Hill et al. 2019)"
@@ -297,12 +306,17 @@ bounds = { TD = [0, inf] }
 criterion = "The formula divides by a power of the range."
 excluded = { TD = "low" }
 
+[[formulations.hill2019_snow_water_equivalent_from_climate.domains]]
+bounds = { D = [0, 366] }
+criterion = "At 0 the formula gives no water, whatever the depth."
+excluded = { D = "low" }
+
 [[formulations.hill2019_snow_water_equivalent_from_climate.citations]]
 reference = "hill2019"
 equation = "5, 7, 8"
 note = "Page 1774; the coefficients p. 1775, the day 180 p. 1774."
 notation = { SWE = '\mathrm{SWE}', P_w = '\mathrm{PPTWT}', TD = '\mathrm{TD}', D = '\mathrm{DOY}', D_c = '\mathrm{DOY}^*' }
-accuracy = "Root-mean-square error of 59 mm and bias of -1.2 mm on the stations kept for the validation (table 2, p. 1775)."
+accuracy = "Root-mean-square error of 59 mm and bias of -1.2 mm on the half of the data kept for the validation (table 2, p. 1775)."
 
 # --- Melt -------------------------------------------------------------
 
@@ -310,7 +324,7 @@ accuracy = "Root-mean-square error of 59 mm and bias of -1.2 mm on the stations 
 label = "Snowmelt from the temperature, degree-day method"
 expression = "piecewise((0, T_a <= T_b), (C_m * (T_a - T_b), T_a > T_b))"
 fixed_units = true
-note = "The source writes the product alone; the melt is zero below the base temperature. The source gives factors of 1.8 to 3.7 mm per degree and a base temperature near 0 degC, up to 4.44 degC with the highest temperature of the day. The melt stops when no snow is left, which the formula does not know."
+note = "The source writes the product alone; the melt is zero below the base temperature. The source gives factors of 1.8 to 3.7 mm per degree and day without rain, more with rain and wind (p. 6-2), and a base temperature near 0 degC, up to 4.44 degC with the highest temperature of the day. The melt stops when no snow is left, which the formula does not know."
 output = { identifier = "M", kind = "SnowmeltRate", unit = "MilliM-PER-DAY", description = "Snowmelt" }
 inputs = [
   { identifier = "C_m", kind = "DegreeDayFactor", unit = "MilliM-PER-DAY-K", description = "Degree-day factor, also called melt-rate coefficient" },
@@ -319,7 +333,7 @@ inputs = [
 ]
 keywords = ["temperature index", "degree-day", "melt-rate coefficient"]
 assumptions = [
-  { text = "The snow is ripe: its whole depth is at 0 degC and holds all the water it can.", status = "deduced" },
+  { text = "The snow is at 0 degC through its depth and holds all the water it can.", names = ["melting_snowpack"], status = "deduced" },
 ]
 
 [[formulations.degree_day_snowmelt.citations]]
@@ -332,16 +346,20 @@ notation = { M = 'M_s' }
 label = "Snowmelt during rain, open or partly forested basin (US Army Corps of Engineers)"
 expression = "(a + b * k * 3.6 * v + c * P_r) * T_a + d"
 fixed_units = true
-note = "The metric version of the source, whose wind is in km/h: 3.6 v. The original (equation 5-19, p. 5-7) is in inches, degrees Fahrenheit and miles per hour; the two differ by up to 2 % in the example of p. 10-2, as its rounded temperatures. The melt is that of a day."
+note = "The metric version of the source, whose wind is in km/h: 3.6 v. The original (equation 5-19, p. 5-7) is in inches, degrees Fahrenheit and miles per hour; the two agree within 0.5 % for the same conditions. The two constant melts that the source states add up to 1.8 mm a day, the constant of the equation is 2.3 mm. The melt is that of a day."
 output = { identifier = "M", kind = "SnowmeltRate", unit = "MilliM-PER-DAY", description = "Snowmelt" }
 inputs = [
   { identifier = "T_a", kind = "CelsiusTemperature", unit = "DEG_C", description = "Mean temperature of the saturated air, 3 m high", scale = "its90", scale_basis = "inferred-from-date" },
   { identifier = "v", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed 15 m high" },
-  { identifier = "k", kind = "BasinWindCoefficient", unit = "UNITLESS", description = "Exposure of the basin to the wind, from about 0.3 in a dense forest to 1 on a bare plain" },
+  { identifier = "k", kind = "BasinWindCoefficient", unit = "UNITLESS", description = "Exposure of the basin to the wind, from about 0.3 in a dense forest to 1 on a plain without forest" },
   { identifier = "P_r", kind = "RainfallRate", unit = "MilliM-PER-DAY", description = "Rain of the day" },
 ]
 coefficients = { a = 1.33, b = 0.239, c = 0.0126, d = 2.3 }
 keywords = ["rain on snow", "flood"]
+assumptions = [
+  { text = "The snow is at 0 degC through its depth.", names = ["melting_snowpack"], status = "deduced" },
+  { text = "The exchanges of heat and vapor measured at the Central Sierra Snow Laboratory hold elsewhere.", names = ["regional_fit"], status = "deduced" },
+]
 
 [[formulations.usace1998_rain_on_snow_melt_open.domains]]
 bounds = { T_a = [0, inf] }
@@ -350,10 +368,11 @@ criterion = "A colder air does not melt the snow."
 [[formulations.usace1998_rain_on_snow_melt_open.citations]]
 reference = "usace1998_em_1110_2_1406"
 equation = "E-2a"
-note = "Page E-1; the assumptions p. 5-7, for a cover of the forest below 60 % (table 5-1)."
+note = "Page E-1; the assumptions p. 5-4 and 5-7, for a cover of the forest below 60 % (table 5-1), or up to 80 % (table 5-2, p. 5-8)."
 assumptions = [
   "The air is saturated.",
   "The rain is at the temperature of the air.",
+  "The air pressure is 0.8 times that at sea level, as in the mountains.",
   "The solar radiation melts 1.27 mm a day and the heat of the ground 0.5 mm a day.",
 ]
 
@@ -369,6 +388,9 @@ inputs = [
 ]
 coefficients = { a = 3.38, c = 0.0126, d = 1.3 }
 keywords = ["rain on snow", "flood"]
+assumptions = [
+  { text = "The snow is at 0 degC through its depth.", names = ["melting_snowpack"], status = "deduced" },
+]
 
 [[formulations.usace1998_rain_on_snow_melt_forest.domains]]
 bounds = { T_a = [0, inf] }
@@ -377,10 +399,10 @@ criterion = "A colder air does not melt the snow."
 [[formulations.usace1998_rain_on_snow_melt_forest.citations]]
 reference = "usace1998_em_1110_2_1406"
 equation = "E-2b"
-note = "Page E-1; the assumptions p. 5-7, for a cover of the forest above 80 % (table 5-1)."
+note = "Page E-1; the assumptions p. 5-7 and 5-8, for a cover of the forest above 80 % (table 5-1)."
 assumptions = [
   "The air is saturated.",
   "The rain is at the temperature of the air.",
   "The wind has no effect under the trees.",
-  "The solar radiation melts 0.76 mm a day.",
+  "The solar radiation melts 0.76 mm a day and the heat of the ground 0.5 mm a day.",
 ]
