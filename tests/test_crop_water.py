@@ -112,6 +112,7 @@ def test_water_held_by_a_soil() -> None:
     assert total == pytest.approx(160, rel=1e-12)
     readily = value("readily_available_water", "mm", p=(0.4, "1"), TAW=(total, "mm"))
     assert readily == pytest.approx(64, rel=1e-12)
+    # The same soil, computed by hand.
     evaporable = value("total_evaporable_water", "mm", Z_e=(0.1, "m"), **soil)
     assert evaporable == pytest.approx(26, rel=1e-12)
 
@@ -164,6 +165,16 @@ def test_rainfall_that_saturates_a_canopy() -> None:
     assert value(
         name, "mm", R=(5, "mm/hour"), E=(0.2, "mm/hour"), **canopy
     ) == pytest.approx(1.224660, abs=1e-6)
+    # With throughfall and trunks: -25 ln(1 - 0.2/4.25).
+    assert value(
+        name,
+        "mm",
+        R=(5, "mm/hour"),
+        E=(0.2, "mm/hour"),
+        S=(1, "mm"),
+        p=(0.1, "1"),
+        p_t=(0.05, "1"),
+    ) == pytest.approx(1.205053, abs=1e-6)
     # Without evaporation, the canopy fills up with its own capacity.
     assert value(
         name, "mm", R=(5, "mm/hour"), E=(1e-6, "mm/hour"), **canopy
@@ -175,6 +186,10 @@ def test_rainfall_that_saturates_a_canopy() -> None:
 def test_the_formulas_are_found_by_their_trade_names() -> None:
     for words, key in (
         ("ETc", "crop_evapotranspiration"),
+        ("Kc", "crop_evapotranspiration"),
+        ("Kcb", "maximum_crop_coefficient"),
+        ("Ks", "water_stress_coefficient"),
+        ("permanent wilting point", "total_available_water"),
         ("Kc mid", "crop_coefficient_adjusted_for_climate"),
         ("TAW", "total_available_water"),
         ("soil water reserve", "total_available_water"),

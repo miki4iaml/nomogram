@@ -23,7 +23,7 @@ title = "Modelling and measurement of two-layer-canopy interception losses in a 
 container = "Hydrology and Earth System Sciences 10, 65-77"
 doi = "10.5194/hess-10-65-2006"
 status = "verified"
-note = "Page 68 read on the page image."
+note = "Pages 67 and 68 read, the equations on the page image."
 
 # --- Quantity kinds ---------------------------------------------------
 
@@ -47,7 +47,7 @@ description = "Evapotranspiration of a crop that lacks no water over that of the
 label = "Basal Crop Coefficient"
 specialization_of = "DimensionlessRatio"
 bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two evapotranspirations." }
-description = "Part of the crop coefficient due to the transpiration, when the surface of the soil is dry and the roots lack no water."
+description = "Evapotranspiration of a crop over that of the short grass of reference, when the surface of the soil is dry and the roots lack no water: mostly the transpiration."
 
 [kinds.MaximumCropCoefficient]
 label = "Largest Crop Coefficient after Wetting"
@@ -117,7 +117,7 @@ description = "Readily available water over total available water; it depends on
 [kinds.RootZoneDepletion]
 label = "Depletion of the Root Zone"
 specialization_of = "Length"
-bounds = { low = 0, high = inf, unit = "M", criterion = "The water content is at most the field capacity." }
+bounds = { low = 0, high = inf, unit = "M", criterion = "Water above field capacity is taken as lost the same day." }
 description = "Depth of water missing from the root zone, compared with field capacity."
 
 [kinds.WaterStressCoefficient]
@@ -142,7 +142,7 @@ description = "Depth of water that evaporates from the surface layer of a soil b
 label = "Depletion of the Surface Soil by Evaporation"
 specialization_of = "Length"
 bounds = { low = 0, high = inf, unit = "M", criterion = "A depth of water." }
-description = "Depth of water evaporated from the surface layer of a soil since it was wetted in full."
+description = "Depth of water missing from the surface layer of a soil by evaporation, compared with the same layer wetted in full."
 
 [kinds.SoilEvaporationReductionCoefficient]
 label = "Reduction Coefficient of the Evaporation of a Soil"
@@ -198,26 +198,29 @@ inputs = [
   { identifier = "K_c", kind = "CropCoefficient", unit = "UNITLESS", description = "Crop coefficient" },
   { identifier = "ET_o", kind = "ReferenceEvapotranspiration", unit = "MilliM-PER-DAY", description = "Reference evapotranspiration" },
 ]
-keywords = ["ETc", "single crop coefficient", "FAO-56"]
+keywords = ["ETc", "Kc", "irrigation", "single crop coefficient", "FAO-56"]
 
 [[formulations.crop_evapotranspiration.citations]]
 reference = "pereira2025"
 equation = "5.1"
 note = "Page 138; also equation 6.1, p. 163."
 notation = { ET_c = '\mathrm{ET_c}', ET_o = '\mathrm{ET_o}' }
+assumptions = [
+  { text = "Nothing limits the crop: no lack of water, low density, disease, weeds, insects or salt.", names = ["well_watered_surface"] },
+]
 
 [formulations.crop_evapotranspiration_under_water_stress]
 label = "Actual evapotranspiration of a crop that lacks water"
 expression = "K_s * K_c * ET_o"
 fixed_units = false
-note = "The whole crop coefficient is reduced, though only the transpiration is: the source finds the result quite reasonable where the evaporation of the soil is not a large part of it."
+note = "The whole crop coefficient is reduced, though only the transpiration is: the source finds the result quite reasonable where the evaporation of the soil is not a large part of it. It also applies it to salt, the coefficient then counting both effects."
 output = { identifier = "ET_a", kind = "ActualCropEvapotranspiration", unit = "MilliM-PER-DAY", description = "Actual evapotranspiration of the crop" }
 inputs = [
   { identifier = "K_s", kind = "WaterStressCoefficient", unit = "UNITLESS", description = "Water stress coefficient" },
   { identifier = "K_c", kind = "CropCoefficient", unit = "UNITLESS", description = "Crop coefficient" },
   { identifier = "ET_o", kind = "ReferenceEvapotranspiration", unit = "MilliM-PER-DAY", description = "Reference evapotranspiration" },
 ]
-keywords = ["ETc act", "water stress", "drought", "FAO-56"]
+keywords = ["ETc act", "Ks", "irrigation", "water stress", "drought", "FAO-56"]
 
 [[formulations.crop_evapotranspiration_under_water_stress.citations]]
 reference = "pereira2025"
@@ -229,7 +232,7 @@ notation = { ET_a = '\mathrm{ET_{c\,act}}', ET_o = '\mathrm{ET_o}' }
 label = "Crop coefficient of the middle of the season, adjusted for the climate"
 expression = "K_tab + (0.04 * (u_2 - 2) - 0.004 * (RH_min - 45)) * (h / 3) ** 0.3"
 fixed_units = true
-note = "The tables hold for a minimum relative humidity of 45 % and a wind of 2 m/s. The means are those of the stage. The same equation, 6.19, serves the end of the season when the tabulated value is above 0.45."
+note = "The tables hold for a minimum relative humidity of 45 % and a wind of 2 m/s. The means are those of the stage. The same equation, 6.19, serves the end of the season when the tabulated value is above 0.45, for plants of up to 15 m (p. 195)."
 output = { identifier = "K_c", kind = "CropCoefficient", unit = "UNITLESS", description = "Crop coefficient for the climate" }
 inputs = [
   { identifier = "K_tab", kind = "CropCoefficient", unit = "UNITLESS", description = "Tabulated crop coefficient" },
@@ -261,7 +264,7 @@ inputs = [
   { identifier = "RH_min", kind = "MinimumRelativeHumidity", unit = "PERCENT", description = "Minimum relative humidity" },
   { identifier = "h", kind = "PlantHeight", unit = "M", description = "Mean of the largest height of the plants" },
 ]
-keywords = ["Kc max", "dual crop coefficient", "FAO-56"]
+keywords = ["Kc max", "Kcb", "basal crop coefficient", "dual crop coefficient", "FAO-56"]
 
 [[formulations.maximum_crop_coefficient.citations]]
 reference = "pereira2025"
@@ -273,7 +276,7 @@ notation = { K_cmax = 'K_{\mathrm{c\,max}}', K_cb = 'K_{\mathrm{cb}}', RH_min = 
 label = "Fraction of the soil covered by a crop, from its coefficients"
 expression = "((K_cb - K_cmin) / (K_cmax - K_cmin)) ** (1 + 0.5 * h)"
 fixed_units = true
-note = "For want of a measurement. The source keeps the result below 0.99."
+note = "For want of a measurement, with caution and checked against local observations (p. 237). The source keeps the result below 0.99, and K_cb at least 0.01 above K_cmin."
 output = { identifier = "f_c", kind = "EffectiveGroundCoverFraction", unit = "UNITLESS", description = "Fraction covered" }
 inputs = [
   { identifier = "K_cb", kind = "BasalCropCoefficient", unit = "UNITLESS", description = "Basal crop coefficient" },
@@ -299,14 +302,14 @@ notation = { K_cb = 'K_{\mathrm{cb}}', K_cmin = 'K_{\mathrm{c\,min}}', K_cmax = 
 label = "Water that can evaporate from the surface of a soil"
 expression = "(theta_FC - 0.5 * theta_WP) * Z_e"
 fixed_units = false
-note = "The soil dries halfway between wilting point and no water. The source advises a depth of 0.10 to 0.15 m, and writes a factor of 1000 for a depth in meters and a result in millimeters."
+note = "The soil dries halfway between wilting point and no water. The source advises a depth of 0.10 to 0.15 m, and writes a factor of 1000 for a depth in meters and a result in millimeters. For rice and wetlands it takes a wetter limit than field capacity (p. 232)."
 output = { identifier = "TEW", kind = "TotalEvaporableWater", unit = "MilliM", description = "Total evaporable water" }
 inputs = [
   { identifier = "theta_FC", kind = "SoilWaterContentAtFieldCapacity", unit = "UNITLESS", description = "Water content at field capacity" },
   { identifier = "theta_WP", kind = "SoilWaterContentAtWiltingPoint", unit = "UNITLESS", description = "Water content at wilting point" },
   { identifier = "Z_e", kind = "EvaporatingSoilLayerDepth", unit = "M", description = "Depth of the layer that evaporation dries" },
 ]
-keywords = ["TEW", "bare soil evaporation", "FAO-56"]
+keywords = ["TEW", "field capacity", "bare soil evaporation", "FAO-56"]
 
 [[formulations.total_evaporable_water.domains]]
 at_least = { theta_FC = "theta_WP" }
@@ -315,8 +318,11 @@ criterion = "A soil at field capacity holds more water than at wilting point."
 [[formulations.total_evaporable_water.citations]]
 reference = "pereira2025"
 equation = "7.5"
-note = "Page 231; also equation 6.10."
+note = "Page 231; also equation 6.10, p. 187, for an initial period with a reference evapotranspiration of 5 mm/d or more."
 notation = { TEW = '\mathrm{TEW}', theta_FC = '\theta_{\mathrm{FC}}', theta_WP = '\theta_{\mathrm{WP}}' }
+assumptions = [
+  "The layer is at field capacity shortly after a large wetting, and dries halfway between wilting point and no water.",
+]
 
 [formulations.soil_evaporation_reduction]
 label = "Reduction of the evaporation of a soil that dries"
@@ -325,11 +331,11 @@ fixed_units = false
 note = "Two stages: first the energy limits the evaporation, then the soil."
 output = { identifier = "K_r", kind = "SoilEvaporationReductionCoefficient", unit = "UNITLESS", description = "Reduction coefficient" }
 inputs = [
-  { identifier = "D_e", kind = "CumulativeSoilEvaporation", unit = "MilliM", description = "Water already evaporated from the surface layer" },
+  { identifier = "D_e", kind = "CumulativeSoilEvaporation", unit = "MilliM", description = "Depletion of the surface layer at the end of the previous day" },
   { identifier = "REW", kind = "ReadilyEvaporableWater", unit = "MilliM", description = "Readily evaporable water" },
   { identifier = "TEW", kind = "TotalEvaporableWater", unit = "MilliM", description = "Total evaporable water" },
 ]
-keywords = ["bare soil evaporation", "falling rate stage", "dual crop coefficient", "FAO-56"]
+keywords = ["Kr", "REW", "bare soil evaporation", "falling rate stage", "dual crop coefficient", "FAO-56"]
 
 [[formulations.soil_evaporation_reduction.domains]]
 at_least = { TEW = "D_e" }
@@ -358,7 +364,7 @@ inputs = [
   { identifier = "theta_WP", kind = "SoilWaterContentAtWiltingPoint", unit = "UNITLESS", description = "Water content at wilting point" },
   { identifier = "Z_r", kind = "RootingDepth", unit = "M", description = "Rooting depth" },
 ]
-keywords = ["TAW", "available water capacity", "soil water reserve", "FAO-56"]
+keywords = ["TAW", "field capacity", "permanent wilting point", "rooting depth", "plant available water", "available water capacity", "soil water reserve", "FAO-56"]
 
 [[formulations.total_available_water.domains]]
 at_least = { theta_FC = "theta_WP" }
@@ -374,7 +380,7 @@ notation = { TAW = '\mathrm{TAW}', theta_FC = '\theta_{\mathrm{FC}}', theta_WP =
 label = "Readily available water of the root zone"
 expression = "p * TAW"
 fixed_units = false
-note = "The fraction is tabulated by crop, for an evapotranspiration of 5 mm/d; 0.50 for many field crops."
+note = "The fraction is tabulated by crop, for an evapotranspiration of 5 mm/d and long intervals between irrigations; 0.50 for many field crops, 5 to 10 % less in clay and more in sand (p. 256 and 257). The management allowed depletion of the irrigators is close to it, but also counts the management and the costs."
 output = { identifier = "RAW", kind = "ReadilyAvailableSoilWater", unit = "MilliM", description = "Readily available water" }
 inputs = [
   { identifier = "p", kind = "DepletionFraction", unit = "UNITLESS", description = "Part taken without stress" },
@@ -416,7 +422,7 @@ inputs = [
   { identifier = "RAW", kind = "ReadilyAvailableSoilWater", unit = "MilliM", description = "Readily available water" },
   { identifier = "TAW", kind = "TotalAvailableSoilWater", unit = "MilliM", description = "Total available water" },
 ]
-keywords = ["transpiration reduction", "drought", "FAO-56"]
+keywords = ["Ks", "transpiration reduction", "drought", "FAO-56"]
 
 [[formulations.water_stress_coefficient.domains]]
 at_least = { TAW = "D_r" }
@@ -431,6 +437,9 @@ reference = "pereira2025"
 equation = "8.6"
 note = "Page 264."
 notation = { RAW = '\mathrm{RAW}', TAW = '\mathrm{TAW}' }
+assumptions = [
+  "The water above field capacity is lost the same day (p. 267).",
+]
 
 # --- Interception -----------------------------------------------------
 
@@ -438,7 +447,7 @@ notation = { RAW = '\mathrm{RAW}', TAW = '\mathrm{TAW}' }
 label = "Rainfall that saturates a canopy (Gash)"
 expression = "-R * S / E * ln(1 - E / ((1 - p - p_t) * R))"
 fixed_units = false
-note = "The form of Gash (1979), not read; the one of Valente et al. (1997) for sparse forests, in the same table, counts the storage and the evaporation over the area of the canopy alone."
+note = "The form of Gash (1979), not read. It has a value only when the evaporation is less than the rain that the canopy catches; without evaporation, the rainfall sought is S/(1 - p - p_t). Used with success for canopies that cover 60 to 100 % of the ground; not meant for the short vegetation of temperate latitudes, which may stay wet for long (p. 67). The form of Valente et al. (1997) for sparse forests, in the same table, counts the storage over the area of the canopy alone, and the evaporation from the trunks apart."
 output = { identifier = "P_G", kind = "CanopySaturationRainfall", unit = "MilliM", description = "Rainfall that saturates the canopy" }
 inputs = [
   { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Mean rainfall rate on a saturated canopy" },
@@ -453,3 +462,6 @@ keywords = ["interception", "forest", "Gash model", "throughfall", "stemflow"]
 reference = "zhang2006"
 note = "Table 2, p. 68, column of the original model."
 notation = { P_G = "P_G'", R = '\bar{R}', E = '\bar{E}' }
+assumptions = [
+  "The rain falls in distinct storms, one a day as a rule, and the canopy has time to dry between two of them (p. 67).",
+]
