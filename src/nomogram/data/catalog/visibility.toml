@@ -155,19 +155,11 @@ note = "Read, with table 84.14(b)."
 
 # --- Named assumptions ------------------------------------------------
 
-[assumptions.homogeneous_extinction_path]
-label = "Uniform extinction along the path"
-category = "idealization"
-definition = "The extinction coefficient is the same all along the path of the light."
-sources = [{ reference = "wmo2024", section = "section 9.1.4, p. 354" }]
-keywords = ["homogeneous fog", "uniform atmosphere"]
-
 [assumptions.scattered_light_lost]
 label = "Scattered light lost"
 category = "approximation"
 definition = "The light that a particle takes out of the beam never reaches the receiver."
 sources = [{ reference = "itu_r_p1814_1", section = "p. 11" }]
-keywords = ["single scattering", "forward scattering", "multiple scattering"]
 
 # --- Objects against the sky ------------------------------------------
 
@@ -234,6 +226,9 @@ inputs = [
 ]
 coefficients = { epsilon_2 = 0.02, epsilon_5 = 0.05 }
 keywords = ["MOR", "visibility sensor", "conversion"]
+assumptions = [
+  { text = "The extinction coefficient is the same all along the path.", names = ["homogeneous_extinction_path"], status = "deduced" },
+]
 
 [[formulations.itu_r_p1814_visibility_from_optical_range.citations]]
 reference = "itu_r_p1814_1"
@@ -371,6 +366,7 @@ inputs = [
 keywords = ["ship", "navigation light", "luminous range"]
 assumptions = [
   { text = "The transmissivity is the same all along the path.", names = ["homogeneous_extinction_path"], status = "deduced" },
+  { text = "The light is a point source.", status = "deduced" },
 ]
 
 [[formulations.us_cfr_minimum_light_intensity.citations]]
@@ -423,6 +419,7 @@ keywords = ["RVR", "Allard", "transmissometer", "runway lights"]
 assumptions = [
   { text = "The extinction coefficient is the same all along the path.", names = ["homogeneous_extinction_path"], status = "deduced" },
   { text = "The intensity of the light is the same for every range, whereas it changes with the angle, hence with the range.", status = "deduced" },
+  { text = "The light is a point source.", status = "deduced" },
 ]
 
 [[formulations.wmo2024_runway_visual_range_transmissometer.citations]]
@@ -444,6 +441,7 @@ keywords = ["RVR", "Allard", "runway lights"]
 assumptions = [
   { text = "The extinction coefficient is the same all along the path.", names = ["homogeneous_extinction_path"], status = "deduced" },
   { text = "The intensity of the light is the same for every range, whereas it changes with the angle, hence with the range.", status = "deduced" },
+  { text = "The light is a point source.", status = "deduced" },
 ]
 
 [[formulations.faa_runway_visual_range_lights.citations]]
@@ -590,7 +588,7 @@ equation = "11"
 note = "Page 9, table 4."
 notation = { Gamma = '\Gamma_\mathrm{rain}', alpha = '\alpha' }
 assumptions = [
-  { text = "The sizes of the drops follow a gamma distribution, set by its shape and by the rain rate (p. 9).", names = ["gamma_size_distribution"] },
+  { text = "The sizes of the drops follow a gamma distribution, set by its shape and by the rain rate (p. 9).", names = ["gamma_size_distribution", "one_drop_spectrum_per_rain_rate"] },
   { text = "The light that a drop intercepts is lost, whereas forward and multiple scattering reduce the attenuation (p. 11).", names = ["scattered_light_lost"] },
 ]
 
@@ -612,7 +610,7 @@ equation = "11"
 note = "Page 9, table 4."
 notation = { Gamma = '\Gamma_\mathrm{rain}', alpha = '\alpha' }
 assumptions = [
-  { text = "The sizes of the drops follow a gamma distribution, set by its shape and by the rain rate (p. 9).", names = ["gamma_size_distribution"] },
+  { text = "The sizes of the drops follow a gamma distribution, set by its shape and by the rain rate (p. 9).", names = ["gamma_size_distribution", "one_drop_spectrum_per_rain_rate"] },
   { text = "The light that a drop intercepts is lost, whereas forward and multiple scattering reduce the attenuation (p. 11).", names = ["scattered_light_lost"] },
 ]
 
@@ -634,7 +632,7 @@ equation = "11"
 note = "Page 9, table 4."
 notation = { Gamma = '\Gamma_\mathrm{rain}', alpha = '\alpha' }
 assumptions = [
-  { text = "The sizes of the drops follow a gamma distribution, set by its shape and by the rain rate (p. 9).", names = ["gamma_size_distribution"] },
+  { text = "The sizes of the drops follow a gamma distribution, set by its shape and by the rain rate (p. 9).", names = ["gamma_size_distribution", "one_drop_spectrum_per_rain_rate"] },
   { text = "The light that a drop intercepts is lost, whereas forward and multiple scattering reduce the attenuation (p. 11).", names = ["scattered_light_lost"] },
 ]
 
@@ -656,7 +654,7 @@ equation = "11"
 note = "Page 9, table 4."
 notation = { Gamma = '\Gamma_\mathrm{rain}', alpha = '\alpha' }
 assumptions = [
-  { text = "The sizes of the drops follow a gamma distribution, set by its shape and by the rain rate (p. 9).", names = ["gamma_size_distribution"] },
+  { text = "The sizes of the drops follow a gamma distribution, set by its shape and by the rain rate (p. 9).", names = ["gamma_size_distribution", "one_drop_spectrum_per_rain_rate"] },
   { text = "The light that a drop intercepts is lost, whereas forward and multiple scattering reduce the attenuation (p. 11).", names = ["scattered_light_lost"] },
 ]
 
@@ -678,7 +676,7 @@ equation = "11"
 note = "Page 9, table 4."
 notation = { Gamma = '\Gamma_\mathrm{rain}', alpha = '\alpha' }
 assumptions = [
-  { text = "The sizes of the drops follow a gamma distribution, set by its shape and by the rain rate (p. 9).", names = ["gamma_size_distribution"] },
+  { text = "The sizes of the drops follow a gamma distribution, set by its shape and by the rain rate (p. 9).", names = ["gamma_size_distribution", "one_drop_spectrum_per_rain_rate"] },
   { text = "The light that a drop intercepts is lost, whereas forward and multiple scattering reduce the attenuation (p. 11).", names = ["scattered_light_lost"] },
 ]
 

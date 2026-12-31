@@ -369,6 +369,7 @@ inputs = [
 constants = ["h_si2019", "c_si2019", "k_si2019"]
 assumptions = [
   { text = "The radiance is that of one wavelength: the band of a sensor has its own coefficients.", status = "deduced" },
+  { text = "The refractive index of the medium is taken as 1.", names = ["unit_refractive_index"], status = "deduced" },
 ]
 
 [[formulations.planck_brightness_temperature.citations]]

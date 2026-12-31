@@ -244,15 +244,9 @@ keywords = ["constant temperature"]
 [assumptions.inverse_square_gravity]
 label = "Gravity as the inverse square of the distance"
 category = "approximation"
-definition = "The acceleration of gravity decreases with the height z as (r_0 / (r_0 + z))^2, r_0 being the radius of the Earth that the formula takes."
+definition = "The acceleration of gravity decreases with the height z as (r_0 / (r_0 + z))^2, r_0 being the radius of the Earth that the formula takes, often an effective one."
 sources = [{ reference = "ussa1976", section = "p. 8, equation 17" }]
 keywords = ["Newton's law of gravitation"]
-
-[assumptions.dry_air_specific_heat]
-label = "Specific heat of dry air"
-category = "approximation"
-definition = "The specific heat of the air is replaced by that of dry air in the term the text names; the water vapour may count elsewhere in the formula."
-sources = [{ reference = "ecmwf_ifs_cy49r1", section = "section 3.1, p. 46" }]
 
 [assumptions.spherical_earth]
 label = "Spherical Earth"
@@ -1047,7 +1041,7 @@ keywords = ["geopotential", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 note = "Section 12.2 (p. 245): g = 9.80665 m s-2, then Phi = g z."
 notation = { Phi = '\Phi', g_n = "g" }
-assumptions = [{ text = "A constant gravity, g = 9.80665 m s-2, on a spherical Earth (12.2).", names = ["constant_gravity"] }]
+assumptions = [{ text = "A constant gravity, g = 9.80665 m s-2, on a spherical Earth (12.2).", names = ["constant_gravity", "spherical_earth"] }]
 
 [formulations.ecmwf_ifs_square_of_brunt_vaisala_frequency]
 label = "Square of the Brunt-Vaisala frequency from the temperature and its vertical gradient (IFS)"
@@ -1066,7 +1060,7 @@ keywords = ["Brunt-Vaisala frequency", "buoyancy frequency", "static stability",
 reference = "ecmwf_ifs_cy49r1"
 equation = "5.2"
 notation = { N__2 = "N^2", g_n = "g", c_pd = "c_p", dTdz = '\frac{\partial T}{\partial z}' }
-assumptions = ["The specific heat of dry air, the moisture left out (text under 5.2)."]
+assumptions = [{ text = "The specific heat of dry air, the moisture left out (text under 5.2).", names = ["dry_air_specific_heat"] }]
 
 # Equation 5.2 against the lapse rate, through its definition. The
 # stability tropopause of the IFS (6.12) is the first level, going down
@@ -1137,6 +1131,9 @@ inputs = [
 ]
 constants = ["c_pd_bechtold2015", "g_bechtold2015"]
 keywords = ["dry static energy"]
+assumptions = [
+  { text = "The gravity does not depend on the height.", names = ["constant_gravity"], status = "deduced" },
+]
 
 [[formulations.bechtold2015_dry_static_energy.citations]]
 reference = "bechtold2015"
@@ -1420,6 +1417,9 @@ inputs = [
 ]
 constants = ["kappa_iso2533", "R_iso2533"]
 keywords = ["speed of sound", "standard atmosphere"]
+assumptions = [
+  { text = "The ratio of the specific heats is constant.", names = ["constant_gas_specific_heat"], status = "deduced" },
+]
 
 [[formulations.iso2533_speed_of_sound.citations]]
 reference = "iso2533_1975"
@@ -1648,7 +1648,7 @@ inputs = [
 ]
 keywords = ["vertical interpolation", "geopotential height", "logarithm of pressure"]
 assumptions = [
-  { text = "Approximates an isothermal layer in hydrostatic equilibrium between the two levels, where the hypsometric equation makes the height linear in ln p. With a lapse rate of 6.5 K/km from 288.15 K at 1000 hPa, the height is too low by up to 5 m between 1000 and 850 hPa, and 90 m between 1000 and 500 hPa (computed by nomogram).", status = "deduced" },
+  { text = "Exact for an isothermal layer in hydrostatic equilibrium, where the hypsometric equation makes the height linear in ln p; approximate otherwise. With a lapse rate of 6.5 K/km from 288.15 K at 1000 hPa, the height is too low by at most about 5 m between 1000 and 850 hPa, and about 90 m between 1000 and 500 hPa (computed by nomogram).", names = ["isothermal_layer", "hydrostatic"], status = "deduced" },
 ]
 
 [[formulations.log_pressure_interpolation_geopotential_height.citations]]
@@ -1676,6 +1676,9 @@ inputs = [
 coefficients = { Gamma = 0.0065 }
 constants = ["R_d_ecmwf_ifs", "g_n_cgpm1901"]
 keywords = ["surface temperature", "extrapolation", "FULL-POS", "ERA5"]
+assumptions = [
+  { text = "Hydrostatic equilibrium and an ideal gas turn the ratio of the pressures into a height.", names = ["hydrostatic", "ideal_gas"], status = "deduced" },
+]
 
 [[formulations.fullpos_surface_temperature.citations]]
 reference = "yessad2018_fullpos"
@@ -2185,7 +2188,7 @@ keywords = ["isentropic", "vertical interpolation", "potential temperature", "Ex
 reference = "ziv_alpert1994"
 equation = "6"
 notation = { p_1 = "p_d", p_2 = "p_u", theta = '\theta', theta_1 = '\theta_d', theta_2 = '\theta_u', R_d = "R", c_pd = "c_p" }
-assumptions = [{ text = "A constant temperature between the two levels (Table 1).", names = ["isothermal_layer"] }]
+assumptions = ["A constant temperature between the two levels (Table 1)."]
 
 [formulations.ziv_alpert1994_isentropic_pressure_constant_lapse_rate]
 label = "Pressure of an isentropic level between two levels of constant lapse rate (Ziv and Alpert)"
@@ -2203,6 +2206,9 @@ inputs = [
 ]
 constants = ["R_d_bechtold2015", "c_pd_bechtold2015", "p_0_bechtold2015", "g_bechtold2015"]
 keywords = ["isentropic", "vertical interpolation", "potential temperature", "lapse rate"]
+assumptions = [
+  { text = "Air is an ideal gas of constant R_d and c_pd.", names = ["ideal_gas", "constant_gas_specific_heat"], status = "deduced" },
+]
 
 [[formulations.ziv_alpert1994_isentropic_pressure_constant_lapse_rate.citations]]
 reference = "ziv_alpert1994"

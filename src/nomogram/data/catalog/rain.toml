@@ -583,7 +583,7 @@ label = "Size distribution without truncation"
 category = "approximation"
 definition = "The size distribution holds at every diameter, from zero to infinity."
 sources = [{ reference = "steiner2004", section = "p. 1115" }]
-keywords = ["truncation", "all diameters"]
+keywords = ["all diameters"]
 
 [assumptions.power_law_fall_speed]
 label = "Fall speed as a power of the diameter"
@@ -597,7 +597,7 @@ label = "Equilibrium shape of the drops"
 category = "idealization"
 definition = "The drop falls through still or steady air without oscillating, in the shape that the forces acting on it balance."
 sources = [{ reference = "bolek_testik2022", section = "p. 733" }, { reference = "ryzhkov2003_jpole", section = "p. 42" }]
-keywords = ["oblate", "oscillation"]
+keywords = ["oblate"]
 
 [assumptions.one_drop_spectrum_per_rain_rate]
 label = "One drop size distribution for each rain rate"
@@ -619,6 +619,9 @@ inputs = [
 ]
 coefficients = { a = 4.1, b = 0.21 }
 keywords = ["drop size distribution", "Marshall-Palmer", "exponential distribution"]
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops.", names = ["one_drop_spectrum_per_rain_rate"], status = "deduced" },
+]
 
 [[formulations.marshall_palmer1948_slope.citations]]
 reference = "marshall_palmer1948"
@@ -981,13 +984,13 @@ coefficients = { W_1 = 71, r = 0.88 }
 keywords = ["drop size distribution", "Weibull distribution", "India"]
 assumptions = [
   { text = "The class is narrow: N(D) is constant over its width.", status = "deduced" },
+  { text = "The rain rate alone sets the size distribution of the drops.", names = ["one_drop_spectrum_per_rain_rate"], status = "deduced" },
 ]
 
 [[formulations.kelkar1961_number_in_class.citations]]
 reference = "kelkar1961"
-note = "Pages 553 to 556: the total water 71 I^0.88 mm3/m3, the form of Best, a, and n in table 2. The number of drops is the water of the class over the volume of a drop."
+note = "Pages 553 to 556: the total water 71 I^0.88 mm3/m3, the form of Best, a, and n in table 2. The number of drops is the water of the class over the volume of a drop. The data are those of part I (1959), 'confined to general rains' (p. 553)."
 notation = { R = 'I', D = 'x', dD = '\delta x' }
-assumptions = ["The data of part I (1959), 'confined to general rains' (p. 553)."]
 
 [[formulations.kelkar1961_number_in_class.citations.domains]]
 bounds = { D = [0.5, 4] }
@@ -1011,6 +1014,9 @@ inputs = [
 ]
 coefficients = { A = 1.054, p = 0.176 }
 keywords = ["drop size distribution", "India"]
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops.", names = ["one_drop_spectrum_per_rain_rate"], status = "deduced" },
+]
 
 [[formulations.kelkar1961_diameter_scale.citations]]
 reference = "kelkar1961"
@@ -1128,6 +1134,9 @@ inputs = [
 ]
 coefficients = { a = 0.80, b = 0.27 }
 keywords = ["drop size distribution", "median diameter", "India"]
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops.", names = ["one_drop_spectrum_per_rain_rate"], status = "deduced" },
+]
 
 [[formulations.kelkar1961_median_volume_diameter.citations]]
 reference = "kelkar1961"
@@ -1145,6 +1154,9 @@ inputs = [
 ]
 coefficients = { a = 1.22, b = 0.16 }
 keywords = ["drop size distribution", "median diameter", "monsoon", "India"]
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops.", names = ["one_drop_spectrum_per_rain_rate"], status = "deduced" },
+]
 
 [[formulations.srivastava_kapoor1961_median_volume_diameter.citations]]
 reference = "srivastava_kapoor1961"
@@ -1385,7 +1397,8 @@ equation = "3, 4"
 note = "Page 2, after Doviak and Zrnic (1993)."
 notation = { theta = '\theta_e' }
 assumptions = [
-  "The temperature and the humidity are the same along the horizontal: the refractive index depends on the height alone, and the beam is straight over an Earth of effective radius a_e (section 2, p. 1).",
+  "The temperature and the humidity are the same along the horizontal: the refractive index depends on the height alone, and the path of the beam is a curve following a sphere of radius a_e (section 2, p. 1).",
+  "The vertical gradient of the refractivity is constant in the lower troposphere, for a_e of 4/3 of the radius of the Earth (section 1, p. 1).",
 ]
 
 [formulations.stumpf2004_rain_water_content]
@@ -1703,6 +1716,9 @@ assumptions = [
 reference = "fmh11_part_b"
 equation = "5-13"
 note = "Page 5-6."
+assumptions = [
+  "The air has no vertical motion where the relation is applied, as at the ground (p. 5-3).",
+]
 
 [formulations.douglas1963_wet_hail_z_r]
 label = "Reflectivity factor of hail in wet growth (Douglas 1963)"
@@ -1722,6 +1738,9 @@ assumptions = [
 reference = "fmh11_part_b"
 equation = "5-14"
 note = "Page 5-6."
+assumptions = [
+  "The air has no vertical motion where the relation is applied, as at the ground (p. 5-3).",
+]
 
 [[formulations.douglas1963_wet_hail_z_r.citations]]
 reference = "douglas1963"
@@ -1744,6 +1763,9 @@ assumptions = [
 reference = "fmh11_part_b"
 equation = "5-15"
 note = "Page 5-6."
+assumptions = [
+  "The air has no vertical motion where the relation is applied, as at the ground (p. 5-3).",
+]
 
 [[formulations.douglas1963_dry_hail_z_r.citations]]
 reference = "douglas1963"
@@ -2133,9 +2155,6 @@ inputs = [
 ]
 coefficients = { v_0 = 38.3 }
 keywords = ["terminal velocity", "sedimentation", "Kessler scheme"]
-assumptions = [
-  { text = "The fall speed of a drop is 130 D^0.5 m/s, as in equation 11.", names = ["power_law_fall_speed"], status = "deduced" },
-]
 
 [[formulations.kessler1995_rain_fall_speed.citations]]
 reference = "kessler1995"
@@ -2144,6 +2163,7 @@ note = "Page 124, where the speed is negative, downward."
 assumptions = [
   "The fall speed is that of the drop that divides the distribution of Marshall and Palmer into two parts of equal water content (p. 124).",
   "The density of the air is that near the ground: its decrease with height is left out (p. 124).",
+  { text = "The fall speed of a drop is 130 D^0.5 m/s (equation 11).", names = ["power_law_fall_speed"] },
 ]
 
 [formulations.rusle2_unit_kinetic_energy_of_rain]

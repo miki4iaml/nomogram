@@ -207,7 +207,7 @@ notation = { B = 'B_\mathrm{moon}', I_0 = 'I^*' }
 assumptions = [
   "The light is scattered once (p. 1036).",
   "The atmosphere is uniform up to some height (p. 1035).",
-  { text = "The refraction and the sphericity of the Earth, important near the horizon, are left out (p. 1036).", names = ["straight_rays"] },
+  { text = "The refraction and the sphericity of the Earth, important near the horizon, are left out (p. 1036).", names = ["straight_rays", "plane_parallel"] },
 ]
 
 # --- Reflectance and irradiance ---------------------------------------

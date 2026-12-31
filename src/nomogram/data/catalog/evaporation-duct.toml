@@ -295,7 +295,7 @@ inputs = [
 coefficients = { a = 5.2, b_1 = -0.125, z_0 = 1.5e-4, z_1 = 6.0, delta_0 = { value = 0.0, unit = "M", unit_basis = "added", note = "The zero height of step 4 (a), in the unit of the height." } }
 keywords = ["evaporation duct height", "evaporation duct", "stable", "Paulus-Jeske", "Jeske"]
 assumptions = [
-  { text = "The roughness length of the sea surface is constant, 1.5e-4 m, whatever the wind and the waves.", names = ["constant_roughness_length"], status = "deduced" },
+  { text = "The roughness length of the sea surface is constant, 1.5e-4 m, whatever the wind and the waves (p. 1766).", names = ["constant_roughness_length"], status = "stated-by-other", reference = "paulus1990" },
 ]
 
 [[formulations.paulus1989_evaporation_duct_height_stable.citations]]
@@ -337,7 +337,7 @@ inputs = [
 coefficients = { a = 5.2, b_1 = -0.125, z_0 = 1.5e-4, z_1 = 6.0 }
 keywords = ["evaporation duct height", "evaporation duct", "stable", "Paulus-Jeske", "Jeske"]
 assumptions = [
-  { text = "The roughness length of the sea surface is constant, 1.5e-4 m, whatever the wind and the waves.", names = ["constant_roughness_length"], status = "deduced" },
+  { text = "The roughness length of the sea surface is constant, 1.5e-4 m, whatever the wind and the waves (p. 1766).", names = ["constant_roughness_length"], status = "stated-by-other", reference = "paulus1990" },
 ]
 
 [[formulations.paulus1989_evaporation_duct_height_limited.citations]]
@@ -372,7 +372,7 @@ inputs = [
 coefficients = { beta = 4.5, b_1 = -0.125, z_0 = 1.5e-4, z_1 = 6.0, delta_0 = { value = 0.0, unit = "M", unit_basis = "added", note = "The zero height of the listing, in the unit of the height." } }
 keywords = ["evaporation duct height", "evaporation duct", "unstable", "KEYPS", "Paulus-Jeske", "Jeske"]
 assumptions = [
-  { text = "The roughness length of the sea surface is constant, 1.5e-4 m, whatever the wind and the waves.", names = ["constant_roughness_length"], status = "deduced" },
+  { text = "The roughness length of the sea surface is constant, 1.5e-4 m, whatever the wind and the waves (p. 1766).", names = ["constant_roughness_length"], status = "stated-by-other", reference = "paulus1990" },
 ]
 
 [[formulations.paulus1989_evaporation_duct_height_unstable.citations]]
@@ -889,14 +889,11 @@ output = { identifier = "Psi_M", kind = "ProfileFunctionForMomentum", unit = "UN
 inputs = [
   { identifier = "Phi_M", kind = "GradientFunctionForMomentum", unit = "UNITLESS", description = "Gradient function for the wind" },
 ]
-assumptions = [
-  { text = "The appendix prints one mean profile function, of phi without subscript; equation 20 takes psi_u and psi_T: nomogram takes it with phi_U for the wind and phi_T for the temperature.", status = "deduced" },
-]
 keywords = ["profile function", "Monin-Obukhov", "Fairall"]
 
 [[formulations.fairall1978_profile_function_momentum.citations]]
 reference = "fairall1978_nps"
-note = "Appendix B, p. B-1."
+note = "Appendix B, p. B-1. It prints one mean profile function, of phi without subscript; equation 20 takes psi_u and psi_T: nomogram takes it with phi_U for the wind and phi_T for the temperature."
 notation = { Psi_M = '\psi_u', Phi_M = '\phi_U' }
 
 [formulations.fairall1978_profile_function_heat]
@@ -908,14 +905,11 @@ output = { identifier = "Psi_H", kind = "ProfileFunctionForHeat", unit = "UNITLE
 inputs = [
   { identifier = "Phi_H", kind = "GradientFunctionForHeat", unit = "UNITLESS", description = "Gradient function for temperature and moisture" },
 ]
-assumptions = [
-  { text = "The appendix prints one mean profile function, of phi without subscript; equation 20 takes psi_u and psi_T: nomogram takes it with phi_U for the wind and phi_T for the temperature.", status = "deduced" },
-]
 keywords = ["profile function", "Monin-Obukhov", "Fairall"]
 
 [[formulations.fairall1978_profile_function_heat.citations]]
 reference = "fairall1978_nps"
-note = "Appendix B, p. B-1."
+note = "Appendix B, p. B-1. It prints one mean profile function, of phi without subscript; equation 20 takes psi_u and psi_T: nomogram takes it with phi_U for the wind and phi_T for the temperature."
 notation = { Psi_H = '\psi_T', Phi_H = '\phi_T' }
 
 [formulations.fairall1978_bulk_stability_parameter]
@@ -939,7 +933,6 @@ inputs = [
 coefficients = { kappa = 0.35, c = 0.18 }
 assumptions = [
   { text = "0.18 q, q in g/kg, is 0.61 T q, q in kg/kg, at T = 295 K (computed by nomogram), as in equation 10.", status = "deduced" },
-  { text = "The air at the surface is saturated at the sea temperature (p. 12 of the source).", names = ["saturated_surface"], status = "deduced" },
 ]
 keywords = ["stability parameter", "bulk method", "Monin-Obukhov", "Fairall"]
 
@@ -948,6 +941,9 @@ reference = "fairall1978_nps"
 equation = "21"
 note = "p. 22."
 notation = { xi_0 = '\xi_0', kappa = '\kappa', z = 'Z', C_UN = 'C_{UN}', C_TN = 'C_{TN}', theta = 'T(Z)', theta_0 = 'T(0)', r = 'q(Z)', r_0 = 'q(0)', U = 'U(Z)' }
+assumptions = [
+  { text = "A relative humidity of 100 % at the surface (p. 12).", names = ["saturated_surface"] },
+]
 
 [formulations.fairall1978_stability_parameter]
 label = "Stability parameter from its bulk estimate, the profile functions as inputs (Fairall et al. 1978)"
@@ -1041,6 +1037,7 @@ note = "p. 3."
 notation = { q_s = 'q_*', q = 'q_z', q_0 = 'q_o', k = 'k', z = 'z', z_0Q = 'z_{oq}', Psi_H = '\psi_q(z/L)' }
 assumptions = [
   { text = "The sea surface is assumed to be saturated at its temperature (p. 4).", names = ["saturated_surface"] },
+  { text = "One gradient function describes the profiles of the temperature and of the humidity (p. 4).", names = ["equal_scalar_functions"] },
 ]
 
 # --- Evaporation duct height from the scales (Fairall et al. 1978, Frederickson et al. 1994) ---

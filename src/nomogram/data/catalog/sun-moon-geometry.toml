@@ -490,7 +490,7 @@ keywords = ["plane parallel", "flat Earth", "stratified atmosphere"]
 [assumptions.clear_sky]
 label = "Clear sky"
 category = "regime"
-definition = "No cloud is on the path of the radiation; the text says whether the whole sky is clear. Nothing is said of the aerosols."
+definition = "No cloud is on the path of the radiation; the text says whether the whole sky is clear. Nothing is said of the aerosols. Not named where the computed quantity is itself that of a clear sky."
 sources = [{ reference = "cf_standard_names_96", section = "clear_sky_area_fraction" }]
 keywords = ["cloudless", "cloud-free"]
 

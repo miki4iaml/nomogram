@@ -363,6 +363,13 @@ sources = [{ reference = "kramm2013", section = "pp. 582-583" }, { reference = "
 implies = ["constant_flux_layer", "horizontally_homogeneous", "steady_state"]
 keywords = ["surface layer similarity"]
 
+[assumptions.homogeneous_extinction_path]
+label = "Uniform extinction along the path"
+category = "idealization"
+definition = "The extinction coefficient is the same all along the path of the light."
+sources = [{ reference = "wmo2024", section = "section 9.1.4, p. 354" }]
+keywords = ["homogeneous fog", "uniform atmosphere"]
+
 [assumptions.equal_scalar_functions]
 label = "Same function for heat and humidity"
 category = "approximation"
@@ -697,7 +704,7 @@ reference = "ecmwf_ifs_cy49r1"
 equation = "3.10"
 notation = { L = '\mathcal{L}', u_s = "u_*", s_s = "s_*", q_s = "q_*", kappa = '\kappa', g_n = "g", c_pd = "c_p" }
 assumptions = [
-  { text = "The turbulent fluxes are constant with height in the surface layer, equal to their surface values (section 3.2).", names = ["constant_flux_layer"] },
+  { text = "The turbulent fluxes, constant with height in the surface layer and equal to their surface values, are expressed by Monin-Obukhov similarity theory (section 3.2, p. 47).", names = ["monin_obukhov"] },
   { text = "The influence of water vapour on c_p is neglected: c_p is that of dry air (section 3.1, p. 46).", names = ["dry_air_specific_heat"] },
 ]
 
@@ -811,7 +818,7 @@ note = "Section 3.2.2 (i), for zeta < 0."
 notation = { Phi_H = '\Phi_{\mathrm{H}}', zeta = '\zeta' }
 assumptions = [
   { text = "The same function for specific humidity, Phi_Q = Phi_H.", names = ["equal_scalar_functions"] },
-  { text = "The turbulent fluxes are constant with height in the surface layer, equal to their surface values (section 3.2, p. 47); the IFS also uses the function above it, for local closure (p. 49).", names = ["constant_flux_layer"] },
+  { text = "The turbulent fluxes, constant with height in the surface layer and equal to their surface values, are expressed by Monin-Obukhov similarity theory (section 3.2, p. 47); the IFS also uses the function above it, for local closure (p. 49).", names = ["monin_obukhov"] },
 ]
 
 [[formulations.ecmwf_ifs_gradient_function_heat_unstable.citations]]
@@ -978,7 +985,7 @@ notation = { Phi_H = '\varphi_h', zeta = 'z/L' }
 label = "Gradient function for momentum, unstable conditions, with the exponent of free convection (Carl et al. 1973)"
 expression = "(1 - 16 * zeta) ** (-1 / 3)"
 fixed_units = false
-note = "It reduces to the free-convection limit (-z/L)^(-1/3) as -z/L grows (Long 1984, p. 9). Kramm et al. (2013, equation 3.2) give gamma_3 = 15, for -10 < zeta < 0."
+note = "It reduces to the free-convection limit (-z/L)^(-1/3) as -z/L grows (Long 1984, p. 6). Kramm et al. (2013, equation 3.2) give gamma_3 = 15, for -10 < zeta < 0."
 output = { identifier = "Phi_M", kind = "GradientFunctionForMomentum", unit = "UNITLESS", description = "Gradient function for momentum" }
 inputs = [
   { identifier = "zeta", kind = "StabilityParameter", unit = "UNITLESS", description = "Stability parameter z/L" },
@@ -991,12 +998,12 @@ assumptions = [
 [[formulations.carl1973_gradient_function_momentum_unstable.citations]]
 reference = "long1984"
 equation = "1.6"
-note = "p. 9: a composite of tower data suggests it, according to Carl et al. (1973)."
+note = "p. 6: a composite of tower data suggests it, according to Carl et al. (1973)."
 notation = { Phi_M = '\varphi_m', zeta = 'z/L' }
 
 [[formulations.carl1973_gradient_function_momentum_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
-criterion = "Unstable conditions, -z/L >= 0 (p. 9)."
+criterion = "Unstable conditions, -z/L >= 0 (p. 6)."
 
 [[formulations.carl1973_gradient_function_momentum_unstable.citations]]
 reference = "carl1973"
@@ -1836,7 +1843,7 @@ reference = "ecmwf_ifs_cy49r1"
 equation = "3.24"
 notation = { Psi_M = '\Psi_{\mathrm{M}}', zeta = '\zeta' }
 assumptions = [
-  { text = "The turbulent fluxes are constant with height in the surface layer, equal to their surface values (section 3.2, p. 47).", names = ["constant_flux_layer"] },
+  { text = "The turbulent fluxes, constant with height in the surface layer and equal to their surface values, are expressed by Monin-Obukhov similarity theory (section 3.2, p. 47).", names = ["monin_obukhov"] },
 ]
 
 [[formulations.ecmwf_ifs_profile_function_momentum_stable.citations.domains]]
@@ -1869,7 +1876,7 @@ equation = "3.24"
 notation = { Psi_H = '\Psi_{\mathrm{H}}', zeta = '\zeta' }
 assumptions = [
   { text = "The same function for specific humidity, Psi_Q = Psi_H.", names = ["equal_scalar_functions"] },
-  { text = "The turbulent fluxes are constant with height in the surface layer, equal to their surface values (section 3.2, p. 47).", names = ["constant_flux_layer"] },
+  { text = "The turbulent fluxes, constant with height in the surface layer and equal to their surface values, are expressed by Monin-Obukhov similarity theory (section 3.2, p. 47).", names = ["monin_obukhov"] },
 ]
 
 [[formulations.ecmwf_ifs_profile_function_heat_stable.citations.domains]]
@@ -1951,8 +1958,8 @@ keywords = ["Richardson number", "stability", "dry static energy", "IFS"]
 [[formulations.ecmwf_ifs_bulk_richardson_number_dry_static_energy.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.27"
+note = "Equation 3.26 expressed in terms of dry static energy (text above 3.27), with epsilon = R_vap/R_dry - 1."
 notation = { Ri_b = 'Ri_{\mathrm{bulk}}', g_n = "g", U_n = "|U_n|", s_surf = 's_{\mathrm{surf}}', q_surf = 'q_{\mathrm{surf}}' }
-assumptions = ["Equation 3.26 expressed in terms of dry static energy (text above 3.27), with epsilon = R_vap/R_dry - 1."]
 
 [formulations.ecmwf_ifs_obukhov_length_from_bulk_richardson_number]
 label = "Obukhov length from the bulk Richardson number of the lowest model level, an implicit equation (IFS)"
@@ -2372,9 +2379,9 @@ keywords = ["roughness length", "sea surface", "sea state", "Charnock", "IFS"]
 [[formulations.ecmwf_ifs_roughness_length_heat_sea_state.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.30-3.32"
+note = "beta_hq = 0.25 is 'a tuning coefficient added to the original formulation of (Janssen, 1997)' (p. 51)."
 notation = { z_0H = 'z_{0\mathrm{H}}', beta_hq = '\beta_{\mathrm{hq}}', alpha_Ch = '\alpha_{\mathrm{Ch}}', u_s = 'u_*', g_n = 'g', z_b = 'z_\mathrm{b}', alpha_H = '\alpha_{\mathrm{H}}', nu = '\nu' }
 assumptions = [
-  "beta_hq = 0.25 is 'a tuning coefficient added to the original formulation of (Janssen, 1997)' (p. 51 of CY49R1).",
   "Ocean waves contribute to the exchange of heat and moisture for high winds (p. 50).",
 ]
 
@@ -2402,9 +2409,9 @@ keywords = ["roughness length", "sea surface", "sea state", "Charnock", "IFS"]
 [[formulations.ecmwf_ifs_roughness_length_humidity_sea_state.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.30-3.32"
+note = "beta_hq = 0.25 is 'a tuning coefficient added to the original formulation of (Janssen, 1997)' (p. 51)."
 notation = { z_0Q = 'z_{0\mathrm{Q}}', beta_hq = '\beta_{\mathrm{hq}}', alpha_Ch = '\alpha_{\mathrm{Ch}}', u_s = 'u_*', g_n = 'g', z_b = 'z_\mathrm{b}', alpha_Q = '\alpha_{\mathrm{Q}}', nu = '\nu' }
 assumptions = [
-  "beta_hq = 0.25 is 'a tuning coefficient added to the original formulation of (Janssen, 1997)' (p. 51 of CY49R1).",
   "Ocean waves contribute to the exchange of heat and moisture for high winds (p. 50).",
 ]
 
@@ -2505,11 +2512,8 @@ assumptions = [
 [[formulations.large_yeager2004_neutral_transfer_coefficient_humidity.citations]]
 reference = "large_yeager2004"
 equation = "6b"
-note = "p. 7."
+note = "p. 7. The dependence on the square root of C_D is theoretical (p. 8)."
 notation = { C_EN = 'C_E', C_DN = 'C_D' }
-assumptions = [
-  "The dependence on the square root of C_D is theoretical (p. 8).",
-]
 
 [formulations.large_yeager2004_neutral_transfer_coefficient_heat]
 label = "Neutral transfer coefficient for heat at 10 m from the neutral drag coefficient (Large and Yeager 2004)"
@@ -2530,11 +2534,8 @@ assumptions = [
 [[formulations.large_yeager2004_neutral_transfer_coefficient_heat.citations]]
 reference = "large_yeager2004"
 equation = "6c-6d"
-note = "p. 7."
+note = "p. 7. The dependence on the square root of C_D is theoretical (p. 8)."
 notation = { C_HN = 'C_H', C_DN = 'C_D', zeta = '\zeta' }
-assumptions = [
-  "The dependence on the square root of C_D is theoretical (p. 8).",
-]
 
 [formulations.beljaars1992_neutral_drag_coefficient]
 label = "Neutral transfer coefficient for momentum from the roughness length (Beljaars 1992)"
@@ -3516,7 +3517,7 @@ reference = "ecmwf_ifs_cy49r1"
 equation = "12.35"
 notation = { F_h = "\\rho \\overline{w'h'}", F_i = "\\rho \\overline{w'(q_{\\mathrm{i}}' + q_{\\mathrm{s}}')}", F_s = 'F_s', F_q = 'F_q' }
 assumptions = [
-  { text = "Linearized at T_0, with constant specific and latent heats, the specific heat being that of dry air (pp. 249-250).", names = ["dry_air_specific_heat", "constant_latent_heat"] },
+  { text = "Linearized at T_0, with constant specific and latent heats, the specific heat being that of dry air (pp. 249-250).", names = ["dry_air_specific_heat", "constant_gas_specific_heat", "constant_latent_heat"] },
 ]
 
 [formulations.ecmwf_ifs_enthalpy_flux_open_system]
@@ -3999,6 +4000,9 @@ inputs = [
 ]
 coefficients = { epsilon = { value = 0.02, note = "Liminal contrast, after Koschmieder (1924)." } }
 keywords = ["visibility", "Koschmieder", "extinction coefficient", "fog", "diagnostic", "IFS"]
+assumptions = [
+  { text = "The extinction coefficient is the same all along the path.", names = ["homogeneous_extinction_path"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_visibility.citations]]
 reference = "ecmwf_ifs_cy49r1"

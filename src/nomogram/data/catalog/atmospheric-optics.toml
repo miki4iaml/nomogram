@@ -176,7 +176,7 @@ note = "Read on the page images: pages 2123 to 2130. Its reflection and absorpti
 [assumptions.rayleigh_scattering]
 label = "Rayleigh scattering"
 category = "framework"
-definition = "The particles are much smaller than the wavelength, in the air and within the particle."
+definition = "The particles are much smaller than the wavelength in the air, and than the wavelength within the particle."
 sources = [{ reference = "hansen_travis1974", section = "section 2.2, p. 540" }]
 keywords = ["small particles", "molecular scattering"]
 
@@ -185,7 +185,7 @@ label = "Spherical particles"
 category = "idealization"
 definition = "Each drop or particle is a sphere."
 sources = [{ reference = "ecmwf_ifs_cy50r1_part4", section = "p. 22" }]
-keywords = ["spheres", "Mie"]
+keywords = ["spheres", "spherical droplets"]
 
 [assumptions.delta_scaling]
 label = "Delta scaling"

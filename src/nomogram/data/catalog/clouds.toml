@@ -731,6 +731,7 @@ constants = ["c_pd_ecmwf_ifs", "c_pv_ecmwf_ifs", "c_l_ecmwf_ifs", "c_s_ecmwf_ifs
 keywords = ["specific heat", "heat capacity", "IFS"]
 assumptions = [
   { text = "Each constituent keeps its own specific heat in the mixture.", status = "deduced" },
+  { text = "The specific heats of dry air and of water vapour are constant.", names = ["constant_gas_specific_heat"], status = "deduced" },
 ]
 
 [[formulations.ecmwf_ifs_moist_specific_heat.citations]]
@@ -759,6 +760,9 @@ inputs = [
 ]
 constants = ["c_pd_ecmwf_ifs", "c_l_ecmwf_ifs"]
 keywords = ["moist enthalpy", "moist static energy", "latent heat", "IFS"]
+assumptions = [
+  { text = "The specific heats of dry air and of water vapour are constant.", names = ["constant_gas_specific_heat"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_moist_enthalpy_liquid_reference.citations]]
 reference = "ecmwf_ifs_cy49r1"
@@ -788,6 +792,9 @@ inputs = [
 ]
 constants = ["c_pd_ecmwf_ifs", "c_pv_ecmwf_ifs"]
 keywords = ["moist enthalpy", "moist static energy", "latent heat", "IFS"]
+assumptions = [
+  { text = "The specific heats of dry air and of water vapour are constant.", names = ["constant_gas_specific_heat"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_moist_enthalpy_vapour_reference.citations]]
 reference = "ecmwf_ifs_cy49r1"
@@ -819,6 +826,7 @@ constants = ["c_pd_ecmwf_ifs", "c_l_ecmwf_ifs", "T_0_ecmwf_ifs", "h_ld0_ecmwf_if
 keywords = ["moist enthalpy", "moist static energy", "open system", "Marquet", "IFS"]
 assumptions = [
   { text = "The hydrostatic approximation, as in equations 12.27 and 12.28.", names = ["hydrostatic"], status = "deduced" },
+  { text = "The specific heats of dry air and of water vapour are constant.", names = ["constant_gas_specific_heat"], status = "deduced" },
 ]
 
 [[formulations.ecmwf_ifs_moist_enthalpy_open_system.citations]]
@@ -849,6 +857,7 @@ constants = ["c_pd_ecmwf_ifs", "c_pv_ecmwf_ifs", "T_0_ecmwf_ifs", "h_vd0_marquet
 keywords = ["moist enthalpy", "moist static energy", "open system", "Marquet", "IFS"]
 assumptions = [
   { text = "The hydrostatic approximation, as in equations 12.27 and 12.28.", names = ["hydrostatic"], status = "deduced" },
+  { text = "The specific heats of dry air and of water vapour are constant.", names = ["constant_gas_specific_heat"], status = "deduced" },
 ]
 
 [[formulations.ecmwf_ifs_moist_enthalpy_open_system_vapour.citations]]
@@ -889,7 +898,7 @@ reference = "ecmwf_ifs_cy49r1"
 equation = "12.32"
 notation = { q_v = 'q_{\mathrm{v}}', q_i = 'q_{\mathrm{i}}', q_s = 'q_{\mathrm{s}}', L_v0 = 'L_{\mathrm{v0}}', L_s0 = 'L_{\mathrm{s0}}' }
 assumptions = [
-  { text = "Linear about the triple point, with constant specific and latent heats, the specific heat being that of dry air (p. 249).", names = ["constant_latent_heat", "dry_air_specific_heat"] },
+  { text = "Linear about the triple point, with constant specific and latent heats, the specific heat being that of dry air (p. 249).", names = ["constant_latent_heat", "constant_gas_specific_heat", "dry_air_specific_heat"] },
 ]
 
 [formulations.ecmwf_ifs_moist_static_energy]

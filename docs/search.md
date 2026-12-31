@@ -69,7 +69,7 @@ each matching a word.
 | `family` | the family of the entry |
 | `keyword` | a keyword of a formulation, a family or a named assumption |
 | `nature` | the nature of a formulation: `definition` or `identity` |
-| `assumption` | an assumption of a formulation, stated by a source or noted with its status, or one of the parts it is built from: its text, or the key, label and keywords of its names and of those they imply (`assumption="constant_lapse_rate"` finds the isothermal layers too) |
+| `assumption` | an assumption of a formulation, stated by a source or noted with its status, or one of the parts it is built from: its text, or the key, label and keywords of its names and of those they imply (`assumption="constant_lapse_rate"` finds the isothermal layers too); see [Assumptions](#assumptions) |
 | `provenance` | where a formulation comes from: `cited` (a source gives it), `derived` (by nomogram, from cited formulations, with no citation of its own) or `uncited` (written by nomogram without a source: a usual approximation or a definition, as its note says) |
 | `implicit` | whether a formulation is an implicit equation, which nomogram solves for its output (`True`), or gives it explicitly (`False`); the words `true` and `false` are the same filter |
 
@@ -103,10 +103,48 @@ c.used_by("formulations.buck1996") & c.search(source="itu_r_p453*")
 c.search(output="SaturationVapourPressure*") - c.search(source="buck*")
 ```
 
+## Assumptions
+
+```python
+# The named assumptions of the catalog
+c.search(section="assumptions")
+
+# The formulations under one of them
+c.search(assumption="ideal_gas")
+
+# Those that declare some, but not this one
+c.search(assumption="*") - c.search(assumption="hydrostatic")
+
+# The clear sky, assumed or computed
+c.search(assumption="clear_sky") | c.search(output="*ClearSky*")
+
+
+# What two formulations do not share
+def names(f):
+    return {n.key for a in f.assumptions for m in a.names for n in (m, *m.implied)}
+
+
+a = c.formulations["ussa1976_pressure_layer_isothermal"]
+b = c.formulations["ussa1976_pressure_layer_gradient"]
+names(a) ^ names(b)  # {'isothermal_layer'}
+```
+
+- A search finds what is written. No assumption declared does not mean
+  none: a difference shows what the sources and nomogram wrote, not what
+  the formulas do not assume.
+- The key (`dry_air`) finds the formulations that carry the name; plain
+  words (`dry air`) also find any text that holds them.
+- An assumption that the computed quantity already states is not named
+  again: a formula of the radiation of a clear sky is found by its
+  output.
+- `used_by("assumptions.ideal_gas")` gives the entries that write the
+  name themselves; `search(assumption="ideal_gas")` adds the formulations
+  built from them, and those whose name implies it.
+
 ## Links
 
 `uses(entry)` gives the entries an entry refers to (kinds of its
-variables, cited references, notations, constants, scales, units, the
+variables, cited references, named assumptions, notations, constants, scales, units, the
 formulations a composition, a formulation by branches or calling others,
 a derivative, a relation, a cross-check or a system uses, the kinds a system gives and
 its reference, the families a family requires); `used_by(entry)` the

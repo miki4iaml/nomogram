@@ -259,18 +259,25 @@ category = "idealization"
 definition = "The air holds no water in the whole medium the formula describes."
 sources = [{ reference = "ussa1976", section = "p. 6" }]
 
+[assumptions.dry_air_specific_heat]
+label = "Specific heat of dry air"
+category = "approximation"
+definition = "The specific heat of the air is replaced by that of dry air in the term the text names; the water vapour may count elsewhere in the formula."
+sources = [{ reference = "ecmwf_ifs_cy49r1", section = "section 3.1, p. 46" }]
+
 [assumptions.no_phase_change]
 label = "No phase change"
 category = "regime"
 definition = "No water changes phase in the parcel."
 sources = [{ reference = "bechtold2015", section = "section 8" }]
+keywords = ["dry adiabatic"]
 
 [assumptions.isentropic]
 label = "Isentropic transformation"
 category = "regime"
-definition = "The entropy of the parcel does not change: the transformation is adiabatic and reversible."
+definition = "The entropy of the parcel does not change, as in a reversible adiabatic transformation."
 sources = [{ reference = "bechtold2015", section = "section 8, and equation 29, p. 5" }]
-keywords = ["reversible adiabatic", "dry adiabatic"]
+keywords = ["reversible adiabatic"]
 
 # --- Physical constants -----------------------------------------------
 
@@ -854,7 +861,7 @@ inputs = [
 ]
 constants = ["epsilon_ashrae2017"]
 assumptions = [
-  { text = "Moist air as a mixture of ideal gases, e being the partial pressure of the water vapour.", names = ["ideal_gas"], status = "deduced" },
+  { text = "Ideal gases, when e is the pressure the vapour would exert alone (Dalton's law); with e = x_v p, the definition of the WMO (4.A.6), the relation is exact.", names = ["ideal_gas"], status = "deduced" },
 ]
 
 [[formulations.mixing_ratio_from_vapour_pressure.citations]]
@@ -1714,7 +1721,7 @@ inputs = [
 ]
 keywords = ["humidity", "RHi", "ice", "supersaturation", "contrail"]
 assumptions = [
-  { text = "The enhancement factors of moist air over water and over ice are equal: they differ by less than 0.05 % from -40 to 0 degC and from 100 to 1050 hPa (computed by nomogram from ITU-R P.453-14).", status = "deduced" },
+  { text = "The enhancement factor of moist air is taken as the same over water and over ice: the two differ by less than 0.05 % from -40 to 0 degC and from 100 to 1050 hPa (computed by nomogram from ITU-R P.453-14).", status = "deduced" },
 ]
 
 [[formulations.relative_humidity_ice_from_relative_humidity.citations]]
@@ -1733,6 +1740,9 @@ inputs = [
   { identifier = "p_liq", kind = "SaturationVapourPressureOverWater", unit = "PA", description = "Saturation vapour pressure over water" },
 ]
 keywords = ["humidity", "ice", "supersaturation", "contrail"]
+assumptions = [
+  { text = "The enhancement factor of moist air is taken as the same over water and over ice: the two differ by less than 0.05 % from -40 to 0 degC and from 100 to 1050 hPa (computed by nomogram from ITU-R P.453-14).", status = "deduced" },
+]
 
 [[formulations.relative_humidity_from_relative_humidity_ice.citations]]
 reference = "schumann2012"
@@ -1751,6 +1761,9 @@ inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
 ]
 keywords = ["humidity", "RHi", "ice", "supersaturation", "contrail"]
+assumptions = [
+  { text = "The enhancement factor of moist air is taken as the same over water and over ice: the two differ by less than 0.05 % from -40 to 0 degC and from 100 to 1050 hPa (computed by nomogram from ITU-R P.453-14).", status = "deduced" },
+]
 
 [[formulations.schumann2012_relative_humidity_ice.citations]]
 reference = "schumann2012"
@@ -2346,7 +2359,7 @@ label = "Specific latent heat of condensation, of water, of ice or in mixed phas
 expression = "alpha(T=T) * L_v0 + (1 - alpha(T=T)) * L_s0"
 calls = { alpha = "ecmwf_ifs_mixed_phase_fraction" }
 fixed_units = false
-note = "The latent heat of the saturation adjustment: of sublimation below 250.16 K, of vaporisation from 273.16 K, both taken as invariable, in between weighted by the liquid fraction of the condensate."
+note = "The latent heat of the saturation adjustment: of sublimation below 250.16 K, of vaporisation from 273.16 K, in between weighted by the liquid fraction of the condensate."
 output = { identifier = "L", kind = "SpecificLatentHeat", unit = "J-PER-KiloGM", description = "Specific latent heat of the phase change" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
@@ -2358,6 +2371,9 @@ keywords = ["latent heat", "mixed phase", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "12.13"
 notation = { L_v0 = 'L_{\mathrm{v0}}', L_s0 = 'L_{\mathrm{s0}}' }
+assumptions = [
+  { text = "The latent heats of vaporization and of sublimation are invariable (p. 246).", names = ["constant_latent_heat"] },
+]
 
 [formulations.ecmwf_ifs_saturation_specific_humidity]
 label = "Saturation specific humidity over water, over ice or in mixed phase, from the temperature and the pressure (IFS)"
@@ -2374,6 +2390,7 @@ constants = ["epsilon_ecmwf_ifs"]
 keywords = ["saturation", "humidity", "mixed phase", "IFS"]
 assumptions = [
   { text = "Dry air and water vapour as ideal gases.", names = ["ideal_gas"], status = "deduced" },
+  { text = "The saturation vapour pressure is that of pure water: the enhancement factor of moist air is left out.", status = "deduced" },
 ]
 
 [[formulations.ecmwf_ifs_saturation_specific_humidity.citations]]
@@ -2426,6 +2443,7 @@ constants = ["epsilon_ecmwf_ifs"]
 keywords = ["saturation", "slope", "mixed phase", "IFS"]
 assumptions = [
   { text = "Dry air and water vapour as ideal gases, as in the saturation specific humidity it differentiates.", names = ["ideal_gas"], status = "deduced" },
+  { text = "The saturation vapour pressure is that of pure water: the enhancement factor of moist air is left out.", status = "deduced" },
 ]
 
 [[formulations.ecmwf_ifs_saturation_specific_humidity_slope.citations]]
@@ -2448,6 +2466,7 @@ constants = ["epsilon_ecmwf_ifs"]
 keywords = ["humidity", "mixed phase", "ice", "ERA5", "IFS"]
 assumptions = [
   { text = "Dry air and water vapour as ideal gases.", names = ["ideal_gas"], status = "deduced" },
+  { text = "The saturation vapour pressure is that of pure water: the enhancement factor of moist air is left out.", status = "deduced" },
 ]
 
 [[formulations.ecmwf_ifs_relative_humidity.citations]]
@@ -2471,7 +2490,7 @@ inputs = [
 constants = ["epsilon_ecmwf_ifs"]
 keywords = ["humidity", "IFS"]
 assumptions = [
-  { text = "Dry air and water vapour as ideal gases.", names = ["ideal_gas"], status = "deduced" },
+  { text = "Ideal gases, when e is the pressure the vapour would exert alone (Dalton's law); with e = x_v p, the definition of the WMO (4.A.6), the relation is exact.", names = ["ideal_gas"], status = "deduced" },
 ]
 
 [[formulations.ecmwf_ifs_specific_humidity_from_vapour_pressure.citations]]
@@ -2574,7 +2593,7 @@ inputs = [
 constants = ["c_pd_ecmwf_ifs", "R_d_ecmwf_ifs"]
 keywords = ["lifting condensation level", "LCL", "convection", "IFS"]
 assumptions = [
-  { text = "A dry adiabatic ascent of an ideal gas, without phase change, up to the condensation level, at constant potential temperature, with the gas constant and the specific heat of dry air.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat", "no_phase_change"], status = "deduced" },
+  { text = "A dry adiabatic ascent of an ideal gas, without phase change, up to the condensation level, at constant potential temperature, with the gas constant and the specific heat of dry air.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat", "dry_air_specific_heat", "no_phase_change"], status = "deduced" },
 ]
 
 [[formulations.ecmwf_ifs_lcl_pressure.citations]]
@@ -2713,7 +2732,7 @@ label = "Vapour pressure from a psychrometer with a wet bulb, MetPy default coef
 expression = "e_s(T=T_w) - A * p * (T - T_w)"
 calls = { e_s = "metpy171_saturation_vapour_pressure" }
 fixed_units = false
-note = "The psychrometric formula of WMO-No. 8 (4.1) with MetPy's default psychrometer coefficient, 6.21e-4 K-1, which MetPy attributes to Fan (1987), and the saturation vapour pressure of pure water, without enhancement factor, at the wet-bulb temperature."
+note = "The psychrometric formula of WMO-No. 8 (4.1) with MetPy's default psychrometer coefficient, 6.21e-4 K-1, which MetPy attributes to Fan (1987), and the saturation vapour pressure at the wet-bulb temperature."
 output = { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure" }
 inputs = [
   { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Pressure" },
@@ -2722,6 +2741,9 @@ inputs = [
 ]
 coefficients = { A = 6.21e-4 }
 keywords = ["humidity", "psychrometer"]
+assumptions = [
+  { text = "The saturation vapour pressure is that of pure water: the enhancement factor of moist air is left out.", status = "deduced" },
+]
 
 [[formulations.metpy171_psychrometric_vapour_pressure.citations]]
 reference = "metpy171"
@@ -2745,8 +2767,9 @@ inputs = [
 constants = ["kappa_metpy", "p_0_metpy"]
 keywords = ["potential temperature", "adiabatic", "Exner function", "MetPy"]
 assumptions = [
-  { text = "An isentropic transformation of dry air without phase change (section 8.1).", names = ["isentropic", "dry_air", "no_phase_change"], status = "stated-by-other", reference = "bechtold2015" },
+  { text = "An isentropic transformation without phase change, as in section 8.1, which considers dry air only.", names = ["isentropic", "no_phase_change"], status = "stated-by-other", reference = "bechtold2015" },
   { text = "Dry air as an ideal gas whose specific heat is constant: kappa is a constant.", names = ["ideal_gas", "constant_gas_specific_heat"], status = "deduced" },
+  { text = "The exponent is that of dry air: the water vapour is left out of it.", names = ["dry_air_specific_heat"], status = "deduced" },
 ]
 
 [[formulations.metpy171_potential_temperature.citations]]
@@ -2766,8 +2789,9 @@ inputs = [
 constants = ["kappa_metpy", "p_0_metpy"]
 keywords = ["potential temperature", "adiabatic", "Exner function", "mixed layer", "MetPy"]
 assumptions = [
-  { text = "An isentropic transformation of dry air without phase change (section 8.1).", names = ["isentropic", "dry_air", "no_phase_change"], status = "stated-by-other", reference = "bechtold2015" },
+  { text = "An isentropic transformation without phase change, as in section 8.1, which considers dry air only.", names = ["isentropic", "no_phase_change"], status = "stated-by-other", reference = "bechtold2015" },
   { text = "Dry air as an ideal gas whose specific heat is constant: kappa is a constant.", names = ["ideal_gas", "constant_gas_specific_heat"], status = "deduced" },
+  { text = "The exponent is that of dry air: the water vapour is left out of it.", names = ["dry_air_specific_heat"], status = "deduced" },
 ]
 
 [[formulations.metpy171_temperature_from_potential_temperature.citations]]
@@ -2816,7 +2840,7 @@ label = "Saturation mixing ratio over water, MetPy"
 expression = "epsilon * e_s(T=T) / (p - e_s(T=T))"
 calls = { e_s = "metpy171_saturation_vapour_pressure" }
 fixed_units = false
-note = "The mixing ratio of the saturation vapour pressure of pure water, without enhancement factor. MetPy returns NaN where that vapour pressure reaches the pressure."
+note = "The mixing ratio of the saturation vapour pressure. MetPy returns NaN where that vapour pressure reaches the pressure."
 output = { identifier = "r_w", kind = "SaturationMixingRatioOverWater", unit = "KiloGM-PER-KiloGM", description = "Saturation mixing ratio over water" }
 inputs = [
   { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Total pressure" },
@@ -2826,6 +2850,7 @@ constants = ["epsilon_metpy"]
 keywords = ["humidity", "mixing ratio", "saturation", "MetPy"]
 assumptions = [
   { text = "Dry air and water vapour as ideal gases (equations 4 to 8).", names = ["ideal_gas"], status = "stated-by-other", reference = "bechtold2015" },
+  { text = "The saturation vapour pressure is that of pure water: the enhancement factor of moist air is left out.", status = "deduced" },
 ]
 
 [[formulations.metpy171_saturation_mixing_ratio.citations]]
