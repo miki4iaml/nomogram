@@ -649,7 +649,7 @@ cf_standard_names = [{ name = "sea_ice_area_fraction", relation = "exact", verif
 label = "Visibility"
 specialization_of = "Length"
 bounds = { low = 0, high = inf, unit = "M", criterion = "A distance, never negative by its definition." }
-description = "Greatest distance at which a black object can be seen against the horizon sky, from the extinction coefficient and a liminal contrast (Koschmieder): the contrast of 0.02 of the IFS, of 0.05 for the meteorological optical range of WMO."
+description = "Greatest distance at which a black object can be seen against the horizon sky, from the extinction coefficient and a liminal contrast of 0.02 (Koschmieder). The meteorological optical range, for a contrast of 0.05, is another kind, 1.31 times as short."
 cf_standard_names = [{ name = "visibility_in_air", relation = "narrow", verified = 2026-11-04 }]
 
 # --- Constants --------------------------------------------------------

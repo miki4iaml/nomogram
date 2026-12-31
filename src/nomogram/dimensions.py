@@ -175,7 +175,7 @@ class _Context:
         """
         if node.is_Symbol:
             return node.name in names
-        if isinstance(node, sympy.Piecewise):
+        if isinstance(node, (sympy.Piecewise, sympy.Max)):
             return all(self.involves(e, names) for e in _dimensioned(node))
         if node.is_Number or node.is_NumberSymbol or isinstance(node, sympy.Function):
             return False
@@ -207,8 +207,8 @@ class _Context:
         """The unit of a node, or ``None`` while an unknown it needs is unsolved."""
         if node.is_Symbol:
             return self.units.get(node.name)
-        if isinstance(node, sympy.Piecewise):
-            # Its branches share one dimension (a constraint): any known one;
+        if isinstance(node, (sympy.Piecewise, sympy.Max)):
+            # Its branches, or the values compared, share one dimension (a constraint): any known one;
             # a branch 0 has every dimension.
             branches = _dimensioned(node)
             if not branches:
@@ -267,10 +267,10 @@ class _Context:
                 for term in node.args
                 if self.unit(term) is None
             )
-        if isinstance(node, sympy.Piecewise):
+        if isinstance(node, (sympy.Piecewise, sympy.Max)):
             return any(
                 self.solve(e, target, reason)
-                for e, _ in node.args
+                for e in _values(node)
                 if self.unit(e) is None
             )
         return False  # pragma: no cover - numbers and functions have a unit
@@ -295,26 +295,38 @@ class _Constraint:
         return " = ".join(str(part) for part in self.parts)
 
 
-def _dimensioned(piecewise: Any) -> tuple[Any, ...]:
-    """The branches of a piecewise definition that carry a dimension: a
-    branch 0, the derivative of a constant branch or a source writing zero
-    beyond a bound, has every dimension."""
-    return tuple(e for e, _ in piecewise.args if not (e.is_Number and e == 0))
+def _values(node: Any) -> tuple[Any, ...]:
+    """The branches of a piecewise definition, or the values ``max`` compares."""
+    if isinstance(node, sympy.Max):
+        return tuple(node.args)
+    return tuple(e for e, _ in node.args)
+
+
+def _dimensioned(node: Any) -> tuple[Any, ...]:
+    """The branches of a piecewise definition, or the values ``max``
+    compares, that carry a dimension: a branch 0, the derivative of a
+    constant branch or a source writing zero beyond a bound, has every
+    dimension."""
+    return tuple(e for e in _values(node) if not (e.is_Number and e == 0))
 
 
 def _constraints(expr: Any) -> Iterator[_Constraint]:
     """The constraints of an expression tree, outermost first.
 
-    The branches of a piecewise definition share one dimension, and so do
+    The branches of a piecewise definition share one dimension, as the
+    values ``max`` compares do, and so do
     both sides of each comparison of its conditions (T_ice < T gives T_ice
     the unit of T).
     """
-    if isinstance(expr, sympy.Piecewise):
+    if isinstance(expr, (sympy.Piecewise, sympy.Max)):
         branches = _dimensioned(expr)
         if len(branches) > 1:
             yield _Constraint("equal", branches, (expr,))
-        for relation in _relations(expr):
-            yield _Constraint("equal", (relation.lhs, relation.rhs), (relation,))
+        if isinstance(expr, sympy.Piecewise):
+            for relation in _relations(expr):
+                yield _Constraint("equal", (relation.lhs, relation.rhs), (relation,))
+                for side in (relation.lhs, relation.rhs):
+                    yield from _constraints(side)
         for branch in branches:
             yield from _constraints(branch)
         return
@@ -659,9 +671,11 @@ def _linear(
                 return {b: exponents[node.name, b] for b in bases}
             dimension = basis(context.units[node.name])
             return {b: sympy.Rational(dimension.get(b, 0)) for b in bases}
-        if isinstance(node, sympy.Piecewise):
+        if isinstance(node, (sympy.Piecewise, sympy.Max)):
             # Like a sum: a branch not depending on an unknown, if any.
-            branches = [e for e, _ in node.args]
+            branches = list(_values(node))
+            if isinstance(node, sympy.Max):
+                branches = list(_dimensioned(node))
             fixed = [e for e in branches if not context.depends(e)]
             return vector(fixed[0] if fixed else branches[0])
         if node.is_Number or node.is_NumberSymbol or isinstance(node, sympy.Function):

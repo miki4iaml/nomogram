@@ -193,6 +193,8 @@ def _source(expr: Any) -> str:
 def _check(
     formulation: Formulation, solve_for: str, output: Variable, input: Variable
 ) -> None:
+    import sympy
+
     if formulation.implicit:
         msg = (
             f"{formulation.key}: an implicit equation is solved for its output, "
@@ -201,6 +203,9 @@ def _check(
         raise InversionError(msg)
     if len(formulation.inputs) != 1:
         msg = f"{formulation.key}: only formulations of one input can be inverted"
+        raise InversionError(msg)
+    if formulation.sympy_expression.has(sympy.Max):
+        msg = f"{formulation.key}: an expression that holds max() is not inverted"
         raise InversionError(msg)
     if formulation.inputs[0].identifier != solve_for:
         msg = f"{formulation.key} has no input {solve_for!r}"

@@ -1,0 +1,350 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+
+"""Tests for the family of the visibility and of the range of lights.
+
+Expected values are printed by the sources: tables 9.1 and 9.2 of
+WMO-No. 8, table 84.14(b) of 33 CFR, or follow from their definitions.
+"""
+
+import math
+
+import numpy as np
+import pytest
+
+from nomogram.catalog import catalog
+from nomogram.comparison import feeds
+from nomogram.units import Q_
+
+CATALOG = catalog()
+F = CATALOG.formulations
+
+LUX = "lux"
+DB_KM = "dB/km"
+
+
+def value(name: str, unit: str = "", /, **inputs: object) -> float:
+    quantities = {
+        k: x if hasattr(x, "magnitude") else Q_(x, "") for k, x in inputs.items()
+    }
+    return float(F[name].evaluate(**quantities).to(unit).magnitude)  # type: ignore[arg-type]
+
+
+def test_the_optical_range_leaves_a_twentieth_of_the_flux() -> None:
+    optical_range = value(
+        "wmo2024_meteorological_optical_range", "m", sigma=Q_(0.01, "1/m")
+    )
+    assert math.exp(-0.01 * optical_range) == pytest.approx(0.05)
+    by_transmissometer = value(
+        "wmo2024_meteorological_optical_range_transmissometer",
+        "m",
+        T=math.exp(-0.01 * 75),
+        a=Q_(75, "m"),
+    )
+    assert by_transmissometer == pytest.approx(optical_range)
+
+
+def test_the_two_contrasts_give_two_quantities() -> None:
+    """The ratio 1.31 of ITU-R P.1814-1, equation 7, and the IFS at 0.02."""
+    sigma = Q_(3e-3, "1/m")
+    optical_range = value("wmo2024_meteorological_optical_range", "m", sigma=sigma)
+    visibility = value(
+        "itu_r_p1814_visibility_from_optical_range", "m", P=Q_(optical_range, "m")
+    )
+    assert visibility / optical_range == pytest.approx(1.31, abs=0.005)
+    assert visibility == pytest.approx(
+        value("ecmwf_ifs_visibility", "m", beta_tot=sigma)
+    )
+    assert not feeds("MeteorologicalOpticalRange", "Visibility")
+    assert not feeds("Visibility", "MeteorologicalOpticalRange")
+
+
+def test_a_black_object_is_at_the_optical_range_for_a_contrast_of_0_05() -> None:
+    black = value(
+        "wmo2024_luminance_contrast",
+        L_b=Q_(0, "cd/m^2"),
+        L_h=Q_(1000, "cd/m^2"),
+    )
+    assert black == -1
+    apparent = value(
+        "koschmieder1924_apparent_contrast",
+        C_0=black,
+        sigma=Q_(math.log(20) / 800, "1/m"),
+        x=Q_(800, "m"),
+    )
+    assert apparent == pytest.approx(-0.05)
+
+
+@pytest.mark.parametrize(
+    ("optical_range", "distances"),
+    [
+        (100, (250, 290, 345)),
+        (500, (830, 1030, 1270)),
+        (1000, (1340, 1720, 2170)),
+        (5000, (3500, 5000, 6970)),
+        (50000, (7900, 14500, 25900)),
+    ],
+)
+def test_lamp_of_100_cd_of_table_9_2(
+    optical_range: float, distances: tuple[float, ...]
+) -> None:
+    """Twilight, moonlight and complete darkness; the table is rounded."""
+    sigma = Q_(math.log(20) / optical_range, "1/m")
+    for exponent, printed in zip((-6.0, -6.7, -7.5), distances, strict=True):
+        threshold = Q_(10**exponent, LUX)
+        found = value(
+            "allard1876_visual_range_of_light",
+            "m",
+            I=Q_(100, "cd"),
+            sigma=sigma,
+            E_t=threshold,
+        )
+        assert found == pytest.approx(printed, rel=0.013)
+        back = value(
+            "wmo2024_optical_range_from_light",
+            "m",
+            x=Q_(found, "m"),
+            I=Q_(100, "cd"),
+            E_t=threshold,
+        )
+        assert back == pytest.approx(optical_range)
+
+
+@pytest.mark.parametrize(
+    ("optical_range", "exponent", "intensity"),
+    [(100, -6.0, 0.2), (1000, -6.7, 4), (5000, -6.0, 500), (50000, -7.5, 1580)],
+)
+def test_lamps_of_table_9_1(
+    optical_range: float, exponent: float, intensity: float
+) -> None:
+    """A lamp just visible at the optical range gives the threshold there."""
+    illuminance = value(
+        "allard1876_illuminance",
+        LUX,
+        I=Q_(intensity, "cd"),
+        x=Q_(optical_range, "m"),
+        sigma=Q_(math.log(20) / optical_range, "1/m"),
+    )
+    assert illuminance == pytest.approx(10**exponent, rel=0.013)
+
+
+def test_ship_lights_of_table_84_14() -> None:
+    for miles, printed in {1: 0.9, 2: 4.3, 3: 12}.items():
+        found = value(
+            "us_cfr_minimum_light_intensity",
+            "cd",
+            D=Q_(miles, "nautical_mile"),
+            T=Q_(2e-7, LUX),
+            K=0.8,
+        )
+        assert found == pytest.approx(printed, abs=0.5 if printed > 10 else 0.05)
+    # The law of Allard gives the range back, with the same air.
+    sigma = Q_(-math.log(0.8) / 1852, "1/m")
+    light = Q_(found, "cd")
+    seen = value(
+        "allard1876_visual_range_of_light",
+        "nautical_mile",
+        I=light,
+        sigma=sigma,
+        E_t=Q_(2e-7, LUX),
+    )
+    assert seen == pytest.approx(3, rel=1e-3)
+
+
+def test_illuminance_thresholds_of_wmo_and_of_the_faa() -> None:
+    def threshold(name: str, symbol: str, luminance: float) -> float:
+        return value(name, LUX, **{symbol: Q_(luminance, "cd/m^2")})
+
+    assert threshold("wmo2024_illuminance_threshold", "L", 1) == pytest.approx(
+        10**-6.667
+    )
+    assert threshold("wmo2024_illuminance_threshold", "L", 1e4) == pytest.approx(
+        10**-3.575
+    )
+    assert threshold("faa_illuminance_threshold", "B", 1) == 6.8e-6
+    assert threshold("faa_illuminance_threshold", "B", 1e4) == pytest.approx(10**-3.14)
+    # The night limit joins the law, to the rounding of 6.8e-6.
+    assert threshold("faa_illuminance_threshold", "B", 6.85) == pytest.approx(
+        6.8e-6, rel=0.01
+    )
+
+
+def test_runway_visual_range_by_either_instrument() -> None:
+    sigma = math.log(20) / 200
+    lights = {"I": Q_(10000, "cd"), "E_t": Q_(10**-6.667, LUX)}
+    by_scatter = value(
+        "faa_runway_visual_range_lights", "m", sigma=Q_(sigma, "1/m"), **lights
+    )
+    by_transmissometer = value(
+        "wmo2024_runway_visual_range_transmissometer",
+        "m",
+        T=math.exp(-sigma * 30),
+        a=Q_(30, "m"),
+        **lights,
+    )
+    assert by_scatter == pytest.approx(by_transmissometer)
+    # The range at which the lights give the threshold.
+    assert 1e4 / by_scatter**2 * math.exp(-sigma * by_scatter) == pytest.approx(
+        10**-6.667
+    )
+    assert by_scatter > 200
+
+
+def test_the_wavelength_exponent_is_continuous_but_at_50_km() -> None:
+    visibility = np.array([0.3, 0.5, 1, 6, 6.001, 50, 51])
+    found = F["itu_r_p1814_wavelength_exponent"].evaluate(V=Q_(visibility, "km"))
+    np.testing.assert_allclose(
+        found.magnitude, [0, 0, 0.5, 1.3, 1.3, 1.3, 1.6], atol=1e-12
+    )
+
+
+@pytest.mark.parametrize(
+    ("visibility", "wavelength", "attenuation"),
+    [(0.05, 0.785, 340), (0.05, 1.55, 340), (0.2, 1.55, 85), (0.5, 0.785, 34)],
+)
+def test_dense_fog_weakens_all_wavelengths_alike(
+    visibility: float, wavelength: float, attenuation: float
+) -> None:
+    found = value(
+        "itu_r_p1814_attenuation_by_particles",
+        DB_KM,
+        V=Q_(visibility, "km"),
+        lambda_=Q_(wavelength, "um"),
+    )
+    assert found == pytest.approx(attenuation, rel=1e-6)
+
+
+def test_attenuation_is_the_extinction_in_decibels() -> None:
+    """17 dB/km for 1 km is 10 log10(1/0.02), rounded by the source."""
+    found = value(
+        "itu_r_p1814_attenuation_by_particles",
+        DB_KM,
+        V=Q_(1, "km"),
+        lambda_=Q_(0.55, "um"),
+    )
+    assert found == pytest.approx(-10 * math.log10(0.02), rel=2e-3)
+
+
+def test_infrared_attenuation_joins_at_half_a_kilometre() -> None:
+    for band, high in (("3_7", 10), ("10_6", 3)):
+        name = f"itu_r_p1814_attenuation_by_particles_{band}_um"
+        below = value(name, DB_KM, V=Q_(0.4999999, "km"))
+        assert below == pytest.approx(value(name, DB_KM, V=Q_(0.5, "km")), rel=0.01)
+        outside = F[name].evaluate(V=Q_(high + 1, "km"))
+        assert math.isnan(outside.magnitude)
+
+
+def test_attenuation_by_rain_of_table_4() -> None:
+    """The shape of the distribution counts more as the rain grows."""
+    coefficients = {
+        "minus_2": (2.2838, 0.4050),
+        "minus_1": (1.5921, 0.5506),
+        "0": (1.2924, 0.6436),
+        "1": (1.1394, 0.7057),
+        "2": (1.0505, 0.7497),
+    }
+    for shape, (k, alpha) in coefficients.items():
+        name = f"itu_r_p1814_attenuation_by_rain_mu_{shape}"
+        assert value(name, DB_KM, R=Q_(1, "mm/hour")) == pytest.approx(k)
+        assert value(name, DB_KM, R=Q_(100, "mm/hour")) == pytest.approx(k * 100**alpha)
+
+
+def test_the_terms_of_visibility_are_found_together() -> None:
+    kinds = {m.kind for m in CATALOG.trade_terms["visibility"].meanings}
+    assert kinds == {
+        "Visibility",
+        "MeteorologicalOpticalRange",
+        "AeronauticalVisibility",
+    }
+
+
+def test_the_larger_range_is_the_runway_visual_range() -> None:
+    """FAA-E-2772B, 3.2.1.3: by the lights alone below 6.85 cd/m2."""
+    for contrast, lights, luminance, expected in (
+        (800, 500, 100, 800),
+        (300, 500, 100, 500),
+        (800, 500, 6.85, 800),
+        (800, 500, 6.8, 500),
+    ):
+        found = value(
+            "faa_runway_visual_range",
+            "m",
+            R_K=Q_(contrast, "m"),
+            R_A=Q_(lights, "m"),
+            B=Q_(luminance, "cd/m^2"),
+        )
+        assert found == expected
+
+
+def test_the_visibility_of_a_metar_by_day_and_by_night() -> None:
+    """A light of 1000 cd carries farther than contrast at night."""
+    sigma = Q_(3e-3, "1/m")
+    optical_range = F["wmo2024_meteorological_optical_range"].evaluate(sigma=sigma)
+    for threshold, by_light in ((1e-3, False), (10**-6.7, True)):
+        light = F["allard1876_visual_range_of_light"].evaluate(
+            I=Q_(1000, "cd"), sigma=sigma, E_t=Q_(threshold, LUX)
+        )
+        found = value("wmo2024_aeronautical_visibility", "m", P=optical_range, x=light)
+        larger = light if by_light else optical_range
+        assert found == pytest.approx(larger.to("m").magnitude)
+
+
+#: Federal Meteorological Handbook No. 1 (2019), tables D-1 and D-2: the
+#: transmittances over 250 ft, by day and by night, between two reported
+#: ranges, here at the middle of them, in feet, light setting 5.
+FMH1 = [
+    (700, 0.1038, 0.0113), (900, 0.1974, 0.0351), (1100, 0.2905, 0.0707),
+    (1300, 0.3746, 0.1134), (1500, 0.4479, 0.1590), (1700, 0.5107, 0.2048),
+    (1900, 0.5644, 0.2492), (2100, 0.6104, 0.2913), (2300, 0.6499, 0.3307),
+    (2500, 0.6840, 0.3674), (2700, 0.7136, 0.4014), (2900, 0.7395, 0.4328),
+    (3250, 0.7774, 0.4820), (3750, None, 0.5415), (4250, None, 0.5906),
+    (4750, None, 0.6317), (5250, None, 0.6662), (5750, None, 0.6957),
+    (6250, None, 0.7209),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("feet", "day", "night"), FMH1)
+def test_the_runway_visual_range_of_fmh_1(
+    feet: float, day: float | None, night: float
+) -> None:
+    # 10000 cd, and 1000 or 2 mile-candles, inferred from the tables: the
+    # transmittance that gives the range back is the printed one.
+    formula = CATALOG.formulations["wmo2024_runway_visual_range_transmissometer"]
+    mile_candle = 1 / 1609.344**2
+    for threshold, printed in ((1000, day), (2, night)):
+        if printed is None:  # by day, the contrast decides
+            continue
+        ends = [
+            formula.evaluate(
+                I=Q_(1e4, "cd"),
+                T=Q_(printed + half, ""),
+                a=Q_(250, "ft"),
+                E_t=Q_(threshold * mile_candle, "lux"),
+            )
+            .to("ft")
+            .magnitude
+            for half in (-6e-5, 6e-5)
+        ]
+        assert ends[0] < feet < ends[1]
+
+
+@pytest.mark.parametrize(
+    ("feet", "printed"),
+    [(4250, 0.8384), (4750, 0.8541), (5250, 0.8671), (5750, 0.8779), (6250, 0.8871)],
+)
+def test_the_range_by_contrast_of_fmh_1(feet: float, printed: float) -> None:
+    # Table D-2, by day, where the contrast of 5 % decides.
+    formula = CATALOG.formulations[
+        "wmo2024_meteorological_optical_range_transmissometer"
+    ]
+    ends = [
+        formula.evaluate(T=Q_(printed + half, ""), a=Q_(250, "ft")).to("ft").magnitude
+        for half in (-6e-5, 6e-5)
+    ]
+    assert ends[0] < feet < ends[1]
+
+
+def test_the_fog_of_kunkel() -> None:
+    formula = CATALOG.formulations["kunkel1982_extinction_liquid"]
+    extinction = formula.evaluate(W=Q_([0.01, 0.1, 0.4], "g/m^3")).to("1/km")
+    np.testing.assert_allclose(extinction.magnitude, [2.04, 17.78, 65.46], atol=0.01)

@@ -467,6 +467,8 @@ KINDS: dict[str, KindSpec] = {
         delta=False,
         offset_units=False,
         never_feeds=("GeopotentialHeight",),
+        cf_standard_names=(("barometric_altitude", "close"),),
+        checked="2026-12-31",
     ),
     # The acceleration of free fall, local or conventional (g_n).
     "AccelerationOfGravity": KindSpec(
@@ -513,7 +515,12 @@ KINDS: dict[str, KindSpec] = {
     # interval scale, its origin being a choice.
     "CartesianCoordinates": KindSpec("interval", delta=False, offset_units=False),
     # The parent of the azimuths of a surface and of a celestial body.
-    "Azimuth": KindSpec("ratio", delta=False),
+    "Azimuth": KindSpec(
+        "ratio",
+        delta=False,
+        cf_standard_names=(("sensor_azimuth_angle", "narrow"),),
+        checked="2026-12-31",
+    ),
     # The Sun (sun-moon-geometry family): the parents of the true and
     # apparent zenith angles, of the times and of the day of the year.
     # QUDT counts in NUM, another name of the unit one.
@@ -618,6 +625,18 @@ KINDS: dict[str, KindSpec] = {
             "CD-PER-M2",
             _NEVER_NEGATIVE.format(what="luminous power per area and solid angle"),
         ),
+    ),
+    # The lights of a runway or of a ship (visibility family).
+    "LuminousIntensity": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "CD",
+            _NEVER_NEGATIVE.format(what="luminous power per solid angle"),
+        ),
+        checked="2026-12-30",
     ),
     "SpectralIrradiance": KindSpec(
         "ratio",
@@ -1086,6 +1105,9 @@ UNITS: dict[str, str] = {
     "KiloGM-PER-M3-SEC": "kg/(m^3*s)",
     "DeciB": "dB",
     "DeciB-PER-KiloM": "dB/km",
+    # Lights and their range (visibility family).
+    "CD": "cd",
+    "MI_N": "nautical_mile",
 }
 
 #: Date the links of a unit added after the extraction date of the
@@ -1137,6 +1159,8 @@ UNITS_CHECKED: dict[str, str] = dict.fromkeys(
         "KiloGM-PER-M3-SEC",
         "DeciB",
         "DeciB-PER-KiloM",
+        "CD",
+        "MI_N",
     ),
     "2026-12-30",
 )
@@ -1263,6 +1287,8 @@ LOCAL_KIND_CF_NAMES: tuple[str, ...] = (
     "effective_radius_of_stratiform_cloud_ice_particles",
     "volume_extinction_coefficient_of_radiative_flux_in_air_due_to_cloud_particles",
     "cloud_area_fraction_in_atmosphere_layer",
+    # The angle of view (land-surface-temperature family).
+    "sensor_zenith_angle",
     # Rain (rain family).
     "lwe_precipitation_rate",
     "rainfall_rate",

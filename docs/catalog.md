@@ -17,7 +17,7 @@ can also be proposed through an issue (see the
   syntax: numbers, declared identifiers, `+ - * / **`, parentheses, the
   functions `exp`, `ln`, `log10`, `sqrt`, `sin`, `cos`, `atan` (the
   arctangent of one argument; `atan2` is not allowed) and `tanh`, the
-  constant
+  largest of several values `max(a, b, ...)`, the constant
   `pi` (a reserved name, which no identifier may take), and a
   [piecewise definition](#piecewise-definitions). LaTeX, numeric
   functions and symbolic results all derive from it. An angle in the
@@ -95,7 +95,7 @@ scales, notation conventions), **pure** families holding one domain
 `boundary-layer`, `evaporation-duct`, `contrail`, `radiation`,
 `geodesy`, `sun-moon-geometry`, `surface-radiation`, `atmospheric-optics`,
 `moonlight`, `sky-radiation`, `multispectral`,
-`land-surface-temperature`, `clouds`, `rain`), and **aggregates** holding no
+`land-surface-temperature`, `clouds`, `rain`, `visibility`), and **aggregates** holding no
 entry, only `requires` (`humidity`). An entry belongs to the family of its file:
 nothing is written in the entry itself. `catalog()` loads every family;
 `catalog("water-vapour")` loads one family with the families it requires.
@@ -229,6 +229,19 @@ All sections are optional; a key may be defined in one file only.
   (`input="near infrared"`).
 - Every declared identifier must be used by the expression, and every
   identifier of the expression must be declared.
+
+### The largest of several values
+
+`max(a, b, ...)` takes two values or more, of the inputs as well as of
+expressions of them: the visibility for aeronautical purposes is
+`max(P, x)`, the greater of two ranges. The values are in one unit, 0 having every unit; loading
+checks it, except with `fixed_units`, where the numbers are compared as
+they are. The result is NaN where one of the values is. Unlike a
+[piecewise definition](#piecewise-definitions), it compares inputs with
+each other. LaTeX writes the values in an order that may not be that of the
+expression. A formulation that holds `max` is evaluated, compared and
+[examined for its monotonicity](approach.md); it is neither inverted,
+differentiated nor integrated, and an implicit equation holds none.
 
 ### Piecewise definitions
 

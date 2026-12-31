@@ -80,6 +80,10 @@
       "canonical_units": "1",
       "pint": "dimensionless"
     },
+    "barometric_altitude": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
     "brightness_temperature": {
       "canonical_units": "K",
       "pint": "K"
@@ -295,6 +299,14 @@
     "sea_water_salinity": {
       "canonical_units": "1e-3",
       "pint": "permille"
+    },
+    "sensor_azimuth_angle": {
+      "canonical_units": "degree",
+      "pint": "degree"
+    },
+    "sensor_zenith_angle": {
+      "canonical_units": "degree",
+      "pint": "degree"
     },
     "single_scattering_albedo_in_air_due_to_ambient_aerosol_particles": {
       "canonical_units": "1",
@@ -562,6 +574,7 @@
         "FT",
         "KiloM",
         "M",
+        "MI_N",
         "MicroM",
         "MilliM",
         "NanoM"
@@ -666,7 +679,13 @@
       "dimension_vector": "A0E0L0I0M0H0T0D1",
       "iri": "http://qudt.org/vocab/quantitykind/Azimuth",
       "label": "Azimuth",
-      "matches": [],
+      "matches": [
+        {
+          "relation": "narrow",
+          "target": "http://vocab.nerc.ac.uk/standard_name/sensor_azimuth_angle/",
+          "verified": "2026-12-31"
+        }
+      ],
       "never_feeds": [],
       "organized_under": null,
       "scale_type": "ratio",
@@ -679,6 +698,7 @@
         "FT",
         "KiloM",
         "M",
+        "MI_N",
         "MicroM",
         "MilliM",
         "NanoM"
@@ -869,6 +889,7 @@
         "FT",
         "KiloM",
         "M",
+        "MI_N",
         "MicroM",
         "MilliM",
         "NanoM"
@@ -921,6 +942,7 @@
         "FT",
         "KiloM",
         "M",
+        "MI_N",
         "MicroM",
         "MilliM",
         "NanoM"
@@ -1157,6 +1179,7 @@
         "FT",
         "KiloM",
         "M",
+        "MI_N",
         "MicroM",
         "MilliM",
         "NanoM"
@@ -1230,6 +1253,7 @@
         "FT",
         "KiloM",
         "M",
+        "MI_N",
         "MicroM",
         "MilliM",
         "NanoM"
@@ -1483,6 +1507,7 @@
         "FT",
         "KiloM",
         "M",
+        "MI_N",
         "MicroM",
         "MilliM",
         "NanoM"
@@ -1551,6 +1576,38 @@
           "relation": "exact",
           "target": "https://si-digital-framework.org/quantities/LUMA",
           "verified": "2026-12-26"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "LuminousIntensity": {
+      "added_units": [],
+      "applicable_units": [
+        "CD"
+      ],
+      "bounds": {
+        "criterion": "A luminous power per solid angle, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "CD"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L0I1M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/LuminousIntensity",
+      "label": "Luminous Intensity",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q104831",
+          "verified": "2026-12-30"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/LUIN",
+          "verified": "2026-12-30"
         }
       ],
       "never_feeds": [],
@@ -2165,6 +2222,7 @@
         "FT",
         "KiloM",
         "M",
+        "MI_N",
         "MicroM",
         "MilliM",
         "NanoM"
@@ -2178,7 +2236,12 @@
         {
           "relation": "close",
           "target": "http://www.wikidata.org/entity/Q17130615",
-          "verified": "2026-12-26"
+          "verified": "2026-12-31"
+        },
+        {
+          "relation": "close",
+          "target": "http://vocab.nerc.ac.uk/standard_name/barometric_altitude/",
+          "verified": "2026-12-31"
         }
       ],
       "never_feeds": [
@@ -3074,6 +3137,7 @@
         "FT",
         "KiloM",
         "M",
+        "MI_N",
         "MicroM",
         "MilliM",
         "NanoM"
@@ -3252,6 +3316,29 @@
       "symbol": "AU",
       "ucum": "AU",
       "udunits": "au"
+    },
+    "CD": {
+      "dimension_vector": "A0E0L0I1M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/CD",
+      "label": "Candela",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q83216",
+          "verified": "2026-12-30"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/SI/units/candela",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "cd",
+      "symbol": "cd",
+      "ucum": "cd",
+      "udunits": "cd"
     },
     "CD-PER-M2": {
       "dimension_vector": "A0E0L-2I1M0H0T0D0",
@@ -4297,6 +4384,24 @@
       "symbol": "min",
       "ucum": "min",
       "udunits": "min"
+    },
+    "MI_N": {
+      "dimension_vector": "A0E0L1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/MI_N",
+      "label": "Nautical Mile",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q93318",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 1852.0,
+      "offset": 0.0,
+      "pint": "nautical_mile",
+      "symbol": "nmi",
+      "ucum": "[nmi_i]",
+      "udunits": null
     },
     "MOL": {
       "dimension_vector": "A1E0L0I0M0H0T0D0",

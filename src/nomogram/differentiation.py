@@ -119,6 +119,9 @@ def derivative(
     if formulation.implicit:
         msg = f"{formulation.key}: an implicit equation is not differentiated"
         raise DerivationError(msg)
+    if formulation.sympy_expression.has(sympy.Max):
+        msg = f"{formulation.key}: an expression that holds max() is not differentiated"
+        raise DerivationError(msg)
     inputs = {v.identifier: v for v in formulation.inputs}
     if with_respect_to not in inputs:
         msg = f"{formulation.key} has no input {with_respect_to!r}"

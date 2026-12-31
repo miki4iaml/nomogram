@@ -48,6 +48,7 @@ from nomogram.expression import (
     CONSTANTS,
     FUNCTIONS,
     LATEX_COMMANDS,
+    MAXIMUM,
     PIECEWISE,
     ExpressionError,
     _call_sites,
@@ -2899,7 +2900,11 @@ class _Builder:
         aliases: dict[str, Formulation] = {}
         for alias, name in f["calls"].items():
             w = f"{where}.calls.{alias}"
-            reserved = alias in FUNCTIONS or alias in CONSTANTS or alias == PIECEWISE
+            reserved = (
+                alias in FUNCTIONS
+                or alias in CONSTANTS
+                or alias in (PIECEWISE, MAXIMUM)
+            )
             if not alias.isidentifier() or reserved or alias in own:
                 msg = f"{w}: {alias!r} cannot name a call: reserved or already used"
                 raise CatalogError(msg)

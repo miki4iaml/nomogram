@@ -1309,6 +1309,39 @@ def _check_sums(key: str, expr: Any, unit_of: Callable[[Any], Any]) -> None:
                 raise DimensionError(msg)
 
 
+def _check_maxima(key: str, expr: Any, unit_of: Callable[[Any], Any]) -> None:
+    """Refuse a ``max`` that compares values in two units.
+
+    The numeric function compares the numbers: the largest of 1500 Pa and
+    20 hPa would be 1500. The values share their unit, as the terms of a
+    sum do; 0 has every unit.
+
+    Raises
+    ------
+    DimensionError
+        At the first such comparison.
+    """
+    from nomogram.dimensions import DimensionError
+
+    for node in sympy.preorder_traversal(expr):
+        if not isinstance(node, sympy.Max):
+            continue
+        # A branch 0 of a value has every unit too.
+        values = [v for value in node.args for v in _variants(value) if not v.is_zero]
+        if not values:
+            continue
+        first, *others = (unit_of(v) for v in values)
+        for unit in others:
+            if unit.dimensionality != first.dimensionality or not _same_unit(
+                unit, first
+            ):
+                msg = (
+                    f"{key}: {node} compares {first:~P} with {unit:~P}: write the "
+                    "values of max() in one unit"
+                )
+                raise DimensionError(msg)
+
+
 #: Functions of a pure number: the catalog's exp, ln, log10, sin, cos,
 #: atan and tanh (log10 is a quotient of logarithms in SymPy).
 _FUNCTIONS_OF_PURE_NUMBERS = (
@@ -2023,7 +2056,8 @@ class Formulation:
         Raises
         ------
         ExpressionError
-            If the formulation is explicit, or a member is not valid.
+            If the formulation is explicit, a member is not valid, or holds
+            ``max``, whose kink the root search does not follow.
         """
         found = _split_equation(self.expression, self._source_limit)
         if found is None:
@@ -2034,6 +2068,9 @@ class Formulation:
             parse_expression(member, names, limit=self._source_limit)
             for member in found
         )
+        if left.has(sympy.Max) or right.has(sympy.Max):
+            msg = f"{self.key}: an implicit equation holds no max()"
+            raise ExpressionError(msg)
         return left, right
 
     @cached_property
@@ -2551,6 +2588,7 @@ class Formulation:
                     raise DimensionError(msg)
             _ = self._member_factor
             return 1.0
+        _check_maxima(self.key, self.sympy_expression, unit_of)
         for relation in _relations(self.sympy_expression):
             left, right = unit_of(relation.lhs), unit_of(relation.rhs)
             if Q_(1.0, left).to(right).magnitude != 1.0:

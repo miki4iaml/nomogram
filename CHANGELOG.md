@@ -143,6 +143,16 @@ and this project adheres to
   zenith hydrostatic delay of radio waves, of the IERS Conventions (2010).
 - The roughness Reynolds numbers for heat and humidity of the LKB model of
   the sea surface (Liu, Katsaros and Businger 1979).
+- The extinction of fog from its water, by Kunkel (1982).
+- Family `visibility`: the meteorological optical range, from the extinction
+  coefficient, a transmissometer or a light (WMO-No. 8), a kind of its own
+  beside the visibility for a contrast of 0.02; the contrast of a distant
+  object; the visual range of a light (Allard's law); the runway visual
+  range and the illuminance threshold of the eye, of WMO and of the FAA;
+  the visibility for aeronautical purposes, in one direction;
+  the intensity of ships' lights (33 CFR 84.14); the attenuation of optical
+  links by fog, haze and rain (ITU-R P.1814-1). The units cd and nautical
+  mile.
 - Logarithmic units: a reflectivity factor is taken and written in dBZ as
   well as in mm6/m3, a differential reflectivity in dB as well as a ratio;
   attenuations are in dB/km. `ureg` knows `dBZ`, defined as in MetPy.
@@ -176,6 +186,15 @@ and this project adheres to
   (no truncation of their sizes, fall speed as a power of the diameter,
   equilibrium shape, one size distribution for each rain rate) and the
   spherical Earth.
+- The assumptions of the formulas of visibility, with names for the uniform
+  extinction along the path, the scattered light lost and the gamma size
+  distribution of the drops.
+- The largest of several values, `max(a, b, ...)`, in the expressions of
+  the catalog.
+- `docs/rosetta.md` tells how to read the angles, the cloud cover and the
+  scales of images described in STAC. Links to the CF standard names
+  `sensor_zenith_angle`, `sensor_azimuth_angle`, `barometric_altitude` and
+  `visibility_in_air`.
 
 ### Changed
 

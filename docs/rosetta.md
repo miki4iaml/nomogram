@@ -45,6 +45,7 @@ CiTO and the page of OpenMDAO on the N² diagram were read on 24 November
 | relation | none | — | — | `Relational` (`Eq`, `Lt`...) is another concept; `Equivalent` is logical equivalence | — | MathModDB `approximated by` (B approximates A, the converse of `approximates`); `similar to`, loosely, for a proportionality. Wikidata *proportionality* (Q51379), as an item: no property | `nomogram.model.Relation`: what a source states between two formulations, equivalence, proportionality or approximation, or an equivalence or a proportionality nomogram computes and proves, without a citation (maximum relative deviation over a domain), with its citation; verified by `nomogram.relations.verify` (proven, refuted or unproven; reproduced, held or exceeded; unverified when it cannot be checked as it stands). A deviation nomogram computes without a source is an observation, never a relation. |
 | rendering | — | — | — | printer settings (`mul_symbol`, `decimal_separator`, `symbol_names`, `ln_notation`), through a `LatexPrinter` subclass | — | — | `nomogram.display.Rendering`: one formulation displayed in one notation with given `DisplayOptions` (typography). The notation says *which* symbols; the options say *how* they are set (multiplication sign, upright subscripts...). An option set is a `DisplayOptions`, such as the presets `SYMPY` and `DOCUMENTATION`; it is not a matplotlib style sheet (`rcParams`), which sets the visual style of figures and which nomogram leaves alone. |
 | expression | `qudt:expression`, `qudt:latexDefinition`, `qudt:mathMLdefinition` | one side of a quantity equation (VIM 1.22) | — | an `Expr` (SymPy calls any `Basic` an expression); the conditions of a piecewise definition are `Relational` | — | MathModDB `defining formula` (P989, MathML); Wikidata P2534 *defining formula* | Written once in restricted Python syntax; LaTeX and MathML are derived, never stored. |
+| largest value, `max` | none | — | — | `sympy.Max` (not a `Function` of SymPy; its arguments are a set, put in an order of its own, and those never the largest are dropped); `Heaviside` in its derivative | — | — | `max(a, b, ...)` in an expression, two values or more in one unit; NaN where one of them is (`numpy.maximum`, not `fmax`). |
 | piecewise definition | none | — | — | `sympy.Piecewise` (subclassed, never evaluated: conditions kept as written, a power applied to the whole), made of `ExprCondPair`s; `simplify` and `piecewise_fold` return SymPy's class | — | — | `piecewise((expression, condition), ...)` in an expression: each condition an interval of one input, the same for every branch; NaN where none holds. Rendered on one line in a left brace (mathtext has no `cases` environment). Inverted branch by branch when each branch is strictly monotonic on its interval. A catalog entry with `branches` takes its pieces from other formulations (`nomogram.model.Branch`), whose domains apply where their conditions hold. |
 | implicit equation | none | measurement model, h(Y, X₁, …, Xₙ) = 0 (VIM 2.48, note 1); an explicit expression is a measurement function, Y = f(X₁, …, Xₙ), and so, "more generally", is an algorithm "yielding … a corresponding unique output quantity value" (VIM 2.49, note 1) | — | `Eq` (an equation object, which SymPy may evaluate to `true` or `false` when built); `solve`, `nsolve` (not used); `rootof(f, index)`, the real roots of a polynomial in increasing order, multiplicities counted, `index` starting at 0 (not used) | — | — | `expression = "left == right"`, the output in either member or both (`Formulation.implicit`, `equation_members`): solved numerically for its output, for each set of inputs, where the physical domains on the output and the bounds of its kind allow, narrowed by `search=`; NaN and a `RootWarning` without exactly one root there, a double root counting once, or, with a crossing (`root = { crossing = "rising" }`, `Formulation.root_crossing`), without exactly one root of that crossing, so that the solving is a measurement function in the VIM's general sense. One output only, where the VIM's model may have several, one equation each (2.48, note 2). Explicit is not closed form: an explicit expression is written so by its source; a closed form is what SymPy finds when nomogram inverts a formulation. Its terms: [Roots of an implicit equation](#roots-of-an-implicit-equation). |
 | system | none | measurement model with two or more output quantities, "more than one equation" (VIM 2.48, note 2); multivariate measurement model, h(Y, X) = 0 (JCGM 102:2011, 3.8), implicit when solved for Y (6.3.1.1) | — | `solve` and `nsolve` of a list of equations (not used) | — | — | `nomogram.systems.System`: equations, each given by a formulation of the catalog, in the order the source computes them; unknowns are the variables read before they are given, the others intermediate, the rest inputs; a section of the catalog (`[systems.<key>]`, `Catalog.systems`, `systems_of`). Solved by damped Newton's method with a Jacobian by the chain rule over the exact partial derivatives of each formulation and of the conversions of units (a central difference across conventional scales), or by the passes of the source's fixed point; a chain without a loop, with no unknown, is solved in order; a status for each set of values, "converged", never "unique". |
@@ -280,6 +281,12 @@ defines one, a sibling of the look-alikes
 | dBZ | unit of the reflectivity factor, 10 log₁₀ of Z over 1 mm⁶/m³; QUDT's `DeciB_Z`, dB(Z), is the Z weighting of a sound level | radar meteorology, CF `equivalent_reflectivity_factor` | `RadarReflectivityFactor` | dBZ | CF standard name table; FMH-11 Part B (2005), glossary |
 | differential reflectivity | the ratio of the two reflectivity factors, Z_dr, or its level in decibels, Z_DR | polarimetric radar | `DifferentialReflectivity`, in either unit | 1, dB | JPOLE report (2003), p. 14 |
 | attenuation, specific attenuation | decibels per length, the decimal logarithm of a ratio of powers; the extinction coefficient takes the natural one, 0.230 times as large in the same unit of length | radio propagation, ITU-R P.838 | `SpecificAttenuationByRain` | dB/km | ITU-R P.838-3 (2005) |
+| visibility | range of a black object against the horizon sky for a contrast of 0.02, 3.91 over the extinction coefficient | numerical weather prediction, optical links | `Visibility` | m | IFS CY50R1, Part IV, eq. 3.156; ITU-R P.1814-1 (2025), eq. 7 |
+| visibility, meteorological optical range (MOR) | path that leaves 5 % of the luminous flux, 3.00 over the extinction coefficient; the visibility for 0.02 is 1.31 times as long | meteorology, SYNOP | `MeteorologicalOpticalRange` | m | WMO-No. 8 (2024), Volume I, eq. 9.6 |
+| visibility (for aeronautical purposes) | in one direction, the greater of the range of a black object and of that of a light of about 1000 cd | aviation | `AeronauticalVisibility` | m | WMO-No. 8 (2024), Volume III, 2.3.1 |
+| prevailing visibility | the greatest value reached within at least half the horizon circle, or half the surface of the aerodrome: a median over the directions, neither their maximum nor their mean (8 km for 10 km over 90°, 8 km over 100° and 3 km over 170°) | aviation, METAR; surface observations in the United States | none | m | WMO-No. 8 (2024), Volume III, 2.3.2; FMH-1 (2019), 6.4.4 |
+| minimum visibility | the shortest of the directions: that of a SYNOP, with national exceptions, and of the METARs of France until 1 November 2005; a METAR adds it to the prevailing one under conditions | meteorology, SYNOP; aviation | none | m | WMO-No. 306 (2019), Volume I.1, FM 12; Météo-France, aviation guide (2006) |
+| runway visual range (RVR) | range at which a pilot sees the markings or the lights of the runway; it depends on the lights and on the background | aviation | `RunwayVisualRange` | m | WMO-No. 8 (2024), Volume III, 2.4 |
 | rain rate, rainfall intensity | depth of water per unit of time, 1 mm/h for 1 kg m⁻² h⁻¹; CF has both the rate and the mass flux, `rainfall_flux` | meteorology, hydrology | `RainfallRate` | mm/h | CF standard name table |
 | mean diameter (of raindrops) | weighted by the mass, D_m, or the diameter that halves the water, D₀; 9 % apart for an exponential distribution | cloud physics, radar | `RaindropMassWeightedMeanDiameter`, `RaindropMedianVolumeDiameter` | mm | Steiner et al. (2004), eq. 9 and 10 |
 | VIL, vertically integrated liquid | rain water of a column, from the reflectivity of a radar; not the liquid water path of a cloud, whose droplets such a radar does not see | radar meteorology | `VerticallyIntegratedLiquid` | kg/m² | Stumpf et al. (2004), eq. 1 |
@@ -499,6 +506,25 @@ radiation, sensible and latent heat fluxes, all positive downward; and
 the net flux at the top of the atmosphere is the absorption by the
 atmosphere plus the net flux at the surface. A kinematic heat flux
 changes sign before it joins them.
+
+## Reading images described in STAC
+
+STAC (SpatioTemporal Asset Catalog) describes images and their files: it
+names no quantity, and refers to UCUM or UDUNITS-2 for units and to CF for
+the names of variables. nomogram takes from it the common names of the
+spectral bands (`Variable.band`). The fields below feed its formulas once
+converted; they have no persistent IRI, hence no `ExternalMatch`.
+
+| STAC field | nomogram | Conversion |
+|---|---|---|
+| `eo:common_name` | `Variable.band` | none: the same names |
+| `view:sun_elevation` | `TrueZenithAngle` or `ApparentZenithAngle`, as the producer computes it | 90° minus the elevation |
+| `view:sun_azimuth` | `AzimuthOfCelestialBody` | none: from true north, clockwise |
+| `view:incidence_angle` | `ViewZenithAngle` | none: at the ground, from the vertical to the satellite; not `IncidenceAngle`, between the Sun and a tilted surface |
+| `view:off_nadir` | none | the angle at the satellite, smaller than `ViewZenithAngle` because the Earth is round |
+| `view:azimuth` | `Azimuth` | check the direction in the data: from the scene to the satellite, as CF `sensor_azimuth_angle`, or the reverse, 180° away |
+| `eo:cloud_cover` | `CloudAreaFraction`, over the scene | divide by 100 |
+| `raster:scale`, `raster:offset` | the gain and the bias of a radiance or of a reflectance, as the file holds one or the other | value = scale × number + offset: the offset is added after the scale, unlike `DigitalNumberOffset` |
 
 ## Physical assumptions
 
@@ -799,6 +825,9 @@ qualifier P9758 *symbol represents*).
   <https://docs.sympy.org/latest/explanation/glossary.html>.
 - SymPy 1.14, *Solve an Equation Algebraically*,
   <https://docs.sympy.org/latest/guides/solving/solve-equation-algebraically.html>.
+- STAC, version 1.1.0, <https://github.com/radiantearth/stac-spec>
+  (Apache-2.0), and its extensions `eo` 2.0.0, `view` 1.1.0 and `raster`
+  2.0.0, <https://github.com/stac-extensions>, read on 31 December 2026.
 - CF standard name table, version 96,
   <https://cfconventions.org/Data/cf-standard-names/96/build/cf-standard-name-table.html>.
 - NIST, *Digital Library of Mathematical Functions*, § 1.4, *Calculus of

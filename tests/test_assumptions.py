@@ -607,3 +607,25 @@ def test_the_number_of_drops_of_a_class_supposes_a_narrow_class() -> None:
     assert narrow == {
         key for key in CATALOG.formulations if key.endswith("_number_in_class")
     }
+
+
+def test_the_gamma_distribution_links_rain_and_optical_links() -> None:
+    found = {
+        f.key for f in CATALOG.search(assumption="gamma_size_distribution").formulations
+    }
+    assert {
+        "steiner2004_median_volume_diameter",
+        "itu_r_p1814_attenuation_by_rain_mu_0",
+    } <= found
+
+
+def test_the_laws_of_visibility_suppose_a_uniform_extinction() -> None:
+    found = {
+        f.key
+        for f in CATALOG.search(assumption="homogeneous_extinction_path").formulations
+    }
+    assert {
+        "wmo2024_meteorological_optical_range",
+        "koschmieder1924_apparent_contrast",
+        "allard1876_illuminance",
+    } <= found

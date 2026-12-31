@@ -41,6 +41,7 @@ __all__ = [
     "CONSTANTS",
     "FUNCTIONS",
     "LATEX_COMMANDS",
+    "MAXIMUM",
     "MAX_SOURCE_LENGTH",
     "PIECEWISE",
     "ExpressionError",
@@ -78,6 +79,10 @@ CONSTANTS: Mapping[str, Any] = MappingProxyType({"pi": sympy.pi})
 #: Name of the piecewise definition, ``piecewise((expr, condition), ...)``;
 #: reserved like the functions.
 PIECEWISE = "piecewise"
+
+#: Name of the largest of several values, ``max(a, b, ...)``; reserved like
+#: the functions. NaN where one of them is.
+MAXIMUM = "max"
 
 
 class Piecewise(sympy.Piecewise):  # type: ignore[misc]
@@ -178,6 +183,9 @@ LATEX_COMMANDS: frozenset[str] = frozenset(
         # The hyperbolic tangent (in the lists of MathJax, base package,
         # KaTeX and mathtext on 2026-11-04).
         r"\tanh",
+        # The largest of several values (in the lists of MathJax, base
+        # package, and KaTeX on 2026-12-30; parsed by mathtext).
+        r"\max",
         r"\frac",
         r"\sqrt",
         r"\left",
@@ -315,7 +323,8 @@ def parse_expression(
     Allowed: numbers, the declared names, the constants of
     :data:`CONSTANTS`, ``+ - * / **``, unary ``-`` and ``+``, parentheses,
     calls to the functions of :data:`FUNCTIONS` with exactly one
-    positional argument, and a piecewise definition,
+    positional argument, the largest of two values or more,
+    ``max(a, b, ...)``, and a piecewise definition,
     ``piecewise((expr, condition), ...)``, whose conditions are
     comparisons (``<``, ``<=``, ``>``, ``>=``), possibly chained in one
     direction (``T_ice < T <= T_0``). Everything else (attributes,
@@ -359,7 +368,9 @@ def parse_expression(
         raise ExpressionError(msg)
     allowed = frozenset(names)
     for name in allowed:
-        reserved = name in FUNCTIONS or name in CONSTANTS or name == PIECEWISE
+        reserved = (
+            name in FUNCTIONS or name in CONSTANTS or name in (PIECEWISE, MAXIMUM)
+        )
         if not name.isidentifier() or reserved:
             msg = f"invalid or reserved name: {name!r}"
             raise ExpressionError(msg)
@@ -443,8 +454,10 @@ def _build(node: ast.AST, symbols: Mapping[str, Any], number: Any) -> Any:
     if isinstance(node, ast.Call):
         if isinstance(node.func, ast.Name) and node.func.id == PIECEWISE:
             return _piecewise(node, symbols, number)
+        if isinstance(node.func, ast.Name) and node.func.id == MAXIMUM:
+            return _maximum(node, symbols, number)
         if not isinstance(node.func, ast.Name) or node.func.id not in FUNCTIONS:
-            allowed = sorted(FUNCTIONS) + [PIECEWISE]
+            allowed = sorted([*FUNCTIONS, MAXIMUM]) + [PIECEWISE]
             msg = "only calls to " + ", ".join(allowed) + " are allowed"
             raise ExpressionError(msg)
         if node.keywords or len(node.args) != 1:
@@ -459,6 +472,19 @@ def _build(node: ast.AST, symbols: Mapping[str, Any], number: Any) -> Any:
         raise ExpressionError(msg)
     msg = f"unsupported syntax: {type(node).__name__}"
     raise ExpressionError(msg)
+
+
+def _maximum(node: ast.Call, symbols: Mapping[str, Any], number: Any) -> Any:
+    """The largest of several values, which SymPy keeps in an order of its own."""
+    if node.keywords or len(node.args) < 2:
+        msg = f"{MAXIMUM}() takes two positional arguments or more"
+        raise ExpressionError(msg)
+    values = [_build(argument, symbols, number) for argument in node.args]
+    try:
+        return sympy.Max(*values)
+    except ValueError:
+        msg = f"{MAXIMUM}() compares real values"
+        raise ExpressionError(msg) from None
 
 
 def _piecewise(node: ast.Call, symbols: Mapping[str, Any], number: Any) -> Any:
@@ -659,18 +685,27 @@ def _opaque(
 
 
 def _variants(expr: Any) -> list[Any]:
-    """The expression with each piecewise definition replaced by each branch.
+    """The expression with each piecewise definition replaced by each branch,
+    and each ``max`` by each of its values but 0, which has every unit.
 
     For a check that needs one expression per branch (the units of a
     quantity equation, which pint evaluates).
     """
     node = next(
-        (n for n in sympy.preorder_traversal(expr) if isinstance(n, sympy.Piecewise)),
+        (
+            n
+            for n in sympy.preorder_traversal(expr)
+            if isinstance(n, (sympy.Piecewise, sympy.Max))
+        ),
         None,
     )
     if node is None:
         return [expr]
-    return [v for e, _ in node.args for v in _variants(expr.xreplace({node: e}))]
+    if isinstance(node, sympy.Max):
+        values = [e for e in node.args if not e.is_zero]
+    else:
+        values = [e for e, _ in node.args]
+    return [v for e in values for v in _variants(expr.xreplace({node: e}))]
 
 
 def _relations(expr: Any) -> list[Any]:
