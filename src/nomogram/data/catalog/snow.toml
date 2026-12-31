@@ -1,0 +1,383 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Snow: the part of the precipitation that falls as snow, the density and
+# the water of the snow on the ground, and its melt.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "snow"
+label = "Snow: rain or snow, water equivalent and melt"
+format = 2
+requires = ["rain", "evapotranspiration"]
+keywords = ["snowpack", "snowfall", "snowmelt", "precipitation phase", "snow water equivalent", "SWE"]
+
+# --- References -------------------------------------------------------
+
+[references.usace1998_em_1110_2_1406]
+authors = "U.S. Army Corps of Engineers"
+year = 1998
+title = "Runoff from Snowmelt"
+container = "Engineer Manual 1110-2-1406"
+status = "verified"
+note = "Pages 5-6, 5-7, 5-14, 6-1, 10-2 and E-1 read, those with equations on the page images. Approved for public release."
+
+[references.jennings_molotch2019]
+authors = "Jennings, K. S.; Molotch, N. P."
+year = 2019
+title = "The sensitivity of modeled snow accumulation and melt to precipitation phase methods across a climatic gradient"
+container = "Hydrology and Earth System Sciences 23, 3765-3786"
+doi = "10.5194/hess-23-3765-2019"
+status = "verified"
+note = "Page 3769 read on the page image."
+
+[references.vionnet2012]
+authors = "Vionnet, V.; Brun, E.; Morin, S.; Boone, A.; Faroux, S.; Le Moigne, P.; Martin, E.; Willemet, J.-M."
+year = 2012
+title = "The detailed snowpack scheme Crocus and its implementation in SURFEX v7.2"
+container = "Geoscientific Model Development 5, 773-791"
+doi = "10.5194/gmd-5-773-2012"
+status = "verified"
+note = "Pages 776 and 777 read on the page images."
+
+[references.hill2019]
+authors = "Hill, D. F.; Burakowski, E. A.; Crumley, R. L.; Keon, J.; Hu, J. M.; Arendt, A. A.; Wikstrom Jones, K.; Wolken, G. J."
+year = 2019
+title = "Converting snow depth to snow water equivalent using climatological variables"
+container = "The Cryosphere 13, 1767-1784"
+doi = "10.5194/tc-13-1767-2019"
+status = "verified"
+note = "Pages 1772 to 1775 read, the equations on the page images."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.SnowfallDepth]
+label = "Snowfall Depth, as Water"
+specialization_of = "PrecipitationDepth"
+description = "Depth of liquid water of the snow that falls over a stated time, once melted. Not the thickness of the fresh snow."
+cf_standard_names = [{ name = "lwe_thickness_of_snowfall_amount", relation = "exact", verified = 2026-12-31 }]
+
+[kinds.SnowfallProbability]
+label = "Probability that the Precipitation Is Snow"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A probability." }
+description = "Probability that the precipitation that falls at the time is snow rather than rain."
+
+[kinds.AllRainTemperature]
+label = "Air Temperature above Which All Precipitation Is Rain"
+specialization_of = "CelsiusTemperature"
+description = "Upper end of the range of temperature where rain and snow share the precipitation."
+
+[kinds.AllSnowTemperature]
+label = "Air Temperature below Which All Precipitation Is Snow"
+specialization_of = "CelsiusTemperature"
+description = "Lower end of the range of temperature where rain and snow share the precipitation."
+
+[kinds.SnowDepth]
+label = "Snow Depth"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A thickness." }
+description = "Thickness of the snow on the ground."
+cf_standard_names = [{ name = "surface_snow_thickness", relation = "exact", verified = 2026-12-31 }]
+
+[kinds.SnowWaterEquivalent]
+label = "Snow Water Equivalent"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth of water." }
+description = "Depth of the liquid water that the snow on the ground would give once melted."
+cf_standard_names = [{ name = "lwe_thickness_of_surface_snow_amount", relation = "exact", verified = 2026-12-31 }]
+
+[kinds.SnowDensity]
+label = "Density of the Snow on the Ground"
+specialization_of = "Density"
+bounds = { low = 0, high = inf, unit = "KiloGM-PER-M3", criterion = "A mass over a volume." }
+description = "Mass of the snow on the ground over its volume, mean over its thickness; often given as a percentage of the density of the water."
+cf_standard_names = [{ name = "surface_snow_density", relation = "exact", verified = 2026-12-31 }]
+
+[kinds.FreshSnowDensity]
+label = "Density of the Fresh Snow"
+specialization_of = "Density"
+bounds = { low = 0, high = inf, unit = "KiloGM-PER-M3", criterion = "A mass over a volume." }
+description = "Mass over volume of the snow that has just fallen, before it settles."
+
+[kinds.SnowmeltRate]
+label = "Snowmelt Rate"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "Water that leaves the snow." }
+description = "Depth of water per time that the snow on the ground gives by melting, as long as some is left."
+
+[kinds.SnowmeltBaseTemperature]
+label = "Base Temperature of the Snowmelt"
+specialization_of = "CelsiusTemperature"
+description = "Air temperature above which the snow melts, in a temperature index method; it depends on the temperature taken as the index."
+
+[kinds.DegreeDayFactor]
+label = "Degree-Day Factor of the Snowmelt"
+specialization_of = "TemperatureBasedVelocity"
+description = "Depth of water that melts per day and per degree of the air above the base temperature."
+
+[kinds.BasinWindCoefficient]
+label = "Exposure of a Basin to the Wind"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "1 for a plain without forest, less elsewhere." }
+description = "Mean exposure of the snow of a basin to the wind, for its relief and its forest."
+
+[kinds.DayOfWaterYear]
+label = "Day of the Water Year"
+specialization_of = "Count"
+bounds = { low = 0, high = 366, unit = "UNITLESS", criterion = "The days of a year, counted from its start." }
+description = "Number of days since the start of the water year, 1 October. Not the day of the calendar year."
+
+[kinds.WinterPrecipitationNormal]
+label = "Normal Winter Precipitation"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth of water." }
+description = "Precipitation of December, January and February, averaged over many years."
+
+[kinds.AnnualTemperatureRange]
+label = "Annual Range of the Temperature"
+specialization_of = "TemperatureDifference"
+description = "Mean temperature of the warmest month minus that of the coldest month."
+
+# --- Rain or snow -----------------------------------------------------
+
+[formulations.usgs_monthly_snowfall]
+label = "Monthly snowfall from the precipitation and the temperature (USGS water-balance model)"
+expression = "piecewise((P, T <= T_snow), (P * (T_rain - T) / (T_rain - T_snow), T_snow < T < T_rain), (0, T >= T_rain))"
+fixed_units = true
+note = "The source takes 3.3 degC for T_rain and, for T_snow, -10 degC below 1000 m and -1 degC above, for the conterminous United States and monthly means. The rest of the precipitation is rain."
+output = { identifier = "P_snow", kind = "SnowfallDepth", unit = "MilliM", description = "Precipitation of the month that falls as snow" }
+inputs = [
+  { identifier = "P", kind = "PrecipitationDepth", unit = "MilliM", description = "Precipitation of the month" },
+  { identifier = "T", kind = "MonthlyMeanTemperature", unit = "DEG_C", description = "Mean air temperature of the month", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "T_rain", kind = "AllRainTemperature", unit = "DEG_C", description = "Temperature above which all is rain", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "T_snow", kind = "AllSnowTemperature", unit = "DEG_C", description = "Temperature below which all is snow", scale = "its90", scale_basis = "inferred-from-date" },
+]
+keywords = ["precipitation phase", "rain-snow threshold"]
+
+[[formulations.usgs_monthly_snowfall.domains]]
+at_least = { T_rain = "T_snow" }
+criterion = "The rain takes over from the snow as the air gets warmer."
+
+[[formulations.usgs_monthly_snowfall.citations]]
+reference = "mccabe_markstrom2007"
+equation = "1"
+note = "Page 1."
+notation = { P_snow = 'P_{\mathrm{snow}}', T_rain = 'T_{\mathrm{rain}}', T_snow = 'T_{\mathrm{snow}}' }
+
+[formulations.jennings2019_snow_probability]
+label = "Probability of snow from the temperature and the humidity"
+expression = "1 / (1 + exp(a + b * T_a + c * RH))"
+fixed_units = true
+note = "The source counts the precipitation as snow from a probability of 0.5."
+output = { identifier = "p_snow", kind = "SnowfallProbability", unit = "UNITLESS", description = "Probability of snow" }
+inputs = [
+  { identifier = "T_a", kind = "CelsiusTemperature", unit = "DEG_C", description = "Air temperature", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "RH", kind = "RelativeHumidity", unit = "PERCENT", description = "Relative humidity" },
+]
+coefficients = { a = -10.04, b = 1.41, c = 0.09 }
+keywords = ["precipitation phase", "logistic regression", "rain-snow threshold"]
+
+[[formulations.jennings2019_snow_probability.citations]]
+reference = "jennings_molotch2019"
+equation = "1"
+note = "Page 3769, after Jennings et al. (2018)."
+notation = { p_snow = 'p_{\mathrm{snow}}', T_a = 'T_{\mathrm{a}}', RH = '\mathrm{RH}' }
+
+[formulations.jennings2019_snow_probability_with_pressure]
+label = "Probability of snow from the temperature, the humidity and the pressure"
+expression = "1 / (1 + exp(a + b * T_a + c * RH + d * P_s))"
+fixed_units = true
+note = "The source counts the precipitation as snow from a probability of 0.5. The page does not give the unit of the pressure: the kilopascal is that of programs which use the formula, and the only one that gives values near those of the formula without the pressure."
+output = { identifier = "p_snow", kind = "SnowfallProbability", unit = "UNITLESS", description = "Probability of snow" }
+inputs = [
+  { identifier = "T_a", kind = "CelsiusTemperature", unit = "DEG_C", description = "Air temperature", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "RH", kind = "RelativeHumidity", unit = "PERCENT", description = "Relative humidity" },
+  { identifier = "P_s", kind = "SurfaceAirPressure", unit = "KiloPA", description = "Surface air pressure" },
+]
+coefficients = { a = -12.8, b = 1.41, c = 0.09, d = 0.03 }
+keywords = ["precipitation phase", "logistic regression", "rain-snow threshold"]
+
+[[formulations.jennings2019_snow_probability_with_pressure.citations]]
+reference = "jennings_molotch2019"
+equation = "2"
+note = "Page 3769, after Jennings et al. (2018)."
+notation = { p_snow = 'p_{\mathrm{snow}}', T_a = 'T_{\mathrm{a}}', RH = '\mathrm{RH}', P_s = 'P_{\mathrm{s}}' }
+
+# --- Density and water ------------------------------------------------
+
+[formulations.crocus_fresh_snow_density]
+label = "Density of the fresh snow from the temperature and the wind (Crocus)"
+expression = "max(rho_min, a + b * T_a + c * sqrt(U))"
+fixed_units = true
+note = "The sources write T_a - T_fus, the temperature above the melting point of the water, which is the Celsius temperature here."
+output = { identifier = "rho_new", kind = "FreshSnowDensity", unit = "KiloGM-PER-M3", description = "Density of the fresh snow" }
+inputs = [
+  { identifier = "T_a", kind = "CelsiusTemperature", unit = "DEG_C", description = "Air temperature", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "U", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed" },
+]
+coefficients = { rho_min = 50, a = 109, b = 6, c = 26 }
+keywords = ["new snow", "SURFEX", "snowpack model"]
+assumptions = [
+  { text = "The coefficients, from the Col de Porte in the French Alps, hold elsewhere.", names = ["regional_fit"], status = "deduced" },
+]
+
+[[formulations.crocus_fresh_snow_density.citations]]
+reference = "vionnet2012"
+equation = "1"
+note = "Page 776; the coefficients and the least density p. 777, from a study of Pahaut (1976) at the Col de Porte, 1325 m high."
+notation = { rho_new = '\rho_{\mathrm{new}}', T_a = '(T_a - T_{\mathrm{fus}})', a = 'a_\rho', b = 'b_\rho', c = 'c_\rho', rho_min = '\rho_{\mathrm{min}}' }
+
+[[formulations.crocus_fresh_snow_density.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.46"
+note = "Page 174. The source also keeps the density of the snow below 500 kg/m3."
+notation = { rho_new = '\rho_{\mathrm{new}}', T_a = '(T_{\mathrm{air}} - T_{\mathrm{f}})', U = 'V_a', a = 'a_{\mathrm{sn}}', b = 'b_{\mathrm{sn}}', c = 'c_{\mathrm{sn}}', rho_min = '\rho_{\mathrm{min}}' }
+
+[formulations.snow_water_equivalent]
+label = "Snow water equivalent from the depth and the density"
+expression = "rho_s * h / rho_w"
+fixed_units = false
+output = { identifier = "SWE", kind = "SnowWaterEquivalent", unit = "MilliM", description = "Snow water equivalent" }
+inputs = [
+  { identifier = "h", kind = "SnowDepth", unit = "M", description = "Snow depth" },
+  { identifier = "rho_s", kind = "SnowDensity", unit = "KiloGM-PER-M3", description = "Density of the snow, mean over its depth" },
+]
+coefficients = { rho_w = 1000 }
+
+[[formulations.snow_water_equivalent.citations]]
+reference = "usace1998_em_1110_2_1406"
+note = "Used in words on p. 10-2; the density of the water p. 5-6."
+units = { rho_w = "KiloGM-PER-M3" }
+
+[formulations.hill2019_snow_water_equivalent_from_depth]
+label = "Snow water equivalent from the depth alone (Hill et al. 2019)"
+expression = "A * h ** a_1"
+fixed_units = true
+note = "The same depth holds more water in spring than in autumn, which this formula does not tell."
+output = { identifier = "SWE", kind = "SnowWaterEquivalent", unit = "MilliM", description = "Snow water equivalent" }
+inputs = [
+  { identifier = "h", kind = "SnowDepth", unit = "MilliM", description = "Snow depth" },
+]
+coefficients = { A = 0.146, a_1 = 1.102 }
+assumptions = [
+  { text = "The snow is like that of the stations of the western United States, Alaska and British Columbia.", names = ["regional_fit"], status = "deduced" },
+]
+
+[[formulations.hill2019_snow_water_equivalent_from_depth.citations]]
+reference = "hill2019"
+equation = "1"
+note = "Page 1773."
+notation = { SWE = '\mathrm{SWE}' }
+accuracy = "Root-mean-square error of 102 mm and bias of -19.5 mm on the stations kept for the validation (table 2, p. 1775)."
+
+[formulations.hill2019_snow_water_equivalent_from_climate]
+label = "Snow water equivalent from the depth, the date and the climate (Hill et al. 2019)"
+expression = "A * h ** a_1 * P_w ** a_2 * TD ** a_3 * D ** a_4 * (1 - tanh(0.01 * (D - D_c))) / 2 + B * h ** b_1 * P_w ** b_2 * TD ** b_3 * D ** b_4 * (1 + tanh(0.01 * (D - D_c))) / 2"
+fixed_units = true
+note = "The first term is that of the snow that builds up, the second that of the snow that melts; they weigh as much on day 180 of the water year."
+output = { identifier = "SWE", kind = "SnowWaterEquivalent", unit = "MilliM", description = "Snow water equivalent" }
+inputs = [
+  { identifier = "h", kind = "SnowDepth", unit = "MilliM", description = "Snow depth" },
+  { identifier = "P_w", kind = "WinterPrecipitationNormal", unit = "MilliM", description = "Normal precipitation of December, January and February" },
+  { identifier = "TD", kind = "AnnualTemperatureRange", unit = "K", description = "Mean temperature of the warmest month minus that of the coldest" },
+  { identifier = "D", kind = "DayOfWaterYear", unit = "UNITLESS", description = "Days since 1 October" },
+]
+coefficients = { A = 0.0533, a_1 = 0.9480, a_2 = 0.1701, a_3 = -0.1314, a_4 = 0.2922, B = 0.0481, b_1 = 1.0395, b_2 = 0.1699, b_3 = -0.0461, b_4 = 0.1804, D_c = 180 }
+assumptions = [
+  { text = "The snow is like that of the stations of the western United States, Alaska and British Columbia.", names = ["regional_fit"], status = "deduced" },
+]
+
+[[formulations.hill2019_snow_water_equivalent_from_climate.domains]]
+bounds = { TD = [0, inf] }
+criterion = "The formula divides by a power of the range."
+excluded = { TD = "low" }
+
+[[formulations.hill2019_snow_water_equivalent_from_climate.citations]]
+reference = "hill2019"
+equation = "5, 7, 8"
+note = "Page 1774; the coefficients p. 1775, the day 180 p. 1774."
+notation = { SWE = '\mathrm{SWE}', P_w = '\mathrm{PPTWT}', TD = '\mathrm{TD}', D = '\mathrm{DOY}', D_c = '\mathrm{DOY}^*' }
+accuracy = "Root-mean-square error of 59 mm and bias of -1.2 mm on the stations kept for the validation (table 2, p. 1775)."
+
+# --- Melt -------------------------------------------------------------
+
+[formulations.degree_day_snowmelt]
+label = "Snowmelt from the temperature, degree-day method"
+expression = "piecewise((0, T_a <= T_b), (C_m * (T_a - T_b), T_a > T_b))"
+fixed_units = true
+note = "The source writes the product alone; the melt is zero below the base temperature. The source gives factors of 1.8 to 3.7 mm per degree and a base temperature near 0 degC, up to 4.44 degC with the highest temperature of the day. The melt stops when no snow is left, which the formula does not know."
+output = { identifier = "M", kind = "SnowmeltRate", unit = "MilliM-PER-DAY", description = "Snowmelt" }
+inputs = [
+  { identifier = "C_m", kind = "DegreeDayFactor", unit = "MilliM-PER-DAY-K", description = "Degree-day factor, also called melt-rate coefficient" },
+  { identifier = "T_a", kind = "CelsiusTemperature", unit = "DEG_C", description = "Air temperature taken as the index", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "T_b", kind = "SnowmeltBaseTemperature", unit = "DEG_C", description = "Base temperature", scale = "its90", scale_basis = "inferred-from-date" },
+]
+keywords = ["temperature index", "degree-day", "melt-rate coefficient"]
+assumptions = [
+  { text = "The snow is ripe: its whole depth is at 0 degC and holds all the water it can.", status = "deduced" },
+]
+
+[[formulations.degree_day_snowmelt.citations]]
+reference = "usace1998_em_1110_2_1406"
+equation = "6-1"
+note = "Page 6-1, for a period of the length of the time step."
+notation = { M = 'M_s' }
+
+[formulations.usace1998_rain_on_snow_melt_open]
+label = "Snowmelt during rain, open or partly forested basin (US Army Corps of Engineers)"
+expression = "(a + b * k * 3.6 * v + c * P_r) * T_a + d"
+fixed_units = true
+note = "The metric version of the source, whose wind is in km/h: 3.6 v. The original (equation 5-19, p. 5-7) is in inches, degrees Fahrenheit and miles per hour; the two differ by up to 2 % in the example of p. 10-2, as its rounded temperatures. The melt is that of a day."
+output = { identifier = "M", kind = "SnowmeltRate", unit = "MilliM-PER-DAY", description = "Snowmelt" }
+inputs = [
+  { identifier = "T_a", kind = "CelsiusTemperature", unit = "DEG_C", description = "Mean temperature of the saturated air, 3 m high", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "v", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed 15 m high" },
+  { identifier = "k", kind = "BasinWindCoefficient", unit = "UNITLESS", description = "Exposure of the basin to the wind, from about 0.3 in a dense forest to 1 on a bare plain" },
+  { identifier = "P_r", kind = "RainfallRate", unit = "MilliM-PER-DAY", description = "Rain of the day" },
+]
+coefficients = { a = 1.33, b = 0.239, c = 0.0126, d = 2.3 }
+keywords = ["rain on snow", "flood"]
+
+[[formulations.usace1998_rain_on_snow_melt_open.domains]]
+bounds = { T_a = [0, inf] }
+criterion = "A colder air does not melt the snow."
+
+[[formulations.usace1998_rain_on_snow_melt_open.citations]]
+reference = "usace1998_em_1110_2_1406"
+equation = "E-2a"
+note = "Page E-1; the assumptions p. 5-7, for a cover of the forest below 60 % (table 5-1)."
+assumptions = [
+  "The air is saturated.",
+  "The rain is at the temperature of the air.",
+  "The solar radiation melts 1.27 mm a day and the heat of the ground 0.5 mm a day.",
+]
+
+[formulations.usace1998_rain_on_snow_melt_forest]
+label = "Snowmelt during rain, heavily forested basin (US Army Corps of Engineers)"
+expression = "(a + c * P_r) * T_a + d"
+fixed_units = true
+note = "The metric version of the source; the original (equation 5-20, p. 5-7) is in inches and degrees Fahrenheit. The melt is that of a day."
+output = { identifier = "M", kind = "SnowmeltRate", unit = "MilliM-PER-DAY", description = "Snowmelt" }
+inputs = [
+  { identifier = "T_a", kind = "CelsiusTemperature", unit = "DEG_C", description = "Mean temperature of the saturated air, 3 m high", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "P_r", kind = "RainfallRate", unit = "MilliM-PER-DAY", description = "Rain of the day" },
+]
+coefficients = { a = 3.38, c = 0.0126, d = 1.3 }
+keywords = ["rain on snow", "flood"]
+
+[[formulations.usace1998_rain_on_snow_melt_forest.domains]]
+bounds = { T_a = [0, inf] }
+criterion = "A colder air does not melt the snow."
+
+[[formulations.usace1998_rain_on_snow_melt_forest.citations]]
+reference = "usace1998_em_1110_2_1406"
+equation = "E-2b"
+note = "Page E-1; the assumptions p. 5-7, for a cover of the forest above 80 % (table 5-1)."
+assumptions = [
+  "The air is saturated.",
+  "The rain is at the temperature of the air.",
+  "The wind has no effect under the trees.",
+  "The solar radiation melts 0.76 mm a day.",
+]
