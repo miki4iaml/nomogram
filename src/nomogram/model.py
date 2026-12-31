@@ -1214,7 +1214,8 @@ def _beyond_kind(variable: Variable, values: Any, unit: str | None = None) -> An
 def _converted_bounds(
     low: float, high: float, unit: str, target: str
 ) -> tuple[float, float]:
-    """Bounds converted between units, offsets included (0 K is -273.15 degC)."""
+    """Bounds converted between units, offsets included (0 K is -273.15 degC);
+    0 mm^6/m^3 is -inf dBZ."""
     units = semantic_catalog().units
     source, to = units[unit].pint, units[target].pint
     ends = []
@@ -1222,7 +1223,8 @@ def _converted_bounds(
         if math.isinf(end):
             ends.append(end)
         else:
-            ends.append(float(Q_(end, source).to(to).magnitude))
+            with np.errstate(divide="ignore"):
+                ends.append(float(Q_(end, source).to(to).magnitude))
     return ends[0], ends[1]
 
 
@@ -2443,7 +2445,9 @@ class Formulation:
             different units, a comparison joins two units of one dimension
             (a bound in Pa for an input in hPa), or a sum adds terms in two
             units of one dimension: the numeric function adds the numbers,
-            and 1500 Pa + 15 hPa would give 1515 Pa.
+            and 1500 Pa + 15 hPa would give 1515 Pa. Also if the
+            expression gives a value no factor brings into the output unit:
+            degC for an output in K, mm^6/m^3 for one in dBZ.
         """
         if self.fixed_units:
             return 1.0
@@ -2484,10 +2488,21 @@ class Formulation:
         ]
         if not variants:
             return 1.0
-        factors = {
-            float(Q_(1.0, unit_of(variant)).to(target).magnitude)
-            for variant in variants
-        }
+        found = [unit_of(variant) for variant in variants]
+        from nomogram.units import is_offset_unit, ureg
+
+        for unit in found:
+            if (is_offset_unit(unit) or is_offset_unit(target)) and not _same_unit(
+                unit, target
+            ):
+                # No factor brings degC into K, nor mm^6/m^3 into dBZ.
+                msg = (
+                    f"{self.key}: the expression gives {unit:~P}, the output is in "
+                    f"{ureg.Unit(target):~P}, and no factor converts one into the other: "
+                    "write the output in the unit of the expression"
+                )
+                raise DimensionError(msg)
+        factors = {float(Q_(1.0, unit).to(target).magnitude) for unit in found}
         if len(factors) > 1:
             msg = (
                 f"{self.key}: the branches of its piecewise definition give "

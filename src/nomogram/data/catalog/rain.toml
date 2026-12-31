@@ -491,7 +491,7 @@ notation = { dD = '\delta D', N_0 = 'N_0' }
 [[formulations.marshall_palmer1948_number_in_class.citations]]
 reference = "fmh11_part_b"
 equation = "5-1"
-note = "Page 5-2."
+note = "Page 5-1."
 
 [formulations.marshall_palmer1948_rain_water_content]
 label = "Water content of the rain (Marshall and Palmer 1948)"
@@ -679,7 +679,7 @@ reference = "joss1968"
 label = "Number of raindrops in a class of diameters, gamma distribution in Benin (Moumouni et al. 2021)"
 expression = "kappa * R ** alpha * (D / (d_1 * R ** beta)) ** mu * exp(-lambda_ * D / (d_1 * R ** beta)) * dD"
 fixed_units = true
-note = "Tropical rain of the West African monsoon, measured at Djougou. kappa follows from mu and lambda (equation 20), computed by nomogram with the gamma function; d_1 is the 1 mm that makes the scaled diameter a number. The distribution gives back R with the fall speed 3.78 D^0.67."
+note = "Tropical rain of the West African monsoon, measured at Djougou. kappa follows from mu and lambda (equation 20), computed by nomogram with the gamma function; d_1 is the 1 mm that makes the scaled diameter a number. With the fall speed 3.78 D^0.67, the distribution gives back R within 1 % at 0.5 mm/h and 4 % at 100 mm/h, the printed exponents being rounded."
 output = { identifier = "n", kind = "RaindropNumberConcentrationInSizeClass", unit = "PER-M3", description = "Number of drops of the class per volume of air" }
 inputs = [
   { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
@@ -699,7 +699,7 @@ notation = { dD = '\delta D', lambda_ = '\lambda' }
 label = "Number of raindrops in a class of diameters, lognormal distribution in Benin (Moumouni et al. 2021)"
 expression = "chi * R ** alpha / (sqrt(2 * pi) * D / R ** beta * ln(sigma)) * exp(-ln(D / (theta * R ** beta)) ** 2 / (2 * ln(sigma) ** 2)) * dD"
 fixed_units = true
-note = "Tropical rain of the West African monsoon, measured at Djougou. chi follows from sigma and theta (equation 24), computed by nomogram. The distribution gives back R with the fall speed 3.78 D^0.67."
+note = "Tropical rain of the West African monsoon, measured at Djougou. chi follows from sigma and theta (equation 24), computed by nomogram. With the fall speed 3.78 D^0.67, the distribution gives back R within 1 % at 0.5 mm/h and 4 % at 100 mm/h, the printed exponents being rounded."
 output = { identifier = "n", kind = "RaindropNumberConcentrationInSizeClass", unit = "PER-M3", description = "Number of drops of the class per volume of air" }
 inputs = [
   { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
@@ -828,7 +828,7 @@ keywords = ["radar equation", "reflectivity", "received power"]
 [[formulations.fmh11_radar_equation.citations]]
 reference = "fmh11_part_b"
 equation = "5-3"
-note = "Page 5-3."
+note = "Page 5-2."
 notation = { P_r = '\overline{P_r}', tau = '\tau', theta = '\theta_{3\,\mathrm{dB}}', lamda = '\lambda', K_2 = '|K|^2' }
 
 [formulations.fmh11_maximum_unambiguous_range]

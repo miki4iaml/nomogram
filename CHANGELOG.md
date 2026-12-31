@@ -178,6 +178,12 @@ and this project adheres to
   not solve even where an input the loop does not read is NaN.
 - A condition that compares the same two values twice (`a < b < a`) is
   refused when the catalog is loaded.
+- A quantity equation whose expression gives a unit that no factor brings
+  into that of its output (degC for an output in K, mm⁶/m³ for one in dBZ)
+  is refused when the catalog is loaded; its values were converted as if
+  the units had one zero. No formulation of the catalog was in this case.
+- Newton's method follows a variable that an equation takes in a
+  logarithmic unit (dBZ) and another holds in a linear one.
 
 ## [0.12.0] - 2026-12-28
 
