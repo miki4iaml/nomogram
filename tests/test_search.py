@@ -280,6 +280,8 @@ def test_unit_finds_what_works_in_a_unit() -> None:
         "units.HectoPA",
         "units.KiloPA",
         "units.PA",
+        "units.PER-HectoPA",
+        "units.PER-PA",
     }
     assert not CATALOG.search(unit="furlong")
 

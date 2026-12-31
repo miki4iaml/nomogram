@@ -109,6 +109,7 @@ def test_kinds_of_vertical_coordinates() -> None:
     assert height.scale_type is ScaleType.INTERVAL
     assert height.cf_standard_names == ("geopotential_height",)
     lengths = {"M", "KiloM", "FT", "MilliM", "MicroM", "NanoM", "AU", "MI_N"}
+    lengths |= {"CentiM", "IN"}
     assert set(height.applicable_units) == lengths
     geopotential = kinds["Geopotential"]
     assert "M2-PER-SEC2" in geopotential.applicable_units
