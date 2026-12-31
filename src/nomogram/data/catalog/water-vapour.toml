@@ -1030,7 +1030,7 @@ keywords = ["saturation", "Clausius-Clapeyron"]
 reference = "ambaum2020"
 equation = "13"
 notation = { e_s = "e", Delta_c = '\left(c_{\mathrm{pl}} - c_{\mathrm{pv}}\right)' }
-assumptions = ["Water vapour as an ideal gas, so that c_pv is constant, which is 'only approximately valid' from 0 to 100 degC (p. 4254).", "The finite volume of the liquid water is ignored (section 4, p. 4256)."]
+assumptions = [{ text = "Water vapour as an ideal gas, so that c_pv is constant, which is 'only approximately valid' from 0 to 100 degC (p. 4254).", names = ["ideal_gas", "constant_gas_specific_heat"] }, { text = "The finite volume of the liquid water is ignored (section 4, p. 4256).", names = ["negligible_condensate_volume"] }]
 units = { e_s0 = "PA", T_0 = "K", Delta_c = "J-PER-KiloGM-K", L_0 = "J-PER-KiloGM", R_v = "J-PER-KiloGM-K" }
 
 [[formulations.ambaum2020.citations.domains]]
@@ -1078,7 +1078,7 @@ R_v = 461.52
 reference = "ambaum2020"
 equation = "17"
 notation = { e_i = 'e_{\mathrm{i}}', Delta_c = '\left(c_{\mathrm{pi}} - c_{\mathrm{pv}}\right)' }
-assumptions = ["The heat capacity of ice is taken as constant over the temperature range, 'quite a severe approximation' (p. 4256).", "The finite volume of the ice is ignored (section 4, p. 4256)."]
+assumptions = [{ text = "The heat capacity of ice is taken as constant over the temperature range, 'quite a severe approximation' (p. 4256).", names = ["constant_condensate_specific_heat"] }, { text = "The finite volume of the ice is ignored (section 4, p. 4256).", names = ["negligible_condensate_volume"] }]
 units = { e_i0 = "PA", T_0 = "K", Delta_c = "J-PER-KiloGM-K", R_v = "J-PER-KiloGM-K" }
 
 # Vaisala (2013), its conversion formulas: a simplified base-10 form, one
@@ -1419,6 +1419,38 @@ container = "Geoscientific Model Development, 5, 543-580"
 doi = "10.5194/gmd-5-543-2012"
 status = "verified"
 note = "Read in the copy of the publisher (CC BY 3.0): section 2.4 (equations 10 to 12, p. 547), section 2.13 (equations 59 to 62, p. 559), section 2.15 in part (equation 67, p. 560), appendix A3 (equations A1 and A2, p. 570) and appendix A5 (equations A5 to A19, p. 570-571). Equation A10, dimensionally inconsistent as printed (Pa2/K2 for the second derivative of a pressure in Pa/K2), is not entered."
+
+[references.iupac_goldbook_ideal_gas]
+authors = "IUPAC"
+title = "Compendium of Chemical Terminology (the Gold Book), ideal gas"
+doi = "10.1351/goldbook.I02935"
+status = "verified"
+
+[assumptions.ideal_gas]
+label = "Ideal gas"
+category = "idealization"
+definition = "The gas, or each gas of a mixture, follows p V = n R T."
+sources = [{ reference = "iupac_goldbook_ideal_gas", section = "I02935" }]
+keywords = ["perfect gas"]
+
+[assumptions.constant_gas_specific_heat]
+label = "Constant specific heat of the gas"
+category = "idealization"
+definition = "The specific heat of the gas, or of each gas of a mixture, does not depend on the temperature."
+sources = [{ reference = "wmo2024", section = "Annex 4.A, p. 195" }]
+
+[assumptions.constant_condensate_specific_heat]
+label = "Constant specific heat of the condensate"
+category = "approximation"
+definition = "The specific heat of the condensed water, liquid or ice as the text says, does not depend on the temperature."
+sources = [{ reference = "ambaum2020", section = "equation 4, p. 4253, and p. 4256" }]
+criterion = "The specific heat of ice goes from about 2.1 to 1.8 kJ kg-1 K-1 between 0 and -40 degC (Ambaum 2020, p. 4256)."
+
+[assumptions.negligible_condensate_volume]
+label = "Volume of the condensate neglected"
+category = "approximation"
+definition = "The specific volume of the condensed water, liquid or ice, is neglected beside that of the vapour or of the moist air."
+sources = [{ reference = "ambaum2020", section = "section 4, p. 4256" }, { reference = "murphy_koop2005", section = "p. 1540" }]
 
 [kinds.SaturationVapourPressureSlopeOverWater]
 label = "Slope of the Saturation Vapour Pressure over Water"

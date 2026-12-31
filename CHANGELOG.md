@@ -146,9 +146,19 @@ and this project adheres to
 - Logarithmic units: a reflectivity factor is taken and written in dBZ as
   well as in mm6/m3, a differential reflectivity in dB as well as a ratio;
   attenuations are in dB/km. `ureg` knows `dBZ`, defined as in MetPy.
+- Named assumptions: an assumption that several formulations share has an
+  entry in the section `assumptions` of the catalogue, with a definition,
+  its sources and the assumptions it implies (ideal gas, hydrostatic equilibrium,
+  constant flux layer...). `search(assumption="ideal_gas")` finds the
+  formulations under it, whatever the words of their sources; the legend
+  gives them, and `stats` counts the formulations that declare some.
 
 ### Changed
 
+- **Breaking:** `Citation.assumptions` holds `Assumption` objects, as
+  `Formulation.assumptions` does, and no longer texts: read their `text`.
+  In `Formulation.assumptions`, a deduced assumption may have names and no
+  text, which is then `None`.
 - **Breaking:** the physical validity domains of a formulation (an air mass
   only with the Sun above the horizon) always apply. `basis` is now
   `"all"`, the default, or `"physical"`, which leaves aside the domains the
@@ -173,6 +183,8 @@ and this project adheres to
 
 ### Fixed
 
+- A closed-form inverse and a derived profile function keep all the
+  assumptions of their source: those noted on it, or on its parts, were lost.
 - Newton's method no longer gives up on a system where a variable without a
   value is used only by an inactive piece of a piecewise definition.
 - The surface layer of COARE 3.6 is solved in dry air and in an exactly

@@ -46,7 +46,7 @@ from nomogram.semantics import SPECTRAL_BANDS
 
 if TYPE_CHECKING:
     from nomogram.catalog import Catalog
-    from nomogram.model import Variable
+    from nomogram.model import Assumption, Variable
     from nomogram.semantics import UnitDefinition
 
 __all__ = [
@@ -64,6 +64,7 @@ SECTIONS = (
     "formulations",
     "kinds",
     "references",
+    "assumptions",
     "constants",
     "notations",
     "trade_terms",
@@ -106,9 +107,12 @@ FIELDS: Mapping[str, str] = {
     "source": "a cited reference: key and authors",
     "equation": "the equation number of a citation, with source= in the same citation",
     "family": "the family the entry belongs to",
-    "keyword": "a keyword of a formulation or a family",
+    "keyword": "a keyword of a formulation, a family or a named assumption",
     "nature": "the nature of a formulation: definition or identity",
-    "assumption": "an assumption of a formulation, stated or noted",
+    "assumption": (
+        "an assumption of a formulation, stated or noted: its text, or the key, "
+        "label and keywords of its names and of those they imply"
+    ),
     "provenance": (
         "where a formulation comes from: cited (a source gives it), derived "
         "(by nomogram, from others) or uncited (written without a source)"
@@ -374,7 +378,7 @@ def _formulation(
         _matches_text(f.matches),
         f.nature.value if f.nature is not None else None,
         f.conditions,
-        *(a.text for a in f.assumptions),
+        *(_assumption_text(a) for a in f.assumptions),
     )
     inputs = tuple(_variable_words(catalog, f, v) for v in f.inputs)
     output = _variable_words(catalog, f, f.output)
@@ -427,13 +431,22 @@ def _formulation(
             "variable": (output, *inputs, *others),
             "keyword": tuple(words(k) for k in f.keywords),
             "nature": (words(f.nature.value),) if f.nature is not None else (),
-            "assumption": tuple(words(a.text) for a in f.assumptions),
+            "assumption": tuple(words(_assumption_text(a)) for a in f.assumptions),
             "provenance": _provenance(f),
             "implicit": (words("true" if f.implicit else "false"),),
         },
         kinds=(f.output.kind,),
         citations=citations,
         symbols=symbols,
+    )
+
+
+def _assumption_text(assumption: Assumption) -> str:
+    """An assumption with its names, and those they imply, as searched."""
+    names = {n.key: n for named in assumption.names for n in (named, *named.implied)}
+    return _join(
+        assumption.text,
+        *(_join(n.key, n.label, *n.keywords) for n in names.values()),
     )
 
 
@@ -497,6 +510,25 @@ def _records(catalog: Catalog) -> list[_Record]:
                 ),
                 {},
                 citations=_sourced(catalog, key),
+            )
+        )
+    for key, a in catalog.assumptions.items():
+        records.append(
+            _Record(
+                Entry("assumptions", key, a.label, a),
+                words(
+                    _join(
+                        key,
+                        a.label,
+                        a.category.value,
+                        a.definition,
+                        a.criterion,
+                        *a.keywords,
+                        _matches_text(a.matches),
+                    )
+                ),
+                {"keyword": tuple(words(k) for k in a.keywords)},
+                citations=_sourced(catalog, *(s.reference for s in a.sources)),
             )
         )
     for key, k in catalog.constants.items():

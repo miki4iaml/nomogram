@@ -1378,6 +1378,7 @@ def test_stats_counts_the_indicators_of_the_design_goals() -> None:
         "  inputs on a conventional scale with their scale recorded: 1 of 2",
         "  references checked against the source: 1 of 2",
         "  formulations derived by nomogram, which no source prints: 0 of 3",
+        "  formulations with an assumption declared (the others: not declared): 0 of 3",
         "5. Linked to shared vocabularies",
         "  quantity kinds used that are QUDT kinds or specialize one: 3 of 3",
         "  quantity kinds used that are provisional, pending a QUDT pull request: 0 of 3",

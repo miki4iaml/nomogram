@@ -743,7 +743,7 @@ def test_the_domain_states_the_regime_of_stability(key: str) -> None:
 def test_no_assumption_repeats_the_regime_of_stability() -> None:
     for key, formulation in CATALOG.formulations.items():
         for assumption in formulation.assumptions:
-            text = assumption.text.lower()
+            text = (assumption.text or "").lower()
             assert not text.startswith(("stable conditions", "unstable conditions")), (
                 key
             )

@@ -642,7 +642,7 @@ keywords = ["virtual temperature", "buoyancy", "condensate", "IFS"]
 [[formulations.ecmwf_ifs_virtual_temperature_condensates.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "12.7"
-assumptions = ["The specific volume of the condensed water phases neglected (text under 12.7)."]
+assumptions = [{ text = "The specific volume of the condensed water phases neglected (text under 12.7).", names = ["negligible_condensate_volume"] }]
 notation = { T_v = 'T_{\mathrm{v}}', q_l = 'q_l', q_i = 'q_{\mathrm{i}}', q_r = 'q_{\mathrm{r}}', q_s = 'q_{\mathrm{s}}', q_v = 'q_{\mathrm{v}}' }
 
 [formulations.ecmwf_ifs_total_water]

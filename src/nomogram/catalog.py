@@ -60,6 +60,8 @@ from nomogram.expression import (
 )
 from nomogram.model import (
     Assumption,
+    AssumptionCategory,
+    AssumptionSource,
     AssumptionStatus,
     Branch,
     Call,
@@ -75,6 +77,7 @@ from nomogram.model import (
     ExcludedEnd,
     Formulation,
     FormulationNature,
+    NamedAssumption,
     Notation,
     Part,
     PhysicalConstant,
@@ -135,6 +138,7 @@ __all__ = [
 _SECTIONS = (
     "kinds",
     "references",
+    "assumptions",
     "constants",
     "notations",
     "trade_terms",
@@ -222,12 +226,14 @@ class Catalog:
         By key.
     cross_checks : mapping of str to CrossCheck
         Values of formulations computed by other implementations, by key.
+    assumptions : mapping of str to NamedAssumption
+        Assumptions that formulations share, under one name, by key.
     systems : mapping of str to System
         Equations given by formulations, solved together, by key.
     links : mapping of str to tuple of str
         For each entry (``section.key``), the entries it refers to: kinds
         of its variables (those a composition takes from its parts
-        included), cited references, notations, constants, scales,
+        included), cited references, named assumptions, notations, constants, scales,
         units (of its variables, constants and declared coefficients; of
         a constant, of a scale), the formulations a composition, a
         relation, a cross-check or a system uses, the kinds a system
@@ -251,6 +257,9 @@ class Catalog:
         default_factory=lambda: MappingProxyType({})
     )
     systems: Mapping[str, System] = dataclasses.field(
+        default_factory=lambda: MappingProxyType({})
+    )
+    assumptions: Mapping[str, NamedAssumption] = dataclasses.field(
         default_factory=lambda: MappingProxyType({})
     )
     links: Mapping[str, tuple[str, ...]] = dataclasses.field(
@@ -676,9 +685,13 @@ def _pair(where: str, value: Any, expected: str) -> tuple[float, float]:
 
 
 def _matches(where: str, items: Any) -> tuple[ExternalMatch, ...]:
+    if items is not None and not isinstance(items, list):
+        msg = f"{where}.matches: expected a list of tables"
+        raise CatalogError(msg)
     result = []
     for i, item in enumerate(items or ()):
         f = _fields(f"{where}.matches[{i}]", item, ("target", "relation", "verified"))
+        _texts(f"{where}.matches[{i}].target", [f["target"]])
         if not isinstance(f["verified"], datetime.date):
             msg = f"{where}.matches[{i}].verified: expected a date (YYYY-MM-DD)"
             raise CatalogError(msg)
@@ -950,6 +963,19 @@ def _texts(where: str, items: Any) -> tuple[str, ...]:
     return tuple(items)
 
 
+def _check_implied(where: str, names: tuple[NamedAssumption, ...]) -> None:
+    """No assumption is named beside one that implies it."""
+    keys = {named.key for named in names}
+    for named in names:
+        for implied in named.implied:
+            if implied.key in keys:
+                msg = (
+                    f"{where}: {named.key} already implies {implied.key}; "
+                    f"name {named.key} alone"
+                )
+                raise CatalogError(msg)
+
+
 def _nature(where: str, value: Any) -> FormulationNature | None:
     """The nature of a formulation, if it is a definition or an identity."""
     if value is None:
@@ -1053,9 +1079,10 @@ class _Builder:
         self.definitions: dict[str, Any] = {}
         self.scales: dict[str, ConventionalScale] = {}
         self.notations: dict[str, Notation] = {}
+        self.named: dict[str, NamedAssumption] = {}
 
     def reference(self, where: str, key: Any) -> str:
-        if key not in self.references:
+        if not isinstance(key, str) or key not in self.references:
             msg = f"{where}: unknown reference {key!r}"
             raise CatalogError(msg)
         return str(key)
@@ -1270,6 +1297,68 @@ class _Builder:
                 note=f["note"],
                 matches=_matches(where, f["matches"]),
             )
+
+    def build_assumptions(self) -> None:
+        """The named assumptions, those one implies before it."""
+        tables = self.data["assumptions"]
+
+        def build(key: str, path: tuple[str, ...]) -> NamedAssumption:
+            if key in self.named:
+                return self.named[key]
+            where = f"assumptions.{key}"
+            if key in path:
+                cycle = " -> ".join((*path[path.index(key) :], key))
+                msg = f"{where}: implications form a cycle ({cycle})"
+                raise CatalogError(msg)
+            f = _fields(
+                where,
+                tables[key],
+                ("label", "category", "definition", "sources"),
+                ("implies", "criterion", "keywords", "matches"),
+            )
+            (label,) = _texts(f"{where}.label", [f["label"]])
+            (definition,) = _texts(f"{where}.definition", [f["definition"]])
+            if not isinstance(f["sources"], list) or not f["sources"]:
+                msg = f"{where}.sources: a definition names at least one source"
+                raise CatalogError(msg)
+            sources = []
+            for i, item in enumerate(f["sources"]):
+                w = f"{where}.sources[{i}]"
+                s = _fields(w, item, ("reference",), ("section",))
+                if s["section"] is not None:
+                    _texts(f"{w}.section", [s["section"]])
+                sources.append(
+                    AssumptionSource(
+                        self.reference(f"{w}.reference", s["reference"]), s["section"]
+                    )
+                )
+            if f["criterion"] is not None:
+                _texts(f"{where}.criterion", [f["criterion"]])
+            implies = _texts(f"{where}.implies", f["implies"])
+            for name in implies:
+                if name not in tables:
+                    msg = f"{where}.implies: unknown assumption {name!r}"
+                    raise CatalogError(msg)
+            if len(set(implies)) < len(implies):
+                msg = f"{where}.implies: an assumption named twice"
+                raise CatalogError(msg)
+            direct = tuple(build(name, (*path, key)) for name in implies)
+            _check_implied(f"{where}.implies", direct)
+            self.named[key] = NamedAssumption(
+                key=key,
+                label=label,
+                category=_enum(f"{where}.category", AssumptionCategory, f["category"]),
+                definition=definition,
+                sources=tuple(sources),
+                implies=direct,
+                criterion=f["criterion"],
+                keywords=_keywords(f"{where}.keywords", f["keywords"]),
+                matches=_matches(where, f["matches"]),
+            )
+            return self.named[key]
+
+        # In the order written, not that of the implications.
+        self.named = {key: build(key, ()) for key in tables}
 
     def build_constants(self) -> None:
         for key, table in self.data["constants"].items():
@@ -2138,10 +2227,49 @@ class _Builder:
                     scales=MappingProxyType(scales),
                     accuracy=f["accuracy"],
                     note=f["note"],
-                    assumptions=_texts(f"{w}.assumptions", f["assumptions"]),
+                    assumptions=self.stated(
+                        f"{w}.assumptions", f["assumptions"], reference
+                    ),
                 )
             )
         return tuple(result)
+
+    def names(self, where: str, items: Any) -> tuple[NamedAssumption, ...]:
+        """The named assumptions an assumption amounts to, by key."""
+        names = _texts(where, items)
+        for name in names:
+            if name not in self.named:
+                msg = f"{where}: unknown assumption {name!r}"
+                raise CatalogError(msg)
+        if len(set(names)) < len(names):
+            msg = f"{where}: an assumption named twice"
+            raise CatalogError(msg)
+        found = tuple(self.named[name] for name in names)
+        _check_implied(where, found)
+        return found
+
+    def stated(self, where: str, items: Any, reference: str) -> tuple[Assumption, ...]:
+        """Assumptions a source states: texts, or tables naming them too."""
+        if items is None:
+            return ()
+        if not isinstance(items, list):
+            msg = f"{where}: expected a list of texts or {{ text, names }} tables"
+            raise CatalogError(msg)
+        found = []
+        for i, item in enumerate(items):
+            w = f"{where}[{i}]"
+            table = item if isinstance(item, dict) else {"text": item}
+            f = _fields(w, table, ("text",), ("names",))
+            (text,) = _texts(f"{w}.text", [f["text"]])
+            found.append(
+                Assumption(
+                    text,
+                    AssumptionStatus.STATED,
+                    reference,
+                    self.names(f"{w}.names", f["names"]),
+                )
+            )
+        return tuple(found)
 
     def assumptions(self, where: str, items: Any) -> tuple[Assumption, ...]:
         """Assumptions noted on a formulation, those its sources do not state."""
@@ -2153,8 +2281,11 @@ class _Builder:
         found = []
         for i, item in enumerate(items):
             w = f"{where}[{i}]"
-            f = _fields(w, item, ("text", "status"), ("reference",))
-            (text,) = _texts(f"{w}.text", [f["text"]])
+            f = _fields(w, item, ("status",), ("text", "names", "reference"))
+            names = self.names(f"{w}.names", f["names"])
+            text = f["text"]
+            if text is not None:
+                (text,) = _texts(f"{w}.text", [text])
             try:
                 status = AssumptionStatus(f["status"])
             except ValueError:
@@ -2177,7 +2308,13 @@ class _Builder:
                     "stated by another source"
                 )
                 raise CatalogError(msg)
-            found.append(Assumption(text, status, reference))
+            if text is None and (status is not AssumptionStatus.DEDUCED or not names):
+                msg = (
+                    f"{w}: missing text; only an assumption deduced by nomogram "
+                    "may do without one, when it has a name"
+                )
+                raise CatalogError(msg)
+            found.append(Assumption(text, status, reference, names))
         return tuple(found)
 
     def citation_notation(
@@ -3775,6 +3912,7 @@ class _Builder:
         self.build_kinds()
         self.check_kind_bounds()
         self.build_references()
+        self.build_assumptions()
         self.build_constants()
         self.build_scales()
         self.notations = self.build_notations()
@@ -3851,6 +3989,7 @@ class _Builder:
                 }
             ),
             references=MappingProxyType(self.references),
+            assumptions=MappingProxyType(self.named),
             constants=MappingProxyType(self.constants),
             notations=MappingProxyType(self.notations),
             trade_terms=MappingProxyType(trade_terms),
@@ -3946,11 +4085,22 @@ def _references(section: str, table: Any) -> set[tuple[str, str]]:
             add("references", domain.get("reference"))
         for assumption in table.get("assumptions", ()):
             add("references", assumption.get("reference"))
+            for name in assumption.get("names", ()):
+                add("assumptions", name)
         for citation in table.get("citations", ()):
             add("references", citation["reference"])
+            for assumption in citation.get("assumptions", ()):
+                if isinstance(assumption, dict):  # a text alone has no name
+                    for name in assumption.get("names", ()):
+                        add("assumptions", name)
             add("notations", citation.get("notation"))
             for scale in citation.get("scales", {}).values():
                 add("scales", scale)
+    elif section == "assumptions":
+        for name in table.get("implies", ()):
+            add("assumptions", name)
+        for source in table["sources"]:
+            add("references", source["reference"])
     elif section in ("constants", "notations"):
         add("references", table.get("reference"))
         for constant in table.get("constants", ()):
@@ -4075,9 +4225,9 @@ def load_catalog(sources: Iterable[Source]) -> Catalog:
     sources : iterable of str or path-like
         TOML texts, or paths to TOML files, with an optional ``[catalog]``
         header (name, format, requires...) and the sections ``kinds``,
-        ``references``, ``constants``, ``notations``, ``trade_terms``,
-        ``scales``, ``formulations``, ``relations``, ``cross_checks`` and
-        ``systems`` (all optional). A document with a header is a family: its entries
+        ``references``, ``assumptions``, ``constants``, ``notations``,
+        ``trade_terms``, ``scales``, ``formulations``, ``relations``,
+        ``cross_checks`` and ``systems`` (all optional). A document with a header is a family: its entries
         may refer only to its own entries and to those of the families it
         requires, and every family it requires must be used.
 
@@ -4110,6 +4260,9 @@ def load_catalog(sources: Iterable[Source]) -> Catalog:
             msg = f"{label}: unknown sections: {', '.join(unknown)}"
             raise CatalogError(msg)
         for section, entries in document.items():
+            if not isinstance(entries, dict):
+                msg = f"{label}: {section}: expected tables, [{section}.<key>]"
+                raise CatalogError(msg)
             twice = sorted(set(entries) & set(data[section]))
             if twice:
                 msg = f"{section}: defined twice: {', '.join(twice)}"
@@ -4428,6 +4581,12 @@ def _indicators(loaded: Catalog) -> list[tuple[str, str, int, int]]:
             stated,
             "formulations derived by nomogram, which no source prints",
             sum(f.derived for f in formulations),
+            len(formulations),
+        ),
+        (
+            stated,
+            "formulations with an assumption declared (the others: not declared)",
+            sum(bool(f.assumptions) for f in formulations),
             len(formulations),
         ),
         (

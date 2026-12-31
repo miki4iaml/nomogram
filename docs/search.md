@@ -67,15 +67,15 @@ each matching a word.
 | `notation` | the notation of the symbols (of those `symbol=` matches, if given): a notation of the catalog by its key (`wmo`, `ashrae`), `default` for the identifiers themselves, or the symbols a source uses in a citation, by the source's reference key (`dickson2007`); the full key of such a notation is `<formulation>:<reference>` |
 | `source` | a cited reference (key and authors), or the source an assumption of the formulation refers to; `equation=` asks for its equation number in the same citation |
 | `family` | the family of the entry |
-| `keyword` | a keyword of a formulation or a family |
+| `keyword` | a keyword of a formulation, a family or a named assumption |
 | `nature` | the nature of a formulation: `definition` or `identity` |
-| `assumption` | an assumption of a formulation, stated by a source or noted with its status, or one of the parts it is built from |
+| `assumption` | an assumption of a formulation, stated by a source or noted with its status, or one of the parts it is built from: its text, or the key, label and keywords of its names and of those they imply (`assumption="constant_lapse_rate"` finds the isothermal layers too) |
 | `provenance` | where a formulation comes from: `cited` (a source gives it), `derived` (by nomogram, from cited formulations, with no citation of its own) or `uncited` (written by nomogram without a source: a usual approximation or a definition, as its note says) |
 | `implicit` | whether a formulation is an implicit equation, which nomogram solves for its output (`True`), or gives it explicitly (`False`); the words `true` and `false` are the same filter |
 
 `section=` keeps the entries of one section (a pattern too):
-`formulations`, `kinds`, `references`, `constants`, `notations`,
-`trade_terms`, `scales`, `relations`, `cross_checks`, `systems`,
+`formulations`, `kinds`, `references`, `assumptions`, `constants`,
+`notations`, `trade_terms`, `scales`, `relations`, `cross_checks`, `systems`,
 `families`, `units`. A system is found by its key, label, note, the
 names of its variables and the keys of its formulations, by `kind=` (the
 kinds of the variables it gives) and by `source=` (its reference):

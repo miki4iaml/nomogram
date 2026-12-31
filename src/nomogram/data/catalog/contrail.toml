@@ -279,7 +279,7 @@ reference = "schumann1996"
 equation = "8"
 note = "p. 9, with G = Delta e / Delta T (equation 7); Table 3 (p. 13) prints G = 1.49, 2.31 and 3.82 Pa/K for kerosene, methane and hydrogen."
 notation = { EI = 'EI_{\mathrm{H_2O}}', eta = '\eta', epsilon = '\varepsilon' }
-assumptions = ["Heat and water added to the plume mix similarly, at constant pressure and without other losses (p. 9).", "A constant c_p, close to 1004 J kg-1 K-1 below about 50 degC (p. 9)."]
+assumptions = ["Heat and water added to the plume mix similarly, at constant pressure and without other losses (p. 9).", { text = "A constant c_p, close to 1004 J kg-1 K-1 below about 50 degC (p. 9).", names = ["constant_gas_specific_heat"] }]
 
 [[formulations.schumann1996_mixing_line_slope.citations]]
 reference = "schumann2000"

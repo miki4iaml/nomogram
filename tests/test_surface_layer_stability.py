@@ -130,7 +130,7 @@ def test_sheba_limits_and_its_domain_stated_on_the_bulk_richardson_number() -> N
         f = F[key]
         bounds = [dict(d.bounds) for c in f.citations for d in c.domains]
         assert bounds == [{"zeta": (0.0, math.inf)}]
-        assert any("RiB" in a.text for a in f.assumptions)
+        assert any("RiB" in (a.text or "") for a in f.assumptions)
 
 
 # --- Cheng and Brutsaert (2005) -----------------------------------------------
