@@ -265,6 +265,13 @@ category = "regime"
 definition = "No water changes phase in the parcel."
 sources = [{ reference = "bechtold2015", section = "section 8" }]
 
+[assumptions.isentropic]
+label = "Isentropic transformation"
+category = "regime"
+definition = "The entropy of the parcel does not change: the transformation is adiabatic and reversible."
+sources = [{ reference = "bechtold2015", section = "section 8, and equation 29, p. 5" }]
+keywords = ["reversible adiabatic", "dry adiabatic"]
+
 # --- Physical constants -----------------------------------------------
 
 [constants.R_v_iapws95]
@@ -839,13 +846,16 @@ assumptions = [
 label = "Humidity mixing ratio from vapour pressure (ASHRAE 2017)"
 expression = "epsilon * e / (p - e)"
 fixed_units = false
-note = "ASHRAE Handbook - Fundamentals (2017), chapter 1, equation 20, through PsychroLib: moist air as an ideal gas mixture."
+note = "ASHRAE Handbook - Fundamentals (2017), chapter 1, equation 20, through PsychroLib."
 output = { identifier = "r", kind = "MassRatioOfWaterVapourToDryGas", unit = "KiloGM-PER-KiloGM", description = "Humidity mixing ratio" }
 inputs = [
   { identifier = "e", kind = "VapourPressure", unit = "PA", description = "Vapour pressure" },
   { identifier = "p", kind = "Pressure", unit = "PA", description = "Air pressure" },
 ]
 constants = ["epsilon_ashrae2017"]
+assumptions = [
+  { text = "Moist air as a mixture of ideal gases, e being the partial pressure of the water vapour.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.mixing_ratio_from_vapour_pressure.citations]]
 reference = "ashrae2017"
@@ -997,6 +1007,9 @@ inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Thermodynamic temperature" },
 ]
 coefficients = { C = 216.7 }
+assumptions = [
+  { text = "Water vapour as an ideal gas: C is 1e5 / R_v, for e in hPa and rho in g/m3 (216.68 with R_v = 461.518 J/(kg K)).", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.itu_r_p453_vapour_pressure_from_density.citations]]
 reference = "itu_r_p453_14"
@@ -1012,7 +1025,8 @@ equation = "10"
 label = "Enhancement factor, WMO Guide (CIMO)"
 expression = "f_0 + f_1 * p - f_2 / p"
 fixed_units = true
-note = "The guide omits the temperature dependence of f (below 0.1 %, against 0 to +0.6 % for the pressure) and keeps the formula to pressures around 1000 hPa, surface measurements; for upper-air measurements it refers to WMO (1966), Table 4.10. That restriction states no bounds, so it stays in this note."
+note = "For upper-air measurements, the guide refers to WMO (1966), Table 4.10."
+conditions = "Pressures around 1000 hPa, that is surface measurements, not upper-air measurements (WMO-No. 8, Annex 4.B)."
 output = { identifier = "f", kind = "EnhancementFactor", unit = "UNITLESS", description = "Enhancement factor" }
 inputs = [
   { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Pressure of moist air" },
@@ -1027,6 +1041,9 @@ reference = "wmo2024"
 [[formulations.wmo_enhancement_factor.citations]]
 reference = "wmo2024"
 equation = "4.B.5"
+assumptions = [
+  "The dependence of f on the temperature is omitted, +/-0.1 % against 0 to +0.6 % for the pressure (Annex 4.B).",
+]
 
 [formulations.wmo_es_water_moist_air]
 label = "Saturation vapour pressure over water in moist air, WMO Guide (CIMO)"
@@ -1531,6 +1548,7 @@ inputs = [
 constants = ["L_v0_ecmwf_ifs", "c_pv_ecmwf_ifs", "c_l_ecmwf_ifs", "T_0_ecmwf_ifs"]
 assumptions = [
   { text = "The specific heat of water vapour is constant (c_pv = 4 R_v).", names = ["constant_gas_specific_heat"], status = "deduced" },
+  { text = "Water vapour is an ideal gas, so that its specific enthalpy depends on the temperature only.", names = ["ideal_gas"], status = "deduced" },
 ]
 keywords = ["latent heat", "Kirchhoff"]
 
@@ -1552,6 +1570,7 @@ inputs = [
 constants = ["L_s0_ecmwf_ifs", "c_pv_ecmwf_ifs", "c_s_ecmwf_ifs", "T_0_ecmwf_ifs"]
 assumptions = [
   { text = "The specific heat of water vapour is constant (c_pv = 4 R_v).", names = ["constant_gas_specific_heat"], status = "deduced" },
+  { text = "Water vapour is an ideal gas, so that its specific enthalpy depends on the temperature only.", names = ["ideal_gas"], status = "deduced" },
 ]
 keywords = ["latent heat", "Kirchhoff"]
 
@@ -1579,7 +1598,10 @@ keywords = ["latent heat", "Kirchhoff"]
 reference = "ambaum2020"
 equation = "15"
 notation = { L_v = "L", Delta_c = '\left(c_{\mathrm{pl}} - c_{\mathrm{pv}}\right)' }
-assumptions = [{ text = "Water vapour as an ideal gas, so that c_pv is constant, which is 'only approximately valid' from 0 to 100 degC (p. 4254).", names = ["ideal_gas", "constant_gas_specific_heat"] }]
+assumptions = [
+  { text = "Water vapour as an ideal gas, so that c_pv is constant, which is 'only approximately valid' from 0 to 100 degC (p. 4254).", names = ["ideal_gas", "constant_gas_specific_heat"] },
+  { text = "The heat capacity of the liquid is taken as constant (section 5, p. 4257).", names = ["constant_condensate_specific_heat"] },
+]
 units = { L_0 = "J-PER-KiloGM", Delta_c = "J-PER-KiloGM-K", T_0 = "K" }
 
 [[formulations.ambaum2020_latent_heat_vaporization.citations.domains]]
@@ -2024,6 +2046,9 @@ keywords = ["virtual temperature", "humidity"]
 reference = "bechtold2015"
 equation = "25"
 notation = { a = "0.608", q = "q_v" }
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases, the gas constant of moist air being their mass-weighted mean (equations 4, 20 and 24).", names = ["ideal_gas"] },
+]
 
 [formulations.bechtold2015_potential_temperature]
 label = "Potential temperature of dry air (Bechtold 2015)"
@@ -2044,7 +2069,10 @@ keywords = ["potential temperature", "adiabatic"]
 [[formulations.bechtold2015_potential_temperature.citations]]
 reference = "bechtold2015"
 equation = "28"
-assumptions = [{ text = "An isentropic transformation of dry air, without phase change (section 8.1).", names = ["dry_air", "no_phase_change"] }]
+assumptions = [
+  { text = "An isentropic transformation of dry air, without phase change (section 8.1).", names = ["dry_air", "isentropic", "no_phase_change"] },
+  { text = "Dry air as an ideal gas (equation 4).", names = ["ideal_gas"] },
+]
 
 [formulations.bechtold2015_potential_temperature_moist_air]
 label = "Potential temperature of moist air, without phase change (Bechtold 2015)"
@@ -2067,7 +2095,10 @@ keywords = ["potential temperature", "adiabatic", "humidity"]
 reference = "bechtold2015"
 equation = "35"
 notation = { r = "r_v" }
-assumptions = [{ text = "A system that exchanges no mass or heat with its environment, without phase change (section 8.3).", names = ["no_phase_change"] }]
+assumptions = [
+  { text = "A reversible transformation of a system that exchanges no mass or heat with its environment, without phase change (sections 8 and 8.3).", names = ["isentropic", "no_phase_change"] },
+  { text = "Dry air and water vapour as ideal gases (equation 8).", names = ["ideal_gas"] },
+]
 
 [formulations.bechtold2015_virtual_potential_temperature]
 label = "Virtual potential temperature (Bechtold 2015)"
@@ -2080,11 +2111,17 @@ inputs = [
 ]
 constants = ["R_d_bechtold2015", "c_pd_bechtold2015", "p_0_bechtold2015"]
 keywords = ["potential temperature", "virtual temperature"]
+assumptions = [
+  { text = "The form of the potential temperature: an isentropic transformation of an ideal gas whose specific heat is constant.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat"], status = "deduced" },
+]
 
 [[formulations.bechtold2015_virtual_potential_temperature.citations]]
 reference = "bechtold2015"
 equation = "36"
 note = "Printed T_v (p / p_0)^kappa: p and p_0 are swapped against equation 28, of which the text makes it the counterpart for the virtual temperature."
+assumptions = [
+  "The density effect of the vapour enters through the virtual temperature only, not through the exponent (section 8.3).",
+]
 
 [formulations.bechtold2015_equivalent_potential_temperature]
 label = "Equivalent potential temperature, reversible (Bechtold 2015)"
@@ -2103,6 +2140,7 @@ inputs = [
 constants = ["R_d_bechtold2015", "c_pd_bechtold2015", "c_l_ecmwf_ifs", "p_0_bechtold2015"]
 assumptions = [
   { text = "Integrating equation 44 into this form leaves the term r R_v out of the exponent R_d / c_p, and holds T constant in the latent heat term.", status = "deduced" },
+  { text = "Ideal gases, and specific heats that do not vary through the integral.", names = ["ideal_gas", "constant_gas_specific_heat", "constant_condensate_specific_heat"], status = "deduced" },
 ]
 keywords = ["potential temperature", "equivalent potential temperature", "latent heat"]
 
@@ -2110,7 +2148,7 @@ keywords = ["potential temperature", "equivalent potential temperature", "latent
 reference = "bechtold2015"
 equation = "46"
 notation = { r = "r_v" }
-assumptions = ["A fictive reversible adiabatic process in which all the water vapour of the parcel condenses (section 9.3)."]
+assumptions = [{ text = "A fictive reversible adiabatic process in which all the water vapour of the parcel condenses (section 9.3).", names = ["isentropic"] }]
 
 [formulations.bechtold2015_saturation_vapour_pressure_constant_latent_heat]
 label = "Clausius-Clapeyron with a constant latent heat (Bechtold 2015)"
@@ -2175,6 +2213,9 @@ inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
 ]
 keywords = ["saturation", "Magnus", "ice"]
+assumptions = [
+  { text = "0 degC is taken as 273.16 K (T_0, the triple point): T - T_0 stands for the Celsius temperature of Alduchov and Eskridge (1996), which lowers e_i by 0.08 to 0.16 % from 0 to -80 degC.", status = "deduced" },
+]
 
 [formulations.bechtold2015_magnus_ice.coefficients]
 A = 22.587
@@ -2232,6 +2273,9 @@ inputs = [
 ]
 constants = ["T_0_ecmwf_ifs"]
 keywords = ["saturation", "Magnus", "ice"]
+assumptions = [
+  { text = "0 degC is taken as 273.16 K (T_0, the triple point): T - T_0 stands for the Celsius temperature of Alduchov and Eskridge (1996), which lowers e_sat by 0.08 to 0.16 % from 0 to -80 degC.", status = "deduced" },
+]
 
 [formulations.ecmwf_ifs_saturation_ice.coefficients]
 e_0 = 611.21
@@ -2325,6 +2369,9 @@ inputs = [
 ]
 constants = ["epsilon_ecmwf_ifs"]
 keywords = ["saturation", "humidity", "mixed phase", "IFS"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_saturation_specific_humidity.citations]]
 reference = "ecmwf_ifs_cy49r1"
@@ -2374,6 +2421,9 @@ inputs = [
 ]
 constants = ["epsilon_ecmwf_ifs"]
 keywords = ["saturation", "slope", "mixed phase", "IFS"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases, as in the saturation specific humidity it differentiates.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_saturation_specific_humidity_slope.citations]]
 reference = "ecmwf_ifs_cy49r1"
@@ -2393,6 +2443,9 @@ inputs = [
 ]
 constants = ["epsilon_ecmwf_ifs"]
 keywords = ["humidity", "mixed phase", "ice", "ERA5", "IFS"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_relative_humidity.citations]]
 reference = "ecmwf_ifs_cy49r1"
@@ -2414,6 +2467,9 @@ inputs = [
 ]
 constants = ["epsilon_ecmwf_ifs"]
 keywords = ["humidity", "IFS"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_specific_humidity_from_vapour_pressure.citations]]
 reference = "ecmwf_ifs_cy49r1"
@@ -2433,6 +2489,9 @@ inputs = [
 ]
 constants = ["R_v_ecmwf_ifs", "R_d_ecmwf_ifs"]
 keywords = ["virtual temperature", "humidity", "IFS"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_virtual_temperature.citations]]
 reference = "ecmwf_ifs_cy49r1"
@@ -2452,6 +2511,9 @@ inputs = [
 ]
 constants = ["R_d_ecmwf_ifs"]
 keywords = ["density", "virtual temperature", "equation of state", "IFS"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_density.citations]]
 reference = "ecmwf_ifs_cy49r1"
@@ -2508,6 +2570,9 @@ inputs = [
 ]
 constants = ["c_pd_ecmwf_ifs", "R_d_ecmwf_ifs"]
 keywords = ["lifting condensation level", "LCL", "convection", "IFS"]
+assumptions = [
+  { text = "A dry adiabatic ascent of an ideal gas, without phase change, up to the condensation level, at constant potential temperature, with the gas constant and the specific heat of dry air.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat", "no_phase_change"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_lcl_pressure.citations]]
 reference = "ecmwf_ifs_cy49r1"
@@ -2597,6 +2662,9 @@ inputs = [
 ]
 constants = ["e_s0_metpy", "T_0_metpy", "L_v0_metpy", "c_l_metpy", "c_pv_metpy", "R_v_metpy"]
 keywords = ["saturation", "Clausius-Clapeyron"]
+assumptions = [
+  { text = "Water vapour as an ideal gas, with constant heat capacities of the vapour and of the liquid (sections 2 and 5); the volume of the condensate is ignored (section 4).", names = ["ideal_gas", "constant_gas_specific_heat", "constant_condensate_specific_heat", "negligible_condensate_volume"], status = "stated-by-other", reference = "ambaum2020" },
+]
 
 [[formulations.metpy171_saturation_vapour_pressure.citations]]
 reference = "metpy171"
@@ -2616,6 +2684,9 @@ inputs = [
 ]
 constants = ["e_s0_metpy", "T_0_metpy", "L_v0_metpy", "L_f_metpy", "c_i_metpy", "c_pv_metpy", "R_v_metpy"]
 keywords = ["saturation", "Clausius-Clapeyron", "ice"]
+assumptions = [
+  { text = "Water vapour as an ideal gas, with constant heat capacities of the vapour and of the ice (sections 2 and 3); the volume of the condensate is ignored (section 4).", names = ["ideal_gas", "constant_gas_specific_heat", "constant_condensate_specific_heat", "negligible_condensate_volume"], status = "stated-by-other", reference = "ambaum2020" },
+]
 
 [[formulations.metpy171_saturation_vapour_pressure_ice.citations]]
 reference = "metpy171"
@@ -2670,6 +2741,10 @@ inputs = [
 ]
 constants = ["kappa_metpy", "p_0_metpy"]
 keywords = ["potential temperature", "adiabatic", "Exner function", "MetPy"]
+assumptions = [
+  { text = "An isentropic transformation of dry air without phase change (section 8.1).", names = ["isentropic", "dry_air", "no_phase_change"], status = "stated-by-other", reference = "bechtold2015" },
+  { text = "Dry air as an ideal gas whose specific heat is constant: kappa is a constant.", names = ["ideal_gas", "constant_gas_specific_heat"], status = "deduced" },
+]
 
 [[formulations.metpy171_potential_temperature.citations]]
 reference = "metpy171"
@@ -2687,6 +2762,10 @@ inputs = [
 ]
 constants = ["kappa_metpy", "p_0_metpy"]
 keywords = ["potential temperature", "adiabatic", "Exner function", "mixed layer", "MetPy"]
+assumptions = [
+  { text = "An isentropic transformation of dry air without phase change (section 8.1).", names = ["isentropic", "dry_air", "no_phase_change"], status = "stated-by-other", reference = "bechtold2015" },
+  { text = "Dry air as an ideal gas whose specific heat is constant: kappa is a constant.", names = ["ideal_gas", "constant_gas_specific_heat"], status = "deduced" },
+]
 
 [[formulations.metpy171_temperature_from_potential_temperature.citations]]
 reference = "metpy171"
@@ -2721,6 +2800,9 @@ inputs = [
 ]
 constants = ["epsilon_metpy"]
 keywords = ["humidity", "mixing ratio", "MetPy"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases (equations 4 to 8).", names = ["ideal_gas"], status = "stated-by-other", reference = "bechtold2015" },
+]
 
 [[formulations.metpy171_mixing_ratio.citations]]
 reference = "metpy171"
@@ -2739,6 +2821,9 @@ inputs = [
 ]
 constants = ["epsilon_metpy"]
 keywords = ["humidity", "mixing ratio", "saturation", "MetPy"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases (equations 4 to 8).", names = ["ideal_gas"], status = "stated-by-other", reference = "bechtold2015" },
+]
 
 [[formulations.metpy171_saturation_mixing_ratio.citations]]
 reference = "metpy171"
@@ -2778,6 +2863,9 @@ inputs = [
 ]
 constants = ["epsilon_metpy"]
 keywords = ["virtual temperature", "humidity", "MetPy"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases (equations 4 to 8).", names = ["ideal_gas"], status = "stated-by-other", reference = "bechtold2015" },
+]
 
 [[formulations.metpy171_virtual_temperature.citations]]
 reference = "metpy171"
@@ -2799,6 +2887,9 @@ keywords = ["density", "virtual temperature", "equation of state"]
 [[formulations.bechtold2015_density.citations]]
 reference = "bechtold2015"
 equation = "23"
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases (equations 4 to 8).", names = ["ideal_gas"] },
+]
 
 [formulations.metpy171_density_virtual_temperature]
 label = "Density of moist air from the pressure and the virtual temperature, MetPy constants"
@@ -2812,6 +2903,9 @@ inputs = [
 ]
 constants = ["R_d_metpy"]
 keywords = ["density", "virtual temperature", "MetPy"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases (equations 4 to 8).", names = ["ideal_gas"], status = "stated-by-other", reference = "bechtold2015" },
+]
 
 [[formulations.metpy171_density_virtual_temperature.citations]]
 reference = "metpy171"
@@ -2883,6 +2977,10 @@ inputs = [
   { identifier = "W_s", kind = "SaturationMixingRatioOverWater", unit = "KiloGM-PER-KiloGM", description = "Saturation mixing ratio at the wet-bulb temperature and the pressure of the air" },
 ]
 keywords = ["humidity", "psychrometrics", "wet bulb"]
+assumptions = [
+  { text = "Air and water vapour as ideal gases with constant specific heats, as in equation 4.A.19, of which this is another form (Annex 4.A, paragraph 18).", names = ["ideal_gas", "constant_gas_specific_heat"], status = "stated-by-other", reference = "wmo2024" },
+  { text = "The latent heat is linear in the temperature, the specific heats of the vapour and of the liquid being constant.", names = ["constant_condensate_specific_heat"], status = "deduced" },
+]
 
 [formulations.ashrae2017_mixing_ratio_from_wet_bulb.coefficients]
 A = { value = 2501.0, unit = "KiloJ-PER-KiloGM", unit_basis = "added", note = "the unit of the SI form, kJ kg-1 or kJ kg-1 K-1, written by nomogram: the source prints numbers" }
@@ -2912,6 +3010,10 @@ inputs = [
   { identifier = "W_s", kind = "SaturationMixingRatioOverIce", unit = "KiloGM-PER-KiloGM", description = "Saturation mixing ratio over ice at the bulb temperature and the pressure of the air" },
 ]
 keywords = ["humidity", "psychrometrics", "ice bulb"]
+assumptions = [
+  { text = "Air and water vapour as ideal gases with constant specific heats, as in equation 4.A.21, of which this is another form (Annex 4.A, paragraph 19).", names = ["ideal_gas", "constant_gas_specific_heat"], status = "stated-by-other", reference = "wmo2024" },
+  { text = "The latent heat is linear in the temperature, the specific heats of the vapour and of the ice being constant.", names = ["constant_condensate_specific_heat"], status = "deduced" },
+]
 
 [formulations.ashrae2017_mixing_ratio_from_ice_bulb.coefficients]
 A = { value = 2830.0, unit = "KiloJ-PER-KiloGM", unit_basis = "added", note = "the unit of the SI form, kJ kg-1 or kJ kg-1 K-1, written by nomogram: the source prints numbers" }
