@@ -315,6 +315,10 @@ defines one, a sibling of the look-alikes
 | friction factor, f, λ | that of Darcy and Weisbach, four times that of Fanning | hydraulics, chemical engineering | `DarcyWeisbachFrictionFactor` | 1 | USBR 2001, eq. 2-53; that of Fanning, common usage |
 | Froude number | speed of the flow over the speed of long waves; elsewhere its square, or the same ratio with a length of the relief for the flow over a mountain | hydraulics, meteorology | `FlowFroudeNumber` | 1 | HEC-22 (2024), eq. 6.4, for the first |
 | stage, gauge height | height of the surface of a river above the zero of its gauge, any level; not the depth of the water | hydrometry | `GaugeHeight`, and `FlowDepth` for the depth | m | Kennedy 1984, p. 6 |
+| transmissivity | of an aquifer, conductivity times thickness, an area per time; of the air or a filter, the part of the light that passes, a ratio | hydrogeology; optics | `Transmissivity` for the first | m²/s | Heath 1983, p. 26 |
+| storage coefficient, storativity | of an aquifer, water released per area and per fall of the head, a ratio; of a reservoir or a river reach, stored volume over discharge, a time | hydrogeology; hydrology | `StorageCoefficient` for the first | 1 | Heath 1983, p. 28 |
+| drawdown | fall of the water level that a well makes, at a distance and a time; corrected, that of a confined aquifer of the same transmissivity | hydrogeology | `Drawdown`, `CorrectedDrawdown` | m | Lohman 1972, p. 12 |
+| porosity | all the pores, or only those through which the water flows, the effective porosity | hydrogeology, soil physics | `EffectivePorosity` for the second | 1 | Urumović and Urumović Sr. 2016 |
 | mean diameter (of raindrops) | weighted by the mass, D_m, or the diameter that halves the water, D₀; 9 % apart for an exponential distribution | cloud physics, radar | `RaindropMassWeightedMeanDiameter`, `RaindropMedianVolumeDiameter` | mm | Steiner et al. (2004), eq. 9 and 10 |
 | VIL, vertically integrated liquid | rain water of a column, from the reflectivity of a radar; not the liquid water path of a cloud, whose droplets such a radar does not see | radar meteorology | `VerticallyIntegratedLiquid` | kg/m² | Stumpf et al. (2004), eq. 1 |
 | phase angle | deviation of a scattered ray, 0 forward | scattering | `ScatteringAngle` | rad | Henyey and Greenstein (1941), p. 76 |
@@ -980,4 +984,11 @@ qualifier P9758 *symbol represents*).
 - Kennedy, E. J. (1984), *Discharge ratings at gaging stations*, U.S.
   Geological Survey, Techniques of Water-Resources Investigations, book 3,
   chapter A10.
+- Heath, R. C. (1983), *Basic ground-water hydrology*, U.S. Geological
+  Survey Water-Supply Paper 2220.
+- Lohman, S. W. (1972), *Ground-water hydraulics*, U.S. Geological Survey
+  Professional Paper 708.
+- Urumović, K. and Urumović, K., Sr. (2016), *The referential grain size and
+  effective porosity in the Kozeny-Carman model*, Hydrology and Earth System
+  Sciences, 20, 1669-1680. <https://doi.org/10.5194/hess-20-1669-2016>
 - ASTEE (2017), *Mémento technique 2017*.
