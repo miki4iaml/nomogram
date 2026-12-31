@@ -759,4 +759,5 @@ def _derived(
         note=note,
         matches=(),
         derivation=Derivation(source.key, method, None),
+        noted_assumptions=source.assumptions,
     )

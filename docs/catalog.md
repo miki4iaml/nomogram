@@ -143,6 +143,7 @@ All sections are optional; a key may be defined in one file only.
 | `[formulations.<key>]`, composed | `label`, `composition` (`outer`, `inner`, optional `bind`) | `output`, `citations`, `note`, `matches`, `keywords` |
 | `[formulations.<key>]`, calling others | `label`, `expression`, `calls`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `conditions`, `assumptions`, `root` (an implicit equation) |
 | `[formulations.<key>]`, a derivative | `label`, `derivative` (`of`, `with_respect_to`, optional `order`), `output` | `citations`, `note`, `matches`, `keywords` |
+| `[assumptions.<key>]` | `label`, `category` (`regime`, `idealization`, `approximation`, `framework`), `definition`, `sources` (`reference`, optional `section`) | `implies`, `criterion`, `keywords`, `matches` |
 | `[constants.<key>]` | `identifier`, `value`, `unit`, `description`, `reference` | `nature`, `uncertainty`, `conditions`, `definition`, `constants`, `tolerance`, `note`, `matches` |
 | `[kinds.<Name>]` | `label`, `specialization_of` (a QUDT kind, or a kind of the catalog in any family loaded) | `description`, `matches`, `scale_type` (`ratio`, `interval`), `cf_standard_names` (from the frozen CF subset, with a canonical unit of the kind's dimension), `units` (units of the parent's dimension it takes besides the parent's), `bounds` (`{ low, high, unit, criterion }`, the values its definition admits; with `infinite = true`, an infinite end is a value too, as the Obukhov length of a neutral atmosphere, where an infinite result is otherwise NaN) |
 | `[notations.<key>]` | `label`, `symbols` (identifier to LaTeX) | `reference` |
@@ -795,25 +796,32 @@ are written, never turned into a validity domain without a criterion:
 [formulations.mass_concentration_ideal_gas]
 ...
 assumptions = [
-  { text = "Water vapour is an ideal gas: rho_v = e / (R_v T).", status = "deduced" },
+  { text = "Water vapour is an ideal gas: rho_v = e / (R_v T).", names = ["ideal_gas"], status = "deduced" },
 ]
 
 [[formulations.ecmwf_ifs_latent_heat_vaporization.citations]]
 reference = "ecmwf_ifs_cy49r1"
-assumptions = ["The specific heat of liquid water is taken as constant, its value holding at the triple point (section 12.5, p. 246)."]
+assumptions = [
+  { text = "The specific heat of liquid water is taken as constant, its value holding at the triple point (section 12.5, p. 246).", names = ["constant_condensate_specific_heat"] },
+]
 ```
 
-- An assumption the source states belongs to its citation, as a list of
-  texts: its status is *stated*.
+- An assumption the source states belongs to its citation, as a text, or
+  as a table of a `text` and the `names` it amounts to: its status is
+  *stated*. The text keeps the words and the page of the source.
 - Any other goes on the formulation, with its `status`:
   `"stated-by-other"` (stated about the formula by another source, whose
   `reference` is given), `"deduced"` (from the form of the formula, its
-  coefficients or its kinds) or `"suspected"` (to be checked).
+  coefficients or its kinds) or `"suspected"` (to be checked). Only a
+  deduced assumption with a name may leave out its `text`.
 - `Formulation.assumptions` gives them all, stated first, then those of
   the parts and branches of a formulation built from others, which holds
   under them too, each once; the legend lists them with their status;
-  `search(assumption="ideal gas*")` finds the formulations that assume an
-  ideal gas. The source an assumption refers to is linked to the
+  `search(assumption="ideal_gas")` finds the formulations that assume an
+  ideal gas, whatever the words of their sources. A
+  closed-form inverse and a derived profile function hold under those of
+  their source; a numerical inverse gives that source
+  (`NumericalInverse.source`). The source an assumption refers to is linked to the
   formulation (`uses`, `used_by`) and found by `search(source=...)`.
 - **A source rarely restates the assumptions and approximations that
   are classical in the trade it addresses**: in meteorology, an
@@ -828,6 +836,44 @@ assumptions = ["The specific heat of liquid water is taken as constant, its valu
   computes (`nomogram.comparison.compare`), which is an observation and
   which a documentation page may show. Neither becomes a validity
   domain.
+- No assumption declared does not mean none.
+
+An assumption several formulations share has a **name**, an entry of its
+own:
+
+```toml
+[assumptions.isothermal_layer]
+label = "Isothermal layer"
+category = "idealization"
+definition = "The temperature of the layer (kinetic, molecular-scale or virtual, as the text says) does not change with height."
+sources = [{ reference = "ussa1976", section = "p. 10, equations 25 and 26" }]
+implies = ["constant_lapse_rate"]
+keywords = ["constant temperature"]
+```
+
+- `category` says what kind of statement it makes: a *regime*, true or
+  false on a given day (no phase change); an *idealization*, an object
+  replaced by a simpler one (an ideal gas); an *approximation*, a term
+  left out or replaced (the volume of the condensate); a *framework*,
+  several of them that go together.
+- `definition` is written by nomogram: which object, which quantity,
+  where in the formula. `sources` gives where its statement was read, at
+  least one.
+- `implies` names those that hold wherever it holds, without any further
+  assumption; a search finds a formulation under them too. An assumption
+  is not named beside one that implies it, here or in a formulation.
+- `criterion` says where it stops holding, with its source: a remark,
+  never a check. A bound the source of a formula states on one of its
+  inputs is a validity domain.
+- **A name enters when three formulations declare it themselves** and a
+  source that states it was read; until then, a text is enough. It goes
+  in the lowest family that all of them load.
+- **To choose a name**: a bound on an input is a domain; a value agreed
+  on is a scale, a constant or a coefficient; the origin of a formula goes
+  in its citation or its note. None of these is an assumption. Otherwise, take the name
+  whose definition the text implies, and the strongest one if one
+  implies another; failing that, the text alone. "Neglected here" does
+  not imply "nil everywhere".
 
 ### Formulations by branches
 
@@ -897,7 +943,8 @@ states:
   (`{ T = "its90" }`);
 - `accuracy`: the accuracy the source claims, as stated;
 - `assumptions`: the assumptions the source states for the formula,
-  as a list of texts (see [assumptions](#assumptions));
+  texts or tables of a `text` and its `names` (see
+  [assumptions](#assumptions));
 - `note`;
 - `domains`: validity domains the source states, as
   `[[formulations.<key>.citations.domains]]` tables with `bounds`,

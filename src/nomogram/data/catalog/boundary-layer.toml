@@ -336,6 +336,18 @@ container = "Beitrage zur Physik der freien Atmosphare, 12, 171-181"
 status = "to-confirm"
 note = "Cited by the IFS (CY49R1, Part IV, 3.9.6) for the liminal contrast of 0.02 of its visibility, equation 3.117; not read."
 
+[assumptions.constant_flux_layer]
+label = "Constant flux layer"
+category = "approximation"
+definition = "The turbulent fluxes the formula uses do not change with height from the surface up to its level: they equal the surface fluxes."
+sources = [{ reference = "ecmwf_ifs_cy49r1", section = "section 3.2, p. 47" }]
+
+[assumptions.equal_scalar_functions]
+label = "Same function for heat and humidity"
+category = "approximation"
+definition = "The similarity function of the humidity, gradient or profile, is that of the temperature."
+sources = [{ reference = "ecmwf_ifs_cy49r1", section = "equations 3.21 to 3.24, p. 49" }]
+
 # --- Quantity kinds ---------------------------------------------------
 
 [kinds.ObukhovLength]
@@ -647,7 +659,7 @@ keywords = ["Obukhov length", "Monin-Obukhov", "stability", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.10"
 notation = { L = '\mathcal{L}', u_s = "u_*", s_s = "s_*", q_s = "q_*", kappa = '\kappa', g_n = "g", c_pd = "c_p" }
-assumptions = ["The turbulent fluxes are constant with height in the surface layer, equal to their surface values (section 3.2)."]
+assumptions = [{ text = "The turbulent fluxes are constant with height in the surface layer, equal to their surface values (section 3.2).", names = ["constant_flux_layer"] }]
 
 [formulations.ecmwf_ifs_virtual_temperature_flux]
 label = "Virtual temperature flux of the surface layer (IFS)"
@@ -745,7 +757,7 @@ reference = "ecmwf_ifs_cy49r1"
 equation = "3.21"
 note = "Section 3.2.2 (i), for zeta < 0."
 notation = { Phi_H = '\Phi_{\mathrm{H}}', zeta = '\zeta' }
-assumptions = ["The same function for specific humidity, Phi_Q = Phi_H."]
+assumptions = [{ text = "The same function for specific humidity, Phi_Q = Phi_H.", names = ["equal_scalar_functions"] }]
 
 [[formulations.ecmwf_ifs_gradient_function_heat_unstable.citations]]
 reference = "dyer1974"
@@ -834,7 +846,7 @@ keywords = ["gradient function", "Monin-Obukhov", "stable", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.23"
 notation = { Phi_H = '\Phi_{\mathrm{H}}', zeta = '\zeta' }
-assumptions = ["The same function for specific humidity, Phi_Q = Phi_H."]
+assumptions = [{ text = "The same function for specific humidity, Phi_Q = Phi_H.", names = ["equal_scalar_functions"] }]
 
 [[formulations.ecmwf_ifs_gradient_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1654,7 +1666,7 @@ keywords = ["profile function", "Monin-Obukhov", "unstable", "Paulson", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.22"
 notation = { Psi_H = '\Psi_{\mathrm{H}}', zeta = '\zeta' }
-assumptions = ["The same function for specific humidity, Psi_Q = Psi_H."]
+assumptions = [{ text = "The same function for specific humidity, Psi_Q = Psi_H.", names = ["equal_scalar_functions"] }]
 
 [[formulations.ecmwf_ifs_profile_function_heat_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -1723,7 +1735,7 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "Holtslag", "Beljaars
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.24"
 notation = { Psi_H = '\Psi_{\mathrm{H}}', zeta = '\zeta' }
-assumptions = ["The same function for specific humidity, Psi_Q = Psi_H."]
+assumptions = [{ text = "The same function for specific humidity, Psi_Q = Psi_H.", names = ["equal_scalar_functions"] }]
 
 [[formulations.ecmwf_ifs_profile_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, inf] }

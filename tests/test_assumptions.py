@@ -4,12 +4,20 @@
 """Tests for the assumptions of formulations, stated or noted."""
 
 import math
+import re
+from pathlib import Path
 
 import numpy as np
 import pytest
 
-from nomogram.catalog import CatalogError, catalog, load_catalog
-from nomogram.model import AssumptionStatus, Formulation
+from nomogram.catalog import CatalogError, catalog, load_catalog, stats
+from nomogram.inversion import invert
+from nomogram.model import (
+    AssumptionCategory,
+    AssumptionSource,
+    AssumptionStatus,
+    Formulation,
+)
 from nomogram.units import Q_
 
 CATALOG = catalog()
@@ -24,6 +32,32 @@ status = "verified"
 authors = "B."
 title = "U"
 status = "verified"
+"""
+
+
+#: Names for a test: "all" implies "layer", which implies "gas".
+NAMED = """
+[assumptions.all]
+label = "All of them"
+category = "framework"
+definition = "The two others."
+sources = [{ reference = "src", section = "p. 1" }]
+implies = ["layer"]
+
+[assumptions.layer]
+label = "A thin layer"
+category = "approximation"
+definition = "The layer is thin."
+sources = [{ reference = "src" }]
+implies = ["gas"]
+criterion = "Below 10 m (A., p. 2)."
+
+[assumptions.gas]
+label = "Ideal gas"
+category = "idealization"
+definition = "p V = n R T."
+sources = [{ reference = "other" }]
+keywords = ["perfect gas"]
 """
 
 
@@ -47,7 +81,7 @@ reference = "src"
 
 
 def load(document: str) -> Formulation:
-    return load_catalog([SOURCE + document]).formulations["d"]
+    return load_catalog([SOURCE + NAMED + document]).formulations["d"]
 
 
 # --- The model -------------------------------------------------------------------
@@ -104,6 +138,29 @@ def test_stated_assumptions_come_first_then_the_noted_ones() -> None:
         ('assumptions = [{ text = " ", status = "deduced" }]', "", "non-empty strings"),
         ('assumptions = { text = "A.", status = "deduced" }', "", "expected a list"),
         ("", "assumptions = [3]", "non-empty strings"),
+        ("", 'assumptions = "A."', "expected a list"),
+        ("", 'assumptions = [{ names = ["gas"] }]', "missing keys: text"),
+        ("", 'assumptions = [{ text = "A.", names = ["none"] }]', "unknown assumption"),
+        ("", 'assumptions = [{ text = "A.", names = ["gas", "gas"] }]', "named twice"),
+        (
+            "",
+            'assumptions = [{ text = "A.", names = ["all", "gas"] }]',
+            "all already implies gas; name all alone",
+        ),
+        ('assumptions = [{ status = "deduced" }]', "", "missing text"),
+        (
+            'assumptions = [{ names = ["gas"], status = "suspected" }]',
+            "",
+            "missing text",
+        ),
+        (
+            (
+                'assumptions = [{ names = ["gas"], status = "stated-by-other", '
+                'reference = "other" }]'
+            ),
+            "",
+            "missing text",
+        ),
     ],
 )
 def test_malformed_assumptions_are_refused(
@@ -111,6 +168,128 @@ def test_malformed_assumptions_are_refused(
 ) -> None:
     with pytest.raises(CatalogError, match=message):
         load(entry(assumptions, cited))
+
+
+# --- Named assumptions -------------------------------------------------------------
+
+
+def test_a_named_assumption_is_read_with_what_it_implies() -> None:
+    loaded = load_catalog([SOURCE + NAMED])
+    assert list(loaded.assumptions) == ["all", "layer", "gas"]
+    everything = loaded.assumptions["all"]
+    assert everything.category is AssumptionCategory.FRAMEWORK
+    assert everything.sources == (AssumptionSource("src", "p. 1"),)
+    assert [n.key for n in everything.implies] == ["layer"]
+    assert [n.key for n in everything.implied] == ["layer", "gas"]
+    assert loaded.assumptions["layer"].criterion == "Below 10 m (A., p. 2)."
+    assert loaded.assumptions["gas"].implied == ()
+
+
+def edited(old: str, new: str) -> str:
+    assert old in NAMED
+    return NAMED.replace(old, new, 1)
+
+
+@pytest.mark.parametrize(
+    ("named", "message"),
+    [
+        (edited('category = "framework"', 'category = "law"'), "'law' is not one of"),
+        (edited('label = "Ideal gas"', 'label = " "'), "label: expected"),
+        (edited('"p V = n R T."', '""'), "definition: expected"),
+        (edited('[{ reference = "other" }]', "[]"), "at least one source"),
+        (edited('sources = [{ reference = "other" }]\n', ""), "missing keys: sources"),
+        (edited('reference = "other"', 'reference = "none"'), "unknown reference"),
+        (edited('section = "p. 1"', 'section = ""'), "section: expected"),
+        (edited('["layer"]', '["layer", "layer"]'), "named twice"),
+        (edited('["layer"]', '["none"]'), "unknown assumption 'none'"),
+        (edited('["layer"]', '["layer", "gas"]'), "layer already implies gas"),
+        (edited('reference = "other"', "reference = []"), "unknown reference"),
+        (edited('["perfect gas"]', "[]\nmatches = 3"), "matches: expected a list"),
+        (
+            edited(
+                '["perfect gas"]',
+                '[]\nmatches = [{ target = [1], relation = "exact", '
+                "verified = 2026-12-31 }]",
+            ),
+            "target: expected",
+        ),
+        ("[[assumptions]]\nx = 1\n", "assumptions: expected tables"),
+        (edited('["layer"]', '["all"]'), "form a cycle"),
+        (edited('["gas"]', '["all"]'), "form a cycle"),
+        (
+            edited('criterion = "Below 10 m (A., p. 2)."', "criterion = 10"),
+            "criterion: expected",
+        ),
+        (edited('["perfect gas"]', "[1]"), "keywords: expected"),
+        (edited('category = "framework"', 'category = "framework"\nx = 1'), "unknown"),
+    ],
+)
+def test_malformed_named_assumptions_are_refused(named: str, message: str) -> None:
+    with pytest.raises(CatalogError, match=message):
+        load_catalog([SOURCE + named])
+
+
+def test_a_name_leads_to_the_formulations_and_to_those_that_imply_it() -> None:
+    cited = 'assumptions = [{ text = "Thin (p. 3).", names = ["layer"] }, "Calm."]'
+    loaded = load_catalog([SOURCE + NAMED + entry(cited=cited)])
+    for words in ("layer", "thin layer", "gas", "perfect gas", "ideal*", "calm"):
+        assert loaded.search(assumption=words).formulations, words
+    assert not loaded.search(assumption="all").formulations
+    # The links are those written, not those implied.
+    assert "assumptions.layer" in loaded.uses("formulations.d").refs
+    assert "assumptions.gas" not in loaded.uses("formulations.d").refs
+    assert loaded.used_by("assumptions.layer").refs == (
+        "formulations.d",
+        "assumptions.all",
+    )
+    assert loaded.used_by("references.other").refs == ("assumptions.gas",)
+    assert loaded.search("thin", section="assumptions").refs == ("assumptions.layer",)
+
+
+def test_the_legend_gives_the_names_then_the_text() -> None:
+    noted = 'assumptions = [{ names = ["gas"], status = "deduced" }]'
+    cited = 'assumptions = [{ text = "Thin (p. 3).", names = ["layer"] }]'
+    f = load(entry(noted, cited))
+    assert f.assumptions[1].text is None
+    markdown = f.render().markdown
+    assert "- A thin layer: Thin (p. 3). (stated by src)" in markdown
+    assert "- Ideal gas (deduced by nomogram)" in markdown
+
+
+def test_a_personal_catalog_uses_the_names_and_defines_its_own(
+    tmp_path: Path,
+) -> None:
+    mine = (
+        """
+[catalog]
+name = "mylab"
+format = 2
+requires = ["moist-air"]
+"""
+        + SOURCE.replace("[references.src]", '[references."mylab:src"]').replace(
+            "[references.other]", '[references."mylab:other"]'
+        )
+        + """
+[assumptions."mylab:calm"]
+label = "Calm air"
+category = "regime"
+definition = "No wind."
+sources = [{ reference = "mylab:src" }]
+"""
+        + entry(
+            cited="assumptions = ["
+            '{ text = "Calm.", names = ["mylab:calm", "ideal_gas"] }]'
+        )
+        .replace("formulations.d", 'formulations."mylab:d"')
+        .replace('"src"', '"mylab:src"')
+        .replace('expression = "p - e"', 'expression = "p - 2 * e"')
+    )
+    path = tmp_path / "mylab.toml"
+    path.write_text(mine, encoding="utf-8")
+    loaded = catalog("moist-air", extra=[path])
+    (stated,) = loaded.formulations["mylab:d"].assumptions
+    assert [n.label for n in stated.names] == ["Calm air", "Ideal gas"]
+    assert loaded.search(assumption="calm").formulations
 
 
 # --- The catalog -------------------------------------------------------------------
@@ -124,9 +303,9 @@ def test_the_ifs_states_constant_specific_heats_of_water_and_ice() -> None:
         stated, deduced = CATALOG.formulations[key].assumptions
         assert stated.status is AssumptionStatus.STATED
         assert stated.reference == "ecmwf_ifs_cy49r1"
-        assert f"specific heat of {phase} is taken as constant" in stated.text
+        assert f"specific heat of {phase} is taken as constant" in (stated.text or "")
         assert deduced.status is AssumptionStatus.DEDUCED
-        assert "c_pv = 4 R_v" in deduced.text
+        assert "c_pv = 4 R_v" in (deduced.text or "")
 
 
 def test_murray_is_tetens_in_kelvins_with_0_degc_at_273_16_k() -> None:
@@ -148,7 +327,7 @@ def test_murray_is_tetens_in_kelvins_with_0_degc_at_273_16_k() -> None:
     assert at_t0.magnitude == pytest.approx(values["C"], abs=5e-5)
     (assumption,) = murray.assumptions
     assert assumption.status is AssumptionStatus.DEDUCED
-    assert "273.16 K" in assumption.text
+    assert "273.16 K" in (assumption.text or "")
     assert "triple point" not in values_note(murray, "T_0")
 
 
@@ -173,7 +352,7 @@ def test_leaving_out_the_enhancement_factor_lowers_e_as_stated() -> None:
         "vapour_pressure_from_relative_humidity",
     }
     assert "0.47 % at 1000 hPa and 0.50 % at 1100 hPa" in (
-        CATALOG.formulations["mass_concentration_ideal_gas"].assumptions[1].text
+        CATALOG.formulations["mass_concentration_ideal_gas"].assumptions[1].text or ""
     )
 
 
@@ -182,7 +361,7 @@ def test_a_composition_holds_under_the_assumptions_of_its_parts() -> None:
     # heats: the difference assumes them too.
     fusion = CATALOG.formulations["ecmwf_ifs_latent_heat_fusion"]
     assert not fusion.citations
-    texts = [a.text for a in fusion.assumptions]
+    texts = [a.text or "" for a in fusion.assumptions]
     assert len(texts) == len(set(texts)) == 3
     assert any("specific heat of ice" in t for t in texts)
     found = CATALOG.search(assumption="specific heat of ice").refs
@@ -197,3 +376,102 @@ def test_the_source_of_an_assumption_is_linked_and_searched() -> None:
     assert "references.wmo2024" in CATALOG.uses(key).refs
     assert key in CATALOG.used_by("references.wmo2024").refs
     assert key in CATALOG.search(source="wmo2024").refs
+
+
+def declared(formulation: Formulation) -> set[str]:
+    """The names a formulation declares itself, not those of its parts."""
+    own = [a for c in formulation.citations for a in c.assumptions]
+    return {n.key for a in (*own, *formulation.noted_assumptions) for n in a.names}
+
+
+def test_a_name_enters_with_three_formulations_and_a_label_of_its_own() -> None:
+    names = [n for f in CATALOG.formulations.values() for n in declared(f)]
+    rare = {key for key in CATALOG.assumptions if names.count(key) < 3}
+    assert rare == set()
+    labels = [a.label.lower() for a in CATALOG.assumptions.values()]
+    assert len(set(labels)) == len(labels)
+
+
+def test_ideal_gas_finds_every_wording_and_nothing_else() -> None:
+    found = {f.key for f in CATALOG.search(assumption="ideal_gas").formulations}
+    written = {
+        f.key
+        for f in CATALOG.formulations.values()
+        if any(
+            w in (a.text or "").lower()
+            for a in f.assumptions
+            for w in ("ideal gas", "perfect gas")
+        )
+    }
+    assert found == written
+    assert {"iso2533_air_density", "bechtold2015_virtual_temperature"} <= found
+    assert not found & {"bechtold2015_virtual_temperature_definition", "tetens1930"}
+
+
+def test_a_name_belongs_to_the_lowest_family_its_formulations_load() -> None:
+    owner = {
+        f"{section}.{key}": name
+        for name, family in CATALOG.families.items()
+        for section, keys in family.contents.items()
+        for key in keys
+    }
+
+    def loaded(name: str) -> set[str]:
+        return {name}.union(*(loaded(r) for r in CATALOG.families[name].requires))
+
+    for key in CATALOG.assumptions:
+        users = [
+            r
+            for r in CATALOG.used_by(f"assumptions.{key}").refs
+            if r.startswith(("assumptions.", "formulations."))
+        ]
+        common = set.intersection(*(loaded(owner[r]) for r in users))
+        home = owner[f"assumptions.{key}"]
+        assert common <= loaded(home), (key, home, common)
+
+
+def test_an_isothermal_layer_is_found_among_constant_lapse_rates() -> None:
+    found = {
+        f.key for f in CATALOG.search(assumption="constant_lapse_rate").formulations
+    }
+    assert {
+        "ussa1976_pressure_layer_gradient",
+        "ussa1976_pressure_layer_isothermal",
+    } <= found
+
+
+@pytest.mark.parametrize(
+    ("key", "solve_for"),
+    [
+        ("murray1967", "T"),
+        ("ecmwf_ifs_latent_heat_vaporization", "T"),
+        ("fairall1978_mixing_ratio", "e"),
+    ],
+)
+def test_an_inverse_keeps_the_assumptions_of_its_formulation(
+    key: str, solve_for: str
+) -> None:
+    formulation = CATALOG.formulations[key]
+    assert formulation.noted_assumptions
+    inverse = invert(
+        formulation,
+        solve_for,
+        output=formulation.inputs[0],
+        input=formulation.output,
+    )
+    assert isinstance(inverse, Formulation)
+    assert inverse.assumptions == formulation.assumptions
+
+
+def test_the_indicators_count_what_is_declared() -> None:
+    count = sum(bool(f.assumptions) for f in CATALOG.formulations.values())
+    line = "formulations with an assumption declared (the others: not declared)"
+    assert f"{line}: {count} of {len(CATALOG.formulations)}" in stats()
+
+
+def test_the_glossary_names_assumptions_of_the_catalog() -> None:
+    text = Path(__file__).parents[1].joinpath("docs/rosetta.md").read_text("utf-8")
+    table = text.split("## Physical assumptions")[1].split("\n## ")[0]
+    keys = re.findall(r"^\| [^|`]+\(`(\w+)`\) \|", table, re.MULTILINE)
+    assert "ideal_gas" in keys
+    assert set(keys) <= set(CATALOG.assumptions)

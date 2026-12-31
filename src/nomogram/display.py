@@ -53,6 +53,7 @@ import sympy
 from nomogram.dimensions import DimensionError, unit_text
 from nomogram.expression import to_latex
 from nomogram.model import (
+    Assumption,
     AssumptionStatus,
     Coefficient,
     ConventionalScale,
@@ -290,6 +291,13 @@ _ASSUMED: Mapping[AssumptionStatus, str] = {
     AssumptionStatus.SUSPECTED: "suspected by nomogram, to be checked",
 }
 
+
+def _assumed(assumption: Assumption) -> str:
+    """An assumption as the legend writes it: its names, then its text."""
+    names = ", ".join(n.label for n in assumption.names)
+    return ": ".join(part for part in (names, assumption.text) if part)
+
+
 #: How the legend states the nature of a definition or an identity.
 _NATURES: Mapping[FormulationNature, str] = {
     FormulationNature.DEFINITION: "A definition: true by definition.",
@@ -481,7 +489,7 @@ class Rendering:
         if formulation.assumptions:
             lines += ["", "Assumptions:", ""]
             lines += [
-                f"- {a.text} ({_ASSUMED[a.status].format(a.reference)})"
+                f"- {_assumed(a)} ({_ASSUMED[a.status].format(a.reference)})"
                 for a in formulation.assumptions
             ]
         if formulation.derived:

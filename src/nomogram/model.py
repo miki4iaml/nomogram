@@ -66,6 +66,8 @@ if TYPE_CHECKING:
 
 __all__ = [
     "Assumption",
+    "AssumptionCategory",
+    "AssumptionSource",
     "AssumptionStatus",
     "Branch",
     "Call",
@@ -79,6 +81,7 @@ __all__ = [
     "DomainBasis",
     "Formulation",
     "FormulationNature",
+    "NamedAssumption",
     "Notation",
     "OutOfDomainError",
     "Part",
@@ -1580,7 +1583,7 @@ class Citation:
         Accuracy the source claims, as stated.
     note : str or None
         Remark on this citation.
-    assumptions : tuple of str
+    assumptions : tuple of Assumption
         Assumptions the source states for the formula, as stated.
     """
 
@@ -1594,7 +1597,7 @@ class Citation:
     )
     accuracy: str | None = None
     note: str | None = None
-    assumptions: tuple[str, ...] = ()
+    assumptions: tuple[Assumption, ...] = ()
 
 
 class AssumptionStatus(Enum):
@@ -1610,24 +1613,104 @@ class AssumptionStatus(Enum):
     SUSPECTED = "suspected"
 
 
+class AssumptionCategory(Enum):
+    """What kind of statement a named assumption makes."""
+
+    #: A state of the world, true or false on a given day (a clear sky).
+    REGIME = "regime"
+    #: An object replaced by a simpler one (an ideal gas).
+    IDEALIZATION = "idealization"
+    #: A term left out, or replaced by another (a small vapour pressure).
+    APPROXIMATION = "approximation"
+    #: Several assumptions that go together (Monin-Obukhov similarity).
+    FRAMEWORK = "framework"
+
+
+@dataclass(frozen=True)
+class AssumptionSource:
+    """Where the definition of a named assumption was read.
+
+    Attributes
+    ----------
+    reference : str
+        Key of the source.
+    section : str or None
+        The page, section or entry of the source.
+    """
+
+    reference: str
+    section: str | None = None
+
+
+@dataclass(frozen=True)
+class NamedAssumption:
+    """An assumption that formulations of the catalog share, under one name.
+
+    Attributes
+    ----------
+    key : str
+        Catalog key.
+    label : str
+        Its name, for example ``"Ideal gas"``.
+    category : AssumptionCategory
+        What kind of statement it makes.
+    definition : str
+        What it states: which object, which quantity, where.
+    sources : tuple of AssumptionSource
+        Where the definition was read.
+    implies : tuple of NamedAssumption
+        Those that hold wherever it holds, without any further assumption.
+    criterion : str or None
+        Where it stops holding, with its source: a remark, never a check.
+    keywords : tuple of str
+        Other names it goes by.
+    matches : tuple of ExternalMatch
+        Links to external vocabularies.
+    """
+
+    key: str
+    label: str
+    category: AssumptionCategory
+    definition: str
+    sources: tuple[AssumptionSource, ...]
+    implies: tuple[NamedAssumption, ...] = ()
+    criterion: str | None = None
+    keywords: tuple[str, ...] = ()
+    matches: tuple[ExternalMatch, ...] = ()
+
+    @property
+    def implied(self) -> tuple[NamedAssumption, ...]:
+        """Those it implies, directly or through others, each given once."""
+        found: dict[str, NamedAssumption] = {}
+        for named in self.implies:
+            found.setdefault(named.key, named)
+            for further in named.implied:
+                found.setdefault(further.key, further)
+        return tuple(found.values())
+
+
 @dataclass(frozen=True)
 class Assumption:
     """An assumption under which a formulation holds.
 
     Attributes
     ----------
-    text : str
-        The assumption.
+    text : str or None
+        The assumption, as stated or noted; ``None`` for one deduced by
+        nomogram that its names state in full.
     status : AssumptionStatus
         How it is known.
     reference : str or None
         Key of the source that states it; ``None`` when deduced or
         suspected.
+    names : tuple of NamedAssumption
+        The named assumptions it amounts to; empty when it has none.
     """
 
-    text: str
+    text: str | None
     status: AssumptionStatus
     reference: str | None = None
+    names: tuple[NamedAssumption, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -1815,8 +1898,8 @@ class Formulation:
         and pressure).
     noted_assumptions : tuple of Assumption
         Assumptions its sources do not state, noted with their status
-        (stated by another source, deduced, suspected); see
-        :attr:`assumptions`.
+        (stated by another source, deduced, suspected); for a formulation
+        derived by nomogram, those of its source; see :attr:`assumptions`.
     root_crossing : {"rising", "falling"} or None
         For an implicit equation with several roots, the one it gives: that
         where left - right, as the equation is written, goes from below zero
@@ -1866,11 +1949,7 @@ class Formulation:
         holds under the assumptions of what it is built from, at any depth;
         each assumption is given once.
         """
-        found = [
-            Assumption(text, AssumptionStatus.STATED, c.reference)
-            for c in self.citations
-            for text in c.assumptions
-        ]
+        found = [a for c in self.citations for a in c.assumptions]
         found += self.noted_assumptions
         for part in self.parts:
             found += part.formulation.assumptions
