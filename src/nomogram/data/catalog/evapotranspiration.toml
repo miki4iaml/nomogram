@@ -22,7 +22,7 @@ title = "Crop evapotranspiration: Guidelines for computing crop water requiremen
 container = "FAO Irrigation and Drainage Paper 56 Rev. 1, FAO, Rome"
 doi = "10.4060/cd6621en"
 status = "verified"
-note = "Pages 28 to 30, 40, 41, 65, 66, 70, 71, 94, 107 and 108 read, the equations on the page images. The revision of FAO-56 (Allen et al. 1998), under CC BY 4.0."
+note = "Pages 6, 28 to 30, 40, 41, 65, 66, 70, 71, 92, 94, 97, 98, 105, 107, 108, 111, 117 and 118 read, the equations on the page images. The revision of FAO-56 (Allen et al. 1998), under CC BY 4.0."
 
 [references.mcmahon2013]
 authors = "McMahon, T. A.; Peel, M. C.; Lowe, L.; Srikanthan, R.; McVicar, T. R."
@@ -31,7 +31,7 @@ title = "Estimating actual, potential, reference crop and pan evaporation using 
 container = "Hydrology and Earth System Sciences 17, 1331-1363"
 doi = "10.5194/hess-17-1331-2013"
 status = "verified"
-note = "Page 1336 of the article and sections S2, S4, S5, S9 and S19 of its supplement read, the equations on the page images; the page numbers with an S are those of the supplement."
+note = "Pages 1336 and 1345 of the article and sections S2, S4, S5, S9 and S19 of its supplement read, the equations on the page images; the page numbers with an S are those of the supplement."
 
 [references.mccabe_markstrom2007]
 authors = "McCabe, G. J.; Markstrom, S. L."
@@ -56,7 +56,7 @@ description = "Evapotranspiration of an extensive surface of short green grass t
 [kinds.TallReferenceEvapotranspiration]
 label = "Reference Evapotranspiration of a Tall Crop"
 specialization_of = "PotentialEvapotranspiration"
-description = "Evapotranspiration of an extensive reference surface 0.50 m high, that lacks no water; larger than that of short grass in a dry or windy air."
+description = "Evapotranspiration of an extensive reference surface 0.50 m high, that lacks no water; larger than that of short grass in a dry air."
 
 [kinds.OpenWaterEvaporation]
 label = "Evaporation of Open Water"
@@ -107,8 +107,8 @@ description = "Exponent of the monthly temperature in the potential evapotranspi
 [kinds.HargreavesRadiationCoefficient]
 label = "Radiation Coefficient of Hargreaves and Samani"
 specialization_of = "DimensionlessRatio"
-bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The solar radiation grows with the range of the temperature." }
-description = "Ratio of the global to the extraterrestrial radiation over the square root of the daily range of the temperature: the number it takes with degrees Celsius."
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The evapotranspiration grows with the range of the temperature." }
+description = "Empirical coefficient of the evapotranspiration formula of Hargreaves and Samani, the number it takes with degrees Celsius. FAO-56 Rev. 1 fits it apart from the coefficient that gives the solar radiation (equation 3.52)."
 
 [kinds.UnepAridityIndex]
 label = "Aridity Index of the UNEP"
@@ -236,6 +236,7 @@ note = "Page 71."
 label = "Wind speed at 2 m from that at another height, over short grass (FAO-56)"
 expression = "u_z * a / ln(b * z - c)"
 fixed_units = true
+note = "The source wants the anemometer at least 2 m high."
 output = { identifier = "u_2", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 2 m above the ground" }
 inputs = [
   { identifier = "u_z", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed measured at the height z" },
@@ -265,7 +266,7 @@ assumptions = [
 label = "Daily reference evapotranspiration, Penman-Monteith equation (FAO-56)"
 expression = "(k * Delta * (R_n - G) + c_p * P * a / (T + T_0) * u_2 * (e_s - e_a)) / (Delta + c_p * P * (1 + b * u_2))"
 fixed_units = true
-note = "The grass is 0.12 m high, with a surface resistance of 70 s/m and an albedo of 0.23. The psychrometric constant is written c_p P (equation 3.3): the input is the air pressure. The coefficient k is 1 over 2.45 MJ/kg. For a day, G is small beside R_n, and often taken as zero. The source advises a wind of at least about 0.5 m/s (p. 105)."
+note = "The grass is 0.12 m high, with a surface resistance of 70 s/m and an albedo of 0.23. The psychrometric constant is written c_p P (equation 3.3): the input is the air pressure. The coefficient k is 1 over 2.45 MJ/kg. For a day, G is small beside R_n, and often taken as zero. The source limits the wind to about 0.5 m/s at least, for the buoyancy of a calm air (p. 105)."
 output = { identifier = "ET_o", kind = "ReferenceEvapotranspiration", unit = "MilliM-PER-DAY", description = "Reference evapotranspiration" }
 inputs = [
   { identifier = "R_n", kind = "NetDownwardRadiativeFlux", unit = "MegaJ-PER-M2-DAY", description = "Net radiation at the surface of the crop, over the day" },
@@ -288,7 +289,7 @@ notation = { c_p = '\gamma / P' }
 assumptions = [
   { text = "The grass is extensive, green, of uniform height, shades the ground and has enough water (p. 28).", names = ["well_watered_surface"] },
   { text = "The latent heat of vaporization is 2.45 MJ/kg (p. 65).", names = ["constant_latent_heat"] },
-  "All the fluxes are upward, in one dimension (p. 28).",
+  "All the fluxes are upward, in one dimension, and the air 2 to 3 m high is in equilibrium with the evapotranspiration (p. 28).",
 ]
 
 [formulations.asce2005_tall_reference_evapotranspiration]
@@ -310,7 +311,6 @@ inputs = [
 coefficients = { k = 0.408, c_p = 0.00163, a = 1600, T_0 = 273, b = 0.38 }
 keywords = ["ETr", "Penman-Monteith", "alfalfa", "ASCE-EWRI"]
 assumptions = [
-  { text = "The latent heat of vaporization does not depend on the temperature.", names = ["constant_latent_heat"], status = "deduced" },
   { text = "The crop has enough water.", names = ["well_watered_surface"], status = "deduced" },
 ]
 
@@ -318,7 +318,10 @@ assumptions = [
 reference = "mcmahon2013"
 equation = "S5.19"
 note = "Page S34, after ASCE (2005), equation 1; with equation S2.9 for the psychrometric constant (p. S22)."
-notation = { ET_r = 'E_{\mathrm{rc,sh}}' }
+notation = { ET_r = 'ET_{\mathrm{RCta}}' }
+assumptions = [
+  { text = "The latent heat of vaporization is 2.45 MJ/kg (p. S22).", names = ["constant_latent_heat"] },
+]
 
 [formulations.penman1956_open_water_evaporation]
 label = "Evaporation of open water, Penman equation with the wind function of 1956"
@@ -336,17 +339,16 @@ inputs = [
 ]
 coefficients = { c_p = 0.00163, lam = 2.45, a = 1.313, b = 1.381 }
 keywords = ["Penman", "lake", "reservoir", "combination equation"]
-assumptions = [
-  { text = "The latent heat of vaporization does not depend on the temperature.", names = ["constant_latent_heat"], status = "deduced" },
-]
 
 [[formulations.penman1956_open_water_evaporation.citations]]
 reference = "mcmahon2013"
 equation = "S4.1, S4.2, S4.3"
 note = "Page S27; the wind function after Penman (1956)."
-notation = { E_o = 'E_{\mathrm{Pen}}', lam = '\lambda' }
+notation = { E_o = 'E_{\mathrm{PenOW}}', lam = '\lambda' }
 assumptions = [
+  { text = "The latent heat of vaporization is 2.45 MJ/kg (p. S22).", names = ["constant_latent_heat"] },
   "The heat stored by the water does not change, and none goes into the ground (p. S27).",
+  "Simplifications make up for the temperature of the surface, which is not known (p. S27).",
   { text = "No energy is advected, so that the evaporation does not change the air above (p. S27).", names = ["no_advected_energy"] },
 ]
 
@@ -366,17 +368,16 @@ inputs = [
 ]
 coefficients = { c_p = 0.00163, lam = 2.45, a = 2.626, b = 1.381 }
 keywords = ["Penman", "lake", "reservoir", "combination equation"]
-assumptions = [
-  { text = "The latent heat of vaporization does not depend on the temperature.", names = ["constant_latent_heat"], status = "deduced" },
-]
 
 [[formulations.penman1948_open_water_evaporation.citations]]
 reference = "mcmahon2013"
 equation = "S4.1, S4.2, S4.11"
 note = "Pages S27 and S29; the wind function after Penman (1948)."
-notation = { E_o = 'E_{\mathrm{Pen}}', lam = '\lambda' }
+notation = { E_o = 'E_{\mathrm{PenOW}}', lam = '\lambda' }
 assumptions = [
+  { text = "The latent heat of vaporization is 2.45 MJ/kg (p. S22).", names = ["constant_latent_heat"] },
   "The heat stored by the water does not change, and none goes into the ground (p. S27).",
+  "Simplifications make up for the temperature of the surface, which is not known (p. S27).",
   { text = "No energy is advected, so that the evaporation does not change the air above (p. S27).", names = ["no_advected_energy"] },
 ]
 
@@ -394,9 +395,6 @@ inputs = [
 ]
 coefficients = { alpha_PT = 1.26, c_p = 0.00163, lam = 2.45 }
 keywords = ["Priestley-Taylor", "equilibrium evaporation"]
-assumptions = [
-  { text = "The latent heat of vaporization does not depend on the temperature.", names = ["constant_latent_heat"], status = "deduced" },
-]
 
 [[formulations.priestley_taylor1972_potential_evapotranspiration.citations]]
 reference = "mcmahon2013"
@@ -405,6 +403,7 @@ note = "Page 1336, after Priestley and Taylor (1972), equation 14; with equation
 notation = { E_PT = 'E_{\mathrm{PT}}', alpha_PT = '\alpha_{\mathrm{PT}}', lam = '\lambda' }
 units = { alpha_PT = "UNITLESS" }
 assumptions = [
+  { text = "The latent heat of vaporization is 2.45 MJ/kg (p. S22).", names = ["constant_latent_heat"] },
   { text = "The coefficient 1.26 is that of surfaces without advection (p. 1336).", names = ["no_advected_energy"] },
   { text = "The surface is saturated (p. 1336).", names = ["well_watered_surface"] },
 ]
@@ -424,7 +423,6 @@ inputs = [
 ]
 coefficients = { c_1 = 0.61, c_2 = 0.12, c_p = 0.00163, lam = 2.45 }
 assumptions = [
-  { text = "The latent heat of vaporization does not depend on the temperature.", names = ["constant_latent_heat"], status = "deduced" },
   { text = "The surface has enough water.", names = ["well_watered_surface"], status = "deduced" },
 ]
 
@@ -435,6 +433,7 @@ note = "Page S50, after Jacobs and de Bruin (1998), equation 2; with equation S2
 notation = { E_Mak = 'E_{\mathrm{Mak}}', lam = '\lambda' }
 units = { c_1 = "UNITLESS" }
 assumptions = [
+  { text = "The latent heat of vaporization is 2.45 MJ/kg (p. S22).", names = ["constant_latent_heat"] },
   "Two empirical coefficients make up for the term of the wind and of the dryness of the air, left out (p. S50).",
 ]
 
@@ -462,13 +461,13 @@ criterion = "Below 0 degC, the formula turns negative, then divides by zero at -
 reference = "mcmahon2013"
 equation = "S9.10, S9.11"
 note = "Page S51."
-notation = { ET_o = 'E_{\mathrm{Turc}}' }
+notation = { ET_o = 'ET_{\mathrm{Turc}}' }
 
 [formulations.hargreaves_samani1985_reference_evapotranspiration]
 label = "Reference evapotranspiration from the range of the temperature, Hargreaves and Samani formula"
 expression = "0.0135 * k_Rs * R_a / lam * sqrt(T_max - T_min) * (T_mean + b)"
 fixed_units = true
-note = "For want of the measured radiation, humidity and wind. The value of k_Rs is 0.17 in the original formula, says the source, which prefers its Penman-Monteith equation with estimated inputs."
+note = "For want of the measured radiation, humidity and wind. The value of k_Rs is 0.17 in the original formula, says FAO-56 Rev. 1, which prefers its Penman-Monteith equation with estimated inputs; with this value, the formula tends to give too little under a wind above 3 m/s and too much in a very humid air (p. 111)."
 output = { identifier = "ET_o", kind = "ReferenceEvapotranspiration", unit = "MilliM-PER-DAY", description = "Reference evapotranspiration" }
 inputs = [
   { identifier = "T_max", kind = "CelsiusTemperature", unit = "DEG_C", description = "Highest air temperature of the day", scale = "its90", scale_basis = "inferred-from-date" },
@@ -480,7 +479,6 @@ inputs = [
 coefficients = { lam = 2.45, b = 17.8 }
 keywords = ["Hargreaves", "missing data"]
 assumptions = [
-  { text = "The range of the temperature tells the part of the radiation that the clouds let through.", status = "deduced" },
   { text = "The surface has enough water.", names = ["well_watered_surface"], status = "deduced" },
 ]
 
@@ -499,13 +497,14 @@ note = "Page 107."
 notation = { lam = '\lambda', k_Rs = 'k_{R\mathrm{s\,HS}}' }
 assumptions = [
   { text = "The latent heat of vaporization is 2.45 MJ/kg.", names = ["constant_latent_heat"] },
+  "The range of the temperature tells the part of the solar radiation that reaches the ground (p. 97).",
 ]
 
 [[formulations.hargreaves_samani1985_reference_evapotranspiration.citations]]
 reference = "mcmahon2013"
 equation = "S9.12"
-note = "Page S51. The source quotes a use with weekly or monthly means (p. S52)."
-notation = { ET_o = 'E_{\mathrm{HS}}', k_Rs = 'C_{\mathrm{HS}}', lam = '\lambda' }
+note = "Page S51. After Amatya et al. (1995), the source says to use weekly or monthly data (p. S52)."
+notation = { ET_o = 'ET_{\mathrm{HS}}', k_Rs = 'C_{\mathrm{HS}}', lam = '\lambda' }
 
 [formulations.samani2000_radiation_coefficient]
 label = "Radiation coefficient of Hargreaves and Samani from the range of the temperature (Samani 2000)"
@@ -560,7 +559,7 @@ notation = { k_Rs = 'k_{R\mathrm{s\,HS}}' }
 label = "Radiation coefficient of Hargreaves and Samani from the mean weather and the aridity of the place (FAO-56 Rev. 1)"
 expression = "piecewise((0.2073 - 0.0023 * TD + 0.0224 * u_2 - 0.0009 * RH, AI < 0.2), (0.2962 - 0.0049 * TD + 0.0117 * u_2 - 0.0014 * RH, 0.2 <= AI < 0.5), (0.3396 - 0.0059 * TD + 0.0125 * u_2 - 0.0020 * RH, 0.5 <= AI < 1), (0.3695 - 0.0066 * TD + 0.0127 * u_2 - 0.0024 * RH, AI >= 1))"
 fixed_units = true
-note = "The inputs are averages over many years. The four climates are the arid, the semi-arid, the sub-humid and the humid ones."
+note = "The inputs are averages over many years. The four climates are the hyper-arid and arid, the semi-arid, the dry and moist sub-humid, and the humid ones."
 output = { identifier = "k_Rs", kind = "HargreavesRadiationCoefficient", unit = "UNITLESS", description = "Radiation coefficient" }
 inputs = [
   { identifier = "TD", kind = "TemperatureDifference", unit = "K", description = "Mean daily range of the air temperature, highest minus lowest" },
@@ -625,7 +624,7 @@ coefficients = { c_3 = 6.75e-7, c_2 = 7.71e-5, c_1 = 0.01792, c_0 = 0.49239 }
 [[formulations.thornthwaite1948_exponent.citations]]
 reference = "mcmahon2013"
 equation = "S9.5"
-note = "Page S49. FAO-56 Rev. 1 (box 2.4, p. 40) rounds the last two numbers to 1.7912e-2 and 0.492, and gives the heat index from 0 to 160."
+note = "Page S49. FAO-56 Rev. 1 (box 2.4, p. 40) rounds the last two numbers to 1.7912e-2 and 0.492, and gives the heat index from 0 to 160, the exponent from 0 to 4.25."
 
 [formulations.thornthwaite1948_monthly_evapotranspiration_from_exponent]
 label = "Monthly potential evapotranspiration from the temperature, the heat index and the exponent, Thornthwaite formula"
@@ -658,7 +657,7 @@ excluded = { I = "low" }
 reference = "mcmahon2013"
 equation = "S9.2"
 note = "Page S49."
-notation = { E_m = 'E_{\mathrm{Th}}' }
+notation = { E_m = '\overline{E}_{\mathrm{Th}}' }
 
 [formulations.thornthwaite1948_monthly_evapotranspiration]
 label = "Monthly potential evapotranspiration from the temperature and the heat index, Thornthwaite formula"
@@ -673,7 +672,7 @@ note = "Page S49."
 label = "Monthly potential evapotranspiration from the temperature and the length of the day, Hamon formula"
 expression = "13.97 * d * (h / 12) ** 2 * b * exp(c * T) / 100"
 fixed_units = true
-note = "b exp(c T) is the density of the saturated vapour, in g/m3; the source counts the length of the day in units of 12 hours."
+note = "b exp(c T) has the size of the density of the saturated vapour in g/m3, a unit the source gives to b exp(c T)/100. The source counts the length of the day in units of 12 hours."
 output = { identifier = "E_m", kind = "PotentialEvapotranspirationDepth", unit = "MilliM", description = "Potential evapotranspiration of the month" }
 inputs = [
   { identifier = "T", kind = "MonthlyMeanTemperature", unit = "DEG_C", description = "Mean air temperature of the month", scale = "its90", scale_basis = "inferred-from-date" },

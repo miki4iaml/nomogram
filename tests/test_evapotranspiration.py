@@ -147,6 +147,19 @@ def test_the_dry_air_of_turc() -> None:
     assert just_below == pytest.approx(at_50, rel=1e-9)
 
 
+def test_turc_at_alice_springs() -> None:
+    # McMahon et al. (2013), supplement, worked example 12 (p. S84), with the
+    # humidity of its text, 48 %; its line S19.100 prints 36.5, which does not
+    # give the result printed.
+    assert value(
+        "turc1961_reference_evapotranspiration",
+        "mm/day",
+        R_s=(17.1940, RADIATION),
+        T=(11.5, "degC"),
+        RH=(48, "percent"),
+    ) == pytest.approx(2.6727, abs=5e-5)
+
+
 def test_the_alternatives_are_found_together() -> None:
     found = {
         f.key for f in CATALOG.search(kind="PotentialEvapotranspiration").formulations
@@ -165,8 +178,8 @@ def test_the_alternatives_are_found_together() -> None:
 
 
 def test_reference_evapotranspiration_of_bangkok_in_april() -> None:
-    # FAO-56 Rev. 1, example 4.1: 5.72 mm/d with rounded steps, 0.2 % above
-    # the unrounded value.
+    # FAO-56 Rev. 1, example 4.1: 5.72 mm/d; 5.715 without the
+    # rounding of the steps.
     solution = CATALOG.systems["fao56_daily_reference_evapotranspiration"].evaluate(
         T_max=Q_(34.8, "degC"),
         T_min=Q_(25.6, "degC"),
@@ -178,7 +191,7 @@ def test_reference_evapotranspiration_of_bangkok_in_april() -> None:
         G=Q_(0.14, RADIATION),
     )
     result = float(solution.values["ET_o"].to("mm/day").magnitude)
-    assert result == pytest.approx(5.72, abs=0.02)
+    assert result == pytest.approx(5.72, abs=0.005)
 
 
 # McMahon et al. (2013), supplement, worked examples: Alice Springs, 20 July
@@ -214,7 +227,8 @@ def test_alice_springs_in_july(
 
 
 def test_hargreaves_samani() -> None:
-    # Computed by an independent program with C = 0.17.
+    # Computed by pyet 1.5.0, whose latent heat depends on the temperature;
+    # 0.13 % apart.
     assert value(
         "hargreaves_samani1985_reference_evapotranspiration",
         "mm/day",
@@ -224,6 +238,20 @@ def test_hargreaves_samani() -> None:
         R_a=(41.344994, RADIATION),
         k_Rs=(0.17, "1"),
     ) == pytest.approx(5.128726, rel=2e-3)
+
+
+def test_hargreaves_samani_in_a_humid_climate() -> None:
+    # FAO-56 Rev. 1, example 3.16 (p. 111): 4.44 mm/d with a coefficient of
+    # 0.15.
+    assert value(
+        "hargreaves_samani1985_reference_evapotranspiration",
+        "mm/day",
+        T_max=(26.6, "degC"),
+        T_min=(14.8, "degC"),
+        T_mean=(20.7, "degC"),
+        R_a=(40.6, RADIATION),
+        k_Rs=(0.15, "1"),
+    ) == pytest.approx(4.44, abs=0.005)
 
 
 def test_hargreaves_samani_with_the_coefficient_of_samani() -> None:
@@ -307,9 +335,10 @@ def test_thornthwaite_at_alice_springs() -> None:
 
 def test_thornthwaite_at_lleida() -> None:
     # FAO-56 Rev. 1, example 2.1: 68.89, 1.58 and 725.26 mm a year, without
-    # the length of the days and of the months; temperatures printed to 0.1.
+    # the length of the days and of the months. The source rounds its
+    # steps.
     index = heat_index(LLEIDA_MONTHS)
-    assert index == pytest.approx(68.89, abs=0.03)
+    assert index == pytest.approx(68.89, rel=3e-4)
     year = math.fsum(
         value(
             "thornthwaite1948_monthly_evapotranspiration",
@@ -321,7 +350,7 @@ def test_thornthwaite_at_lleida() -> None:
         )
         for t in LLEIDA_MONTHS
     )
-    assert year == pytest.approx(725.26, rel=1e-3)
+    assert year == pytest.approx(725.26, rel=3e-4)
 
 
 def test_a_month_below_freezing_has_no_heat_index() -> None:
