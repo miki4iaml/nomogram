@@ -24,6 +24,15 @@ doi = "10.4060/cd6621en"
 status = "verified"
 note = "Pages 6, 28 to 30, 40, 41, 65, 66, 70, 71, 92, 94, 97, 98, 105, 107, 108, 111, 117 and 118 read, the equations on the page images. The revision of FAO-56 (Allen et al. 1998), under CC BY 4.0."
 
+[references.priestley_taylor1972]
+authors = "Priestley, C. H. B.; Taylor, R. J."
+year = 1972
+title = "On the assessment of surface heat flux and evaporation using large-scale parameters"
+container = "Monthly Weather Review 100, 81-92"
+doi = "10.1175/1520-0493(1972)100<0081:OTAOSH>2.3.CO;2"
+status = "verified"
+note = "Page 87 read on the page image."
+
 [references.mcmahon2013]
 authors = "McMahon, T. A.; Peel, M. C.; Lowe, L.; Srikanthan, R.; McVicar, T. R."
 year = 2013
@@ -383,9 +392,9 @@ assumptions = [
 
 [formulations.priestley_taylor1972_potential_evapotranspiration]
 label = "Potential evapotranspiration, Priestley and Taylor equation"
-expression = "alpha_PT * (Delta / (Delta + c_p * P / lam) * R_n / lam - G / lam)"
+expression = "alpha_PT * Delta / (Delta + c_p * P / lam) * (R_n - G) / lam"
 fixed_units = true
-note = "Written as the source does, with G outside the fraction; other works multiply R_n - G by it, which gives the same value for G = 0. The psychrometric constant is written c_p P / lambda (equation S2.9): the input is the air pressure. The source quotes values of alpha from 1.35 to 1.67 in northern Spain."
+note = "The psychrometric constant is written c_p P / lambda: the input is the air pressure. The coefficient 1.26 is a mean over land and water; McMahon et al. (2013) quote values of alpha from 1.35 to 1.67 in northern Spain."
 output = { identifier = "E_PT", kind = "PotentialEvapotranspiration", unit = "MilliM-PER-DAY", description = "Potential evapotranspiration" }
 inputs = [
   { identifier = "R_n", kind = "NetDownwardRadiativeFlux", unit = "MegaJ-PER-M2-DAY", description = "Net radiation at the evaporating surface, over the day" },
@@ -397,9 +406,20 @@ coefficients = { alpha_PT = 1.26, c_p = 0.00163, lam = 2.45 }
 keywords = ["Priestley-Taylor", "equilibrium evaporation"]
 
 [[formulations.priestley_taylor1972_potential_evapotranspiration.citations]]
+reference = "priestley_taylor1972"
+equation = "14"
+note = "Page 87, in energy units, with s for the slope and gamma for the psychrometric constant. The source gives no unit to the coefficient."
+notation = { E_PT = '\mathrm{PE}', alpha_PT = '\alpha', R_n = 'R', Delta = 's' }
+units = { alpha_PT = "UNITLESS" }
+assumptions = [
+  { text = "The surface is saturated and horizontally uniform.", names = ["well_watered_surface"] },
+  { text = "No energy is advected.", names = ["no_advected_energy"] },
+]
+
+[[formulations.priestley_taylor1972_potential_evapotranspiration.citations]]
 reference = "mcmahon2013"
 equation = "6"
-note = "Page 1336, after Priestley and Taylor (1972), equation 14; with equation S2.9 for the psychrometric constant (p. S22)."
+note = "Page 1336, with G outside the fraction, which gives the same value for G = 0; with equation S2.9 for the psychrometric constant (p. S22)."
 notation = { E_PT = 'E_{\mathrm{PT}}', alpha_PT = '\alpha_{\mathrm{PT}}', lam = '\lambda' }
 units = { alpha_PT = "UNITLESS" }
 assumptions = [

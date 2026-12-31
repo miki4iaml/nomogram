@@ -136,6 +136,13 @@ def test_the_same_day_by_every_formula(name: str, expected: float) -> None:
     assert of_the_day(name) == pytest.approx(expected, rel=3e-4)
 
 
+def test_priestley_taylor_takes_the_ground_heat_from_the_radiation() -> None:
+    # Priestley and Taylor (1972), equation 14: the factor multiplies R - G.
+    name = "priestley_taylor1972_potential_evapotranspiration"
+    with_ground = of_the_day(name, G=(2, RADIATION))
+    assert with_ground == pytest.approx(of_the_day(name) * 11 / 13, rel=1e-12)
+
+
 def test_the_dry_air_of_turc() -> None:
     assert of_the_day(
         "turc1961_reference_evapotranspiration", RH=(40, "percent")
