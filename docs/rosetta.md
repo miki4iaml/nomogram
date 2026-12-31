@@ -748,6 +748,20 @@ carries it.
 30. `quantitykind:CartesianCoordinates` is described for the points of a
     plane, "by a pair of numerical coordinates". nomogram takes it as the
     parent of the three geocentric coordinates X, Y and Z.
+31. `unit:YR` is the Julian year, 365.25 days, as pint's `year`; its symbol
+    "a" is also that of the are, 100 m², which nomogram does not take.
+    `unit:MO` is a twelfth of it, 30.4375 days, which is no month of the
+    calendar: nomogram leaves it out, and takes a number of days.
+32. QUDT gives the depths of water per unit of time (mm/h, mm/d, mm/a,
+    cm/h, m/d, in/h) to `Velocity`; nomogram adds them to
+    `quantitykind:VolumetricFlux`, a volume per area and time, and declares
+    the L/(s·ha) of the drainage of rain, the in/d, the m²/d of a
+    transmissivity, the mm/(d·K) of the melting of snow and the hPa⁻¹,
+    which QUDT lacks.
+33. Look-alikes in hydrology: `quantitykind:MoistureDiffusivity` is a volume
+    per time in QUDT, not the area per time of a diffusivity;
+    `quantitykind:Resistance` is electrical, not the resistance to a
+    transfer (s/m).
 
 CF table 96 names salinities by their scale: `sea_water_knudsen_salinity`,
 `sea_water_cox_salinity`, `sea_water_practical_salinity`,

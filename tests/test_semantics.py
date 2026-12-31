@@ -149,6 +149,7 @@ def test_radio_refractivity_kinds_and_units() -> None:
         "UNITLESS",
     }
     lengths = {"M", "KiloM", "FT", "MilliM", "MicroM", "NanoM", "AU", "MI_N"}
+    lengths |= {"CentiM", "IN"}
     assert set(kinds["Height"].applicable_units) == lengths
     assert kinds["Height"].cf_standard_names == ("height",)
     # ppm, as ITU-R P.453 and QUDT (since 3.5.4) write it.
@@ -175,6 +176,7 @@ def test_a_dew_point_is_given_in_degc_or_in_k() -> None:
 def test_kinds_of_vertical_coordinates_and_of_the_wind() -> None:
     kinds = CATALOG.quantity_kinds
     lengths = {"M", "KiloM", "FT", "MilliM", "MicroM", "NanoM", "AU", "MI_N"}
+    lengths |= {"CentiM", "IN"}
     assert set(kinds["Length"].applicable_units) == lengths
     assert kinds["AccelerationOfGravity"].applicable_units == ("M-PER-SEC2",)
     assert kinds["TemperatureGradient"].applicable_units == ("K-PER-M",)
@@ -199,10 +201,48 @@ def test_specific_energy_is_in_joules_per_kilogram() -> None:
 
 def test_air_temperature_names_both_temperatures() -> None:
     # CF names a temperature by its medium, not by its scale: air_temperature
-    # may be in degC, so it names the Celsius temperature too.
+    # may be in degC, so it names the Celsius temperature too. So do the
+    # temperatures of the soil and of the snow.
     kinds = CATALOG.quantity_kinds
-    assert kinds["ThermodynamicTemperature"].cf_standard_names == ("air_temperature",)
-    assert kinds["CelsiusTemperature"].cf_standard_names == ("air_temperature",)
+    names = ("air_temperature", "soil_temperature", "temperature_in_surface_snow")
+    assert kinds["ThermodynamicTemperature"].cf_standard_names == names
+    assert kinds["CelsiusTemperature"].cf_standard_names == names
+
+
+@pytest.mark.parametrize(
+    ("value", "unit", "expected", "target"),
+    [
+        (1.0, "YR", 365.25 * 86400, "s"),
+        (24.0, "MilliM-PER-DAY", 1.0, "mm/hour"),
+        (365.25, "MilliM-PER-YR", 1.0, "mm/day"),
+        (1.0, "IN-PER-DAY", 25.4 / 24, "mm/hour"),
+        (1.0, "L-PER-SEC-HA", 0.36, "mm/hour"),
+        (86400.0, "M2-PER-DAY", 1.0, "m^2/s"),
+        (1.0, "MilliM-PER-DAY-K", 1e-3 / 86400, "m/s/K"),
+        (1.0, "PER-HectoPA", 0.01, "1/Pa"),
+        (1.0, "TONNE-PER-HA", 0.1, "kg/m^2"),
+        (1.0, "FT3-PER-SEC", 0.3048**3, "m^3/s"),
+        (1.0, "HA", 1e4, "m^2"),
+    ],
+)
+def test_units_of_hydrology(
+    value: float, unit: str, expected: float, target: str
+) -> None:
+    from nomogram.units import ureg
+
+    quantity = value * ureg.Unit(CATALOG.units[unit].pint)
+    assert quantity.to(target).magnitude == pytest.approx(expected, rel=1e-12)
+
+
+def test_a_depth_of_water_per_time_is_a_volumetric_flux() -> None:
+    units = CATALOG.quantity_kinds["VolumetricFlux"].applicable_units
+    assert {"MilliM-PER-HR", "MilliM-PER-DAY", "IN-PER-HR", "L-PER-SEC-HA"} <= set(
+        units
+    )
+    # A return period is counted in years; it is no duration.
+    period = CATALOG.quantity_kinds["TimePerCount"]
+    assert "YR" in period.applicable_units
+    assert "MO" not in CATALOG.units
 
 
 def test_temperature_difference_is_the_only_delta_kind() -> None:
@@ -247,7 +287,7 @@ def test_links_of_qudt_to_the_si_and_to_wikidata() -> None:
     # black body (the hertz, its frequency...) and of the light of the Moon
     # (the lux, the steradian...), of the mass concentration, and of the
     # power (the watt...).
-    assert sum(m.target.startswith(si) for m in links) == 45
+    assert sum(m.target.startswith(si) for m in links) == 47
     # The per mille's own item since QUDT 3.5.4, no longer the percent's.
     assert [m.target for m in CATALOG.units["PERMILLE"].matches] == [
         "http://www.wikidata.org/entity/Q181011"
@@ -268,8 +308,11 @@ def test_external_links_carry_their_relation_and_verification_date() -> None:
         ),
     )
     # CF names the temperature of the air: narrower than the kind.
-    temperature = CATALOG.quantity_kinds["ThermodynamicTemperature"].matches[-1]
-    assert temperature.target == f"{CF_NAMESPACE}air_temperature/"
+    (temperature,) = (
+        m
+        for m in CATALOG.quantity_kinds["ThermodynamicTemperature"].matches
+        if m.target == f"{CF_NAMESPACE}air_temperature/"
+    )
     assert temperature.relation is MatchRelation.NARROW
     altitude = CATALOG.quantity_kinds["Altitude"]
     assert [m.relation.value for m in altitude.matches[1:]] == ["exact", "close"]

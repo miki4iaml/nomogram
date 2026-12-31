@@ -117,14 +117,27 @@ _NEVER_NEGATIVE = "A {what}, never negative by its definition."
 #: Quantity kinds kept, by QUDT local name.
 KINDS: dict[str, KindSpec] = {
     "ThermodynamicTemperature": KindSpec(
-        "ratio", delta=False, cf_standard_names=(("air_temperature", "narrow"),)
+        "ratio",
+        delta=False,
+        cf_standard_names=(
+            ("air_temperature", "narrow"),
+            ("soil_temperature", "narrow"),
+            ("temperature_in_surface_snow", "narrow"),
+        ),
     ),
     # CF names a temperature by its medium, not by its scale: a variable
     # named air_temperature may be in degC, any unit convertible to the
-    # canonical K being allowed (CF conventions, section 3.3). The air's
-    # temperature is narrower than the kind; so is the air's pressure.
+    # canonical K being allowed (CF conventions, section 3.3). The
+    # temperature of the air, the soil or the snow is narrower than the kind;
+    # so is the air's pressure.
     "CelsiusTemperature": KindSpec(
-        "interval", delta=False, cf_standard_names=(("air_temperature", "narrow"),)
+        "interval",
+        delta=False,
+        cf_standard_names=(
+            ("air_temperature", "narrow"),
+            ("soil_temperature", "narrow"),
+            ("temperature_in_surface_snow", "narrow"),
+        ),
     ),
     # A temperature point, never matched with air temperature. Empirical
     # formulas give it in degC; CF (its canonical unit) and the IFS give it
@@ -831,12 +844,21 @@ KINDS: dict[str, KindSpec] = {
         bounds=(0.0, None, "HZ", _NEVER_NEGATIVE.format(what="frequency")),
         checked="2026-12-29",
     ),
-    # The parent of the rate of precipitation (rain family), in mm/h, a unit
-    # QUDT gives to Velocity.
+    # The parent of the rate of precipitation (rain family), of the rainfall
+    # intensity, evapotranspiration, infiltration and hydraulic conductivity
+    # (hydrology), in units of depth per time QUDT gives to Velocity.
     "VolumetricFlux": KindSpec(
         "ratio",
         delta=False,
-        added_units=("MilliM-PER-HR", "M-PER-SEC"),
+        added_units=(
+            "MilliM-PER-HR",
+            "M-PER-SEC",
+            "MilliM-PER-DAY",
+            "MilliM-PER-YR",
+            "M-PER-DAY",
+            "CentiM-PER-HR",
+            "IN-PER-HR",
+        ),
         checked="2026-12-30",
     ),
     # The size of a drop, in mm.
@@ -860,7 +882,7 @@ KINDS: dict[str, KindSpec] = {
     # The parent of the rates at which cloud water turns into rain, in mass
     # per mass of air and per second.
     "InverseTime": KindSpec(
-        "ratio", delta=False, added_units=("PER-SEC",), checked="2026-12-30"
+        "ratio", delta=False, added_units=("PER-SEC", "PER-HR"), checked="2026-12-30"
     ),
     # The parent of the rates at which cloud water turns into rain, in mass
     # per volume of air and per second.
@@ -874,6 +896,74 @@ KINDS: dict[str, KindSpec] = {
     "Log10RatioPerLength": KindSpec("ratio", delta=False, checked="2026-12-30"),
     # The parent of the kinetic energy of rain per area and depth of water.
     "EnergyDensity": KindSpec("ratio", delta=False, checked="2026-12-30"),
+    # Hydrology. The parent of the return period: a time per occurrence, not
+    # a duration. QUDT gives it the year per number, not the year.
+    "TimePerCount": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("YR",),
+        bounds=(0.0, None, "YR", _NEVER_NEGATIVE.format(what="time per occurrence")),
+        checked="2026-12-31",
+    ),
+    # Catchments and flow cross-sections.
+    "Area": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # Discharges, with the kind QUDT puts above.
+    "VolumePerTime": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    "VolumeFlowRate": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # Water contents and porosities.
+    "VolumeFraction": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("PERCENT", "UNITLESS"),
+        bounds=(
+            0.0,
+            1.0,
+            "UNITLESS",
+            "A part of a volume over the whole volume, from 0 to 1 by its definition.",
+        ),
+        checked="2026-12-31",
+    ),
+    # Transmissivity, discharge per width and soil water diffusivity. QUDT's
+    # MoistureDiffusivity is a volume per time (3.5.5), not this.
+    "AreaPerTime": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # The intrinsic permeability, not the hydraulic conductivity.
+    "HydraulicPermeability": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(0.0, None, "M2", _NEVER_NEGATIVE.format(what="permeability")),
+        checked="2026-12-31",
+    ),
+    "PermeabilityRatio": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("UNITLESS",),
+        bounds=(0.0, None, "UNITLESS", _NEVER_NEGATIVE.format(what="ratio")),
+        checked="2026-12-31",
+    ),
+    # Slopes and the hydraulic gradient.
+    "Gradient": KindSpec(
+        "ratio", delta=False, added_units=("UNITLESS",), checked="2026-12-31"
+    ),
+    # The leaf area index.
+    "AreaRatio": KindSpec(
+        "ratio", delta=False, added_units=("UNITLESS",), checked="2026-12-31"
+    ),
+    # The depth of a flow of water.
+    "Depth": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # The response of the stomata to dry air.
+    "InversePressure": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # The degree-day factor of snowmelt. QUDT gives it no unit.
+    "TemperatureBasedVelocity": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # Soil loss per area and year.
+    "MassPerAreaTime": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # The shear stress of a flow on its bed.
+    "ShearStress": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    "ReynoldsNumber": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(0.0, None, "UNITLESS", _NEVER_NEGATIVE.format(what="Reynolds number")),
+        checked="2026-12-31",
+    ),
 }
 
 
@@ -969,6 +1059,59 @@ LOCAL_UNITS: dict[str, LocalUnit] = {
         ucum="MJ.har-1.mm-1",
         pint="MJ/(hectare*mm)",
         kinds=("EnergyDensity",),
+    ),
+    # The rainfall intensity of sewer design, 1 L/(s ha) being 0.36 mm/h.
+    # QUDT 3.5.5 has none.
+    "L-PER-SEC-HA": LocalUnit(
+        label="Litre per Second Hectare",
+        symbol="L/(s·ha)",
+        dimension_vector="A0E0L1I0M0H0T-1D0",
+        multiplier=1e-7,
+        ucum="L.s-1.har-1",
+        pint="L/s/hectare",
+        kinds=("VolumetricFlux",),
+    ),
+    # Snowmelt and daily rain (EM 1110-2-1406, equations 5-19 and 5-20).
+    # QUDT 3.5.5 has the inch per hour.
+    "IN-PER-DAY": LocalUnit(
+        label="Inch per Day",
+        symbol="in/d",
+        dimension_vector="A0E0L1I0M0H0T-1D0",
+        multiplier=0.0254 / 86400,
+        ucum="[in_i].d-1",
+        pint="inch/day",
+        kinds=("VolumetricFlux",),
+    ),
+    # The transmissivity of aquifers. QUDT 3.5.5 has M2-PER-SEC and -HR.
+    "M2-PER-DAY": LocalUnit(
+        label="Square Metre per Day",
+        symbol="m²/d",
+        dimension_vector="A0E0L2I0M0H0T-1D0",
+        multiplier=1 / 86400,
+        ucum="m2.d-1",
+        pint="m^2/day",
+        kinds=("AreaPerTime",),
+    ),
+    # The degree-day factor of snowmelt. QUDT 3.5.5 has none.
+    "MilliM-PER-DAY-K": LocalUnit(
+        label="Millimetre per Day Kelvin",
+        symbol="mm/(d·K)",
+        dimension_vector="A0E0L1I0M0H-1T-1D0",
+        multiplier=1e-3 / 86400,
+        ucum="mm.d-1.K-1",
+        pint="mm/day/K",
+        kinds=("TemperatureBasedVelocity",),
+    ),
+    # The response of the stomata to dry air (ECMWF IFS). QUDT 3.5.5 has
+    # PER-PA and PER-BAR.
+    "PER-HectoPA": LocalUnit(
+        label="Reciprocal Hectopascal",
+        symbol="hPa⁻¹",
+        dimension_vector="A0E0L1I0M-1H0T2D0",
+        multiplier=0.01,
+        ucum="hPa-1",
+        pint="1/hPa",
+        kinds=("InversePressure",),
     ),
 }
 
@@ -1108,6 +1251,31 @@ UNITS: dict[str, str] = {
     # Lights and their range (visibility family).
     "CD": "cd",
     "MI_N": "nautical_mile",
+    # Hydrology. The year of QUDT is the Julian one, 365.25 days, as pint's.
+    "YR": "year",
+    "CentiM": "cm",
+    "IN": "inch",
+    "M2": "m^2",
+    "HA": "hectare",
+    "KiloM2": "km^2",
+    "MI2": "mile^2",
+    "M3-PER-SEC": "m^3/s",
+    "M3-PER-DAY": "m^3/day",
+    "L-PER-SEC": "L/s",
+    "FT3-PER-SEC": "foot^3/s",
+    "FT-PER-SEC": "foot/s",
+    "MilliM-PER-DAY": "mm/day",
+    "MilliM-PER-YR": "mm/year",
+    "M-PER-DAY": "m/day",
+    "CentiM-PER-HR": "cm/hour",
+    "IN-PER-HR": "inch/hour",
+    "M3-PER-M3": "m^3/m^3",
+    "M2-PER-M2": "m^2/m^2",
+    "M-PER-M": "m/m",
+    "PER-HR": "1/hour",
+    "PER-PA": "1/Pa",
+    "TONNE-PER-HA": "tonne/hectare",
+    "TONNE-PER-HA-YR": "tonne/hectare/year",
 }
 
 #: Date the links of a unit added after the extraction date of the
@@ -1163,6 +1331,35 @@ UNITS_CHECKED: dict[str, str] = dict.fromkeys(
         "MI_N",
     ),
     "2026-12-30",
+)
+UNITS_CHECKED |= dict.fromkeys(
+    (
+        "YR",
+        "CentiM",
+        "IN",
+        "M2",
+        "HA",
+        "KiloM2",
+        "MI2",
+        "M3-PER-SEC",
+        "M3-PER-DAY",
+        "L-PER-SEC",
+        "FT3-PER-SEC",
+        "FT-PER-SEC",
+        "MilliM-PER-DAY",
+        "MilliM-PER-YR",
+        "M-PER-DAY",
+        "CentiM-PER-HR",
+        "IN-PER-HR",
+        "M3-PER-M3",
+        "M2-PER-M2",
+        "M-PER-M",
+        "PER-HR",
+        "PER-PA",
+        "TONNE-PER-HA",
+        "TONNE-PER-HA-YR",
+    ),
+    "2026-12-31",
 )
 
 #: CF standard names of conventional scales (catalog `[scales]`), kept
@@ -1294,6 +1491,42 @@ LOCAL_KIND_CF_NAMES: tuple[str, ...] = (
     "rainfall_rate",
     "lwe_snowfall_rate",
     "equivalent_reflectivity_factor",
+    # Hydrology.
+    "lwe_thickness_of_precipitation_amount",
+    "thickness_of_rainfall_amount",
+    "water_volume_transport_in_river_channel",
+    "lwe_water_evaporation_rate",
+    "water_vapor_saturation_deficit_in_air",
+    "downward_heat_flux_at_ground_level_in_soil",
+    "sea_floor_sediment_grain_size",
+    "water_surface_height_above_reference_datum",
+    "volume_fraction_of_condensed_water_in_soil",
+    "volume_fraction_of_water_in_soil_at_saturation",
+    "volume_fraction_of_condensed_water_in_soil_at_field_capacity",
+    "volume_fraction_of_condensed_water_in_soil_at_wilting_point",
+    "soil_hydraulic_conductivity_at_saturation",
+    "mass_content_of_water_in_soil_layer",
+    "surface_runoff_amount",
+    "leaf_area_index",
+    "lwe_thickness_of_snowfall_amount",
+    "surface_snow_density",
+    "surface_snow_thickness",
+    "lwe_thickness_of_surface_snow_amount",
+    "root_depth",
+    "canopy_height",
+    "runoff_amount",
+    "subsurface_runoff_amount",
+    "lwe_thickness_of_convective_precipitation_amount",
+    "lwe_thickness_of_stratiform_precipitation_amount",
+    "lwe_convective_precipitation_rate",
+    "lwe_stratiform_precipitation_rate",
+    "lwe_convective_snowfall_rate",
+    "lwe_stratiform_snowfall_rate",
+    "lwe_thickness_of_water_evaporation_amount",
+    "water_evapotranspiration_flux",
+    "water_potential_evaporation_amount",
+    "water_potential_evapotranspiration_amount",
+    "lwe_thickness_of_canopy_water_amount",
 )
 
 #: Labels nomogram displays instead of QUDT's, with the reason.
@@ -1331,6 +1564,9 @@ SYMBOLS: dict[str, str] = {
     # And "/mm" and "/s", mm⁻¹ and s⁻¹ for the SI Brochure.
     "PER-MilliM": "mm⁻¹",
     "PER-SEC": "s⁻¹",
+    # And "/h" and "/Pa", h⁻¹ and Pa⁻¹ for the SI Brochure.
+    "PER-HR": "h⁻¹",
+    "PER-PA": "Pa⁻¹",
 }
 
 #: QUDT's ``wikidataMatch`` is a plain annotation, not a SKOS mapping

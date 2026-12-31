@@ -153,6 +153,11 @@ and this project adheres to
   the intensity of ships' lights (33 CFR 84.14); the attenuation of optical
   links by fog, haze and rain (ITU-R P.1814-1). The units cd and nautical
   mile.
+- The units and the QUDT kinds of hydrology: the year (365.25 days), the
+  depths of water per day, year or hour, areas and discharges, the
+  L/(s ha) of the drainage of rain, the tonne per hectare; links to the CF
+  standard names of the water of the soil, the snow, the runoff and the
+  evaporation. The month is left out: its length varies.
 - Logarithmic units: a reflectivity factor is taken and written in dBZ as
   well as in mm6/m3, a differential reflectivity in dB as well as a ratio;
   attenuations are in dB/km. `ureg` knows `dBZ`, defined as in MetPy.
