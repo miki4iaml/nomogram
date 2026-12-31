@@ -115,7 +115,7 @@ def test_the_distributions_of_benin_give_back_their_rate(shape: str) -> None:
     # Table 2 of the source, for the mean rate of each class.
     [(0.4, 1.93, 0.91, 31), (5.1, 4.0, 1.46, 296), (34, 3.43, 1.88, 1573)],
 )
-def test_the_monsoon_rain_of_poona(
+def test_the_general_rains_of_kelkar(
     rate: float, n: float, a: float, water: float
 ) -> None:
     scale = value("kelkar1961_diameter_scale", "mm", R=Q_(rate, MM_H))
@@ -399,7 +399,7 @@ def test_look_alike_quantities_stay_apart() -> None:
 def test_the_search_finds_the_rain() -> None:
     for words, name in {
         "Z-R relation": "rosenfeld1993_tropical_z_r",
-        "monsoon": "kelkar1961_number_in_class",
+        "Weibull distribution": "kelkar1961_number_in_class",
         "Marshall-Palmer": "marshall_palmer1948_slope",
         "Nyquist": "fmh11_maximum_unambiguous_velocity",
         "rain erosivity": "rusle2_unit_kinetic_energy_of_rain",

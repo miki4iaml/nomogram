@@ -121,7 +121,7 @@ and this project adheres to
   cloud and precipitation; the enthalpy flux at the surface.
 - Family `rain`: the number of raindrops by diameter in the distributions of
   Marshall and Palmer (1948), Joss et al. (1968), Moumouni et al. (2021,
-  Benin) and Kelkar (1961, the monsoon at Poona), and their mean diameters;
+  Benin) and Kelkar (1961), and their mean diameters;
   the fall speed and the axis ratio of a drop; the radar equation, the
   height, the range and the velocity limits of a radar beam; ten relations
   between the reflectivity factor and the rate of rain, snow or hail (FMH-11);

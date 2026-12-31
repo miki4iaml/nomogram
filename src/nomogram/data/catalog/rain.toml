@@ -422,8 +422,8 @@ year = 2000
 title = "A new cloud physics parameterization in a large-eddy simulation model of marine stratocumulus"
 container = "Monthly Weather Review 128, 229-243"
 doi = "10.1175/1520-0493(2000)128<0229:ANCPPI>2.0.CO;2"
-status = "to-confirm"
-note = "Not read: cited by the IFS documentation."
+status = "verified"
+note = "Pages 234, 235 and 243 read, equations 29 and 33."
 
 [references.kessler1995]
 authors = "Kessler, E."
@@ -440,7 +440,23 @@ year = 2010
 title = "Radar for Meteorologists"
 container = "Rinehart Publications, 5th edition"
 status = "to-confirm"
-note = "Not read: cited by Muller, B. M., Doppler Radar Formulas, a course of Embry-Riddle Aeronautical University, which gives the equation of the height of the beam and two worked examples."
+note = "Not read: cited by the course of Muller."
+
+[references.muller_doppler_formulas]
+authors = "Muller, B. M."
+title = "Doppler Radar Formulas"
+container = "Course of Embry-Riddle Aeronautical University"
+url = "https://wx.erau.edu/faculty/mullerb/Wx365/Doppler_formulas/doppler_formulas.pdf"
+status = "verified"
+note = "The equation of the height of the beam and two worked examples."
+
+[references.douglas1963]
+authors = "Douglas, R. H."
+year = 1963
+title = "Size distribution of Alberta hail samples"
+container = "Scientific Report MW-36, Stormy Weather Group, McGill University, Montreal"
+status = "to-confirm"
+note = "Not read: cited by FMH-11."
 
 # --- Raindrops --------------------------------------------------------
 
@@ -716,11 +732,11 @@ note = "Pages 138 and 139, with the values of table 4 (p. 146) for spectra of 1 
 notation = { dD = '\delta D' }
 
 [formulations.kelkar1961_number_in_class]
-label = "Number of raindrops in a class of diameters, monsoon rain at Poona (Kelkar 1961)"
+label = "Number of raindrops in a class of diameters, general rains (Kelkar 1961)"
 expression = "W_1 * R ** r * n / a(R=R) * (D / a(R=R)) ** (n - 1) * exp(-(D / a(R=R)) ** n) * dD / (pi / 6 * D ** 3)"
 calls = { a = "kelkar1961_diameter_scale" }
 fixed_units = true
-note = "The source gives n by classes of the rainfall rate, not as a function of it: it is an input."
+note = "The source gives n by classes of the rainfall rate, not as a function of it: it is an input. The place and the season of the measurements are in part I of the series (1959), not read."
 output = { identifier = "N_c", kind = "RaindropNumberConcentrationInSizeClass", unit = "PER-M3", description = "Number of drops of the class per volume of air" }
 inputs = [
   { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
@@ -729,12 +745,13 @@ inputs = [
   { identifier = "dD", kind = "RaindropSizeClassWidth", unit = "MilliM", description = "Width of the class" },
 ]
 coefficients = { W_1 = 71, r = 0.88 }
-keywords = ["drop size distribution", "Weibull distribution", "tropical rain", "monsoon", "India"]
+keywords = ["drop size distribution", "Weibull distribution", "India"]
 
 [[formulations.kelkar1961_number_in_class.citations]]
 reference = "kelkar1961"
 note = "Pages 553 to 556: the total water 71 I^0.88 mm3/m3, the form of Best, a, and n in table 2. The number of drops is the water of the class over the volume of a drop."
 notation = { R = 'I', D = 'x', dD = '\delta x' }
+assumptions = ["The data of part I (1959), 'confined to general rains' (p. 553)."]
 
 [[formulations.kelkar1961_number_in_class.citations.domains]]
 bounds = { D = [0.5, 4] }
@@ -745,7 +762,7 @@ reference = "best1950"
 note = "The form of the distribution."
 
 [formulations.kelkar1961_diameter_scale]
-label = "Diameter scale of the size distribution, monsoon rain at Poona (Kelkar 1961)"
+label = "Diameter scale of the size distribution, general rains (Kelkar 1961)"
 expression = "A * R ** p"
 fixed_units = true
 output = { identifier = "a", kind = "RaindropSizeDistributionDiameterScale", unit = "MilliM", description = "Diameter scale" }
@@ -753,7 +770,7 @@ inputs = [
   { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
 ]
 coefficients = { A = 1.054, p = 0.176 }
-keywords = ["drop size distribution", "monsoon", "India"]
+keywords = ["drop size distribution", "India"]
 
 [[formulations.kelkar1961_diameter_scale.citations]]
 reference = "kelkar1961"
@@ -879,8 +896,12 @@ coefficients = { R_e = 6374 }
 keywords = ["beam height", "4/3 Earth radius", "refraction"]
 
 [[formulations.rinehart2010_radar_beam_height.citations]]
-reference = "rinehart2010"
+reference = "muller_doppler_formulas"
+note = "After Rinehart (2010)."
 notation = { phi = '\phi' }
+
+[[formulations.rinehart2010_radar_beam_height.citations]]
+reference = "rinehart2010"
 
 [formulations.fmh11_marshall_palmer_z_r]
 label = "Reflectivity factor of stratiform rain, 200 R^1.6 (after Marshall and Palmer)"
@@ -938,7 +959,7 @@ note = "Page 5-6."
 reference = "joss1970"
 
 [formulations.fmh11_winter_stratiform_east_z_r]
-label = "Reflectivity factor of winter stratiform rain, east of the Rocky Mountains"
+label = "Reflectivity factor of winter stratiform precipitation, east of the Continental Divide"
 expression = "a * R ** b"
 fixed_units = true
 note = "Also for orographic rain in the east of the United States."
@@ -955,7 +976,7 @@ equation = "5-18"
 note = "Page 5-7."
 
 [formulations.fmh11_winter_stratiform_west_z_r]
-label = "Reflectivity factor of winter stratiform rain, west of the Rocky Mountains"
+label = "Reflectivity factor of winter stratiform precipitation, west of the Continental Divide"
 expression = "a * R ** b"
 fixed_units = true
 note = "Also for orographic rain in the west of the United States."
@@ -1040,6 +1061,9 @@ reference = "fmh11_part_b"
 equation = "5-14"
 note = "Page 5-6."
 
+[[formulations.douglas1963_wet_hail_z_r.citations]]
+reference = "douglas1963"
+
 [formulations.douglas1963_dry_hail_z_r]
 label = "Reflectivity factor of hail in dry growth (Douglas 1963)"
 expression = "a * R ** b"
@@ -1055,6 +1079,9 @@ keywords = ["Z-R relation", "hail"]
 reference = "fmh11_part_b"
 equation = "5-15"
 note = "Page 5-6."
+
+[[formulations.douglas1963_dry_hail_z_r.citations]]
+reference = "douglas1963"
 
 [formulations.jpole_kdp_equilibrium_rainfall_rate]
 label = "Rainfall rate from the specific differential phase, S band, equilibrium drops (JPOLE)"
@@ -1327,6 +1354,9 @@ notation = { S_aut = 'S_\mathrm{aut}' }
 
 [[formulations.khairoutdinov_kogan2000_autoconversion_rate.citations]]
 reference = "khairoutdinov_kogan2000"
+equation = "29"
+note = "Page 234."
+assumptions = ["Developed and tested for stratocumulus of middle latitudes and of the extratropics, over upwelling off the west coasts of continents: 'it may not be valid to extrapolate its use to other cloud types and conditions' (p. 243)."]
 
 [formulations.khairoutdinov_kogan2000_accretion_rate]
 label = "Rate at which raindrops collect cloud water (Khairoutdinov and Kogan 2000)"
@@ -1349,6 +1379,9 @@ notation = { S_acc = 'S_\mathrm{acc}' }
 
 [[formulations.khairoutdinov_kogan2000_accretion_rate.citations]]
 reference = "khairoutdinov_kogan2000"
+equation = "33"
+note = "Page 235."
+assumptions = ["Developed and tested for stratocumulus of middle latitudes and of the extratropics, over upwelling off the west coasts of continents: 'it may not be valid to extrapolate its use to other cloud types and conditions' (p. 243)."]
 
 [formulations.kessler1995_autoconversion_rate]
 label = "Rate at which cloud water turns into rain above a threshold (Kessler)"
