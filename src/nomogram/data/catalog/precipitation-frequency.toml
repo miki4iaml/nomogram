@@ -954,7 +954,7 @@ criterion = "Range of the data (p. 484)."
 [[formulations.kothyari1990_intensity_western_india.citations]]
 reference = "goel_sarkar2007"
 equation = "14"
-note = "Page 52; C in table 2, p. 53, after Kothyari and Garde (1992), not read, whose other values are those of 1990."
+note = "Page 52; C in table 2, p. 53, after Kothyari and Garde (1992), not read, whose other values are those of 1990. For the authors, the relations of the Indian regions rest on limited data of very few stations (p. 53)."
 notation = { P_24 = 'R_{24}^{2}' }
 
 [formulations.ram_babu2006_intensity_northern_india]
@@ -1036,7 +1036,7 @@ assumptions = [
 [[formulations.ram_babu1979_intensity_central_india.citations]]
 reference = "goel_sarkar2007"
 equation = "11"
-note = "Page 50; the coefficients in table 1, p. 51."
+note = "Page 50; the coefficients in table 1, p. 51, which also gives the northern, western and southern zones, not entered. For the authors, the relations of the Indian regions rest on limited data of very few stations (p. 53)."
 notation = { d = 'n' }
 
 [formulations.ram_babu1979_intensity_eastern_india]
@@ -1058,7 +1058,7 @@ assumptions = [
 [[formulations.ram_babu1979_intensity_eastern_india.citations]]
 reference = "goel_sarkar2007"
 equation = "11"
-note = "Page 50; the coefficients in table 1, p. 51."
+note = "Page 50; the coefficients in table 1, p. 51, which also gives the northern, western and southern zones, not entered. For the authors, the relations of the Indian regions rest on limited data of very few stations (p. 53)."
 notation = { d = 'n' }
 
 [formulations.dahlstrom2010_intensity_sweden]

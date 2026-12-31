@@ -70,7 +70,7 @@ year = 1970
 title = "Airport drainage, Advisory Circular 150/5320-5B"
 container = "U.S. Department of Transportation"
 status = "verified"
-note = "Figure 7 (p. 11) read on the page image."
+note = "Pages 11 and 12 read, figure 7 on the page image."
 
 [references.certu2003]
 authors = "CERTU"
@@ -831,7 +831,7 @@ criterion = "'The flow path length must also be limited to ±100 m' (p. 1941)."
 label = "Travel time of a flow over land, Federal Aviation Administration"
 expression = "c * (c_0 - C) * sqrt(D) / S ** (1 / 3)"
 fixed_units = true
-note = "Made for the drainage of airports."
+note = "Made for the drainage of airports. The source calls this time the inlet time; at the upper end of a drainage line, it is the time of concentration. Where the path crosses several surfaces, the times over each of them add up."
 output = { identifier = "T", kind = "SheetFlowTravelTime", unit = "MIN", description = "Travel time of the flow over land" }
 inputs = [
   { identifier = "C", kind = "RunoffCoefficient", unit = "UNITLESS", description = "Runoff coefficient" },
@@ -843,7 +843,7 @@ keywords = ["FAA", "airport", "overland flow", "inlet time", "tc"]
 
 [[formulations.faa1970_surface_flow_time.citations]]
 reference = "faa1970_airport_drainage"
-note = "Figure 7, p. 11, with an 'approximately equal' sign; to use beyond 800 ft, its curves serving below, for slopes of 0.5 to 2.5 % and runoff coefficients up to 0.95."
+note = "Figure 7, p. 11, with an 'approximately equal' sign, and p. 12. To use beyond 800 ft; below, the figure gives curves, drawn for slopes of 0.5 to 2.5 % and runoff coefficients from 0 to 0.95."
 
 [[formulations.faa1970_surface_flow_time.citations]]
 reference = "certu2003"
