@@ -569,6 +569,36 @@ container = "Scientific Report MW-36, Stormy Weather Group, McGill University, M
 status = "to-confirm"
 note = "Not read: cited by FMH-11."
 
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.untruncated_size_distribution]
+label = "Size distribution without truncation"
+category = "approximation"
+definition = "The size distribution holds at every diameter, from zero to infinity."
+sources = [{ reference = "steiner2004", section = "p. 1115" }]
+keywords = ["truncation", "all diameters"]
+
+[assumptions.power_law_fall_speed]
+label = "Fall speed as a power of the diameter"
+category = "approximation"
+definition = "The fall speed of a drop is proportional to a power of its diameter."
+sources = [{ reference = "steiner2004", section = "equation 5, p. 1115" }]
+keywords = ["terminal velocity"]
+
+[assumptions.equilibrium_drop_shape]
+label = "Equilibrium shape of the drops"
+category = "idealization"
+definition = "The drop falls through still or steady air without oscillating, in the shape that the forces acting on it balance."
+sources = [{ reference = "bolek_testik2022", section = "p. 733" }, { reference = "ryzhkov2003_jpole", section = "p. 42" }]
+keywords = ["oblate", "oscillation"]
+
+[assumptions.one_drop_spectrum_per_rain_rate]
+label = "One drop size distribution for each rain rate"
+category = "idealization"
+definition = "The rain rate alone sets the size distribution of the drops, so that the reflectivity factor is a function of it."
+sources = [{ reference = "fmh11_part_b", section = "section 5.3.2, p. 5-5" }]
+keywords = ["Z-R relation"]
+
 # --- Raindrops --------------------------------------------------------
 
 [formulations.marshall_palmer1948_slope]
@@ -599,7 +629,7 @@ label = "Number of raindrops in a class of diameters (Marshall and Palmer 1948)"
 expression = "N_0 * exp(-Lambda(R=R) * D) * dD"
 calls = { Lambda = "marshall_palmer1948_slope" }
 fixed_units = true
-note = "N(D) times the width of the class, which has to be narrow."
+note = "N(D) times the width of the class."
 output = { identifier = "n", kind = "RaindropNumberConcentrationInSizeClass", unit = "PER-M3", description = "Number of drops of the class per volume of air" }
 inputs = [
   { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
@@ -608,12 +638,18 @@ inputs = [
 ]
 coefficients = { N_0 = 8000 }
 keywords = ["drop size distribution", "Marshall-Palmer", "exponential distribution"]
+assumptions = [
+  { text = "The class is narrow: N(D) is constant over its width.", status = "deduced" },
+]
 
 [[formulations.marshall_palmer1948_number_in_class.citations]]
 reference = "marshall_palmer1948"
 equation = "1"
 note = "Page 166, N_0 = 0.08 cm-4, that is 8000 m-3 mm-1; the copy read prints cm-1. The measurements fall below the exponential for diameters under 1.5 mm."
 notation = { dD = '\delta D', N_0 = 'N_0' }
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops: N_0 is the same for any intensity of rainfall (p. 166).", names = ["one_drop_spectrum_per_rain_rate"] },
+]
 
 [[formulations.marshall_palmer1948_number_in_class.citations]]
 reference = "fmh11_part_b"
@@ -636,6 +672,10 @@ keywords = ["drop size distribution", "Marshall-Palmer", "rain water content"]
 [[formulations.marshall_palmer1948_rain_water_content.citations]]
 reference = "marshall_palmer1948"
 note = "Page 166 and table 1: the integral of the mass of the drops over every diameter, 89 R^0.84 mg/m3."
+assumptions = [
+  { text = "The exponential distribution holds at every diameter; the small drops missing from the observations should make the observed water content smaller (p. 166).", names = ["untruncated_size_distribution"] },
+  { text = "The rain rate alone sets the size distribution of the drops: N_0 is the same for any intensity of rainfall (p. 166).", names = ["one_drop_spectrum_per_rain_rate"] },
+]
 
 [formulations.marshall_palmer1948_reflectivity_factor]
 label = "Radar reflectivity factor of the exponential distribution (Marshall and Palmer 1948)"
@@ -652,6 +692,10 @@ keywords = ["drop size distribution", "Marshall-Palmer", "Z-R relation"]
 [[formulations.marshall_palmer1948_reflectivity_factor.citations]]
 reference = "marshall_palmer1948"
 note = "Page 166 and table 1: the integral of N(D) D^6 over every diameter, 296 R^1.47 mm6/m3. The measurements of the same table give 220 R^1.60."
+assumptions = [
+  { text = "The exponential distribution holds at every diameter; the small drops missing from the observations should make the observed factor slightly smaller (p. 166).", names = ["untruncated_size_distribution"] },
+  { text = "The rain rate alone sets the size distribution of the drops: N_0 is the same for any intensity of rainfall (p. 166).", names = ["one_drop_spectrum_per_rain_rate"] },
+]
 
 [formulations.atlas1973_raindrop_fall_speed]
 label = "Terminal fall speed of a raindrop (Atlas et al. 1973)"
@@ -670,6 +714,9 @@ reference = "bolek_testik2022"
 equation = "2"
 note = "Within 2 % of the measurements of Gunn and Kinzer (1949) between 0.5 and 5 mm."
 notation = { V_t = 'V_t' }
+assumptions = [
+  "The drops fall at their terminal speed in calm air, in a laboratory (p. 733).",
+]
 
 [[formulations.atlas1973_raindrop_fall_speed.citations]]
 reference = "atlas1973"
@@ -678,7 +725,7 @@ reference = "atlas1973"
 label = "Axis ratio of a raindrop at equilibrium (Beard and Chuang 1987)"
 expression = "a_0 + a_1 * D - a_2 * D ** 2 + a_3 * D ** 3 - a_4 * D ** 4"
 fixed_units = true
-note = "In a steady flow; real drops oscillate and are more spherical on average."
+note = "Real drops oscillate and are more spherical on average."
 output = { identifier = "r", kind = "RaindropAxisRatio", unit = "UNITLESS", description = "Vertical over horizontal axis of the drop" }
 inputs = [
   { identifier = "D", kind = "RaindropDiameter", unit = "MilliM", description = "Diameter of the drop" },
@@ -690,6 +737,9 @@ keywords = ["raindrop shape", "oblateness"]
 reference = "ryzhkov2003_jpole"
 equation = "A1"
 note = "Page 42."
+assumptions = [
+  { text = "The air flow is steady: the drop has its equilibrium shape (p. 42).", names = ["equilibrium_drop_shape"] },
+]
 
 [[formulations.beard_chuang1987_raindrop_axis_ratio.citations]]
 reference = "beard_chuang1987"
@@ -709,6 +759,9 @@ keywords = ["raindrop shape", "oblateness"]
 reference = "ryzhkov2003_jpole"
 equation = "A2"
 note = "Page 42."
+assumptions = [
+  "The mean shape of drops that oscillate, from laboratory studies (p. 42).",
+]
 
 [[formulations.andsager1999_raindrop_axis_ratio.citations.domains]]
 bounds = { D = [1.1, 4.4] }
@@ -762,7 +815,7 @@ criterion = "'for all D_eq values ranging from 1.5 up to 10 mm' (p. 1022), and t
 label = "Number of raindrops in a class of diameters, drizzle (Joss et al. 1968)"
 expression = "N_0 * exp(-a * R ** -b * D) * dD"
 fixed_units = true
-note = "N(D) times the width of the class, which has to be narrow. Measured at Locarno, Switzerland."
+note = "N(D) times the width of the class. Measured at Locarno, Switzerland."
 output = { identifier = "n", kind = "RaindropNumberConcentrationInSizeClass", unit = "PER-M3", description = "Number of drops of the class per volume of air" }
 inputs = [
   { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
@@ -771,6 +824,10 @@ inputs = [
 ]
 coefficients = { N_0 = 30000, a = 5.7, b = 0.21 }
 keywords = ["drop size distribution", "exponential distribution", "drizzle"]
+assumptions = [
+  { text = "The class is narrow: N(D) is constant over its width.", status = "deduced" },
+  { text = "The rain rate alone sets the size distribution of the drops.", names = ["one_drop_spectrum_per_rain_rate"], status = "deduced" },
+]
 
 [[formulations.joss1968_drizzle_number_in_class.citations]]
 reference = "itu_r_3j_fas_9"
@@ -788,7 +845,7 @@ reference = "joss1968"
 label = "Number of raindrops in a class of diameters, widespread rain (Joss et al. 1968)"
 expression = "N_0 * exp(-a * R ** -b * D) * dD"
 fixed_units = true
-note = "N(D) times the width of the class, which has to be narrow. Measured at Locarno, Switzerland."
+note = "N(D) times the width of the class. Measured at Locarno, Switzerland."
 output = { identifier = "n", kind = "RaindropNumberConcentrationInSizeClass", unit = "PER-M3", description = "Number of drops of the class per volume of air" }
 inputs = [
   { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
@@ -797,6 +854,10 @@ inputs = [
 ]
 coefficients = { N_0 = 7000, a = 4.1, b = 0.21 }
 keywords = ["drop size distribution", "exponential distribution", "widespread"]
+assumptions = [
+  { text = "The class is narrow: N(D) is constant over its width.", status = "deduced" },
+  { text = "The rain rate alone sets the size distribution of the drops.", names = ["one_drop_spectrum_per_rain_rate"], status = "deduced" },
+]
 
 [[formulations.joss1968_widespread_number_in_class.citations]]
 reference = "itu_r_3j_fas_9"
@@ -814,7 +875,7 @@ reference = "joss1968"
 label = "Number of raindrops in a class of diameters, the rain of thunderstorms (Joss et al. 1968)"
 expression = "N_0 * exp(-a * R ** -b * D) * dD"
 fixed_units = true
-note = "N(D) times the width of the class, which has to be narrow. Measured at Locarno, Switzerland."
+note = "N(D) times the width of the class. Measured at Locarno, Switzerland."
 output = { identifier = "n", kind = "RaindropNumberConcentrationInSizeClass", unit = "PER-M3", description = "Number of drops of the class per volume of air" }
 inputs = [
   { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
@@ -823,6 +884,10 @@ inputs = [
 ]
 coefficients = { N_0 = 1400, a = 3.0, b = 0.21 }
 keywords = ["drop size distribution", "exponential distribution", "thunderstorm"]
+assumptions = [
+  { text = "The class is narrow: N(D) is constant over its width.", status = "deduced" },
+  { text = "The rain rate alone sets the size distribution of the drops.", names = ["one_drop_spectrum_per_rain_rate"], status = "deduced" },
+]
 
 [[formulations.joss1968_thunderstorm_number_in_class.citations]]
 reference = "itu_r_3j_fas_9"
@@ -849,12 +914,20 @@ inputs = [
 ]
 coefficients = { kappa = 167745.2, alpha = 0.374, d_1 = 1, beta = 0.136, mu = 7.05, lambda_ = 7.69 }
 keywords = ["drop size distribution", "gamma distribution", "tropical rain", "monsoon", "West Africa"]
+assumptions = [
+  { text = "The class is narrow: N(D) is constant over its width.", status = "deduced" },
+  { text = "The rain rate alone sets the size distribution of the drops.", names = ["one_drop_spectrum_per_rain_rate"], status = "deduced" },
+  { text = "The distribution holds at every diameter, from zero to infinity.", names = ["untruncated_size_distribution"], status = "deduced" },
+]
 
 [[formulations.moumouni2021_gamma_number_in_class.citations]]
 reference = "moumouni2021"
 equation = "11, 21"
 note = "Pages 138 and 139, with the values of table 4 (p. 146) for spectra of 1 min."
 notation = { dD = '\delta D', lambda_ = '\lambda' }
+assumptions = [
+  { text = "The fall speed of a drop is 3.78 D^0.67 m/s (equation 2, p. 137), which sets kappa.", names = ["power_law_fall_speed"] },
+]
 
 [formulations.moumouni2021_lognormal_number_in_class]
 label = "Number of raindrops in a class of diameters, lognormal distribution in Benin (Moumouni et al. 2021)"
@@ -869,12 +942,20 @@ inputs = [
 ]
 coefficients = { chi = 63.65242, alpha = 0.374, beta = 0.136, sigma = 1.34, theta = 1.06 }
 keywords = ["drop size distribution", "lognormal distribution", "tropical rain", "monsoon", "West Africa"]
+assumptions = [
+  { text = "The class is narrow: N(D) is constant over its width.", status = "deduced" },
+  { text = "The rain rate alone sets the size distribution of the drops.", names = ["one_drop_spectrum_per_rain_rate"], status = "deduced" },
+  { text = "The distribution holds at every diameter, from zero to infinity.", names = ["untruncated_size_distribution"], status = "deduced" },
+]
 
 [[formulations.moumouni2021_lognormal_number_in_class.citations]]
 reference = "moumouni2021"
 equation = "11, 25"
 note = "Pages 138 and 139, with the values of table 4 (p. 146) for spectra of 1 min."
 notation = { dD = '\delta D' }
+assumptions = [
+  { text = "The fall speed of a drop is 3.78 D^0.67 m/s (equation 2, p. 137), which sets chi.", names = ["power_law_fall_speed"] },
+]
 
 [formulations.kelkar1961_number_in_class]
 label = "Number of raindrops in a class of diameters, general rains (Kelkar 1961)"
@@ -891,6 +972,9 @@ inputs = [
 ]
 coefficients = { W_1 = 71, r = 0.88 }
 keywords = ["drop size distribution", "Weibull distribution", "India"]
+assumptions = [
+  { text = "The class is narrow: N(D) is constant over its width.", status = "deduced" },
+]
 
 [[formulations.kelkar1961_number_in_class.citations]]
 reference = "kelkar1961"
@@ -930,7 +1014,7 @@ notation = { R = 'I' }
 label = "Slope of the exponential distribution of raindrops of given water content and reflectivity factor (Waldvogel 1974)"
 expression = "(720 * M / rho_w / (pi * Z)) ** (1 / 3)"
 fixed_units = true
-note = "The exponential distribution, over all diameters from 0, that has the water content and the reflectivity factor of the measured one. 720 is 6!."
+note = "The exponential distribution that has the water content and the reflectivity factor of the measured one. 720 is 6!."
 output = { identifier = "Lambda", kind = "RaindropSizeDistributionSlope", unit = "PER-MilliM", description = "Slope of the distribution" }
 inputs = [
   { identifier = "M", kind = "RainWaterContent", unit = "GM-PER-M3", description = "Rain water, per volume of air" },
@@ -944,13 +1028,16 @@ reference = "waldvogel1974"
 equation = "5"
 note = "Page 1072, 6.12 (W/Z)^(1/3) mm-1."
 notation = { Lambda = '\Lambda' }
+assumptions = [
+  { text = "The drops follow an exponential distribution at every diameter, from zero to infinity (equations 2 and 3, p. 1072).", names = ["untruncated_size_distribution"] },
+]
 
 [formulations.waldvogel1974_number_in_class]
 label = "Number of raindrops in a class of diameters, from the water content and the reflectivity factor (Waldvogel 1974)"
 expression = "M / rho_w * Lambda(M=M, Z=Z) ** 4 / pi * exp(-Lambda(M=M, Z=Z) * D) * dD"
 calls = { Lambda = "waldvogel1974_slope" }
 fixed_units = true
-note = "N(D) times the width of the class, which has to be narrow. The number N_0 of the source, 446 (W/Z)^(4/3) W, is W Lambda^4/pi. The source reads N_0 above 20 000 m-3 mm-1 as drizzle, below 2000 as a local thunderstorm, about 10 000 as steady widespread rain."
+note = "N(D) times the width of the class. The number N_0 of the source, 446 (W/Z)^(4/3) W, is W Lambda^4/pi. The source reads N_0 above 20 000 m-3 mm-1 as drizzle, below 2000 as a local thunderstorm, about 10 000 as steady widespread rain."
 output = { identifier = "n", kind = "RaindropNumberConcentrationInSizeClass", unit = "PER-M3", description = "Number of drops of the class per volume of air" }
 inputs = [
   { identifier = "M", kind = "RainWaterContent", unit = "GM-PER-M3", description = "Rain water, per volume of air" },
@@ -960,12 +1047,18 @@ inputs = [
 ]
 coefficients = { rho_w = { value = 1e-3, note = "The density of water, 1 g/cm3, in g/mm3: the source takes the volume of the water, W, in mm3/m3." } }
 keywords = ["drop size distribution", "exponential distribution", "N0 jump"]
+assumptions = [
+  { text = "The class is narrow: N(D) is constant over its width.", status = "deduced" },
+]
 
 [[formulations.waldvogel1974_number_in_class.citations]]
 reference = "waldvogel1974"
 equation = "2, 4"
 note = "Page 1072."
 notation = { dD = '\delta D' }
+assumptions = [
+  { text = "The drops follow an exponential distribution at every diameter, from zero to infinity (equations 2 and 3, p. 1072).", names = ["untruncated_size_distribution"] },
+]
 
 [formulations.steiner2004_mass_weighted_mean_diameter]
 label = "Mass-weighted mean diameter of a gamma or an exponential distribution"
@@ -988,6 +1081,9 @@ reference = "steiner2004"
 equation = "9"
 note = "Page 1116."
 notation = { D_m = '\overline{D}_m', Lambda = '\Lambda' }
+assumptions = [
+  { text = "The drops follow a gamma distribution, N_0 D^mu exp(-Lambda D), from zero to infinity (p. 1115).", names = ["untruncated_size_distribution"] },
+]
 
 [formulations.steiner2004_median_volume_diameter]
 label = "Median volume diameter of a gamma or an exponential distribution"
@@ -1010,6 +1106,9 @@ reference = "steiner2004"
 equation = "9, 10"
 note = "Page 1116, D_0 = D_m (3.67 + mu)/(4 + mu), an approximation."
 notation = { Lambda = '\Lambda' }
+assumptions = [
+  { text = "The drops follow a gamma distribution, N_0 D^mu exp(-Lambda D), from zero to infinity (p. 1115).", names = ["untruncated_size_distribution"] },
+]
 
 [formulations.kelkar1961_median_volume_diameter]
 label = "Median volume diameter of raindrops, general rains (Kelkar 1961)"
@@ -1170,7 +1269,6 @@ notation = { Lambda = '\Lambda', mu = '\mu' }
 label = "Radar reflectivity factor from the received power (radar equation)"
 expression = "1024 * ln(2) / (pi ** 3 * c) * lamda ** 2 / (P_t * tau * G ** 2 * theta ** 2) * r ** 2 * P_r / K_2"
 fixed_units = false
-note = "For spherical drops small before the wavelength (Rayleigh), a volume uniformly filled, a Gaussian main lobe and no attenuation."
 output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "M3", description = "Radar reflectivity factor" }
 inputs = [
   { identifier = "P_r", kind = "RadarReceivedPower", unit = "W", description = "Mean power received" },
@@ -1190,6 +1288,14 @@ reference = "fmh11_part_b"
 equation = "5-3"
 note = "Page 5-2."
 notation = { P_r = '\overline{P_r}', tau = '\tau', theta = '\theta_{3\,\mathrm{dB}}', lamda = '\lambda', K_2 = '|K|^2' }
+assumptions = [
+  { text = "The particles are small homogeneous spheres that follow Rayleigh scattering (p. 5-3).", names = ["rayleigh_scattering", "spherical_particles"] },
+  "They are spread uniformly in the volume, where the reflectivity factor is uniform, and constant over the sampling interval (p. 5-3).",
+  "All have the same dielectric factor: the precipitation is not mixed (p. 5-3).",
+  "The main lobe of the antenna is Gaussian (p. 5-3).",
+  "The attenuation and the multiple scattering are negligible (p. 5-3).",
+  "The waves are linearly polarized (p. 5-3).",
+]
 
 [formulations.fmh11_maximum_unambiguous_range]
 label = "Maximum unambiguous range of a pulsed radar"
@@ -1228,7 +1334,7 @@ notation = { T_s = '\mathrm{PRT}', lamda = '\lambda' }
 label = "Height of a radar beam, for an Earth of 4/3 its radius"
 expression = "sqrt(r ** 2 + (4 * R_e / 3 + H_0) ** 2 + 2 * r * (4 * R_e / 3 + H_0) * sin(phi)) - 4 * R_e / 3"
 fixed_units = true
-note = "The factor 4/3 stands for the refraction in a standard atmosphere; in a duct the beam bends more."
+note = "In a duct the beam bends more than in a normal atmosphere."
 output = { identifier = "H", kind = "Altitude", unit = "KiloM", description = "Altitude of the axis of the beam" }
 inputs = [
   { identifier = "r", kind = "RadarRange", unit = "KiloM", description = "Range" },
@@ -1237,6 +1343,10 @@ inputs = [
 ]
 coefficients = { R_e = 6374 }
 keywords = ["beam height", "4/3 Earth radius", "refraction"]
+assumptions = [
+  { text = "The vertical gradient of the refractive index is constant, that of a normal atmosphere: the beam is straight over an Earth of 4/3 of its radius (p. 3-17).", status = "stated-by-other", reference = "fmh11_part_b" },
+  { text = "The Earth is a sphere.", names = ["spherical_earth"], status = "deduced" },
+]
 
 [[formulations.rinehart2010_radar_beam_height.citations]]
 reference = "muller_doppler_formulas"
@@ -1258,12 +1368,18 @@ inputs = [
   { identifier = "a_e", kind = "Length", unit = "KiloM", description = "Effective radius of the Earth, which counts the refraction" },
 ]
 keywords = ["ground range", "surface range", "4/3 Earth radius", "refraction"]
+assumptions = [
+  { text = "The Earth is a sphere.", names = ["spherical_earth"], status = "deduced" },
+]
 
 [[formulations.gao2005_radar_ground_distance.citations]]
 reference = "gao2005"
 equation = "3, 4"
 note = "Page 2, after Doviak and Zrnic (1993)."
 notation = { theta = '\theta_e' }
+assumptions = [
+  "The temperature and the humidity are the same along the horizontal: the refractive index depends on the height alone, and the beam is straight over an Earth of effective radius a_e (section 2, p. 1).",
+]
 
 [formulations.stumpf2004_rain_water_content]
 label = "Rain water content from the reflectivity factor, for the vertically integrated liquid"
@@ -1276,6 +1392,9 @@ inputs = [
 ]
 coefficients = { c = 3.44e-6, Z_max = { value = 398107.1705534973, note = "10^5.6, 56 dBZ, computed by nomogram." } }
 keywords = ["VIL", "vertically integrated liquid", "rain water content", "hail"]
+assumptions = [
+  { text = "The drops follow the exponential distribution of Marshall and Palmer, with its fixed N_0, at every diameter.", names = ["untruncated_size_distribution"], status = "deduced" },
+]
 
 [[formulations.stumpf2004_rain_water_content.citations]]
 reference = "stumpf2004"
@@ -1324,6 +1443,10 @@ keywords = ["Z-R relation"]
 reference = "fmh11_part_b"
 equation = "5-7"
 note = "Page 5-5."
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops, which the source says is not so even within one storm (pp. 5-4 and 5-5).", names = ["one_drop_spectrum_per_rain_rate"] },
+  "The air has no vertical motion where the relation is applied, as at the ground (p. 5-3).",
+]
 
 [formulations.joss1970_drizzle_z_r]
 label = "Reflectivity factor of drizzle (Joss et al. 1970)"
@@ -1340,6 +1463,10 @@ keywords = ["Z-R relation"]
 reference = "fmh11_part_b"
 equation = "5-8"
 note = "Page 5-6."
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops, which the source says is not so even within one storm (pp. 5-4 and 5-5).", names = ["one_drop_spectrum_per_rain_rate"] },
+  "The air has no vertical motion where the relation is applied, as at the ground (p. 5-3).",
+]
 
 [[formulations.joss1970_drizzle_z_r.citations]]
 reference = "joss1970"
@@ -1359,6 +1486,10 @@ keywords = ["Z-R relation"]
 reference = "fmh11_part_b"
 equation = "5-9"
 note = "Page 5-6."
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops, which the source says is not so even within one storm (pp. 5-4 and 5-5).", names = ["one_drop_spectrum_per_rain_rate"] },
+  "The air has no vertical motion where the relation is applied, as at the ground (p. 5-3).",
+]
 
 [[formulations.joss1970_thunderstorm_z_r.citations]]
 reference = "joss1970"
@@ -1379,6 +1510,10 @@ keywords = ["Z-R relation"]
 reference = "fmh11_part_b"
 equation = "5-18"
 note = "Page 5-7."
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops, which the source says is not so even within one storm (pp. 5-4 and 5-5).", names = ["one_drop_spectrum_per_rain_rate"] },
+  "The air has no vertical motion where the relation is applied, as at the ground (p. 5-3).",
+]
 
 [formulations.fmh11_winter_stratiform_west_z_r]
 label = "Reflectivity factor of winter stratiform precipitation, west of the Continental Divide"
@@ -1396,6 +1531,10 @@ keywords = ["Z-R relation"]
 reference = "fmh11_part_b"
 equation = "5-19"
 note = "Page 5-7."
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops, which the source says is not so even within one storm (pp. 5-4 and 5-5).", names = ["one_drop_spectrum_per_rain_rate"] },
+  "The air has no vertical motion where the relation is applied, as at the ground (p. 5-3).",
+]
 
 [formulations.fmh11_convective_z_r]
 label = "Reflectivity factor of rain, default of the WSR-88D radars, 300 R^1.4"
@@ -1413,6 +1552,10 @@ keywords = ["Z-R relation"]
 reference = "fmh11_part_b"
 equation = "5-16"
 note = "Page 5-6."
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops, which the source says is not so even within one storm (pp. 5-4 and 5-5).", names = ["one_drop_spectrum_per_rain_rate"] },
+  "The air has no vertical motion where the relation is applied, as at the ground (p. 5-3).",
+]
 
 [formulations.rosenfeld1993_tropical_z_r]
 label = "Reflectivity factor of tropical convective rain (Rosenfeld et al. 1993)"
@@ -1430,6 +1573,10 @@ keywords = ["Z-R relation"]
 reference = "fmh11_part_b"
 equation = "5-17"
 note = "Page 5-6."
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops, which the source says is not so even within one storm (pp. 5-4 and 5-5).", names = ["one_drop_spectrum_per_rain_rate"] },
+  "The air has no vertical motion where the relation is applied, as at the ground (p. 5-3).",
+]
 
 [[formulations.rosenfeld1993_tropical_z_r.citations]]
 reference = "rosenfeld1993"
@@ -1444,6 +1591,10 @@ inputs = [
 ]
 coefficients = { a = 216, b = 1.39 }
 keywords = ["Z-R relation", "tropical rain", "ocean"]
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops (p. 5-5).", names = ["one_drop_spectrum_per_rain_rate"], status = "stated-by-other", reference = "fmh11_part_b" },
+  { text = "The air has no vertical motion where the relation is applied, as at the ground (p. 5-3).", status = "stated-by-other", reference = "fmh11_part_b" },
+]
 
 [[formulations.thompson2015_tropical_ocean_z_r.citations]]
 reference = "thompson2015"
@@ -1459,6 +1610,10 @@ inputs = [
 ]
 coefficients = { a = 126, b = 1.46 }
 keywords = ["Z-R relation", "tropical rain", "convective rain", "ocean"]
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops (p. 5-5).", names = ["one_drop_spectrum_per_rain_rate"], status = "stated-by-other", reference = "fmh11_part_b" },
+  { text = "The air has no vertical motion where the relation is applied, as at the ground (p. 5-3).", status = "stated-by-other", reference = "fmh11_part_b" },
+]
 
 [[formulations.thompson2015_tropical_ocean_convective_z_r.citations]]
 reference = "thompson2015"
@@ -1474,6 +1629,10 @@ inputs = [
 ]
 coefficients = { a = 291, b = 1.55 }
 keywords = ["Z-R relation", "tropical rain", "stratiform rain", "ocean"]
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops (p. 5-5).", names = ["one_drop_spectrum_per_rain_rate"], status = "stated-by-other", reference = "fmh11_part_b" },
+  { text = "The air has no vertical motion where the relation is applied, as at the ground (p. 5-3).", status = "stated-by-other", reference = "fmh11_part_b" },
+]
 
 [[formulations.thompson2015_tropical_ocean_stratiform_z_r.citations]]
 reference = "thompson2015"
@@ -1489,6 +1648,10 @@ inputs = [
 ]
 coefficients = { a = 277, b = 1.54 }
 keywords = ["Z-R relation", "monsoon", "stratiform rain", "India"]
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops (p. 5-5).", names = ["one_drop_spectrum_per_rain_rate"], status = "stated-by-other", reference = "fmh11_part_b" },
+  { text = "The air has no vertical motion where the relation is applied, as at the ground (p. 5-3).", status = "stated-by-other", reference = "fmh11_part_b" },
+]
 
 [[formulations.srivastava_kapoor1961_steady_z_r.citations]]
 reference = "srivastava_kapoor1961"
@@ -1505,6 +1668,10 @@ inputs = [
 ]
 coefficients = { a = 197, b = 1.70 }
 keywords = ["Z-R relation", "monsoon", "convective rain", "India"]
+assumptions = [
+  { text = "The rain rate alone sets the size distribution of the drops (p. 5-5).", names = ["one_drop_spectrum_per_rain_rate"], status = "stated-by-other", reference = "fmh11_part_b" },
+  { text = "The air has no vertical motion where the relation is applied, as at the ground (p. 5-3).", status = "stated-by-other", reference = "fmh11_part_b" },
+]
 
 [[formulations.srivastava_kapoor1961_thunderstorm_z_r.citations]]
 reference = "srivastava_kapoor1961"
@@ -1521,6 +1688,9 @@ inputs = [
 ]
 coefficients = { a = 2000, b = 2.0 }
 keywords = ["Z-R relation", "snow"]
+assumptions = [
+  { text = "The precipitation rate alone sets the size distribution of the particles.", status = "deduced" },
+]
 
 [[formulations.fmh11_snow_z_r.citations]]
 reference = "fmh11_part_b"
@@ -1537,6 +1707,9 @@ inputs = [
 ]
 coefficients = { a = 84000, b = 1.29 }
 keywords = ["Z-R relation", "hail"]
+assumptions = [
+  { text = "The precipitation rate alone sets the size distribution of the particles.", status = "deduced" },
+]
 
 [[formulations.douglas1963_wet_hail_z_r.citations]]
 reference = "fmh11_part_b"
@@ -1556,6 +1729,9 @@ inputs = [
 ]
 coefficients = { a = 22500, b = 1.17 }
 keywords = ["Z-R relation", "hail"]
+assumptions = [
+  { text = "The precipitation rate alone sets the size distribution of the particles.", status = "deduced" },
+]
 
 [[formulations.douglas1963_dry_hail_z_r.citations]]
 reference = "fmh11_part_b"
@@ -1581,6 +1757,10 @@ keywords = ["polarimetric radar", "S band"]
 reference = "ryzhkov2003_jpole"
 note = "Table 4, relation 4, p. 14."
 notation = { K_DP = 'K_\mathrm{DP}' }
+assumptions = [
+  { text = "The drops have the equilibrium shape of Beard and Chuang (1987) (pp. 13-14).", names = ["equilibrium_drop_shape"] },
+  "The drops are canted by 0 degrees on average, with a width of 10 degrees (p. 14).",
+]
 
 [formulations.jpole_kdp_brandes_rainfall_rate]
 label = "Rainfall rate from the specific differential phase, S band, Brandes drops (JPOLE)"
@@ -1598,6 +1778,10 @@ keywords = ["polarimetric radar", "S band"]
 reference = "ryzhkov2003_jpole"
 note = "Table 4, relation 6, p. 14."
 notation = { K_DP = 'K_\mathrm{DP}' }
+assumptions = [
+  "The drops have the shape of brandes2002_raindrop_axis_ratio (pp. 13-14).",
+  "The drops are canted by 0 degrees on average, with a width of 10 degrees (p. 14).",
+]
 
 [formulations.jpole_z_zdr_equilibrium_rainfall_rate]
 label = "Rainfall rate from the reflectivity factor and the differential reflectivity, S band, equilibrium drops (JPOLE)"
@@ -1616,6 +1800,10 @@ keywords = ["polarimetric radar", "S band"]
 reference = "ryzhkov2003_jpole"
 note = "Table 4, relation 11, p. 14."
 notation = { Z_dr = 'Z_\mathrm{dr}' }
+assumptions = [
+  { text = "The drops have the equilibrium shape of Beard and Chuang (1987) (pp. 13-14).", names = ["equilibrium_drop_shape"] },
+  "The drops are canted by 0 degrees on average, with a width of 10 degrees (p. 14).",
+]
 
 [formulations.jpole_z_zdr_brandes_rainfall_rate]
 label = "Rainfall rate from the reflectivity factor and the differential reflectivity, S band, Brandes drops (JPOLE)"
@@ -1634,6 +1822,10 @@ keywords = ["polarimetric radar", "S band"]
 reference = "ryzhkov2003_jpole"
 note = "Table 4, relation 13, p. 14."
 notation = { Z_dr = 'Z_\mathrm{dr}' }
+assumptions = [
+  "The drops have the shape of brandes2002_raindrop_axis_ratio (pp. 13-14).",
+  "The drops are canted by 0 degrees on average, with a width of 10 degrees (p. 14).",
+]
 
 # --- Attenuation of radio waves ---------------------------------------
 
@@ -1833,12 +2025,18 @@ reference = "ecmwf_ifs_cy50r1_part4"
 equation = "7.50"
 note = "Page 134, without the factor F_aut = 1.5 by which the IFS multiplies it for the variations within a grid box; it takes 50 droplets per cm3 over the ocean and 300 over land."
 notation = { S_aut = 'S_\mathrm{aut}' }
+assumptions = [
+  "Taken for every type of cloud, as at least as valid there as the scheme of Sundqvist (p. 134).",
+]
 
 [[formulations.khairoutdinov_kogan2000_autoconversion_rate.citations]]
 reference = "khairoutdinov_kogan2000"
 equation = "29"
 note = "Page 234."
-assumptions = ["Developed and tested for stratocumulus of middle latitudes and of the extratropics, over upwelling off the west coasts of continents: 'it may not be valid to extrapolate its use to other cloud types and conditions' (p. 243)."]
+assumptions = [
+  "Developed and tested for stratocumulus of middle latitudes and of the extratropics, over upwelling off the west coasts of continents: 'it may not be valid to extrapolate its use to other cloud types and conditions' (p. 243).",
+  "The water contents and the number of droplets are local values, at the scale of the eddies, not means over a large grid box (p. 231).",
+]
 
 [formulations.khairoutdinov_kogan2000_accretion_rate]
 label = "Rate at which raindrops collect cloud water (Khairoutdinov and Kogan 2000)"
@@ -1858,12 +2056,19 @@ reference = "ecmwf_ifs_cy50r1_part4"
 equation = "7.51"
 note = "Page 134, without the factor F_acc = 3 by which the IFS multiplies it for the variations within a grid box."
 notation = { S_acc = 'S_\mathrm{acc}' }
+assumptions = [
+  "Taken for every type of cloud, as at least as valid there as the scheme of Sundqvist (p. 134).",
+]
 
 [[formulations.khairoutdinov_kogan2000_accretion_rate.citations]]
 reference = "khairoutdinov_kogan2000"
 equation = "33"
 note = "Page 235."
-assumptions = ["Developed and tested for stratocumulus of middle latitudes and of the extratropics, over upwelling off the west coasts of continents: 'it may not be valid to extrapolate its use to other cloud types and conditions' (p. 243)."]
+assumptions = [
+  "Developed and tested for stratocumulus of middle latitudes and of the extratropics, over upwelling off the west coasts of continents: 'it may not be valid to extrapolate its use to other cloud types and conditions' (p. 243).",
+  "The accretion rate depends only on the water contents of the cloud and of the drizzle (p. 235).",
+  "The water contents are local values, at the scale of the eddies, not means over a large grid box (p. 231).",
+]
 
 [formulations.kessler1995_autoconversion_rate]
 label = "Rate at which cloud water turns into rain above a threshold (Kessler)"
@@ -1882,12 +2087,15 @@ keywords = ["autoconversion", "cloud microphysics", "Kessler scheme"]
 reference = "kessler1995"
 equation = "9"
 note = "Pages 121 and 122."
+assumptions = [
+  "The clouds are stable up to the threshold; above it, a fixed fraction of the excess turns into rain per unit of time (p. 121).",
+]
 
 [formulations.kessler1995_accretion_rate]
 label = "Rate at which raindrops collect cloud water (Kessler)"
 expression = "b * E * 8e6 ** (1 / 8) * m * M ** (7 / 8)"
 fixed_units = true
-note = "For the distribution of Marshall and Palmer, with their N_0 of 8e6 m-4, which the source leaves open and which the number in front of the formula contains, and air near the ground; higher, the source multiplies it by exp(k z/2), with k about 1e-4 m-1."
+note = "The number in front of the formula contains the N_0 of Marshall and Palmer, 8e6 m-4, which the source leaves open. Above the ground, the source multiplies it by exp(k z/2), with k about 1e-4 m-1."
 output = { identifier = "S_acc", kind = "AccretionRatePerVolume", unit = "GM-PER-M3-SEC", description = "Accretion rate" }
 inputs = [
   { identifier = "m", kind = "CloudLiquidWaterContent", unit = "GM-PER-M3", description = "Cloud liquid water, per volume of air" },
@@ -1901,23 +2109,35 @@ keywords = ["accretion", "collection", "cloud microphysics", "Kessler scheme"]
 reference = "kessler1995"
 equation = "12"
 note = "Page 123."
+assumptions = [
+  { text = "The drops follow the exponential distribution of Marshall and Palmer, over all diameters (p. 123).", names = ["untruncated_size_distribution"] },
+  { text = "The fall speed of a drop is 130 D^0.5 m/s, for D in m (equation 11, after Spilhaus 1948).", names = ["power_law_fall_speed"] },
+  "The density of the air is that near the ground: its decrease with height is left out (p. 123).",
+]
 
 [formulations.kessler1995_rain_fall_speed]
 label = "Fall speed of the rain, that of the drop of median volume (Kessler)"
 expression = "v_0 * 8e6 ** (-1 / 8) * M ** (1 / 8)"
 fixed_units = true
-note = "For the distribution of Marshall and Palmer, with their N_0 of 8e6 m-4, which the source leaves open and which the number in front of the formula contains, and air near the ground; higher, the source multiplies it by exp(k z/2), with k about 1e-4 m-1."
+note = "The number in front of the formula contains the N_0 of Marshall and Palmer, 8e6 m-4, which the source leaves open. Above the ground, the source multiplies it by exp(k z/2), with k about 1e-4 m-1."
 output = { identifier = "V", kind = "RainFallSpeed", unit = "M-PER-SEC", description = "Fall speed" }
 inputs = [
   { identifier = "M", kind = "RainWaterContent", unit = "GM-PER-M3", description = "Rain water, per volume of air" },
 ]
 coefficients = { v_0 = 38.3 }
 keywords = ["terminal velocity", "sedimentation", "Kessler scheme"]
+assumptions = [
+  { text = "The fall speed of a drop is 130 D^0.5 m/s, as in equation 11.", names = ["power_law_fall_speed"], status = "deduced" },
+]
 
 [[formulations.kessler1995_rain_fall_speed.citations]]
 reference = "kessler1995"
 equation = "14"
 note = "Page 124, where the speed is negative, downward."
+assumptions = [
+  "The fall speed is that of the drop that divides the distribution of Marshall and Palmer into two parts of equal water content (p. 124).",
+  "The density of the air is that near the ground: its decrease with height is left out (p. 124).",
+]
 
 [formulations.rusle2_unit_kinetic_energy_of_rain]
 label = "Unit kinetic energy of rain (RUSLE2)"

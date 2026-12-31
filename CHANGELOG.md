@@ -171,6 +171,11 @@ and this project adheres to
   read in their sources: among them, whether the reflectances are those of the
   surface or at the top of the atmosphere. Two more are named: the Lambertian
   reflection and the view near the nadir.
+- The assumptions of the formulas of clouds, rain and weather radar, with
+  names for the scattering (Rayleigh, spherical particles, none), the drops
+  (no truncation of their sizes, fall speed as a power of the diameter,
+  equilibrium shape, one size distribution for each rain rate) and the
+  spherical Earth.
 
 ### Changed
 
