@@ -259,6 +259,11 @@ and this project adheres to
   not, its coefficients for the climate, the water that a soil holds for the
   roots and for the evaporation, the reduction of both when it dries (FAO-56
   Rev. 1), and the rain that saturates a canopy (Gash).
+- Family `sediment`: the shear stress that moves the grains of a river bed
+  (Shields) and the scour of a contracted channel, the bedload (Meyer-Peter and
+  Müller, Wong and Parker), the width, depth and velocity of a river from its
+  discharge (Leopold and Maddock), and the soil loss of a slope (universal soil
+  loss equation, slope factors of RUSLE2).
 - The return period of the annual maximum and the one that counts every
   event are two kinds, with the relations of Chow (1953) between them.
   Neither is the duration of the rain.
