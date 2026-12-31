@@ -613,3 +613,24 @@ def test_the_air_mass_of_krisciunas_and_schaefer() -> None:
     assert air_mass == pytest.approx(1 / (0.5 + 0.025 * math.exp(-5.5)))
     horizon = value("krisciunas_schaefer1991_air_mass", "", z=degrees(90))
     assert horizon == pytest.approx(40)
+
+
+def test_the_sidereal_time_of_the_iers() -> None:
+    # Skyfield 1.x gives 5.932808293 degrees at JD(UT1) 2458845.25, with
+    # Terrestrial Time in the precession: 0.0001 seconds of arc apart.
+    n = Q_(7300.25, "day")
+    formulas = CATALOG.formulations
+    rotation = formulas["iers2010_earth_rotation_angle"].evaluate(n=n)
+    turn = 0.7790572732640 + 1.00273781191135448 * 7300.25
+    assert rotation.to("turn").magnitude == pytest.approx(turn, rel=1e-14)
+    sidereal = formulas["iers2010_greenwich_mean_sidereal_time"].evaluate(
+        theta=rotation, n_TT=n
+    )
+    assert sidereal.to("degree").magnitude % 360 == pytest.approx(5.932808293, abs=1e-7)
+    # The sidereal time of WMO-No. 8, within half a second of arc.
+    hour_angle = formulas["wmo_hour_angle"].evaluate(
+        n=n, t_UT=Q_(18, "hour"), lamda_E=Q_(0, "degree"), alpha=Q_(0, "radian")
+    )
+    assert hour_angle.to("degree").magnitude % 360 == pytest.approx(
+        5.932808293, abs=0.5 / 3600
+    )

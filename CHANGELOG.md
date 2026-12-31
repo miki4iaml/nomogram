@@ -130,6 +130,14 @@ and this project adheres to
   (Khairoutdinov and Kogan 2000; Kessler 1995); its kinetic energy (RUSLE2). Some references are marked
   `to-confirm`. The units mm, mm-1, mm/h, mm6/m3, degree/km, s-1, W, J/m3,
   kg/(m3 s), g/(m3 s) and MJ/(ha mm).
+- Tropical and monsoon rain: the reflectivity factor over the equatorial
+  oceans (Thompson et al. 2015) and at New Delhi (Srivastava and Kapoor
+  1961); the shape and the slope of the size distributions of the Western
+  Ghats (Murali Krishna et al. 2021) and of Gadanki (Abhijeet et al. 2023).
+- The axis ratio of raindrops of Thurai et al. (2007); the ground distance
+  of a radar target; the vertically integrated liquid of a layer.
+- The Earth rotation angle and the Greenwich mean sidereal time, and the
+  zenith hydrostatic delay of radio waves, of the IERS Conventions (2010).
 - Logarithmic units: a reflectivity factor is taken and written in dBZ as
   well as in mm6/m3, a differential reflectivity in dB as well as a ratio;
   attenuations are in dB/km. `ureg` knows `dBZ`, defined as in MetPy.

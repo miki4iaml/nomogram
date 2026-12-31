@@ -125,6 +125,24 @@ specialization_of = "Distance"
 bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
 description = "Distance from the radar to the target along the beam."
 
+[kinds.RadarGroundDistance]
+label = "Distance along the Ground to a Radar Target"
+specialization_of = "Distance"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
+description = "Distance, along the surface of the Earth, from the radar to the point under the target: shorter than the range, which follows the beam."
+
+[kinds.VerticallyIntegratedLiquid]
+label = "Vertically Integrated Liquid (VIL)"
+specialization_of = "MassPerArea"
+bounds = { low = 0, high = inf, unit = "KiloGM-PER-M2", criterion = "A mass, never negative." }
+description = "Mass of the rain water of a column or of a layer, per unit area, estimated from the reflectivity factors of a radar. Not the liquid water path of a cloud, whose droplets such a radar does not see."
+
+[kinds.RadarLayerThickness]
+label = "Thickness of the Layer between two Radar Scans"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A thickness." }
+description = "Difference of height between the beams of two scans at successive elevations, above one point."
+
 [kinds.RadarMaximumUnambiguousRange]
 label = "Maximum Unambiguous Range"
 specialization_of = "RadarRange"
@@ -433,6 +451,73 @@ doi = "10.1175/1520-0450(1993)032<0050:GPMRBR>2.0.CO;2"
 status = "to-confirm"
 note = "Not read: cited by FMH-11."
 
+[references.thompson2015]
+authors = "Thompson, E. J.; Rutledge, S. A.; Dolan, B.; Thurai, M."
+year = 2015
+title = "Drop size distributions and radar observations of convective and stratiform rain over the equatorial Indian and West Pacific Oceans"
+container = "Journal of the Atmospheric Sciences 72, 4091-4125"
+doi = "10.1175/JAS-D-14-0206.1"
+status = "verified"
+
+[references.srivastava_kapoor1961]
+authors = "Srivastava, R. C.; Kapoor, R. K."
+year = 1961
+title = "Thunderstorm rain vs steady precipitation from layer type clouds, as judged by study of raindrop sizes"
+container = "Indian Journal of Meteorology and Geophysics 12, 93-102"
+doi = "10.54302/mausam.v12i1.4171"
+status = "verified"
+note = "Read on images. The journal is now Mausam."
+
+[references.murali_krishna2021]
+authors = "Murali Krishna, U. V.; Das, S. K.; Sulochana, E. G.; Bhowmik, U.; Deshpande, S. M.; Pandithurai, G."
+year = 2021
+title = "Statistical characteristics of raindrop size distribution over the Western Ghats of India: wet versus dry spells of the Indian summer monsoon"
+container = "Atmospheric Chemistry and Physics 21, 4741-4757"
+doi = "10.5194/acp-21-4741-2021"
+status = "verified"
+
+[references.abhijeet2023]
+authors = "Abhijeet, K.; Narayana Rao, T.; Rama Rao, N.; Amar Jyothi, K."
+year = 2023
+title = "Retrieval of microphysical parameters of monsoonal rain using X-band dual-polarization radar: their seasonal dependence and evaluation"
+container = "Atmospheric Measurement Techniques 16, 871-888"
+doi = "10.5194/amt-16-871-2023"
+status = "verified"
+
+[references.thurai2007]
+authors = "Thurai, M.; Huang, G. J.; Bringi, V. N.; Randeu, W. L.; Schönhuber, M."
+year = 2007
+title = "Drop shapes, model comparisons, and calculations of polarimetric radar parameters in rain"
+container = "Journal of Atmospheric and Oceanic Technology 24, 1019-1032"
+doi = "10.1175/JTECH2051.1"
+status = "verified"
+
+[references.stumpf2004]
+authors = "Stumpf, G. J.; Smith, T. M.; Hocker, J."
+year = 2004
+title = "New hail diagnostic parameters derived by integrating multiple radars and multiple sensors"
+container = "Conference paper P7.8, National Weather Service"
+url = "https://www.weather.gov/media/mdl/StumpfHAIL2004.pdf"
+status = "verified"
+note = "Section 2.1 read."
+
+[references.greene_clark1972]
+authors = "Greene, D. R.; Clark, R. A."
+year = 1972
+title = "Vertically integrated liquid water - A new analysis tool"
+container = "Monthly Weather Review 100, 548-552"
+doi = "10.1175/1520-0493(1972)100<0548:VILWNA>2.3.CO;2"
+status = "to-confirm"
+note = "Not read: cited by Stumpf et al. (2004)."
+
+[references.gao2005]
+authors = "Gao, J.; Brewster, K.; Xue, M."
+year = 2005
+title = "Differences between explicit and approximated radar ray paths due to the vertical gradient of refractivity"
+container = "32nd Conference on Radar Meteorology, Albuquerque, JP1J.14"
+status = "verified"
+note = "Section 2 read."
+
 [references.khairoutdinov_kogan2000]
 authors = "Khairoutdinov, M.; Kogan, Y."
 year = 2000
@@ -641,6 +726,28 @@ note = "Page 42."
 
 [[formulations.brandes2002_raindrop_axis_ratio.citations]]
 reference = "brandes2002"
+
+[formulations.thurai2007_raindrop_axis_ratio]
+label = "Axis ratio of a raindrop, measured after a fall of 80 m (Thurai et al. 2007)"
+expression = "piecewise((r_0, D < 0.7), (b_0 - b_1 * D + b_2 * D ** 2 - b_3 * D ** 3 - b_4 * D ** 4, 0.7 <= D < 1.5), (a_0 - a_1 * D - a_2 * D ** 2 + a_3 * D ** 3 - a_4 * D ** 4, D >= 1.5))"
+fixed_units = true
+note = "The mean over drops that oscillate. The middle piece is fitted to the measurements of Beard and Kubesh (1991); below 0.7 mm the source takes spheres. The pieces meet within 0.003 at 1.5 mm and leave a step of 0.006 at 0.7 mm."
+output = { identifier = "r", kind = "RaindropAxisRatio", unit = "UNITLESS", description = "Vertical over horizontal axis of the drop" }
+inputs = [
+  { identifier = "D", kind = "RaindropDiameter", unit = "MilliM", description = "Diameter of the drop" },
+]
+coefficients = { r_0 = 1, a_0 = 1.065, a_1 = 6.25e-2, a_2 = 3.99e-3, a_3 = 7.66e-4, a_4 = 4.095e-5, b_0 = 1.173, b_1 = 0.5165, b_2 = 0.4698, b_3 = 0.1317, b_4 = 8.5e-3 }
+keywords = ["raindrop shape", "oblateness"]
+
+[[formulations.thurai2007_raindrop_axis_ratio.citations]]
+reference = "thurai2007"
+equation = "2, 3"
+note = "Pages 1022 and 1025."
+notation = { r = 'b/a', D = 'D_\mathrm{eq}' }
+
+[[formulations.thurai2007_raindrop_axis_ratio.citations.domains]]
+bounds = { D = [0, 10] }
+criterion = "'for all D_eq values ranging from 1.5 up to 10 mm' (p. 1022), and the two pieces the source adds below (p. 1025)."
 
 [formulations.joss1968_drizzle_number_in_class]
 label = "Number of raindrops in a class of diameters, drizzle (Joss et al. 1968)"
@@ -854,6 +961,142 @@ equation = "9, 10"
 note = "Page 1116, D_0 = D_m (3.67 + mu)/(4 + mu), an approximation."
 notation = { Lambda = '\Lambda' }
 
+[formulations.srivastava_kapoor1961_median_volume_diameter]
+label = "Median volume diameter of the steady rain of layer clouds in the monsoon, New Delhi (Srivastava and Kapoor 1961)"
+expression = "a * R ** b"
+fixed_units = true
+note = "The rain of the thunderstorms was too scattered for a fit."
+output = { identifier = "D_0", kind = "RaindropMedianVolumeDiameter", unit = "MilliM", description = "Median volume diameter" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { a = 1.22, b = 0.16 }
+keywords = ["drop size distribution", "median diameter", "monsoon", "India"]
+
+[[formulations.srivastava_kapoor1961_median_volume_diameter.citations]]
+reference = "srivastava_kapoor1961"
+equation = "4"
+note = "Page 98, 16 samples of drops above 0.4 mm, July to September 1959."
+
+[formulations.murali_krishna2021_wet_spell_slope]
+label = "Slope of the size distribution of raindrops from its shape, wet spells of the monsoon (Western Ghats, Murali Krishna et al. 2021)"
+expression = "c_2 * mu ** 2 + c_1 * mu + c_0"
+fixed_units = true
+output = { identifier = "Lambda", kind = "RaindropSizeDistributionSlope", unit = "PER-MilliM", description = "Slope of the gamma distribution" }
+inputs = [
+  { identifier = "mu", kind = "RaindropSizeDistributionShapeParameter", unit = "UNITLESS", description = "Shape parameter of the gamma distribution" },
+]
+coefficients = { c_2 = 0.0359, c_1 = 0.802, c_0 = 2.22 }
+keywords = ["drop size distribution", "gamma distribution", "mu-Lambda relation", "monsoon", "India", "wet spell"]
+
+[[formulations.murali_krishna2021_wet_spell_slope.citations]]
+reference = "murali_krishna2021"
+equation = "10"
+note = "Page 4752. Spectra of an impact disdrometer, June to September 2012 to 2015, above 5 mm/h and 1000 drops; gamma distributions from the moments 2, 3 and 4."
+notation = { Lambda = '\lambda', mu = '\mu' }
+
+[formulations.murali_krishna2021_dry_spell_slope]
+label = "Slope of the size distribution of raindrops from its shape, dry spells of the monsoon (Western Ghats, Murali Krishna et al. 2021)"
+expression = "c_2 * mu ** 2 + c_1 * mu + c_0"
+fixed_units = true
+output = { identifier = "Lambda", kind = "RaindropSizeDistributionSlope", unit = "PER-MilliM", description = "Slope of the gamma distribution" }
+inputs = [
+  { identifier = "mu", kind = "RaindropSizeDistributionShapeParameter", unit = "UNITLESS", description = "Shape parameter of the gamma distribution" },
+]
+coefficients = { c_2 = 0.0138, c_1 = 1.151, c_0 = 1.198 }
+keywords = ["drop size distribution", "gamma distribution", "mu-Lambda relation", "monsoon", "India", "dry spell"]
+
+[[formulations.murali_krishna2021_dry_spell_slope.citations]]
+reference = "murali_krishna2021"
+equation = "11"
+note = "Page 4752. Spectra of an impact disdrometer, June to September 2012 to 2015, above 5 mm/h and 1000 drops; gamma distributions from the moments 2, 3 and 4."
+notation = { Lambda = '\lambda', mu = '\mu' }
+
+[formulations.murali_krishna2021_convective_slope]
+label = "Slope of the size distribution of raindrops from its shape, convective rain of the monsoon (Western Ghats, Murali Krishna et al. 2021)"
+expression = "c_2 * mu ** 2 + c_1 * mu + c_0"
+fixed_units = true
+output = { identifier = "Lambda", kind = "RaindropSizeDistributionSlope", unit = "PER-MilliM", description = "Slope of the gamma distribution" }
+inputs = [
+  { identifier = "mu", kind = "RaindropSizeDistributionShapeParameter", unit = "UNITLESS", description = "Shape parameter of the gamma distribution" },
+]
+coefficients = { c_2 = 0.0069, c_1 = 0.576, c_0 = 2.42 }
+keywords = ["drop size distribution", "gamma distribution", "mu-Lambda relation", "monsoon", "India", "convective rain"]
+
+[[formulations.murali_krishna2021_convective_slope.citations]]
+reference = "murali_krishna2021"
+equation = "12"
+note = "Page 4752. Spectra of an impact disdrometer, June to September 2012 to 2015, above 5 mm/h and 1000 drops; gamma distributions from the moments 2, 3 and 4."
+notation = { Lambda = '\lambda', mu = '\mu' }
+
+[formulations.murali_krishna2021_stratiform_slope]
+label = "Slope of the size distribution of raindrops from its shape, stratiform rain of the monsoon (Western Ghats, Murali Krishna et al. 2021)"
+expression = "c_2 * mu ** 2 + c_1 * mu + c_0"
+fixed_units = true
+output = { identifier = "Lambda", kind = "RaindropSizeDistributionSlope", unit = "PER-MilliM", description = "Slope of the gamma distribution" }
+inputs = [
+  { identifier = "mu", kind = "RaindropSizeDistributionShapeParameter", unit = "UNITLESS", description = "Shape parameter of the gamma distribution" },
+]
+coefficients = { c_2 = 0.0022, c_1 = 0.933, c_0 = 1.86 }
+keywords = ["drop size distribution", "gamma distribution", "mu-Lambda relation", "monsoon", "India", "stratiform rain"]
+
+[[formulations.murali_krishna2021_stratiform_slope.citations]]
+reference = "murali_krishna2021"
+equation = "13"
+note = "Page 4752. Spectra of an impact disdrometer, June to September 2012 to 2015, above 5 mm/h and 1000 drops; gamma distributions from the moments 2, 3 and 4."
+notation = { Lambda = '\lambda', mu = '\mu' }
+
+[formulations.abhijeet2023_premonsoon_shape_parameter]
+label = "Shape of the size distribution of raindrops from its slope, before the monsoon (Gadanki, Abhijeet et al. 2023)"
+expression = "-c_2 * Lambda ** 2 + c_1 * Lambda - c_0"
+fixed_units = true
+note = "The parabola has its maximum at 12.3 per mm; beyond, the shape parameter decreases."
+output = { identifier = "mu", kind = "RaindropSizeDistributionShapeParameter", unit = "UNITLESS", description = "Shape parameter of the gamma distribution" }
+inputs = [
+  { identifier = "Lambda", kind = "RaindropSizeDistributionSlope", unit = "PER-MilliM", description = "Slope of the gamma distribution" },
+]
+coefficients = { c_2 = 0.0788, c_1 = 1.9371, c_0 = 2.2449 }
+keywords = ["drop size distribution", "gamma distribution", "mu-Lambda relation", "monsoon", "India", "pre-monsoon"]
+
+[[formulations.abhijeet2023_premonsoon_shape_parameter.citations]]
+reference = "abhijeet2023"
+note = "Page 878, table 2. Spectra of an impact disdrometer, 2016 to 2018, above 5 mm/h."
+notation = { Lambda = '\Lambda', mu = '\mu' }
+
+[formulations.abhijeet2023_southwest_monsoon_shape_parameter]
+label = "Shape of the size distribution of raindrops from its slope, southwest monsoon (Gadanki, Abhijeet et al. 2023)"
+expression = "-c_2 * Lambda ** 2 + c_1 * Lambda - c_0"
+fixed_units = true
+note = "The parabola has its maximum at 21.3 per mm; beyond, the shape parameter decreases. Figure 3 of the source prints -0.035, 1.554 and -1.607, which give a shape parameter within 0.2 between 3 and 8 per mm."
+output = { identifier = "mu", kind = "RaindropSizeDistributionShapeParameter", unit = "UNITLESS", description = "Shape parameter of the gamma distribution" }
+inputs = [
+  { identifier = "Lambda", kind = "RaindropSizeDistributionSlope", unit = "PER-MilliM", description = "Slope of the gamma distribution" },
+]
+coefficients = { c_2 = 0.0383, c_1 = 1.6354, c_0 = 1.9816 }
+keywords = ["drop size distribution", "gamma distribution", "mu-Lambda relation", "monsoon", "India", "southwest monsoon"]
+
+[[formulations.abhijeet2023_southwest_monsoon_shape_parameter.citations]]
+reference = "abhijeet2023"
+note = "Page 878, table 2. Spectra of an impact disdrometer, 2016 to 2018, above 5 mm/h."
+notation = { Lambda = '\Lambda', mu = '\mu' }
+
+[formulations.abhijeet2023_northeast_monsoon_shape_parameter]
+label = "Shape of the size distribution of raindrops from its slope, northeast monsoon (Gadanki, Abhijeet et al. 2023)"
+expression = "-c_2 * Lambda ** 2 + c_1 * Lambda - c_0"
+fixed_units = true
+note = "The parabola has its maximum at 44.8 per mm; beyond, the shape parameter decreases."
+output = { identifier = "mu", kind = "RaindropSizeDistributionShapeParameter", unit = "UNITLESS", description = "Shape parameter of the gamma distribution" }
+inputs = [
+  { identifier = "Lambda", kind = "RaindropSizeDistributionSlope", unit = "PER-MilliM", description = "Slope of the gamma distribution" },
+]
+coefficients = { c_2 = 0.0117, c_1 = 1.0474, c_0 = 0.4112 }
+keywords = ["drop size distribution", "gamma distribution", "mu-Lambda relation", "monsoon", "India", "northeast monsoon"]
+
+[[formulations.abhijeet2023_northeast_monsoon_shape_parameter.citations]]
+reference = "abhijeet2023"
+note = "Page 878, table 2. Spectra of an impact disdrometer, 2016 to 2018, above 5 mm/h."
+notation = { Lambda = '\Lambda', mu = '\mu' }
+
 # --- Weather radar ----------------------------------------------------
 
 [formulations.fmh11_radar_equation]
@@ -935,6 +1178,68 @@ notation = { phi = '\phi' }
 
 [[formulations.rinehart2010_radar_beam_height.citations]]
 reference = "rinehart2010"
+
+[formulations.gao2005_radar_ground_distance]
+label = "Distance along the ground to a radar target"
+expression = "a_e * atan(r * cos(theta) / (a_e + r * sin(theta)))"
+fixed_units = false
+note = "The source writes s = a_e asin(r cos(theta)/(a_e + h)), h being the height of the beam above the antenna: this is the same angle, without h. For a standard atmosphere, a_e is 4/3 of the radius of the Earth."
+output = { identifier = "s", kind = "RadarGroundDistance", unit = "KiloM", description = "Distance along the surface of the Earth" }
+inputs = [
+  { identifier = "r", kind = "RadarRange", unit = "KiloM", description = "Range" },
+  { identifier = "theta", kind = "RadarElevationAngle", unit = "RAD", description = "Elevation angle of the beam" },
+  { identifier = "a_e", kind = "Length", unit = "KiloM", description = "Effective radius of the Earth, which counts the refraction" },
+]
+keywords = ["ground range", "surface range", "4/3 Earth radius", "refraction"]
+
+[[formulations.gao2005_radar_ground_distance.citations]]
+reference = "gao2005"
+equation = "3, 4"
+note = "Page 2, after Doviak and Zrnic (1993)."
+notation = { theta = '\theta_e' }
+
+[formulations.stumpf2004_rain_water_content]
+label = "Rain water content from the reflectivity factor, for the vertically integrated liquid"
+expression = "piecewise((c * Z ** (4 / 7), Z < Z_max), (c * Z_max ** (4 / 7), Z >= Z_max))"
+fixed_units = true
+note = "Above 56 dBZ the source keeps 56 dBZ, to leave out the ice of the hail. The source gives no unit for Z: mm6/m3 is inferred, the distribution of Marshall and Palmer giving 3.444e-6 in place of 3.44e-6."
+output = { identifier = "M", kind = "RainWaterContent", unit = "KiloGM-PER-M3", description = "Mass of rain per volume of air" }
+inputs = [
+  { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" },
+]
+coefficients = { c = 3.44e-6, Z_max = { value = 398107.1705534973, note = "10^5.6, 56 dBZ, computed by nomogram." } }
+keywords = ["VIL", "vertically integrated liquid", "rain water content", "hail"]
+
+[[formulations.stumpf2004_rain_water_content.citations]]
+reference = "stumpf2004"
+equation = "1"
+note = "Page 1, the term of the sum."
+
+[[formulations.stumpf2004_rain_water_content.citations]]
+reference = "greene_clark1972"
+
+[formulations.stumpf2004_vertically_integrated_liquid_of_layer]
+label = "Vertically integrated liquid of the layer between two scans of a radar"
+expression = "M(Z=(Z_1 + Z_2) / 2) * dh"
+calls = { M = "stumpf2004_rain_water_content" }
+fixed_units = true
+note = "The VIL of a column is the sum over its layers."
+output = { identifier = "VIL", kind = "VerticallyIntegratedLiquid", unit = "KiloGM-PER-M2", description = "Vertically integrated liquid of the layer" }
+inputs = [
+  { identifier = "Z_1", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor at the bottom of the layer" },
+  { identifier = "Z_2", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor at its top" },
+  { identifier = "dh", kind = "RadarLayerThickness", unit = "M", description = "Thickness of the layer" },
+]
+keywords = ["VIL", "vertically integrated liquid", "hail"]
+
+[[formulations.stumpf2004_vertically_integrated_liquid_of_layer.citations]]
+reference = "stumpf2004"
+equation = "1"
+note = "Page 1, one term of the sum."
+notation = { Z_1 = 'Z_i', Z_2 = 'Z_{i+1}', dh = '\Delta h' }
+
+[[formulations.stumpf2004_vertically_integrated_liquid_of_layer.citations]]
+reference = "greene_clark1972"
 
 [formulations.fmh11_marshall_palmer_z_r]
 label = "Reflectivity factor of stratiform rain, 200 R^1.6 (after Marshall and Palmer)"
@@ -1061,6 +1366,83 @@ note = "Page 5-6."
 
 [[formulations.rosenfeld1993_tropical_z_r.citations]]
 reference = "rosenfeld1993"
+
+[formulations.thompson2015_tropical_ocean_z_r]
+label = "Reflectivity factor of rain over the equatorial oceans (Thompson et al. 2015)"
+expression = "a * R ** b"
+fixed_units = true
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { a = 216, b = 1.39 }
+keywords = ["Z-R relation", "tropical rain", "ocean"]
+
+[[formulations.thompson2015_tropical_ocean_z_r.citations]]
+reference = "thompson2015"
+note = "Page 4110, table 4, Gan and Manus islands. One-minute spectra of a two-dimensional video disdrometer, above 0.05 mm/h; the regression is orthogonal, so that the relation serves both ways."
+
+[formulations.thompson2015_tropical_ocean_convective_z_r]
+label = "Reflectivity factor of convective rain over the equatorial oceans (Thompson et al. 2015)"
+expression = "a * R ** b"
+fixed_units = true
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { a = 126, b = 1.46 }
+keywords = ["Z-R relation", "tropical rain", "convective rain", "ocean"]
+
+[[formulations.thompson2015_tropical_ocean_convective_z_r.citations]]
+reference = "thompson2015"
+note = "Page 4110, table 4, Gan and Manus islands. One-minute spectra of a two-dimensional video disdrometer, above 0.05 mm/h; the regression is orthogonal, so that the relation serves both ways."
+
+[formulations.thompson2015_tropical_ocean_stratiform_z_r]
+label = "Reflectivity factor of stratiform rain over the equatorial oceans (Thompson et al. 2015)"
+expression = "a * R ** b"
+fixed_units = true
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { a = 291, b = 1.55 }
+keywords = ["Z-R relation", "tropical rain", "stratiform rain", "ocean"]
+
+[[formulations.thompson2015_tropical_ocean_stratiform_z_r.citations]]
+reference = "thompson2015"
+note = "Page 4110, table 4, Gan and Manus islands. One-minute spectra of a two-dimensional video disdrometer, above 0.05 mm/h; the regression is orthogonal, so that the relation serves both ways."
+
+[formulations.srivastava_kapoor1961_steady_z_r]
+label = "Reflectivity factor of the steady rain of layer clouds in the monsoon, New Delhi (Srivastava and Kapoor 1961)"
+expression = "a * R ** b"
+fixed_units = true
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { a = 277, b = 1.54 }
+keywords = ["Z-R relation", "monsoon", "stratiform rain", "India"]
+
+[[formulations.srivastava_kapoor1961_steady_z_r.citations]]
+reference = "srivastava_kapoor1961"
+equation = "7(a)"
+note = "Page 101. 16 samples of drops above 0.4 mm on filter paper, New Delhi, July to September 1959."
+
+[formulations.srivastava_kapoor1961_thunderstorm_z_r]
+label = "Reflectivity factor of the rain of thunderstorms in the monsoon, New Delhi (Srivastava and Kapoor 1961)"
+expression = "a * R ** b"
+fixed_units = true
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { a = 197, b = 1.70 }
+keywords = ["Z-R relation", "monsoon", "convective rain", "India"]
+
+[[formulations.srivastava_kapoor1961_thunderstorm_z_r.citations]]
+reference = "srivastava_kapoor1961"
+equation = "7(b)"
+note = "Page 101. 18 samples of drops above 0.4 mm on filter paper, New Delhi, July to September 1959."
 
 [formulations.fmh11_snow_z_r]
 label = "Reflectivity factor of snow, 2000 R^2"
