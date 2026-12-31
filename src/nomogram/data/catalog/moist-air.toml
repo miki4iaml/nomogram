@@ -1713,6 +1713,9 @@ inputs = [
   { identifier = "p_ice", kind = "SaturationVapourPressureOverIce", unit = "PA", description = "Saturation vapour pressure over ice" },
 ]
 keywords = ["humidity", "RHi", "ice", "supersaturation", "contrail"]
+assumptions = [
+  { text = "The enhancement factors of moist air over water and over ice are equal: they differ by less than 0.05 % from -40 to 0 degC and from 100 to 1050 hPa (computed by nomogram from ITU-R P.453-14).", status = "deduced" },
+]
 
 [[formulations.relative_humidity_ice_from_relative_humidity.citations]]
 reference = "schumann2012"

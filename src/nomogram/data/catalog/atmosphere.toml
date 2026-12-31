@@ -1637,7 +1637,7 @@ reference = "earthkit_meteo121"
 label = "Geopotential height between two levels, linear in the logarithm of the pressure"
 expression = "Z_1 + (Z_2 - Z_1) * ln(p / p_1) / ln(p_2 / p_1)"
 fixed_units = false
-note = "The interpolation of MetPy (log_interpolate_1d) and earthkit-meteo (interpolate_monotonic, interpolation='log'), between the two levels: outside them, this formula extrapolates where MetPy returns NaN. Exact for an isothermal layer, where the hypsometric equation makes the height linear in ln p."
+note = "The interpolation of MetPy (log_interpolate_1d) and earthkit-meteo (interpolate_monotonic, interpolation='log'), between the two levels: outside them, this formula extrapolates where MetPy returns NaN."
 output = { identifier = "Z", kind = "GeopotentialHeight", unit = "M", description = "Geopotential height at the target pressure" }
 inputs = [
   { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Target pressure" },
@@ -1647,6 +1647,9 @@ inputs = [
   { identifier = "Z_2", kind = "GeopotentialHeight", unit = "M", description = "Geopotential height of the second level" },
 ]
 keywords = ["vertical interpolation", "geopotential height", "logarithm of pressure"]
+assumptions = [
+  { text = "Approximates an isothermal layer in hydrostatic equilibrium between the two levels, where the hypsometric equation makes the height linear in ln p. With a lapse rate of 6.5 K/km from 288.15 K at 1000 hPa, the height is too low by up to 5 m between 1000 and 850 hPa, and 90 m between 1000 and 500 hPa (computed by nomogram).", status = "deduced" },
+]
 
 [[formulations.log_pressure_interpolation_geopotential_height.citations]]
 reference = "metpy171_interpolate"

@@ -861,7 +861,7 @@ keywords = ["contrail", "Appleman", "critical temperature"]
 assumptions = [
   { text = "The critical temperature is where the moisture available equals the moisture required, the intersection of the curves Appleman draws (section 5, Figure 1); he prints no equation for it.", status = "deduced" },
   { text = "The saturation vapour pressure over water is that of Goff and Gratch (1946), which Appleman does not name: it reproduces Table I within 1.2 % and the inset of Figure 1 within 0.1 K, better than Sonntag (1994).", status = "suspected" },
-  { text = "The saturation mixing ratio is eps e / (p - e) with eps = 0.622; Appleman gives neither.", status = "suspected" },
+  { text = "The saturation mixing ratio is eps e / (p - e) with eps = 0.622, which Appleman does not give: at 100 hPa and -40 degC, for a rise of 40 degrees, it gives the 0.982 g/kg per degree of Table I (p. 15), where eps e / p gives 0.920 (computed by nomogram).", status = "deduced" },
 ]
 
 [[formulations.appleman1953_critical_temperature_fixed_mixing.domains]]
