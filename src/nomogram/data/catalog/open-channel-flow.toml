@@ -22,7 +22,7 @@ year = 2001
 title = "River Engineering for Highway Encroachments: Highways in the River Environment, Hydraulic Design Series No. 6"
 container = "Federal Highway Administration, FHWA NHI 01-004"
 status = "verified"
-note = "Pages 2.20, 2.21, 2.39, 2.40, 2.42 and 2.77 to 2.79 read, the equations on the page images. Archived by its publisher, who names later documents in its place."
+note = "Pages 2.20, 2.21, 2.39, 2.40, 2.42, 2.77 to 2.79 and 3.30 read, the equations on the page images. Archived by its publisher, who names later documents in its place."
 
 [references.usbr2001_water_measurement_manual]
 authors = "U.S. Bureau of Reclamation"
@@ -151,7 +151,7 @@ description = "Depth of the water of a channel above its bottom."
 label = "Critical Depth of a Flow"
 specialization_of = "FlowDepth"
 bounds = { low = 0, high = inf, unit = "M", criterion = "A depth of water." }
-description = "Depth at which a discharge flows with the least energy, where the Froude number is 1."
+description = "Depth at which a discharge flows with the least energy, where the Froude number of a rectangular channel is 1."
 
 [kinds.DischargePerUnitWidth]
 label = "Discharge per Unit Width"
@@ -204,7 +204,7 @@ description = "Height of the water surface of a river above the zero of its gaug
 label = "Coefficient of a Rating Curve"
 specialization_of = "DimensionlessRatio"
 bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The discharge is positive." }
-description = "Discharge of a river, in cubic meters per second, when its stage is 1 m above that of no flow; its unit depends on the exponent of the curve."
+description = "Discharge of a river, in cubic meters per second, when its stage is 1 m above the scale offset e; its unit depends on the exponent of the curve."
 
 [kinds.RatingCurveExponent]
 label = "Exponent of a Rating Curve"
@@ -225,10 +225,7 @@ keywords = ["normal depth", "uniform flow"]
 label = "Channel with a rectangular section"
 category = "idealization"
 definition = "The section of the channel is a rectangle, so that each meter of width carries the same discharge."
-sources = [
-  { reference = "kilgore2024_hec22", section = "p. 62" },
-  { reference = "richardson2001_hds6", section = "p. 2.39" },
-]
+sources = [{ reference = "kilgore2024_hec22", section = "p. 62" }]
 keywords = ["unit width"]
 
 # --- Speed and discharge ----------------------------------------------
@@ -333,7 +330,7 @@ notation = { S = 'S_f' }
 [[formulations.chezy_mean_velocity.citations]]
 reference = "usbr2001_water_measurement_manual"
 equation = "2-51"
-note = "Page 2-19."
+note = "Page 2-19, for feet. Not accurate for a shallow flow, nor corrected for the viscosity (p. 2-20)."
 notation = { R = 'R_h' }
 
 [formulations.darcy_weisbach_mean_velocity]
@@ -341,14 +338,14 @@ label = "Mean velocity of a flow, formula of Darcy and Weisbach"
 expression = "sqrt(8 * g * R * S / f)"
 constants = ["g_kilgore2024"]
 fixed_units = false
-note = "For a pipe that flows full too, with a quarter of its diameter for hydraulic radius."
+note = "For a pipe that flows full too, with a quarter of its diameter for hydraulic radius. The Bureau of Reclamation asks for a roughness that is a uniform texture of the wall, not large elements beside the depth (p. 2-19)."
 output = { identifier = "V", kind = "MeanFlowVelocity", unit = "M-PER-SEC", description = "Mean velocity" }
 inputs = [
   { identifier = "f", kind = "DarcyWeisbachFrictionFactor", unit = "UNITLESS", description = "Friction factor" },
   { identifier = "R", kind = "HydraulicRadius", unit = "M", description = "Hydraulic radius" },
   { identifier = "S", kind = "EnergySlope", unit = "UNITLESS", description = "Slope of the energy line" },
 ]
-keywords = ["friction", "head loss", "pipe"]
+keywords = ["Darcy-Weisbach", "friction", "head loss", "pipe"]
 assumptions = [
   { text = "The flow is steady and uniform.", names = ["steady_uniform_flow"], status = "deduced" },
 ]
@@ -394,7 +391,7 @@ output = { identifier = "C", kind = "ChezyCoefficient", unit = "UNITLESS", descr
 inputs = [
   { identifier = "f", kind = "DarcyWeisbachFrictionFactor", unit = "UNITLESS", description = "Friction factor" },
 ]
-keywords = ["Chezy", "friction", "roughness"]
+keywords = ["Chezy", "Darcy-Weisbach", "friction", "roughness"]
 
 [[formulations.chezy_coefficient_from_friction_factor.citations]]
 reference = "richardson2001_hds6"
@@ -427,18 +424,18 @@ notation = { Re = '\mathrm{Re}', R = 'R_h', nu = '\nu' }
 label = "Friction factor of a rough wall, equation of Colebrook"
 expression = "1 / sqrt(f) == -2 * log10(2.51 / (Re * sqrt(f)) + e / 3.71)"
 fixed_units = false
-note = "Made for full pipes. The Bureau of Reclamation takes a channel for a pipe of diameter four times its hydraulic radius (p. 2-19). Other works print 3.7 for 3.71. Colebrook (1939) not read."
+note = "Made for full pipes. The Bureau of Reclamation takes a channel for a pipe of diameter four times its hydraulic radius (p. 2-19). The size of the roughness is constant for a material when the relative roughness is at most 1/10 and the Reynolds number above 200 000 (p. 2-20). Other works print 3.7 for 3.71. Colebrook (1939) not read."
 output = { identifier = "f", kind = "DarcyWeisbachFrictionFactor", unit = "UNITLESS", description = "Friction factor" }
 inputs = [
   { identifier = "Re", kind = "HydraulicDiameterReynoldsNumber", unit = "UNITLESS", description = "Reynolds number" },
   { identifier = "e", kind = "HydraulicRelativeRoughness", unit = "UNITLESS", description = "Relative roughness" },
 ]
-keywords = ["Colebrook-White", "Moody diagram", "pipe", "turbulence", "implicit equation"]
+keywords = ["Colebrook-White", "Darcy-Weisbach", "Moody diagram", "pipe", "turbulence", "implicit equation"]
 
 [[formulations.colebrook_friction_factor.citations]]
 reference = "praks_brkic2020"
 equation = "1"
-note = "Page 1."
+note = "Page 1; the domain p. 3."
 notation = { Re = '\mathrm{Re}', e = '\varepsilon' }
 
 [[formulations.colebrook_friction_factor.citations.domains]]
@@ -449,7 +446,7 @@ criterion = "The turbulent part of the Moody diagram."
 label = "Coefficient of Manning of a bed of grains, equation of Strickler as given by Laursen"
 expression = "0.041 * D_50 ** (1 / 6)"
 fixed_units = true
-note = "Only the friction of the grains: neither that of the shape of the bed, nor plants, nor bends. In feet, the source has 0.034. Laursen (1963) and Strickler not read."
+note = "For a bed of coarse grains, whose friction dominates; in a bed of sand, the shape of the bed dominates (HDS-6, p. 3.30, which gives other coefficients: 0.0417 and 0.0482). In feet, the source has 0.034. Laursen (1963) and Strickler not read."
 output = { identifier = "n", kind = "ManningRoughnessCoefficient", unit = "UNITLESS", description = "Roughness coefficient" }
 inputs = [
   { identifier = "D_50", kind = "MedianGrainDiameter", unit = "M", description = "Median diameter of the grains" },
@@ -547,7 +544,7 @@ expression = "y + q ** 2 / (2 * g * y ** 2) == H"
 constants = ["g_kilgore2024"]
 fixed_units = false
 root = { crossing = "rising" }
-note = "Two depths have the same energy: this one is the deeper, that of the slow flow. Below the least energy there is none, and the result is NaN. Upstream of a sill, H is the height of the sill plus the least energy (HDS-6, p. 2.78)."
+note = "Two depths have the same energy: this one is the deeper, that of the slow flow. Below the least energy there is none, and the result is NaN. Upstream of a sill high enough to raise the water, and without loss of energy, H is the height of the sill plus the least energy (HDS-6, p. 2.78); a lower sill leaves the depth upstream as it was (p. 2.40)."
 output = { identifier = "y", kind = "FlowDepth", unit = "M", description = "Depth" }
 inputs = [
   { identifier = "H", kind = "SpecificEnergyHead", unit = "M", description = "Specific energy, as a height" },
@@ -605,6 +602,8 @@ assumptions = [
   "The flow has no friction.",
   "The flow is critical on the crest.",
   "The velocity upstream is much smaller than on the crest.",
+  "The pressure is hydrostatic upstream and on the crest.",
+  "The crest is horizontal.",
 ]
 
 [formulations.submerged_weir_discharge]
@@ -633,7 +632,7 @@ note = "Page 209."
 label = "Discharge of a river from its stage, rating curve"
 expression = "P * (G - e) ** b"
 fixed_units = true
-note = "The coefficients are those of a gauging station, for a range of stages, and are found from measured discharges. Here P is for meters and cubic meters per second; the source works in feet. A river has often one curve for the low waters and others above. The source sees in an exponent above 2 the sign of a section that controls the stage, below 2 that of the channel itself."
+note = "The coefficients are those of a gauging station, for a range of stages, and are found from measured discharges. Here P is for meters and cubic meters per second; the source works in feet. The curve can usually be extended upward, but not beyond the stage where the channel changes shape. An exponent above 2 generally indicates that a section controls the stage; below 2, the channel itself is likely to."
 output = { identifier = "Q", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge" }
 inputs = [
   { identifier = "G", kind = "GaugeHeight", unit = "M", description = "Gauge height" },
@@ -645,7 +644,7 @@ keywords = ["stage-discharge relation", "gauging station", "gaging station", "hy
 
 [[formulations.kennedy1984_rating_curve.domains]]
 at_least = { G = "e" }
-criterion = "Nothing flows below the stage of no flow."
+criterion = "The curve starts at e, where its discharge is zero."
 
 [[formulations.kennedy1984_rating_curve.citations]]
 reference = "kennedy1984"
@@ -662,4 +661,4 @@ equations = [
 ]
 start = { V = "sqrt(8 * 9.81 * R * S / 0.02)" }
 reference = "usbr2001_water_measurement_manual"
-note = "The friction depends on the velocity, which depends on the friction: a loop. The velocity cancels in one exact solution, V = -2 (8 g R S)^0.5 log10(e / 3.71 + 2.51 nu / (4 R (8 g R S)^0.5)). The first guess takes a friction factor of 0.02."
+note = "The friction depends on the velocity, which depends on the friction: a loop. The Bureau of Reclamation gives the friction factor in plots; the equation of Colebrook stands for them here. Put together, the three equations have an exact solution (deduced), V = -2 (8 g R S)^0.5 log10(e / 3.71 + 2.51 nu / (4 R (8 g R S)^0.5)). The first guess takes a friction factor of 0.02."

@@ -227,5 +227,6 @@ def test_the_formulas_are_found_by_their_trade_names() -> None:
         ("Colebrook-White", "colebrook_friction_factor"),
         ("stage-discharge relation", "kennedy1984_rating_curve"),
         ("broad-crested weir", "weir_discharge"),
+        ("Darcy-Weisbach", "darcy_weisbach_mean_velocity"),
     ):
         assert key in {f.key for f in CATALOG.search(words).formulations}
