@@ -571,6 +571,13 @@ note = "Not read: cited by FMH-11."
 
 # --- Named assumptions ------------------------------------------------
 
+[assumptions.gamma_size_distribution]
+label = "Gamma size distribution"
+category = "approximation"
+definition = "The number of drops by diameter is N_0 D^mu exp(-Lambda D)."
+sources = [{ reference = "steiner2004", section = "equation 2, p. 1115" }]
+keywords = ["shape parameter", "gamma function"]
+
 [assumptions.untruncated_size_distribution]
 label = "Size distribution without truncation"
 category = "approximation"
@@ -1082,7 +1089,7 @@ equation = "9"
 note = "Page 1116."
 notation = { D_m = '\overline{D}_m', Lambda = '\Lambda' }
 assumptions = [
-  { text = "The drops follow a gamma distribution, N_0 D^mu exp(-Lambda D), from zero to infinity (p. 1115).", names = ["untruncated_size_distribution"] },
+  { text = "The drops follow a gamma distribution, N_0 D^mu exp(-Lambda D), from zero to infinity (p. 1115).", names = ["gamma_size_distribution", "untruncated_size_distribution"] },
 ]
 
 [formulations.steiner2004_median_volume_diameter]
@@ -1107,7 +1114,7 @@ equation = "9, 10"
 note = "Page 1116, D_0 = D_m (3.67 + mu)/(4 + mu), an approximation."
 notation = { Lambda = '\Lambda' }
 assumptions = [
-  { text = "The drops follow a gamma distribution, N_0 D^mu exp(-Lambda D), from zero to infinity (p. 1115).", names = ["untruncated_size_distribution"] },
+  { text = "The drops follow a gamma distribution, N_0 D^mu exp(-Lambda D), from zero to infinity (p. 1115).", names = ["gamma_size_distribution", "untruncated_size_distribution"] },
 ]
 
 [formulations.kelkar1961_median_volume_diameter]

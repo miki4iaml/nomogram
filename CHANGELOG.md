@@ -186,6 +186,9 @@ and this project adheres to
   (no truncation of their sizes, fall speed as a power of the diameter,
   equilibrium shape, one size distribution for each rain rate) and the
   spherical Earth.
+- The assumptions of the formulas of visibility, with names for the uniform
+  extinction along the path, the scattered light lost and the gamma size
+  distribution of the drops.
 - The largest of several values, `max(a, b, ...)`, in the expressions of
   the catalog.
 - `docs/rosetta.md` tells how to read the angles, the cloud cover and the
