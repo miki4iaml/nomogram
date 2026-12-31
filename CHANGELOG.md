@@ -199,7 +199,11 @@ and this project adheres to
   Sweden and London (Dahlström 2010, 2021); the intensity factor of the
   Spanish norm 5.2-IC. Each says where its data come from. With them, the
   laws of Gumbel and of extreme values, the frequency factor, plotting
-  positions, and the risk over several years.
+  positions, the risk over several years, and the form of Montana.
+- From the rain of a day to that of a shorter duration, from a fixed day to
+  any 24 hours, and from a point to an area (Leclerc and Schaake 1972,
+  Koutsoyiannis and Xanthopoulos 1999, Spanish norm 5.2-IC); the probable
+  maximum precipitation by the statistical method of Hershfield.
 - The return period of the annual maximum and the one that counts every
   event are two kinds, with the relations of Chow (1953) between them.
   Neither is the duration of the rain.

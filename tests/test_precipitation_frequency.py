@@ -323,6 +323,84 @@ def test_the_factor_of_the_spanish_norm() -> None:
     assert value(name, "", r=10, t=6) == pytest.approx(former, rel=1e-4)
 
 
+# --- From the rain of the day, or of a point --------------------------
+
+
+def test_the_example_of_montana_of_astee() -> None:
+    """Table 2 and the example of page 44: 10 years, 4 hours."""
+    at: dict[str, Any] = {"d": Q_(4, "hour"), "a": Q_(22.095, ""), "b": Q_(0.857, "")}
+    depth = F["astee2017_montana_depth"].evaluate(**at)
+    assert depth.to("mm").magnitude == pytest.approx(48, abs=0.5)
+    intensity = F["astee2017_montana_intensity"].evaluate(**at)
+    assert intensity.to(MM_H).magnitude == pytest.approx(12, abs=0.1)
+    mean = F["astee2017_mean_rainfall_intensity"].evaluate(h=depth, d=Q_(4, "hour"))
+    assert mean.to(MM_H).magnitude == pytest.approx(intensity.to(MM_H).magnitude)
+
+
+def test_the_one_third_rule_against_a_published_table() -> None:
+    """Sam et al. (2021), table 1: the intensities of a day of 113.4 mm."""
+    printed = {0.25: 99.11, 0.5: 62.4, 1: 39.3, 2: 24.8, 6: 11.9, 12: 7.5, 24: 4.7}
+    for hours, intensity in printed.items():
+        depth = F["al_mamun2018_depth_one_third_rule"].evaluate(
+            P_24=Q_(113.4, "mm"), t=Q_(hours, "hour")
+        )
+        assert depth.to("mm").magnitude / hours == pytest.approx(intensity, rel=0.01)
+
+
+def test_the_day_and_any_24_hours() -> None:
+    found = F["hershfield1961_24_hour_depth_from_day"].evaluate(P_d=Q_(100, "mm"))
+    assert found.to("mm").magnitude == pytest.approx(113)
+    assert not feeds("MaximumDailyRainfallDepth", "MaximumRainfallDepth")
+    assert not feeds("MaximumRainfallDepth", "MaximumDailyRainfallDepth")
+
+
+# Figure 1 and table 4 of report 35 of the Institute of Hydrology (1976),
+# the tables the relation fits.
+@pytest.mark.parametrize(
+    ("area", "hours", "factor"), [(1000, 24, 0.89), (100, 1, 0.79)]
+)
+def test_an_areal_reduction_factor_against_its_tables(
+    area: float, hours: float, factor: float
+) -> None:
+    found = F["koutsoyiannis_xanthopoulos1999_areal_reduction_factor"].evaluate(
+        A=Q_(area, "km^2"), k=Q_(hours, "hour")
+    )
+    assert float(found.magnitude) == pytest.approx(factor, abs=0.02)
+
+
+def test_the_areal_reduction_factors_side_by_side() -> None:
+    names = (
+        "leclerc_schaake1972_areal_reduction_factor",
+        "koutsoyiannis_xanthopoulos1999_areal_reduction_factor",
+        "norma_5_2_ic_areal_reduction_factor",
+    )
+    assert {f.key for f in CATALOG.formulations_of("ArealReductionFactor")} == set(
+        names
+    )
+    found = F[names[0]].evaluate(A=Q_(100, "mile^2"), t=Q_(1, "hour"))
+    assert float(found.magnitude) == pytest.approx(1 - math.exp(-1.1) + math.exp(-2.1))
+    for area, factor in ((0.5, 1), (1, 1), (100, 1 - 2 / 15)):
+        spanish = F[names[2]].evaluate(A=Q_(area, "km^2"))
+        assert float(spanish.magnitude) == pytest.approx(factor)
+    # The floor of the relation: a large area, a short rain.
+    floor = F[names[1]].evaluate(A=Q_(30000, "km^2"), k=Q_(1, "minute"))
+    assert float(floor.magnitude) == 0.25
+
+
+@pytest.mark.parametrize(
+    ("mean", "deviation", "factor", "depth"),
+    [(25.4, 8.6, 14, 146), (53.6, 23.4, 14, 381), (72.4, 26.7, 16, 500)],
+)
+def test_the_probable_maximum_precipitation_of_wmo_1045(
+    mean: float, deviation: float, factor: float, depth: float
+) -> None:
+    """Table 4.1, pages 71 and 72, before its adjustments."""
+    found = F["wmo2009_probable_maximum_precipitation"].evaluate(
+        x_m=Q_(mean, "mm"), s=Q_(deviation, "mm"), K_m=Q_(factor, "")
+    )
+    assert found.to("mm").magnitude == pytest.approx(depth, abs=0.5)
+
+
 # --- Comparing and searching ------------------------------------------
 
 

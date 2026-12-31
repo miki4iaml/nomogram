@@ -127,6 +127,58 @@ title = "Mémento technique 2017: conception et dimensionnement des systèmes de
 status = "verified"
 note = "Pages 43 and 44 read; in French."
 
+[references.asquith1999]
+authors = "Asquith, W. H."
+year = 1999
+title = "Areal-reduction factors for the precipitation of the 1-day design storm in Texas"
+container = "U.S. Geological Survey Water-Resources Investigations Report 99-4267"
+doi = "10.3133/wri994267"
+status = "verified"
+note = "Page 7 read."
+
+[references.leclerc_schaake1972]
+authors = "Leclerc, G.; Schaake, J. C."
+year = 1972
+title = "Derivation of hydrologic frequency curves"
+container = "Massachusetts Institute of Technology, Ralph M. Parsons Laboratory, Report 142"
+status = "to-confirm"
+note = "Not read; cited after Asquith (1999)."
+
+[references.koutsoyiannis_iliopoulou2022]
+authors = "Koutsoyiannis, D.; Iliopoulou, T."
+year = 2022
+title = "Ombrian curves advanced to stochastic modeling of rainfall intensity"
+container = "Rainfall: Modeling, Measurement and Applications, Elsevier, 261-284"
+doi = "10.1016/B978-0-12-822544-8.00003-2"
+status = "verified"
+note = "Read in the preprint, whose pages and equations are cited; not compared with the published chapter."
+
+[references.al_mamun2018]
+authors = "Al Mamun, A.; bin Salleh, M. N.; Noor, H. M."
+year = 2018
+title = "Estimation of short-duration rainfall intensity from daily rainfall values in Klang Valley, Malaysia"
+container = "Applied Water Science 8, 203"
+doi = "10.1007/s13201-018-0854-z"
+status = "verified"
+note = "Page 2 read."
+
+[references.hershfield1961_tp40]
+authors = "Hershfield, D. M."
+year = 1961
+title = "Rainfall Frequency Atlas of the United States for Durations from 30 Minutes to 24 Hours and Return Periods from 1 to 100 Years"
+container = "U.S. Weather Bureau, Technical Paper 40"
+url = "https://www.weather.gov/media/owp/oh/hdsc/docs/TechnicalPaper_No40.pdf"
+status = "verified"
+note = "Page 1 read."
+
+[references.wmo2009_no1045]
+authors = "World Meteorological Organization"
+year = 2009
+title = "Manual on Estimation of Probable Maximum Precipitation (PMP)"
+container = "WMO-No. 1045"
+status = "verified"
+note = "Page 66 read; worked example of table 4.1 recomputed."
+
 # --- Quantity kinds ---------------------------------------------------
 
 [kinds.ReturnPeriod]
@@ -282,6 +334,34 @@ label = "Ratio of the Rainfall Intensity to that of the Day"
 specialization_of = "DimensionlessRatio"
 bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two intensities." }
 description = "Mean rainfall intensity over a duration over that of the day, for the same return period."
+
+[kinds.MaximumDailyRainfallDepth]
+label = "Maximum Daily Rainfall Depth"
+specialization_of = "RainfallDepth"
+description = "Largest depth of rain of a day that begins at a fixed hour, for a return period. A little less, on average, than the largest of any 24 hours."
+
+[kinds.MeanOfAnnualMaximumRainfallDepth]
+label = "Mean of the Annual Maximum Rainfall Depths"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth of water." }
+description = "Mean, over the years, of the largest depth of rain of each year for a duration."
+
+[kinds.StandardDeviationOfAnnualMaximumRainfallDepth]
+label = "Standard Deviation of the Annual Maximum Rainfall Depths"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A standard deviation." }
+description = "Standard deviation, over the years, of the largest depth of rain of each year for a duration."
+
+[kinds.ProbableMaximumPrecipitation]
+label = "Probable Maximum Precipitation"
+specialization_of = "PrecipitationDepth"
+description = "Greatest depth of precipitation held to be possible over a place for a duration. It has no return period."
+
+[kinds.ArealReductionFactor]
+label = "Areal Reduction Factor"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The mean over an area does not exceed the largest at a point." }
+description = "Mean depth of rain over an area over the depth at a point, for the same duration and return period."
 
 # --- Trade terms ------------------------------------------------------
 
@@ -976,3 +1056,179 @@ assumptions = [
 reference = "norma_5_2_ic_2016"
 note = "Section 2.2.2.4 a), p. 18899. The norm takes the larger of F_a and of F_b, the ratio read on the curves of a nearby gauge."
 notation = { r = '\frac{I_1}{I_d}' }
+
+# --- From the rain of the day, or of a point, to a duration or an area -
+
+[formulations.astee2017_montana_depth]
+label = "Rainfall depth by duration, form of Montana"
+expression = "a * d ** (1 - b)"
+fixed_units = true
+note = "a and b are those of a station, a return period and a range of durations, two ranges at least from 5 min to 24 h: outside theirs, the depth may be far off, the source warns."
+output = { identifier = "H", kind = "MaximumRainfallDepth", unit = "MilliM", description = "Depth of rain over the duration" }
+inputs = [
+  { identifier = "d", kind = "RainfallDuration", unit = "MIN", description = "Duration" },
+  { identifier = "a", kind = "IntensityDurationFrequencyCoefficient", unit = "UNITLESS", description = "Coefficient of the return period, for mm and minutes" },
+  { identifier = "b", kind = "DurationExponent", unit = "UNITLESS", description = "Exponent of the return period" },
+]
+keywords = ["IDF", "intensity-duration-frequency", "DDF", "Montana", "France"]
+
+[[formulations.astee2017_montana_depth.citations]]
+reference = "astee2017"
+equation = "3"
+note = "Page 44."
+
+[formulations.astee2017_montana_intensity]
+label = "Mean rainfall intensity by duration, form of Montana"
+expression = "60 * a * d ** -b"
+fixed_units = true
+note = "With the coefficients of the depth, for mm and minutes, not those of an intensity: the two forms look alike. They hold for one station, one return period and one range of durations."
+output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "d", kind = "RainfallDuration", unit = "MIN", description = "Duration" },
+  { identifier = "a", kind = "IntensityDurationFrequencyCoefficient", unit = "UNITLESS", description = "Coefficient of the return period, for mm and minutes" },
+  { identifier = "b", kind = "DurationExponent", unit = "UNITLESS", description = "Exponent of the return period" },
+]
+keywords = ["IDF", "intensity-duration-frequency", "Montana", "France"]
+
+[[formulations.astee2017_montana_intensity.citations]]
+reference = "astee2017"
+equation = "4"
+note = "Page 44."
+
+[formulations.al_mamun2018_depth_one_third_rule]
+label = "Rainfall depth of a short duration from the rain of the day, one-third rule"
+expression = "P_24 * (t / 24) ** (1 / 3)"
+fixed_units = true
+note = "A reduction by the duration alone, whatever the climate."
+output = { identifier = "P_t", kind = "MaximumRainfallDepth", unit = "MilliM", description = "Depth of rain over the duration, for the same return period" }
+inputs = [
+  { identifier = "P_24", kind = "MaximumDailyRainfallDepth", unit = "MilliM", description = "Rain of the day" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration of the rain" },
+]
+keywords = ["IDF", "intensity-duration-frequency", "IMD", "short duration", "disaggregation"]
+
+[[formulations.al_mamun2018_depth_one_third_rule.citations]]
+reference = "al_mamun2018"
+equation = "1"
+note = "Page 2, after Rashid et al. (2012), who take it from the India Meteorological Department."
+notation = { P_24 = 'P_{24}' }
+
+[formulations.hershfield1961_24_hour_depth_from_day]
+label = "Rain of any 24 hours from that of the observational day"
+expression = "c * P_d"
+fixed_units = false
+note = "The same factor leads from the clock hour to any 60 minutes, for that duration."
+output = { identifier = "P", kind = "MaximumRainfallDepth", unit = "MilliM", description = "Largest rain of 1440 consecutive minutes, for the same return period" }
+inputs = [
+  { identifier = "P_d", kind = "MaximumDailyRainfallDepth", unit = "MilliM", description = "Largest rain of an observational day" },
+]
+coefficients = { c = 1.13 }
+keywords = ["fixed interval", "observational day", "clock hour", "sliding window"]
+assumptions = [
+  { text = "The rain falls in the United States, whose stations give the factor.", status = "deduced" },
+]
+
+[[formulations.hershfield1961_24_hour_depth_from_day.citations]]
+reference = "hershfield1961_tp40"
+note = "Page 1."
+assumptions = [
+  "The relation is an average one, not a causal one: the two maxima of a year need not come from the same storm (p. 1).",
+]
+
+[formulations.leclerc_schaake1972_areal_reduction_factor]
+label = "Areal reduction factor of the rain (Leclerc and Schaake 1972)"
+expression = "1 - exp(-a * t ** 0.25) + exp(-a * t ** 0.25 - b * A)"
+fixed_units = true
+output = { identifier = "ARF", kind = "ArealReductionFactor", unit = "UNITLESS", description = "Areal reduction factor" }
+inputs = [
+  { identifier = "A", kind = "Area", unit = "MI2", description = "Area" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration of the rain" },
+]
+coefficients = { a = 1.1, b = 0.01 }
+keywords = ["ARF", "depth-area", "TP-29"]
+assumptions = [
+  { text = "The rain falls in the eastern United States: the fit takes the curves of Technical Paper 29, from networks east of the Mississippi.", status = "deduced" },
+]
+
+[[formulations.leclerc_schaake1972_areal_reduction_factor.citations]]
+reference = "leclerc_schaake1972"
+note = "Not read."
+
+[[formulations.leclerc_schaake1972_areal_reduction_factor.citations]]
+reference = "asquith1999"
+equation = "1"
+note = "Page 7."
+assumptions = [
+  "The relation between depth and area does not depend on the return period, up to 100 years (p. 7).",
+]
+
+[[formulations.leclerc_schaake1972_areal_reduction_factor.citations.domains]]
+bounds = { A = [0, 400], t = [0, 24] }
+criterion = "The curves it fits: 'areas ranging from 0 to 400 square miles (mi2) for storm durations less than or equal to 24 hours' (p. 7)."
+
+[formulations.koutsoyiannis_xanthopoulos1999_areal_reduction_factor]
+label = "Areal reduction factor of the rain (Koutsoyiannis and Xanthopoulos 1999)"
+expression = "max(m, 1 - a * A ** (0.36 - 0.01 * ln(A)) / k ** 0.35)"
+fixed_units = true
+note = "The source reports that results from the eastern and the western United States agree with it."
+output = { identifier = "ARF", kind = "ArealReductionFactor", unit = "UNITLESS", description = "Areal reduction factor" }
+inputs = [
+  { identifier = "A", kind = "Area", unit = "KiloM2", description = "Area" },
+  { identifier = "k", kind = "RainfallDuration", unit = "HR", description = "Duration, the time scale" },
+]
+coefficients = { m = 0.25, a = 0.048 }
+keywords = ["ARF", "depth-area", "NERC"]
+assumptions = [
+  { text = "The rain falls in the United Kingdom: the fit takes the tables of the NERC (1975).", status = "deduced" },
+]
+
+[[formulations.koutsoyiannis_xanthopoulos1999_areal_reduction_factor.citations]]
+reference = "koutsoyiannis_iliopoulou2022"
+equation = "46"
+note = "Page 20 of the preprint, after Koutsoyiannis and Xanthopoulos (1999, p. 54)."
+notation = { ARF = '\varphi' }
+assumptions = [
+  "The return period has no effect (p. 20).",
+]
+
+[[formulations.koutsoyiannis_xanthopoulos1999_areal_reduction_factor.citations.domains]]
+bounds = { A = [1, 30000], k = [0.016666666666666666, 600] }
+criterion = "Range of the tables it fits: '1 to 30 000 km2' and '1 min to 25 days' (p. 20)."
+
+[formulations.norma_5_2_ic_areal_reduction_factor]
+label = "Areal reduction factor of the rain (Spain, norm 5.2-IC)"
+expression = "piecewise((1, A < 1), (1 - ln(A) / (c * ln(10)), A >= 1))"
+fixed_units = true
+note = "It applies to the rain of the day, whatever the duration of the storm."
+output = { identifier = "K_A", kind = "ArealReductionFactor", unit = "UNITLESS", description = "Areal reduction factor" }
+inputs = [
+  { identifier = "A", kind = "Area", unit = "KiloM2", description = "Area of the catchment" },
+]
+coefficients = { c = 15 }
+keywords = ["ARF", "Spain", "road drainage"]
+
+[[formulations.norma_5_2_ic_areal_reduction_factor.citations]]
+reference = "norma_5_2_ic_2016"
+note = "Section 2.2.2.3, p. 18898, 1 - log10(A)/15."
+
+[formulations.wmo2009_probable_maximum_precipitation]
+label = "Probable maximum precipitation, statistical method of Hershfield"
+expression = "x_m + K_m * s"
+fixed_units = false
+note = "K_m depends on the duration and on the mean, 20 at most on the figure; the source adjusts the mean and the standard deviation for the largest value and the length of the series by graphs, and the result for a fixed interval of observation."
+output = { identifier = "X_m", kind = "ProbableMaximumPrecipitation", unit = "MilliM", description = "Probable maximum precipitation at a point" }
+inputs = [
+  { identifier = "x_m", kind = "MeanOfAnnualMaximumRainfallDepth", unit = "MilliM", description = "Mean of the annual maxima, adjusted" },
+  { identifier = "s", kind = "StandardDeviationOfAnnualMaximumRainfallDepth", unit = "MilliM", description = "Standard deviation of the annual maxima, adjusted" },
+  { identifier = "K_m", kind = "FrequencyFactor", unit = "UNITLESS", description = "Number of standard deviations, read on figure 4.1" },
+]
+keywords = ["PMP", "Hershfield", "frequency factor"]
+
+[[formulations.wmo2009_probable_maximum_precipitation.citations]]
+reference = "wmo2009_no1045"
+equation = "4.2"
+note = "Page 66, where the output is printed X_t."
+notation = { x_m = '\bar{X}_n', s = 'S_n' }
+assumptions = [
+  "The largest depth possible is a number of standard deviations above the mean, the largest number observed at some 2700 stations (p. 66).",
+]
