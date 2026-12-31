@@ -96,7 +96,7 @@ title = "Éléments d'hydrologie de surface"
 container = "École polytechnique de l'université de Nice - Sophia Antipolis"
 url = "https://www.pseau.org/outils/ouvrages/universite_de_nice_elements_d_hydrologie_de_surface_laborde_2009.pdf"
 status = "verified"
-note = "Pages 6, 10, 156 and 164 to 166 read; lecture notes, in French."
+note = "Pages 6, 11, 156 and 164 to 166 read; lecture notes, in French."
 
 [references.beven2020]
 authors = "Beven, K. J."
@@ -114,7 +114,7 @@ title = "Linear Theory of Hydrologic Systems"
 container = "U.S. Department of Agriculture, Agricultural Research Service, Technical Bulletin 1468"
 url = "https://ageconsearch.umn.edu/record/160041/files/tb1468.pdf"
 status = "verified"
-note = "Pages 288 and 289 read. A work of the United States Government."
+note = "Pages 288 and 289 read. Lectures, published by the United States Department of Agriculture."
 
 [references.nash1957]
 authors = "Nash, J. E."
@@ -123,7 +123,7 @@ title = "The form of the instantaneous unit hydrograph"
 container = "International Association of Scientific Hydrology, Publication 45, 114-121"
 url = "https://iahs.info/uploads/dms/045011.pdf"
 status = "verified"
-note = "Pages 116 and 117 read."
+note = "Pages 115 to 117 read."
 
 [references.tarboton2003]
 authors = "Tarboton, D. G."
@@ -337,7 +337,7 @@ description = "Volume of water held in a reservoir, an aquifer, a basin or a rea
 label = "Horizontal Area of a Reservoir"
 specialization_of = "Area"
 bounds = { low = 0, high = inf, unit = "M2", criterion = "An area." }
-description = "Area of the water table of a reservoir, whose drop gives the volume that leaves it."
+description = "Area of the water surface of a reservoir, whose drop gives the volume that leaves it."
 
 [kinds.OutletSectionArea]
 label = "Section of the Outlet of a Reservoir"
@@ -418,11 +418,17 @@ specialization_of = "Length"
 bounds = { low = 0, high = inf, unit = "M", criterion = "A length." }
 description = "Parameter m of TOPMODEL: the deficit for which the transmissivity of the soil falls to 1/e of that of the saturated soil."
 
+[kinds.CriticalRainfallDuration]
+label = "Duration of the Rain that Fills a Basin Most"
+specialization_of = "RainfallDuration"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A length of time." }
+description = "Duration for which the rain of a return period brings the most water in excess of what a retention basin lets out."
+
 [kinds.VolumetricRunoffCoefficient]
 label = "Volumetric Runoff Coefficient"
 specialization_of = "DimensionlessRatio"
 bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "What runs off is a part of the rain." }
-description = "Volume that runs off over the volume of rain, for a rain of several hours or days. Not the coefficient of a peak discharge."
+description = "Volume that runs off over the volume of rain, for a rain of several hours or days. The French 'coefficient d'apport'. Not the coefficient of a peak discharge."
 
 # --- Named assumptions ------------------------------------------------
 
@@ -788,7 +794,7 @@ criterion = "The range of the pilot catchments: 200 ha at most, slopes 'comprise
 label = "Travel time of a flow over land, relation of Kerby"
 expression = "alpha * (L * N) ** 0.467 * S ** -0.235"
 fixed_units = true
-note = "The Kerby-Kirpich method adds the travel time in the channel to it."
+note = "The Kerby-Kirpich method adds the travel time in the channel to it, for catchments of 0.25 to 150 square miles, channels of 1 to 50 miles and channel slopes of 0.002 to 0.02 (p. 47)."
 output = { identifier = "t_ov", kind = "SheetFlowTravelTime", unit = "MIN", description = "Travel time of the flow over land" }
 inputs = [
   { identifier = "L", kind = "SheetFlowLength", unit = "M", description = "Length of the flow over land" },
@@ -816,11 +822,14 @@ equation = "1"
 note = "Page 1941, written 1.4394 (n L / S^0.5)^0.467, n being the roughness of Manning, for a time of concentration; the catchments of the fit cover less than 4 ha, with slopes under 1 % (p. 1941)."
 notation = { N = 'n', L = 'L_O', S = 'S_O' }
 
+[[formulations.kilgore2024_kerby_overland_flow_time.citations.domains]]
+bounds = { L = [0, 100] }
+criterion = "'The flow path length must also be limited to ±100 m' (p. 1941)."
+
 [formulations.giandotti_time_of_concentration]
 label = "Time of concentration (Giandotti 1934)"
 expression = "(a * A ** 0.5 + b * L) / (0.8 * H ** 0.5)"
 fixed_units = true
-note = "In 70 % of the cases the true time lies between half the estimate and twice it, Laborde (2009, p. 166) reports of such formulas."
 output = { identifier = "t_c", kind = "TimeOfConcentration", unit = "HR", description = "Time of concentration" }
 inputs = [
   { identifier = "A", kind = "Area", unit = "KiloM2", description = "Area of the catchment" },
@@ -839,7 +848,7 @@ notation = { H = '\Delta H' }
 label = "Time of concentration (Passini)"
 expression = "a * (A * L) ** (1 / 3) / I ** 0.5"
 fixed_units = true
-note = "The factor changes with the region, from 0.05 to 0.4; the source advises to find it on a similar catchment whose floods are known. In 70 % of the cases the true time lies between half the estimate and twice it, Laborde (2009, p. 166) reports of such formulas."
+note = "The factor changes with the region, from 0.05 to 0.4; the source advises to find it on a similar catchment whose floods are known. It seems that in 70 % of the cases the true time lies between half the estimate and twice it (p. 166)."
 output = { identifier = "t_c", kind = "TimeOfConcentration", unit = "HR", description = "Time of concentration" }
 inputs = [
   { identifier = "A", kind = "Area", unit = "KiloM2", description = "Area of the catchment" },
@@ -851,14 +860,13 @@ keywords = ["Passini", "tc"]
 
 [[formulations.passini_time_of_concentration.citations]]
 reference = "laborde2009"
-note = "Page 166; the work of Passini is not cited there. The mean slope is that of sections of lengths l_j and slopes i_j, 1 / sqrt(I) = sum(l_j / sqrt(i_j)) / L (p. 10)."
+note = "Page 166; the work of Passini is not cited there. The mean slope is that of sections of lengths l_j and slopes i_j, 1 / sqrt(I) = sum(l_j / sqrt(i_j)) / L (p. 11)."
 notation = { A = 'S', L = 'l' }
 
 [formulations.bransby_williams_time_of_concentration]
 label = "Time of concentration (Bransby-Williams)"
 expression = "a * L / (A ** 0.1 * S ** 0.2)"
 fixed_units = true
-note = "In 70 % of the cases the true time lies between half the estimate and twice it, Laborde (2009, p. 166) reports of such formulas."
 output = { identifier = "t_c", kind = "TimeOfConcentration", unit = "HR", description = "Time of concentration" }
 inputs = [
   { identifier = "L", kind = "FlowPathLength", unit = "KiloM", description = "Length of the main watercourse" },
@@ -898,14 +906,14 @@ equation = "A16"
 note = "Page 2665."
 notation = { t_e = '\mathrm{TTE}_c' }
 assumptions = [
-  "The rain and the flow are steady, and the water flows as a uniform sheet down a plane, its speed following a relation of the type of Darcy and Weisbach (p. 2665).",
+  "The rain is constant and the flow follows the kinematic approximation (p. 2664); the water flows as a uniform sheet down a plane, its speed following a relation of the type of Darcy and Weisbach (p. 2665).",
 ]
 
 [formulations.beven2020_time_of_concentration]
 label = "Time of concentration of a sheet flow down a plane"
 expression = "c * (C * (S / sqrt(1 + S ** 2)) ** 0.5) ** -(2 / 3) * i ** -(1 / 3) * L ** (2 / 3)"
 fixed_units = true
-note = "The time of a drop of water, 1.5 times that to equilibrium. The source writes sin(beta), beta being the angle of the plane: here S / (1 + S^2)^0.5, S = tan(beta). The unit of C, m^0.5/s, is not one the catalog writes."
+note = "The time of a drop of water, 1.5 times that to equilibrium. The source holds that the latter tells when the discharge responds. The source writes sin(beta), beta being the angle of the plane: here S / (1 + S^2)^0.5, S = tan(beta). The unit of C, m^0.5/s, is not one the catalog writes."
 output = { identifier = "t_c", kind = "TimeOfConcentration", unit = "SEC", description = "Time of concentration" }
 inputs = [
   { identifier = "C", kind = "ChezyCoefficient", unit = "UNITLESS", description = "Roughness factor, for meters and seconds" },
@@ -922,7 +930,7 @@ equation = "A15"
 note = "Page 2665."
 notation = { t_c = '\mathrm{TOC}_v' }
 assumptions = [
-  "The rain and the flow are steady, and the water flows as a uniform sheet down a plane, its speed following a relation of the type of Darcy and Weisbach (p. 2665).",
+  "The rain is constant and the flow follows the kinematic approximation (p. 2664); the water flows as a uniform sheet down a plane, its speed following a relation of the type of Darcy and Weisbach (p. 2665).",
 ]
 
 [formulations.rainfall_duration_from_time_of_concentration]
@@ -1179,7 +1187,7 @@ assumptions = [
 label = "Recession of the discharge without rain, form of Maillet"
 expression = "Q_0 * exp(-t / K)"
 fixed_units = false
-note = "The discharge halves in K ln 2, 0.69 K. A daily recession constant k, as models tabulate it, is exp(-1 day / K)."
+note = "Real recessions are more or less hyperbolic, and follow an exponential in part only (Laborde 2009, p. 156). The discharge halves in K ln 2, 0.69 K. A daily recession constant k, as models tabulate it, is exp(-1 day / K)."
 output = { identifier = "Q", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge that leaves the reservoir" }
 inputs = [
   { identifier = "Q_0", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge at the start" },
@@ -1226,7 +1234,7 @@ assumptions = [
 label = "Time constant of a reservoir that empties through a porous plug"
 expression = "A * l / (k * s)"
 fixed_units = false
-note = "As a capacitance A times a resistance l / (k s), the level of the water being the voltage."
+note = "The scheme counts a reservoir full of water: for an aquifer, take for A its area times its effective porosity. As a capacitance A times a resistance l / (k s), the level of the water being the voltage."
 output = { identifier = "K", kind = "ReservoirTimeConstant", unit = "HR", description = "Time constant of the reservoir" }
 inputs = [
   { identifier = "A", kind = "ReservoirArea", unit = "M2", description = "Horizontal area of the reservoir" },
@@ -1262,7 +1270,7 @@ reference = "nash1957"
 equation = "5"
 note = "Page 116, the first moment of the instantaneous unit hydrograph, equation 4."
 assumptions = [
-  { text = "The catchment is a series of n equal linear reservoirs (p. 116).", names = ["linear_reservoir"] },
+  { text = "The catchment is a series of n equal linear reservoirs (p. 115).", names = ["linear_reservoir"] },
 ]
 
 [formulations.nash_cascade_time_to_peak]
@@ -1305,7 +1313,7 @@ reference = "nash1957"
 equation = "5"
 note = "Page 116, the lag n k, less the time to peak (n - 1) k of Laborde (2009, p. 164)."
 assumptions = [
-  { text = "The catchment is a series of n equal linear reservoirs (p. 116).", names = ["linear_reservoir"] },
+  { text = "The catchment is a series of n equal linear reservoirs (p. 115).", names = ["linear_reservoir"] },
 ]
 
 [formulations.nash_cascade_number_of_reservoirs]
@@ -1324,7 +1332,7 @@ reference = "nash1957"
 equation = "5"
 note = "Page 116, solved for n."
 assumptions = [
-  { text = "The catchment is a series of n equal linear reservoirs (p. 116).", names = ["linear_reservoir"] },
+  { text = "The catchment is a series of n equal linear reservoirs (p. 115).", names = ["linear_reservoir"] },
 ]
 
 # Reach of a river.
@@ -1333,7 +1341,7 @@ assumptions = [
 label = "Water held in a reach of a river, Muskingum"
 expression = "K * (X * I + (1 - X) * O)"
 fixed_units = false
-note = "X = 0 gives the linear reservoir. In the absence of data, X is commonly taken between 0.2 and 0.3 (p. 237)."
+note = "For a flood that stays mostly in the channel (table 9.5, p. 236). X = 0 gives the linear reservoir. In the absence of data, X is commonly taken between 0.2 and 0.3 (p. 237)."
 output = { identifier = "S", kind = "StoredWaterVolume", unit = "M3", description = "Volume of water held in the reach" }
 inputs = [
   { identifier = "K", kind = "ReservoirTimeConstant", unit = "HR", description = "Travel time of the wave through the reach" },
@@ -1356,7 +1364,7 @@ criterion = "X 'varies between 0 and 0.5' (p. 237); beyond, the wave would grow 
 label = "Discharge out of a reach after a time step, Muskingum"
 expression = "((dt / 2 - K * X) * I_2 + (dt / 2 + K * X) * I_1 + (K - K * X - dt / 2) * O_1) / (K - K * X + dt / 2)"
 fixed_units = false
-note = "One step: a flood is routed by applying it to each value of the inflow in turn. A step shorter than 2 K X makes the weight of I_2 negative."
+note = "One step: a flood is routed by applying it to each value of the inflow in turn. For a flood that stays mostly in the channel (table 9.5, p. 236). A step shorter than 2 K X makes the weight of I_2 negative, and the discharge may come out negative, that is without a value here."
 output = { identifier = "O_2", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge out of the reach at the end of the step" }
 inputs = [
   { identifier = "K", kind = "ReservoirTimeConstant", unit = "HR", description = "Travel time of the wave through the reach" },
@@ -1457,6 +1465,7 @@ note = "Page 6:6, with a transmissivity that is the same everywhere."
 notation = { D_m = '\overline{D}', lam = '\lambda', lam_m = '\overline{\lambda}' }
 assumptions = [
   "The water table goes through successive steady states, and the recharge is the same everywhere (p. 6:2).",
+  "The hydraulic gradient is the slope of the ground, and the transmissivity falls exponentially with the deficit (p. 6:2).",
 ]
 
 # --- Storage of the rain of a town ------------------------------------
@@ -1466,7 +1475,7 @@ label = "Duration of the rain that fills a retention basin most, method of the r
 expression = "(0.06 * Q_f / (10 * C_a * A * a * (1 - b))) ** (-1 / b)"
 fixed_units = true
 note = "With the coefficients of Montana of the return period sought, for durations over 2 h (p. 53)."
-output = { identifier = "T_m", kind = "RainfallDuration", unit = "MIN", description = "Duration of the rain that fills the basin most" }
+output = { identifier = "T_m", kind = "CriticalRainfallDuration", unit = "MIN", description = "Duration of the rain that fills the basin most" }
 inputs = [
   { identifier = "Q_f", kind = "Discharge", unit = "L-PER-SEC", description = "Discharge let out of the basin, constant" },
   { identifier = "C_a", kind = "VolumetricRunoffCoefficient", unit = "UNITLESS", description = "Volumetric runoff coefficient" },
@@ -1490,11 +1499,11 @@ note = "Page 54."
 label = "Volume of a retention basin, method of the rains (ASTEE 2017)"
 expression = "0.06 * b / (1 - b) * T_m * Q_f"
 fixed_units = true
-note = "The largest difference between the volume that comes and the one let out. When T_m is over 24 h, that is for 2 L/s per hectare let out or less, it may be too small: the source then adds some 20 %, or turns to another method (p. 55)."
+note = "The largest difference between the volume that comes and the one let out: it holds for the duration of equation 13 only. When T_m is over 24 h, that is for 2 L/s per hectare let out or less, it may be too small: the source then adds some 20 %, or turns to another method (p. 55)."
 output = { identifier = "V_m", kind = "StoredWaterVolume", unit = "M3", description = "Volume to store" }
 inputs = [
   { identifier = "b", kind = "DurationExponent", unit = "UNITLESS", description = "Exponent of the form of Montana" },
-  { identifier = "T_m", kind = "RainfallDuration", unit = "MIN", description = "Duration of the rain that fills the basin most" },
+  { identifier = "T_m", kind = "CriticalRainfallDuration", unit = "MIN", description = "Duration of the rain that fills the basin most" },
   { identifier = "Q_f", kind = "Discharge", unit = "L-PER-SEC", description = "Discharge let out of the basin, constant" },
 ]
 keywords = ["méthode des pluies", "detention basin", "retention", "France", "Montana"]
@@ -1572,3 +1581,12 @@ equations = [
 start = { Q = "C * a * A ** 0.95 / 6.6 * (0.28 * M ** 0.84 * I ** -0.41 * A ** 0.507 * (0.1 * C * A) ** -0.287) ** -b" }
 reference = "kerloch_maelstaf"
 note = "Its closed solution is the formula of Caquot, whose coefficients the source gives for three regions of France; here those of Montana, a and b, are inputs. They are written for a depth in mm and minutes, with b counted positive, where the source prints it negative. The first guess is one pass of the equations from 0.1 m3/s per hectare of impervious area."
+
+[systems.astee2017_retention_basin]
+label = "Retention basin by the method of the rains (ASTEE 2017)"
+equations = [
+  { formulation = "astee2017_critical_duration" },
+  { formulation = "astee2017_storage_volume" },
+]
+reference = "astee2017"
+note = "No loop: the duration of the rain that fills the basin most, then the volume to store."

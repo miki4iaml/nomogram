@@ -378,6 +378,7 @@ def test_the_peak_from_the_curve_number_goes_through_the_six_steps() -> None:
         (111.5, 34.0, 466, 5.4),
         (114.8, 21.6, 819, 3.3),
         (125.5, 32.7, 538, 5.1),
+        (129.7, 14.9, 583, 3.5),
         (328.7, 38.2, 517, 7.1),
         (48.3, 12.1, 489, 2.6),
         (139.4, 34.7, 310, 7.0),
@@ -688,6 +689,15 @@ def test_the_volume_of_the_method_of_the_rains_is_the_largest() -> None:
         Q_f=(leak, "liter/second"),
     )
     assert stored == pytest.approx(volume(duration), rel=1e-9)
+    solution = solve(
+        "astee2017_retention_basin",
+        Q_f=(leak, "liter/second"),
+        C_a=(runoff, ""),
+        A=(area, "hectare"),
+        a=(a, ""),
+        b=(b, ""),
+    )
+    assert solution["V_m"].to("m**3").magnitude == pytest.approx(stored, rel=1e-9)
     assert stored > max(volume(duration * f) for f in (0.5, 0.9, 0.99, 1.01, 1.1, 2))
 
 
@@ -703,6 +713,7 @@ def test_look_alike_times_and_slopes_do_not_feed_each_other() -> None:
     assert not feeds("VolumetricRunoffCoefficient", "RunoffCoefficient")
     assert feeds("MaximumRainfallDepth", "RainfallDepth")
     assert feeds("PeakDischarge", "Discharge")
+    assert not feeds("RainfallDuration", "CriticalRainfallDuration")
     assert not feeds("Discharge", "PeakDischarge")
 
 
