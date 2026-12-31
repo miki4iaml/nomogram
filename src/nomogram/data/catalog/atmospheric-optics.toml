@@ -153,15 +153,6 @@ container = "NOAA-EPA Brewer Network (NEUBrew)"
 status = "verified"
 note = "Read, 29 May 2009: the formulas of Hansen and Travis (1974) and Bodhaine et al. (1999) for the Rayleigh optical depth, 'sea level' and 1013.25 mb, compared at the wavelengths of the Brewer spectrophotometer, 306.3 to 320.1 nm (table 1)."
 
-[references.hansen_travis1974]
-authors = "Hansen, J. E.; Travis, L. D."
-year = 1974
-title = "Light scattering in planetary atmospheres"
-container = "Space Science Reviews 16, 527-610"
-doi = "10.1007/BF00168069"
-status = "verified"
-note = "Read on the page images: section 2.2, pages 543 and 544."
-
 [references.bodhaine1999]
 authors = "Bodhaine, B. A.; Wood, N. B.; Dutton, E. G.; Slusser, J. R."
 year = 1999
@@ -180,13 +171,22 @@ doi = "10.1175/1520-0469(1978)035<2123:RPIEWC>2.0.CO;2"
 status = "verified"
 note = "Read on the page images: pages 2123 to 2130. Its reflection and absorption of the solar radiation, equations 1 to 3 with the polynomials 11a and 11b, are not in the catalogue."
 
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.delta_scaling]
+label = "Delta scaling"
+category = "approximation"
+definition = "The forward peak of the scattering is taken as a delta function at 0 degrees, and counted as light not scattered."
+sources = [{ reference = "ecmwf_ifs_cy50r1_part4", section = "p. 30" }]
+keywords = ["delta-Eddington", "forward peak"]
+
 # --- Attenuation of a beam --------------------------------------------
 
 [formulations.beer_lambert_transmittance]
 label = "Transmittance of a slant path, Beer-Lambert law"
 expression = "exp(-m * tau)"
 fixed_units = false
-note = "At one wavelength. The source writes the solar irradiance I = I_0 exp(-m tau); the transmittance is I/I_0."
+note = "The source writes the solar irradiance I = I_0 exp(-m tau); the transmittance is I/I_0."
 output = { identifier = "Tr", kind = "Transmittance", unit = "UNITLESS", description = "Direct transmittance, I/I_0" }
 inputs = [
   { identifier = "m", kind = "RelativeOpticalAirMass", unit = "UNITLESS", description = "Relative optical air mass" },
@@ -197,16 +197,22 @@ inputs = [
 reference = "wmo2024"
 equation = "16.3"
 notation = { Tr = 'I/I_0', tau = '\tau' }
+assumptions = [
+  "The law holds at one wavelength (p. 567).",
+]
 
 [formulations.direct_transmittance_of_layer]
 label = "Direct transmittance of a plane-parallel layer"
 expression = "exp(-tau / mu_0)"
 fixed_units = false
-note = "The Beer-Lambert law with the air mass 1/mu_0 of a plane-parallel atmosphere."
+note = "The Beer-Lambert law with the air mass 1/mu_0."
 output = { identifier = "Tr", kind = "Transmittance", unit = "UNITLESS", description = "Transmittance of the layer to the direct beam" }
 inputs = [
   { identifier = "tau", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth of the layer" },
   { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the solar zenith angle" },
+]
+assumptions = [
+  { text = "The atmosphere is plane-parallel: the air mass is 1/mu_0.", names = ["plane_parallel"], status = "deduced" },
 ]
 
 [[formulations.direct_transmittance_of_layer.domains]]
@@ -234,6 +240,10 @@ inputs = [
   { identifier = "q", kind = "MassMixingRatioOfAerosol", unit = "KiloGM-PER-KiloGM", description = "Mass mixing ratio of the species" },
   { identifier = "beta", kind = "MassAttenuationCoefficient", unit = "M2-PER-KiloGM", description = "Mass extinction coefficient of the species" },
   { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration due to gravity" },
+]
+assumptions = [
+  { text = "The layer is in hydrostatic equilibrium and the gravity constant: its mass per unit area is the difference of pressure divided by g.", names = ["hydrostatic", "constant_gravity"], status = "deduced" },
+  { text = "The mixing ratio is uniform in the layer.", status = "deduced" },
 ]
 
 [[formulations.aerosol_optical_depth_of_layer.citations]]
@@ -300,7 +310,7 @@ note = "With q_j beta_j proportional to the optical depth of the species, equati
 label = "Delta-scaled optical depth"
 expression = "tau * (1 - omega * g ** 2)"
 fixed_units = false
-note = "A part f = g^2 of the scattered light is counted as light not scattered (Joseph et al. 1976, not read). The absorption, (1 - omega) tau, is unchanged by the scaling."
+note = "After Joseph et al. (1976), not read. The absorption, (1 - omega) tau, is unchanged by the scaling."
 output = { identifier = "tau_d", kind = "DeltaScaledOpticalDepth", unit = "UNITLESS", description = "Delta-scaled optical depth" }
 inputs = [
   { identifier = "tau", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth" },
@@ -312,6 +322,9 @@ inputs = [
 reference = "ecmwf_ifs_cy50r1_part4"
 equation = "2.68"
 note = "The source marks the scaled quantities with a prime."
+assumptions = [
+  { text = "A part f of the scattering is a delta function at 0 degrees, counted as light not scattered, with f = g^2, a reasonable fit to more accurate calculations (p. 30).", names = ["delta_scaling"] },
+]
 
 [formulations.delta_scaled_single_scattering_albedo]
 label = "Delta-scaled single scattering albedo"
@@ -327,12 +340,15 @@ inputs = [
 reference = "ecmwf_ifs_cy50r1_part4"
 equation = "2.69"
 note = "The source marks the scaled quantities with a prime."
+assumptions = [
+  { text = "A part f of the scattering is a delta function at 0 degrees, counted as light not scattered, with f = g^2, a reasonable fit to more accurate calculations (p. 30).", names = ["delta_scaling"] },
+]
 
 [formulations.delta_scaled_asymmetry_factor]
 label = "Delta-scaled asymmetry factor"
 expression = "g / (1 + g)"
 fixed_units = false
-note = "For a phase function with a forward peak; below g = -0.5, the result is beyond -1, hence no value."
+note = "Below g = -0.5, the result is beyond -1, hence no value."
 output = { identifier = "g_d", kind = "DeltaScaledAsymmetryFactor", unit = "UNITLESS", description = "Delta-scaled asymmetry factor" }
 inputs = [
   { identifier = "g", kind = "AsymmetryFactor", unit = "UNITLESS", description = "Asymmetry factor" },
@@ -342,6 +358,9 @@ inputs = [
 reference = "ecmwf_ifs_cy50r1_part4"
 equation = "2.70"
 note = "The source marks the scaled quantities with a prime."
+assumptions = [
+  { text = "A part f of the scattering is a delta function at 0 degrees, counted as light not scattered, with f = g^2, a reasonable fit to more accurate calculations (p. 30).", names = ["delta_scaling"] },
+]
 
 # --- Phase function ---------------------------------------------------
 
@@ -375,6 +394,9 @@ inputs = [
   { identifier = "lamda_0", kind = "Wavelength", unit = "NanoM", description = "Reference wavelength" },
   { identifier = "alpha", kind = "AerosolAngstromExponent", unit = "UNITLESS", description = "Angstrom exponent" },
 ]
+assumptions = [
+  { text = "The exponent is the same between the two wavelengths: the optical depth follows a power law.", status = "deduced" },
+]
 
 [[formulations.angstrom_optical_depth.citations]]
 reference = "cf_standard_names_96"
@@ -391,6 +413,9 @@ inputs = [
   { identifier = "tau_2", kind = "OpticalDepth", unit = "UNITLESS", description = "Aerosol optical depth at the second wavelength" },
   { identifier = "lamda_1", kind = "Wavelength", unit = "NanoM", description = "First wavelength" },
   { identifier = "lamda_2", kind = "Wavelength", unit = "NanoM", description = "Second wavelength" },
+]
+assumptions = [
+  { text = "The exponent is the same between the two wavelengths: the optical depth follows a power law.", status = "deduced" },
 ]
 
 [[formulations.angstrom_exponent.citations]]
@@ -412,6 +437,12 @@ coefficients = { A = 0.008569, B = 0.0113, C = 0.00013 }
 reference = "hansen_travis1974"
 equation = "2.30"
 note = "Page 544; equation 2.31 makes the optical depth proportional to the pressure."
+assumptions = [
+  { text = "The atmosphere is in hydrostatic equilibrium (p. 543).", names = ["hydrostatic"] },
+  { text = "The gravity and the scattering coefficient per unit mass do not depend on the height (p. 543).", names = ["constant_gravity"] },
+  "The air is a single gas, of depolarization factor 0.031 (p. 544).",
+  "The wavelength is outside the absorption bands (p. 543).",
+]
 
 [[formulations.hansen_travis1974_rayleigh_optical_depth.citations]]
 reference = "kiedron_stierle2009"
@@ -432,8 +463,11 @@ coefficients = { A = 0.002152, a_0 = 1.0455996, a_1 = 341.29061, a_2 = 0.9023085
 reference = "bodhaine1999"
 equation = "30"
 accuracy = "better than 0.01 % from 250 to 850 nm and 0.05 % up to 1000 nm, for the fit to the scattering cross section (equation 29)"
-note = "Page 1859, for dry air with 360 ppm of CO2. The authors prefer the calculation from first principles to this fit."
+note = "Page 1859. The authors prefer the calculation from first principles to this fit."
 units = { a_0 = "UNITLESS" }
+assumptions = [
+  { text = "The air is dry, with 360 ppm of CO2 (p. 1859).", names = ["dry_air"] },
+]
 
 [[formulations.bodhaine1999_rayleigh_optical_depth.citations.domains]]
 bounds = { lamda = [0.25, 1.0] }
@@ -449,12 +483,14 @@ note = "Page 1."
 label = "Optical depth of a water cloud, from its liquid water and its droplets"
 expression = "3 * W / (2 * rho_w * r_e)"
 fixed_units = false
-note = "For wavelengths much shorter than the droplets, visible and near infrared: the extinction efficiency is then close to 2."
 output = { identifier = "tau", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth of the cloud" }
 inputs = [
   { identifier = "W", kind = "CloudLiquidWaterPath", unit = "GM-PER-M2", description = "Liquid water path of the cloud" },
   { identifier = "rho_w", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of liquid water" },
   { identifier = "r_e", kind = "CloudDropletEffectiveRadius", unit = "MicroM", description = "Effective radius of the droplets" },
+]
+assumptions = [
+  { text = "The effective radius is the same through the depth of the cloud.", status = "deduced" },
 ]
 
 [[formulations.cloud_optical_depth_from_effective_radius.citations]]
@@ -462,12 +498,15 @@ reference = "stephens1978"
 equation = "7"
 note = "Page 2124, printed 3/2 W/r_e for W in g/m2 and r_e in um, for a density of water of 1 g/cm3."
 notation = { tau = '\tau_N' }
+assumptions = [
+  "The wavelength is much shorter than the droplets: the extinction efficiency is about 2 (p. 2124).",
+]
 
 [formulations.stephens1978_cloud_optical_depth_visible]
 label = "Optical depth of a water cloud, 0.3 to 0.75 um (Stephens 1978)"
 expression = "10 ** (a + b * ln(log10(W)))"
 fixed_units = true
-note = "A broadband value, from the liquid water alone: the size of the droplets is implied by the clouds of the fit. In this band the droplets hardly absorb."
+note = "A broadband value, from the liquid water alone: the size of the droplets is implied by the clouds of the fit."
 output = { identifier = "tau", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth of the cloud, 0.3 to 0.75 um" }
 inputs = [
   { identifier = "W", kind = "CloudLiquidWaterPath", unit = "GM-PER-M2", description = "Liquid water path of the cloud" },
@@ -478,6 +517,10 @@ coefficients = { a = 0.2633, b = 1.7095 }
 reference = "stephens1978"
 equation = "10a"
 note = "Page 2124, a fit to the Mie theory for eight types of clouds."
+assumptions = [
+  "The cloud is vertically uniform with respect to the size distribution of its droplets (p. 2124).",
+  "The droplets do not absorb in this band: the scattering is conservative (p. 2124).",
+]
 
 [[formulations.stephens1978_cloud_optical_depth_visible.citations.domains]]
 bounds = { W = [10.0, 10000.0] }
@@ -498,6 +541,9 @@ coefficients = { a = 0.3492, b = 1.6518 }
 reference = "stephens1978"
 equation = "10b"
 note = "Page 2124, a fit to the Mie theory for eight types of clouds."
+assumptions = [
+  "The cloud is vertically uniform with respect to the size distribution of its droplets (p. 2124).",
+]
 
 [[formulations.stephens1978_cloud_optical_depth_near_infrared.citations.domains]]
 bounds = { W = [10.0, 10000.0] }
@@ -519,6 +565,9 @@ reference = "stephens1978"
 equation = "15"
 note = "Page 2128, with the coefficient of equation 16, in m2/g, fitted in the U.S. Standard Atmosphere."
 notation = { a = 'a_0', epsilon = '\varepsilon' }
+assumptions = [
+  "The reflection by the cloud, a few percent in the infrared, is neglected (p. 2127).",
+]
 
 [formulations.stephens1978_cloud_emissivity_upward]
 label = "Longwave emissivity of a water cloud, upward flux (Stephens 1978)"
@@ -536,3 +585,6 @@ reference = "stephens1978"
 equation = "15"
 note = "Page 2128, with the coefficient of equation 16, in m2/g, fitted in the U.S. Standard Atmosphere."
 notation = { a = 'a_0', epsilon = '\varepsilon' }
+assumptions = [
+  "The reflection by the cloud, a few percent in the infrared, is neglected, as for the downward emissivity (p. 2127).",
+]

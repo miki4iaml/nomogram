@@ -162,6 +162,11 @@ and this project adheres to
   similarity with the steady state and the horizontal homogeneity it implies,
   constant latent heat, specific heat of dry air, buoyancy flux of dry air,
   air saturated at the surface, constant roughness length.
+- The assumptions of the formulas of radiation, the Sun and the Moon,
+  moonlight, the optics of the atmosphere and the radiation of the sky and of
+  the surface, read in their sources. Eleven more are named, among them the
+  black body, the plane-parallel atmosphere, straight rays, clear sky and
+  values near the ground taken for the whole air column.
 
 ### Changed
 

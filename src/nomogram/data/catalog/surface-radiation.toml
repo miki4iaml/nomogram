@@ -306,6 +306,15 @@ doi = "10.1016/j.enconman.2009.11.024"
 status = "verified"
 note = "Read: equations 2 to 6, 23, 25, 33 and 34 and table 4, on the page images of pages 884 and 889. Fits on hourly values of seven stations of Spain, Germany and the United States, checked on fourteen others: relative root mean square error of 20 to 35 %. Equation 34 and table 4 disagree on two coefficients."
 
+[references.unsworth_monteith1975]
+authors = "Unsworth, M. H.; Monteith, J. L."
+year = 1975
+title = "Long-wave radiation at the ground. I. Angular distribution of incoming radiation"
+container = "Quarterly Journal of the Royal Meteorological Society 101, 13-24"
+doi = "10.1002/qj.49710142703"
+status = "verified"
+note = "Read: pages 13 to 22."
+
 [references.koniglanglo_augstein1994]
 authors = "König-Langlo, G.; Augstein, E."
 year = 1994
@@ -321,6 +330,29 @@ title = "Heat exchange between ocean and atmosphere in the eastern North Pacific
 container = "NOAA Technical Report NMFS SSRF-682"
 status = "verified"
 note = "Page 4 read on the page image: the net back radiation Q_b, not numbered, after Berliand and Berliand (1952), not read. A work of the United States Government."
+
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.unit_emissivity]
+label = "Emissivity taken as 1"
+category = "approximation"
+definition = "In a balance of longwave fluxes, the surface or the cloud that the text names radiates as a black body."
+sources = [{ reference = "large_yeager2004", section = "p. 11" }]
+keywords = ["black surface", "black cloud"]
+
+[assumptions.surface_values_for_column]
+label = "Surface values for the air column"
+category = "approximation"
+definition = "The air temperature or the humidity near the ground, or both as the text says, stands for that of the whole column of air."
+sources = [{ reference = "anderson1954", section = "p. 92" }]
+keywords = ["screen-level", "effective emissivity"]
+
+[assumptions.small_temperature_difference]
+label = "Small temperature difference"
+category = "approximation"
+definition = "The difference of two temperatures is small beside them, so that the difference of their black-body fluxes, sigma (T_1^4 - T_2^4), is taken as 4 sigma T_2^3 (T_1 - T_2)."
+sources = [{ reference = "unsworth_monteith1975", section = "p. 21" }]
+keywords = ["linearized radiation"]
 
 # --- Balances ---------------------------------------------------------
 
@@ -417,6 +449,9 @@ inputs = [
   { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" },
 ]
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The surface is opaque and has one emissivity over the whole spectrum: it reflects the part 1 - epsilon of the radiation it receives.", status = "deduced" },
+]
 
 [[formulations.upwelling_longwave_flux.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
@@ -441,7 +476,6 @@ note = "Table 2.6, p. 40, STR."
 label = "Net longwave flux at the surface of the ocean, black body (Large and Yeager 2004)"
 expression = "L_down - sigma * T_s ** 4"
 fixed_units = false
-note = "The emissivity is taken as 1 to account for the small part of the downwelling flux the surface reflects."
 output = { identifier = "L_net", kind = "NetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux" }
 inputs = [
   { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" },
@@ -453,6 +487,9 @@ constants = ["sigma_codata2022"]
 reference = "large_yeager2004"
 equation = "12"
 notation = { L_net = "Q_L", L_down = "Q_A", T_s = '\mathrm{SST}' }
+assumptions = [
+  { text = "The emissivity of the sea is taken as 1, to account for the small part of the downwelling flux it reflects (p. 11).", names = ["unit_emissivity"] },
+]
 
 [formulations.net_downward_radiative_flux]
 label = "Net radiation at the surface"
@@ -525,7 +562,10 @@ inputs = [
 
 [[formulations.toa_net_downward_longwave_flux.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
-note = "Table 2.7, p. 42, TTR. The longwave flux from space, about 3e-6 W/m2, is neglected."
+note = "Table 2.7, p. 42, TTR."
+assumptions = [
+  "The longwave flux from space, about 3e-6 W/m2, is neglected (p. 42).",
+]
 
 [formulations.toa_outgoing_longwave_flux]
 label = "Outgoing longwave radiation (OLR)"
@@ -538,7 +578,10 @@ inputs = [
 
 [[formulations.toa_outgoing_longwave_flux.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
-note = "Section 2.8.3, p. 42, OLR = -TTR. The longwave flux from space, about 3e-6 W/m2, is neglected."
+note = "Section 2.8.3, p. 42, OLR = -TTR."
+assumptions = [
+  "The longwave flux from space, about 3e-6 W/m2, is neglected (p. 42).",
+]
 
 [formulations.net_downward_radiative_flux_from_net_fluxes]
 label = "Net radiation at the surface, from the net downward fluxes"
@@ -623,6 +666,9 @@ reference = "wmo2024"
 equation = "8.1"
 accuracy = "An uncertainty of the monthly means of daily global irradiation below 10 % in summer, up to 30 % in winter, reported for German stations (Golchert, 1981), with constants determined monthly and a Campbell-Stokes recorder."
 notation = { K_T = 'G/G_0', n = '\mathrm{SD}', N = '\mathrm{SD}_0', a_s = "a", b_s = "b" }
+assumptions = [
+  "The cloud amount and the sunshine duration are inversely correlated, which does not hold for high and thin clouds, nor for clouds that do not cover the Sun (p. 337).",
+]
 
 [formulations.downwelling_shortwave_flux_from_clearness_index]
 label = "Daily global radiation from the clearness index"
@@ -684,7 +730,7 @@ notation = { R_s = 'R_{\mathrm{s}}', R_so = 'R_{\mathrm{so}}' }
 label = "Daily net outgoing longwave radiation (FAO-56)"
 expression = "sigma_day * ((t_max + T_0) ** 4 + (t_min + T_0) ** 4) / 2 * (a_1 - b_1 * sqrt(e_a)) * (a_c * R_rel - b_c)"
 fixed_units = true
-note = "The coefficients are those of the source: its Stefan-Boltzmann constant, 4.903e-9 MJ K-4 m-2 d-1, is 0.08 % above the present value, and it adds 273.16, not 273.15, to the Celsius temperature. The surface is taken at the temperature of the air. The source gives R_s/R_so from about 0.33 under dense clouds to 1; below 0.26, the flux changes sign."
+note = "The coefficients are those of the source: its Stefan-Boltzmann constant, 4.903e-9 MJ K-4 m-2 d-1, is 0.08 % above the present value, and it adds 273.16, not 273.15, to the Celsius temperature. The source gives R_s/R_so from about 0.33 under dense clouds to 1; below 0.26, the flux changes sign."
 output = { identifier = "R_nl", kind = "NetUpwardLongwaveFlux", unit = "MegaJ-PER-M2-DAY", description = "Daily net outgoing longwave radiation" }
 inputs = [
   { identifier = "t_max", kind = "CelsiusTemperature", unit = "DEG_C", description = "Highest air temperature of the day", scale = "its90", scale_basis = "inferred-from-date" },
@@ -693,12 +739,19 @@ inputs = [
   { identifier = "R_rel", kind = "RelativeShortwaveRadiation", unit = "UNITLESS", description = "Global radiation over clear-sky global radiation" },
 ]
 coefficients = { sigma_day = 4.903e-9, T_0 = 273.16, a_1 = 0.34, b_1 = 0.14, a_c = 1.35, b_c = 0.35 }
+assumptions = [
+  { text = "The surface is at the temperature of the air.", status = "deduced" },
+  { text = "The temperature and the humidity of the air near the ground stand for those of the whole column.", names = ["surface_values_for_column"], status = "deduced" },
+]
 
 [[formulations.fao56_net_outgoing_longwave_radiation.citations]]
 reference = "allen1998_ch3"
 equation = "39"
 notation = { R_rel = 'R_{\mathrm{s}}/R_{\mathrm{so}}', sigma_day = '\sigma' }
 units = { a_1 = "UNITLESS", a_c = "UNITLESS" }
+assumptions = [
+  "The concentrations of the absorbers other than the water vapour and the clouds are constant.",
+]
 
 [[formulations.fao56_net_outgoing_longwave_radiation.citations.domains]]
 bounds = { R_rel = [0.0, 1.0] }
@@ -839,28 +892,37 @@ notation = { S_dir_t = 'I_{\mathrm{b}}', S_dir = 'E_{\mathrm{b}}', mu_i = '\cos\
 label = "Diffuse flux of an isotropic sky on a tilted surface"
 expression = "S_diff * (1 + cos(beta_s)) / 2"
 fixed_units = false
-note = "For a sky of uniform radiance and a free horizon: (1 + cos beta_s)/2 is the view factor of the sky. A clear sky is brighter around the Sun and near the horizon, which this model leaves out."
+note = "(1 + cos beta_s)/2 is the view factor of the sky. A clear sky is brighter around the Sun and near the horizon, which this model leaves out."
 output = { identifier = "S_diff_t", kind = "TiltedSurfaceDiffuseSkyShortwaveFlux", unit = "W-PER-M2", description = "Diffuse flux of the sky on the tilted surface" }
 inputs = [
   { identifier = "S_diff", kind = "DiffuseDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Diffuse flux on the horizontal" },
   { identifier = "beta_s", kind = "SurfaceTiltAngle", unit = "RAD", description = "Tilt of the surface from the horizontal" },
+]
+assumptions = [
+  { text = "The horizon is free of obstacles.", status = "deduced" },
 ]
 
 [[formulations.isotropic_sky_diffuse_flux_on_tilted_surface.citations]]
 reference = "gilman2018"
 equation = "6.5"
 notation = { S_diff_t = 'I_{\mathrm{d}}', S_diff = 'E_{\mathrm{d}}' }
+assumptions = [
+  "The diffuse radiation is uniformly distributed across the sky (p. 26).",
+]
 
 [formulations.ground_reflected_flux_on_tilted_surface]
 label = "Shortwave flux reflected by the ground on a tilted surface"
 expression = "alpha * S_down * (1 - cos(beta_s)) / 2"
 fixed_units = false
-note = "For a horizontal ground without limits, lit uniformly, that reflects the same radiance in all directions: (1 - cos beta_s)/2 is its view factor."
+note = "(1 - cos beta_s)/2 is the view factor of the ground."
 output = { identifier = "S_refl_t", kind = "TiltedSurfaceGroundReflectedShortwaveFlux", unit = "W-PER-M2", description = "Flux reflected by the ground on the tilted surface" }
 inputs = [
   { identifier = "alpha", kind = "SurfaceAlbedo", unit = "UNITLESS", description = "Albedo of the ground" },
   { identifier = "S_down", kind = "DownwellingShortwaveFlux", unit = "W-PER-M2", description = "Global flux on the horizontal" },
   { identifier = "beta_s", kind = "SurfaceTiltAngle", unit = "RAD", description = "Tilt of the surface from the horizontal" },
+]
+assumptions = [
+  { text = "The ground is horizontal, without limits and lit uniformly.", status = "deduced" },
 ]
 
 [[formulations.ground_reflected_flux_on_tilted_surface.citations]]
@@ -868,6 +930,9 @@ reference = "gilman2018"
 equation = "6.21"
 note = "The source writes the global flux as the sum of its direct and diffuse parts. It takes an albedo of 0.2 when none is given."
 notation = { S_refl_t = 'I_{\mathrm{r}}', alpha = '\rho' }
+assumptions = [
+  "The ground reflects the light diffusely, the same radiance in all directions (p. 29).",
+]
 
 [formulations.hdkr_sky_diffuse_flux_on_tilted_surface]
 label = "Diffuse flux of the sky on a tilted surface (Hay, Davies, Klucher and Reindl)"
@@ -883,6 +948,10 @@ inputs = [
   { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the solar zenith angle" },
   { identifier = "beta_s", kind = "SurfaceTiltAngle", unit = "RAD", description = "Tilt of the surface from the horizontal" },
 ]
+assumptions = [
+  { text = "The rest of the sky is brighter near the horizon, the more so as the direct flux is large beside the diffuse one.", status = "deduced" },
+  { text = "The horizon is free of obstacles.", status = "deduced" },
+]
 
 [[formulations.hdkr_sky_diffuse_flux_on_tilted_surface.domains]]
 bounds = { mu_0 = [0.0, 1.0] }
@@ -894,6 +963,9 @@ reference = "gilman2018"
 equation = "6.7 to 6.14"
 note = "The source leaves mu_i negative when the Sun is behind the surface."
 notation = { S_diff_t = 'I_{\mathrm{d}}', S_diff = 'E_{\mathrm{d}}', S_dir = 'E_{\mathrm{b}}' }
+assumptions = [
+  "The diffuse radiation is isotropic, except a part that comes from around the Sun (p. 27).",
+]
 
 [[formulations.hdkr_sky_diffuse_flux_on_tilted_surface.citations]]
 reference = "pvlib2023"
@@ -1067,12 +1139,15 @@ note = "No loop: the five steps of the model in one call."
 label = "Direct flux normal to the beam from the transmittance of the atmosphere"
 expression = "piecewise((0, mu_0 <= 0), (S_0 * Tr, mu_0 > 0))"
 fixed_units = false
-note = "The source writes the attenuation at one wavelength, I = I_0 exp(-m tau), with the Sun up; here Tr is the transmittance of the whole solar spectrum, by any formula, and the flux is 0 with the Sun below the horizon, whatever Tr."
+note = "The source writes I = I_0 exp(-m tau), with the Sun up; here Tr comes from any formula, and the flux is 0 with the Sun below the horizon, whatever Tr."
 output = { identifier = "S_dir", kind = "DirectNormalShortwaveFlux", unit = "W-PER-M2", description = "Direct flux normal to the beam" }
 inputs = [
   { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the solar zenith angle" },
   { identifier = "S_0", kind = "SolarIrradianceOutsideAtmosphere", unit = "W-PER-M2", description = "Solar irradiance outside the atmosphere, normal to the beam, at the distance of the day" },
   { identifier = "Tr", kind = "Transmittance", unit = "UNITLESS", description = "Transmittance of the atmosphere to the direct beam" },
+]
+assumptions = [
+  { text = "The transmittance is that of the whole solar spectrum, weighted by the solar irradiance; the source writes the law at one wavelength.", status = "deduced" },
 ]
 
 [[formulations.direct_normal_shortwave_flux_from_transmittance.citations]]
@@ -1111,6 +1186,9 @@ inputs = [
   { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the solar zenith angle" },
 ]
 coefficients = { a_1 = 0.037, a_2 = 1.1, a_3 = 1.4, a_4 = 0.15 }
+assumptions = [
+  { text = "The wind, the foam and the chlorophyll have no effect on the albedo.", status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_sea_direct_albedo.domains]]
 bounds = { mu_0 = [0.0, 1.0] }
@@ -1140,7 +1218,10 @@ constants = ["sigma_codata2022"]
 reference = "anderson1954"
 equation = "88"
 accuracy = "It might be hazarded, the source writes, that 10 % accuracy is to be expected (p. 94)."
-assumptions = ["The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air."]
+assumptions = [
+  "The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air.",
+  { text = "The vapour pressure at 2 m stands for the water vapour of the whole column, and the air temperature at 2 m for the mean temperature of this vapour (p. 92).", names = ["surface_values_for_column"] },
+]
 notation = { L_down = 'Q_a', T = 'T_2', e = 'e_2' }
 
 [[formulations.anderson1954_angstrom.citations.domains]]
@@ -1164,7 +1245,10 @@ constants = ["sigma_codata2022"]
 reference = "anderson1954"
 equation = "88"
 accuracy = "It might be hazarded, the source writes, that 10 % accuracy is to be expected (p. 94)."
-assumptions = ["The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air."]
+assumptions = [
+  "The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air.",
+  { text = "The vapour pressure at 2 m stands for the water vapour of the whole column, and the air temperature at 2 m for the mean temperature of this vapour (p. 92).", names = ["surface_values_for_column"] },
+]
 notation = { L_down = 'Q_a', T = 'T_2', e = 'e_2' }
 
 [[formulations.anderson1954_brunt.citations.domains]]
@@ -1188,7 +1272,10 @@ constants = ["sigma_codata2022"]
 reference = "anderson1954"
 equation = "88"
 accuracy = "It might be hazarded, the source writes, that 10 % accuracy is to be expected (p. 94)."
-assumptions = ["The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air."]
+assumptions = [
+  "The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air.",
+  { text = "The vapour pressure at 2 m stands for the water vapour of the whole column, and the air temperature at 2 m for the mean temperature of this vapour (p. 92).", names = ["surface_values_for_column"] },
+]
 notation = { L_down = 'Q_a', T = 'T_2', e = 'e_2' }
 
 [[formulations.anderson1954_modified_angstrom.citations.domains]]
@@ -1212,7 +1299,10 @@ constants = ["sigma_codata2022"]
 reference = "anderson1954"
 equation = "88"
 accuracy = "It might be hazarded, the source writes, that 10 % accuracy is to be expected (p. 94)."
-assumptions = ["The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air."]
+assumptions = [
+  "The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma, at night, without strong over-running of moist air.",
+  { text = "The vapour pressure at 2 m stands for the water vapour of the whole column, and the air temperature at 2 m for the mean temperature of this vapour (p. 92).", names = ["surface_values_for_column"] },
+]
 notation = { L_down = 'Q_a', T = 'T_2', e = 'e_2' }
 
 [[formulations.anderson1954_straight_line.citations.domains]]
@@ -1238,7 +1328,10 @@ constants = ["sigma_codata2022"]
 reference = "anderson1954"
 equation = "89"
 accuracy = "Around 5 to 10 % (p. 95)."
-assumptions = ["The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma."]
+assumptions = [
+  "The use is restricted to locations of similar air-mass structure (p. 94): Lake Hefner, Oklahoma.",
+  { text = "The vapour pressure at 2 m stands for the water vapour of the whole column, and the air temperature at 2 m for the mean temperature of this vapour (p. 92).", names = ["surface_values_for_column"] },
+]
 notation = { L_down = 'Q_a', T = 'T_2', e = 'e_2' }
 
 [[formulations.anderson1954_cloudy_sky.citations.domains]]
@@ -1249,7 +1342,7 @@ criterion = "Heights from 1600 feet up; lower clouds are taken as at 1600 feet (
 label = "Longwave radiation of the sky in polar regions, from the cloud cover (König-Langlo and Augstein 1994)"
 expression = "sigma * T ** 4 * (a + b * C ** 3)"
 fixed_units = true
-note = "Fitted on one year, 1993, at Neumayer (70.65 S) and Koldewey (78.93 N), at air temperatures from about -40 to 10 degC (figure 2). Under low stratus with a strong inversion, measurements exceed the black body at the air temperature, too low to represent the emitting air (p. 345)."
+note = "Fitted on one year, 1993, at Neumayer (70.65 S) and Koldewey (78.93 N), at air temperatures from about -40 to 10 degC (figure 2)."
 output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature at 2 m", scale = "its90", scale_basis = "inferred-from-date" },
@@ -1257,6 +1350,9 @@ inputs = [
 ]
 coefficients = { a = 0.765, b = 0.22 }
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
+]
 
 [[formulations.koniglanglo_augstein1994.citations]]
 reference = "koniglanglo_augstein1994"
@@ -1264,6 +1360,9 @@ equation = "1, 2"
 accuracy = "Root mean square deviation of 14.0 W/m2 for cloud-free conditions and 15.4 W/m2 for all conditions, mean differences of 2.3 and -0.5 W/m2 (table 2). Significant errors for longer time averages (p. 346)."
 note = "The source writes L with a double arrow downward."
 notation = { L_down = 'L', T = 'T_0', C = "c" }
+assumptions = [
+  { text = "One emissivity stands for the vertical distributions of the temperature and of the water vapour (p. 344), and the air temperature at 2 m for the air that emits: under low stratus with a strong surface inversion, it is too low, and measurements exceed the black body (p. 345).", names = ["surface_values_for_column"] },
+]
 
 # --- Net longwave flux over the sea -----------------------------------
 
@@ -1282,6 +1381,11 @@ inputs = [
 ]
 coefficients = { s = 0.97, a = 0.39, b = 0.050 }
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
+  { text = "The difference between the temperatures of the sea and of the air is small beside them.", names = ["small_temperature_difference"], status = "deduced" },
+  { text = "The humidity of the air near the surface stands for that of the whole column, and the temperature of the sea for the temperature of the air.", names = ["surface_values_for_column"], status = "deduced" },
+]
 
 [[formulations.clark1974_net_longwave_flux.citations]]
 reference = "clark1974"

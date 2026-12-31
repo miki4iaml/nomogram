@@ -428,7 +428,10 @@ def test_a_name_belongs_to_the_lowest_family_its_formulations_load() -> None:
         ]
         common = set.intersection(*(loaded(owner[r]) for r in users))
         home = owner[f"assumptions.{key}"]
-        assert common <= loaded(home), (key, home, common)
+        # Two families may be common to all and neither load the other.
+        lower = {name for name in common if loaded(name) > loaded(home)}
+        assert home in common, (key, home, common)
+        assert not lower, (key, home, lower)
 
 
 def test_an_isothermal_layer_is_found_among_constant_lapse_rates() -> None:
@@ -534,3 +537,25 @@ def test_paulus_alone_has_a_constant_roughness_length() -> None:
     }
     assert found
     assert all(key.startswith("paulus1989_") for key in found)
+
+
+def test_a_black_body_is_told_from_an_emissivity_taken_as_1() -> None:
+    black = {f.key for f in CATALOG.search(assumption="blackbody").formulations}
+    taken = {f.key for f in CATALOG.search(assumption="unit_emissivity").formulations}
+    assert "stefan_boltzmann_exitance" in black
+    assert "net_downward_longwave_flux_of_black_surface" in taken
+    assert not black & taken
+
+
+def test_values_near_the_ground_stand_for_the_column_in_longwave_formulas() -> None:
+    found = {
+        f.key
+        for f in CATALOG.search(assumption="surface_values_for_column").formulations
+    }
+    assert {"brunt1932_clear_sky", "anderson1954_brunt"} <= found
+    assert "ecmwf_ifs_moisture_flux" not in found
+
+
+def test_a_clear_sky_is_named_only_where_the_kind_does_not_say_it() -> None:
+    for formulation in CATALOG.search(assumption="clear_sky").formulations:
+        assert not (formulation.output.kind or "").startswith("ClearSky")
