@@ -944,8 +944,9 @@ qualifier P9758 *symbol represents*).
   media*, Hydrology Papers 3, Colorado State University.
 - Rossman, L. A. and Huber, W. C. (2016), *Storm Water Management Model
   Reference Manual, Volume I: Hydrology (Revised)*, EPA/600/R-15/162A.
-- Andréassian, V. and Sari, T. (2019), *On the puzzling similarity of two water
-  balance formulas*, Hydrology and Earth System Sciences, 23, 2339-2350.
+- Andréassian, V. and Sari, T. (2019), *Technical Note: On the puzzling
+  similarity of two water balance formulas – Turc–Mezentsev vs.
+  Tixeront–Fu*, Hydrology and Earth System Sciences, 23, 2339-2350.
   <https://doi.org/10.5194/hess-23-2339-2019>
 - Pereira, L. S. et al. (2025), *Crop evapotranspiration: Guidelines for
   computing crop water requirements*, FAO Irrigation and Drainage Paper 56

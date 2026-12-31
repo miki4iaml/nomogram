@@ -151,7 +151,7 @@ description = "Depth of water that the air could take in a year from a surface t
 label = "Mean Annual Actual Evapotranspiration"
 specialization_of = "VolumetricFlux"
 bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "Water given to the air over a year." }
-description = "Depth of water that a catchment gives to the air in a year, averaged over many years: neither more than what falls nor more than the air can take."
+description = "Depth of water that a catchment gives to the air in a year, averaged over many years."
 
 [kinds.MeanAnnualRunoff]
 label = "Mean Annual Runoff"
@@ -174,8 +174,8 @@ description = "Exponent m of the mean annual water balance of Tixeront and Fu; t
 [kinds.PlantAvailableWaterCoefficient]
 label = "Plant Available Water Coefficient of Zhang"
 specialization_of = "DimensionlessRatio"
-bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The plants add to the evaporation." }
-description = "Coefficient w of the mean annual water balance of Zhang et al. (2001): the larger, the more the plants draw on the water of the soil."
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "At 0, the water stored for the plants adds nothing." }
+description = "Coefficient w of the mean annual water balance of Zhang et al. (2001): the larger, the more the catchment evaporates."
 
 # --- Named assumptions ------------------------------------------------
 
@@ -196,11 +196,8 @@ keywords = ["advection", "oasis effect"]
 [assumptions.no_change_in_stored_water]
 label = "Water stored by the catchment unchanged"
 category = "approximation"
-definition = "Averaged over many years, the water that the catchment holds in its soil and its aquifers does not change: what falls evaporates or runs off."
-sources = [
-  { reference = "mcmahon2013", section = "p. 1345" },
-  { reference = "andreassian_sari2019", section = "p. 2339" },
-]
+definition = "Averaged over many years, the water that the catchment holds does not change."
+sources = [{ reference = "mcmahon2013", section = "p. 1345" }]
 keywords = ["water balance", "steady state", "Budyko"]
 
 # --- Air: pressure, vapour, wind --------------------------------------
@@ -899,7 +896,7 @@ note = "Page 2340, table 1, written there (P^-n + E_0^-n)^(-1/n)."
 label = "Mean annual evapotranspiration of a catchment, Tixeront and Fu formula"
 expression = "P * (1 + E_0 / P - (1 + (E_0 / P) ** m) ** (1 / m))"
 fixed_units = false
-note = "Within 2.5 % of the formula of Turc and Mezentsev for m = n + 0.72, but in very dry climates (Andréassian and Sari 2019, p. 2341)."
+note = "For m = n + 0.72 and n from 1 to 3.8, differs from the formula of Turc and Mezentsev by at most 2.5 % of the precipitation, the most in very dry climates (Andréassian and Sari 2019, p. 2341)."
 output = { identifier = "E", kind = "MeanAnnualActualEvapotranspiration", unit = "MilliM-PER-YR", description = "Mean annual actual evapotranspiration" }
 inputs = [
   { identifier = "P", kind = "MeanAnnualPrecipitation", unit = "MilliM-PER-YR", description = "Mean annual precipitation of the catchment" },
@@ -931,6 +928,7 @@ note = "Page 2340, table 1, written there P + E_0 - (P^m + E_0^m)^(1/m)."
 label = "Mean annual evapotranspiration of a catchment, Zhang formula"
 expression = "P * (1 + w * E_0 / P) / (1 + w * E_0 / P + P / E_0)"
 fixed_units = false
+note = "Gives more than the potential evapotranspiration where w (1 - E_0/P) > 1: for w = 2, where the precipitation is more than twice E_0."
 output = { identifier = "E", kind = "MeanAnnualActualEvapotranspiration", unit = "MilliM-PER-YR", description = "Mean annual actual evapotranspiration" }
 inputs = [
   { identifier = "P", kind = "MeanAnnualPrecipitation", unit = "MilliM-PER-YR", description = "Mean annual precipitation of the catchment" },
@@ -987,7 +985,7 @@ assumptions = [
 label = "Aridity index of the UNEP"
 expression = "P / E_0"
 fixed_units = false
-note = "The source takes 20 to 30 years or more. The inverse ratio, E_0/P, is the aridity index of the works after Budyko."
+note = "The source prefers series of 20 to 30 years or more, and sums the evapotranspiration of Thornthwaite over the twelve months without the corrections for the length of the day and of the month. The inverse ratio, E_0/P, is the aridity index of the works after Budyko."
 output = { identifier = "AI", kind = "UnepAridityIndex", unit = "UNITLESS", description = "Aridity index" }
 inputs = [
   { identifier = "P", kind = "MeanAnnualPrecipitation", unit = "MilliM-PER-YR", description = "Mean annual precipitation" },

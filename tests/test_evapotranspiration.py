@@ -407,7 +407,8 @@ def test_mean_annual_evapotranspiration(
 @pytest.mark.parametrize("n", [1, 1.5, 2, 3])
 @pytest.mark.parametrize("potential", [300, 700, 1000, 1500, 3000])
 def test_turc_mezentsev_and_tixeront_fu_are_close(n: float, potential: float) -> None:
-    # Andréassian and Sari (2019), p. 2341: at most 2.5 % for m = n + 0.72.
+    # Andréassian and Sari (2019), p. 2341: at most 2.5 % of the
+    # precipitation for m = n + 0.72.
     water: dict[str, Input] = {
         "P": (1000, "mm/year"),
         "E_0": (potential, "mm/year"),
@@ -423,6 +424,42 @@ def test_turc_mezentsev_and_tixeront_fu_are_close(n: float, potential: float) ->
     )
     assert abs(turc - fu) <= 0.025 * 1000
     assert max(turc, fu) <= min(1000, potential)
+
+
+@pytest.mark.parametrize(
+    ("name", "parameter"),
+    [
+        ("schreiber1904", {}),
+        ("oldekop1911", {}),
+        ("budyko1974", {}),
+        ("turc_mezentsev", {"n": (2, "1")}),
+        ("tixeront_fu", {"m": (2.6, "1")}),
+        ("zhang2001", {"w": (1, "1")}),
+    ],
+)
+@pytest.mark.parametrize("potential", [50, 250, 1000, 4000, 100_000])
+def test_mean_annual_evapotranspiration_stays_below_its_limits(
+    name: str, parameter: dict[str, Input], potential: float
+) -> None:
+    evapotranspiration = value(
+        f"{name}_mean_annual_evapotranspiration",
+        "mm/year",
+        P=(1000, "mm/year"),
+        E_0=(potential, "mm/year"),
+        **parameter,
+    )
+    assert 0 < evapotranspiration <= min(1000, potential) * (1 + 1e-9)
+
+
+def test_zhang_exceeds_the_potential_evapotranspiration_in_a_wet_climate() -> None:
+    # A property of the formula, told by its note: 1.5 / 5.5 of the rain.
+    assert value(
+        "zhang2001_mean_annual_evapotranspiration",
+        "mm/year",
+        P=(1000, "mm/year"),
+        E_0=(250, "mm/year"),
+        w=(2, "1"),
+    ) == pytest.approx(1000 * 1.5 / 5.5, rel=1e-9)
 
 
 def test_mean_annual_runoff() -> None:
