@@ -98,6 +98,15 @@ url = "https://www.eoas.ubc.ca/books/Practical_Meteorology/"
 status = "verified"
 note = "Read: equation 8.2 (p. 224), the brightness temperature, 'the temperature of a hypothetical blackbody that produces the same radiance as the measured radiance', and its example, 1.1 W m-2 um-1 sr-1 at 6.7 um, about 239 K. CC BY-NC-SA 4.0."
 
+[references.nicodemus1977]
+authors = "Nicodemus, F. E.; Richmond, J. C.; Hsia, J. J.; Ginsberg, I. W.; Limperis, T."
+year = 1977
+title = "Geometrical considerations and nomenclature for reflectance"
+container = "NBS Monograph 160"
+doi = "10.6028/nbs.mono.160"
+status = "verified"
+note = "Read: equation 9 (p. 5), section II.B (pp. 7 to 9), table 2 (p. 12) and appendix C (pp. 43 and 44). A work of the United States Government."
+
 [references.leslie_diliberto2021]
 authors = "Leslie, R. V.; DiLiberto, M."
 year = 2021
@@ -124,6 +133,13 @@ category = "idealization"
 definition = "The source absorbs all the radiation it receives, whatever its wavelength, direction and polarization; its emissivity is 1."
 sources = [{ reference = "richmond_nicodemus1985", section = "p. 3" }]
 keywords = ["blackbody", "Planck radiator"]
+
+[assumptions.lambertian_reflection]
+label = "Lambertian reflection"
+category = "idealization"
+definition = "The surface reflects the same radiance in every direction, however it is lit: its reflectance distribution function is the reflectance over pi."
+sources = [{ reference = "nicodemus1977", section = "Appendix C, p. 43" }]
+keywords = ["perfectly diffuse", "isotropic reflection"]
 
 [assumptions.unit_refractive_index]
 label = "Refractive index taken as 1"

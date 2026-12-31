@@ -183,15 +183,6 @@ sources = ["gao1996"]
 
 # --- References -------------------------------------------------------
 
-[references.nicodemus1977]
-authors = "Nicodemus, F. E.; Richmond, J. C.; Hsia, J. J.; Ginsberg, I. W.; Limperis, T."
-year = 1977
-title = "Geometrical considerations and nomenclature for reflectance"
-container = "NBS Monograph 160"
-doi = "10.6028/nbs.mono.160"
-status = "verified"
-note = "Read: equation 9 (p. 5), section II.B (pp. 7 to 9), table 2 (p. 12) and appendix C (pp. 43 and 44). A work of the United States Government."
-
 [references.chander2009]
 authors = "Chander, G.; Markham, B. L.; Helder, D. L."
 year = 2009
@@ -602,13 +593,16 @@ criterion = "Digital numbers from 1 to 2^15 - 1: 0 stands for no data."
 label = "Spectral radiance at the sensor of Sentinel-2, from the reflectance"
 expression = "rho * cos(theta_s) * E_sun * U / pi"
 fixed_units = true
-note = "The inverse of chander2009_toa_reflectance for U = 1/d^2, as U is taken here: the two agencies write the distance on opposite sides."
+note = "The inverse of chander2009_toa_reflectance: the two agencies write the distance on opposite sides."
 output = { identifier = "L", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Spectral radiance at the sensor" }
 inputs = [
   { identifier = "rho", kind = "TopOfAtmosphereReflectanceFactor", unit = "UNITLESS", description = "Reflectance at the top of the atmosphere" },
   { identifier = "theta_s", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
   { identifier = "E_sun", kind = "SolarSpectralIrradianceOutsideAtmosphere", unit = "W-PER-M2-MicroM", description = "Solar irradiance of the band at 1 au" },
   { identifier = "U", kind = "InverseSquareRelativeSunEarthDistance", unit = "UNITLESS", description = "Factor of the Sun-Earth distance" },
+]
+assumptions = [
+  { text = "U is the inverse square of the Sun-Earth distance, in astronomical units.", status = "deduced" },
 ]
 
 [[formulations.sentinel2_radiance.domains]]
@@ -625,7 +619,6 @@ note = "Sentinel-2 Products: U is 'the scaling factor linked to the Sun-Earth di
 label = "Distribution function of a perfectly diffuse surface"
 expression = "rho_d / pi"
 fixed_units = true
-note = "For a perfectly diffuse (Lambertian) surface, whose radiance is the same in every direction."
 output = { identifier = "f_r", kind = "BidirectionalReflectanceDistributionFunction", unit = "PER-SR", description = "Bidirectional reflectance distribution function" }
 inputs = [
   { identifier = "rho_d", kind = "Reflectance", unit = "UNITLESS", description = "Reflectance of the surface" },
@@ -634,6 +627,9 @@ inputs = [
 [[formulations.nicodemus1977_lambertian_brdf.citations]]
 reference = "nicodemus1977"
 note = "Appendix C, pp. 43 and 44."
+assumptions = [
+  { text = "The surface is perfectly diffuse: the radiance it reflects is the same in every direction, however it is lit (p. 43).", names = ["lambertian_reflection"] },
+]
 
 [formulations.nicodemus1977_reflectance_factor]
 label = "Bidirectional reflectance factor"
@@ -655,7 +651,7 @@ note = "Table 2, p. 12, line 1; pi stands for pi steradians."
 label = "Brightness temperature of a thermal band, from its two constants"
 expression = "K_2 / ln(K_1 / L + 1)"
 fixed_units = false
-note = "The form of planck_brightness_temperature, but K_1 and K_2 are two parameters of the band: for Landsat 4 to 8, taking the Planck law at the wavelength of K_2 changes the result by 0.2 to 1 K. The surface is taken as black, and the atmosphere left in."
+note = "The form of planck_brightness_temperature, but K_1 and K_2 are two parameters of the band: for Landsat 4 to 8, taking the Planck law at the wavelength of K_2 changes the result by 0.2 to 1 K."
 output = { identifier = "T_b", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature at the sensor" }
 inputs = [
   { identifier = "L", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Spectral radiance at the sensor" },
@@ -668,6 +664,10 @@ reference = "chander2009"
 equation = "3"
 note = "Manuscript, p. 11; the constants of three Landsat sensors are in table 7."
 notation = { T_b = 'T', L = 'L_\lambda' }
+assumptions = [
+  { text = "The surface of the Earth is a black body, of emissivity 1 (p. 10).", names = ["blackbody"] },
+  "The absorption and the emission of the atmosphere along the path are not removed (p. 10).",
+]
 
 # --- Indices of vegetation ---------------------------------------------
 
@@ -720,6 +720,9 @@ inputs = [
   { identifier = "R", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Red reflectance", band = "red" },
 ]
 coefficients = { l = 0.5 }
+assumptions = [
+  { text = "The lines of equal vegetation meet near one point of a soil line N = R, shifted from the origin in the negative direction (section 3).", status = "stated-by-other", reference = "jiang2008" },
+]
 
 [[formulations.huete1988_savi.citations]]
 reference = "huete1988"
@@ -727,6 +730,9 @@ reference = "huete1988"
 [[formulations.huete1988_savi.citations]]
 reference = "usgs_landsat_savi"
 note = "The formula, with l = 0.5."
+assumptions = [
+  "The reflectances are those of the surface, corrected for the atmosphere.",
+]
 
 [formulations.qi1994_msavi2]
 label = "Modified soil-adjusted vegetation index, second form (Qi et al. 1994)"
@@ -745,12 +751,15 @@ reference = "qi1994"
 [[formulations.qi1994_msavi2.citations]]
 reference = "usgs_landsat_msavi"
 note = "The formula, under the name MSAVI."
+assumptions = [
+  "The reflectances are those of the surface, corrected for the atmosphere.",
+]
 
 [formulations.huete2002_evi]
 label = "Enhanced vegetation index (Huete et al. 2002)"
 expression = "g * (N - R) / (N + c_1 * R - c_2 * B + l)"
 fixed_units = false
-note = "For reflectances of the surface, corrected for the atmosphere at least in part. Over clouds and snow, where the blue is strong, the denominator can come near 0."
+note = "Over clouds and snow, where the blue is strong, the denominator can come near 0."
 output = { identifier = "EVI", kind = "EnhancedVegetationIndex", unit = "UNITLESS", description = "Enhanced vegetation index" }
 inputs = [
   { identifier = "N", kind = "ReflectanceFactor", unit = "UNITLESS", description = "Near infrared reflectance", band = "nir" },
@@ -767,7 +776,11 @@ notation = { g = 'G', c_1 = 'C_1', c_2 = 'C_2', l = 'L' }
 [[formulations.huete2002_evi.citations]]
 reference = "huete2002"
 equation = "2"
-note = "Page 196, for reflectances corrected for the atmosphere, or only for the Rayleigh scattering and the ozone."
+note = "Page 196."
+assumptions = [
+  "The reflectances are those of the surface, corrected for the atmosphere, or at least for the Rayleigh scattering and the ozone (p. 196).",
+  "The effect of the aerosols on the red band follows that on the blue band, more sensitive to them (p. 196).",
+]
 
 [formulations.jiang2008_evi2]
 label = "Enhanced vegetation index without the blue band (Jiang et al. 2008)"
@@ -785,6 +798,10 @@ coefficients = { g = 2.5, c = 2.4, l = 1.0 }
 reference = "jiang2008"
 equation = "15"
 accuracy = "within +/-0.02 of the index with the blue band, where the influence of the atmosphere is insignificant, without snow, ice or cloud"
+assumptions = [
+  "The red reflectance is in a steady proportion to the blue one; the formula takes 2.08, the ratio that brings it closest to the index with the blue band. The ratio may differ for the bands of another sensor (sections 5 and 7).",
+  "The reflectances are those of the surface, corrected for the atmosphere, over a low quantity of aerosol (section 8).",
+]
 
 [formulations.mod13_evi_backup]
 label = "Enhanced vegetation index without the blue band, backup of MODIS collection 5"
@@ -801,6 +818,9 @@ coefficients = { g = 2.5, l = 1.0 }
 [[formulations.mod13_evi_backup.citations]]
 reference = "mod13_guide"
 equation = "3"
+assumptions = [
+  "The reflectances are those of the surface, corrected for the scattering by the molecules, the ozone and the aerosols.",
+]
 
 [formulations.gitelson1996_gndvi]
 label = "Green normalized difference vegetation index (Gitelson et al. 1996)"
@@ -835,6 +855,10 @@ coefficients = { a = 0.08 }
 [[formulations.badgley2017_nirv_from_ndvi.citations]]
 reference = "badgley2017"
 note = "Materials and methods: 'we subtracted 0.08 from all NDVI values in an attempt to partially account for the NDVI of bare soil'."
+assumptions = [
+  "The light is about constant between the measurements compared: where it varies, as over a day, radiances should be used (section 'General rationale').",
+  "Subtracting 0.08 from the vegetation index accounts for the bare soil, but only in part (section 'GOME-2 and MODIS NIRv calculation').",
+]
 
 [formulations.badgley2017_nirv_definition]
 label = "Near infrared reflectance of vegetation, as defined (Badgley et al. 2017)"
@@ -850,12 +874,15 @@ inputs = [
 [[formulations.badgley2017_nirv_definition.citations]]
 reference = "badgley2017"
 note = "Introduction: 'the product of total scene NIR reflectance and the normalized difference vegetation index'."
+assumptions = [
+  "The light is about constant between the measurements compared: where it varies, as over a day, radiances should be used (section 'General rationale').",
+]
 
 [formulations.camps_valls2021_kndvi_from_ndvi]
 label = "Kernel vegetation index, from the vegetation index (Camps-Valls et al. 2021)"
 expression = "tanh(V_i ** 2)"
 fixed_units = false
-note = "The general form with sigma = (N + R)/2."
+note = "The general form, camps_valls2021_kndvi_general, with sigma = (N + R)/2."
 output = { identifier = "kNDVI", kind = "KernelNormalizedDifferenceVegetationIndex", unit = "UNITLESS", description = "Kernel vegetation index" }
 inputs = [
   { identifier = "V_i", kind = "NormalizedDifferenceVegetationIndex", unit = "UNITLESS", description = "Normalized difference vegetation index" },
@@ -864,6 +891,10 @@ inputs = [
 [[formulations.camps_valls2021_kndvi_from_ndvi.citations]]
 reference = "camps_valls2021"
 equation = "3"
+assumptions = [
+  "The length scale of the kernel is the mean of the two reflectances, a usual rule of thumb.",
+  "The likeness of the two reflectances is measured by a Gaussian of their difference (radial basis function); other kernels are possible.",
+]
 
 [formulations.camps_valls2021_kndvi_general]
 label = "Kernel vegetation index, with its length scale (Camps-Valls et al. 2021)"
@@ -880,6 +911,9 @@ inputs = [
 reference = "camps_valls2021"
 equation = "2"
 notation = { N = 'n', R = 'r', sigma_k = '\sigma' }
+assumptions = [
+  "The likeness of the two reflectances is measured by a Gaussian of their difference (radial basis function); other kernels are possible.",
+]
 
 [formulations.badgley2017_nirv]
 label = "Near infrared reflectance of vegetation (Badgley et al. 2017)"
@@ -911,7 +945,10 @@ inputs = [
 [[formulations.mcfeeters1996_ndwi.citations]]
 reference = "mcfeeters2013"
 equation = "3"
-note = "With reflectances at the top of the atmosphere; water where it is above 0, after the article of 1996."
+note = "Water where it is above 0, after the article of 1996."
+assumptions = [
+  "The reflectances are those at the top of the atmosphere, not corrected for the atmosphere (p. 3549).",
+]
 
 [[formulations.mcfeeters1996_ndwi.citations]]
 reference = "mcfeeters1996"
@@ -933,6 +970,9 @@ reference = "xu2006"
 [[formulations.xu2006_mndwi.citations]]
 reference = "du2016"
 note = "Equation 3, page 5, after Xu (2006)."
+assumptions = [
+  "The reflectances are those at the top of the atmosphere, not corrected for the atmosphere (p. 6).",
+]
 
 [formulations.gao1996_ndwi]
 label = "Normalized difference water index, leaf water (Gao 1996)"
@@ -968,6 +1008,9 @@ reference = "wilson_sader2002"
 [[formulations.wilson_sader2002_ndmi.citations]]
 reference = "usgs_landsat_ndmi"
 note = "The formula, with the bands 5 and 6 of Landsat 8."
+assumptions = [
+  "The reflectances are those of the surface, corrected for the atmosphere.",
+]
 
 [formulations.hall1995_ndsi]
 label = "Normalized difference snow index (Hall et al. 1995)"
@@ -982,7 +1025,10 @@ inputs = [
 [[formulations.hall1995_ndsi.citations]]
 reference = "hall2002"
 equation = "1"
-note = "With reflectances at the satellite, bands 4 and 6 of MODIS. The snow map takes NDSI > 0.4, a near infrared above 11 % and a green of at least 10 %, outside dense forests."
+note = "Bands 4 and 6 of MODIS. The snow map takes NDSI > 0.4, a near infrared above 11 % and a green of at least 10 %, outside dense forests."
+assumptions = [
+  "The reflectances are those at the satellite, not corrected for the atmosphere.",
+]
 
 [[formulations.hall1995_ndsi.citations]]
 reference = "hall1995"
