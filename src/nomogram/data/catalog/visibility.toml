@@ -38,7 +38,7 @@ description = "Range over which the pilot of an aircraft on the centre line of a
 label = "Visibility for Aeronautical Purposes"
 specialization_of = "Length"
 bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
-description = "The greater of the distances at which a black object against a bright background, and lights of about 1000 cd against an unlit one, can be seen: the visibility of a METAR. A SYNOP reports the meteorological optical range."
+description = "The greater of the distances at which a black object against a bright background, and lights of about 1000 cd against an unlit one, can be seen, in one direction. A METAR reports the prevailing value over the directions, and the lowest under conditions; a SYNOP reports the meteorological optical range, the shortest of the directions, with national exceptions (WMO-No. 306)."
 cf_standard_names = [{ name = "visibility_in_air", relation = "broad", verified = 2026-12-31 }]
 
 [kinds.ObservationDistance]
@@ -424,7 +424,7 @@ keywords = ["METAR", "aviation"]
 
 [[formulations.wmo2024_aeronautical_visibility.citations]]
 reference = "wmo2024_vol3"
-note = "2.3.1 (p. 40): the greater of the two ranges."
+note = "2.3.1 (p. 40): the greater of the two ranges, in one direction; the prevailing visibility of a METAR (2.3.2) is not the greatest of the directions."
 
 # --- Optical links ----------------------------------------------------
 
@@ -617,5 +617,5 @@ sources = ["wmo2024"]
 [[trade_terms.visibility.meanings]]
 community = "aviation, METAR"
 kind = "AeronauticalVisibility"
-definition = "The greater of the ranges of a black object and of a light of 1000 cd."
+definition = "In one direction, the greater of the ranges of a black object and of a light of 1000 cd."
 sources = ["wmo2024_vol3"]

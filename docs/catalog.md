@@ -233,8 +233,8 @@ All sections are optional; a key may be defined in one file only.
 ### The largest of several values
 
 `max(a, b, ...)` takes two values or more, of the inputs as well as of
-expressions of them: the visibility of a METAR is `max(P, x)`, the greater
-of two ranges. The values are in one unit, 0 having every unit; loading
+expressions of them: the visibility for aeronautical purposes is
+`max(P, x)`, the greater of two ranges. The values are in one unit, 0 having every unit; loading
 checks it, except with `fixed_units`, where the numbers are compared as
 they are. The result is NaN where one of the values is. Unlike a
 [piecewise definition](#piecewise-definitions), it compares inputs with
