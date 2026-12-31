@@ -2,13 +2,14 @@
 # SPDX-License-Identifier: BSD-3-Clause
 #
 # Evapotranspiration: the water that a surface with enough of it gives back
-# to the air, from the weather or from the temperature alone.
+# to the air, from the weather or from the temperature alone; and what a
+# catchment evaporates over many years.
 # Hand-written, validated when loaded by nomogram.catalog. Entries whose
 # details were not checked against the source carry status = "to-confirm".
 
 [catalog]
 name = "evapotranspiration"
-label = "Evapotranspiration: reference crop, open water, potential"
+label = "Evapotranspiration: reference crop, open water, potential, and that of a catchment over many years"
 format = 2
 requires = ["surface-radiation"]
 keywords = ["evaporation", "transpiration", "potential evaporation", "reference crop", "irrigation", "agrometeorology", "evaporative demand"]
@@ -40,7 +41,7 @@ title = "Estimating actual, potential, reference crop and pan evaporation using 
 container = "Hydrology and Earth System Sciences 17, 1331-1363"
 doi = "10.5194/hess-17-1331-2013"
 status = "verified"
-note = "Pages 1336 and 1345 of the article and sections S2, S4, S5, S9 and S19 of its supplement read, the equations on the page images; the page numbers with an S are those of the supplement."
+note = "Pages 1336, 1345 and 1346 of the article and sections S2, S4, S5, S9 and S19 of its supplement read, the equations on the page images; the page numbers with an S are those of the supplement."
 
 [references.mccabe_markstrom2007]
 authors = "McCabe, G. J.; Markstrom, S. L."
@@ -49,6 +50,15 @@ title = "A monthly water-balance model driven by a graphical user interface"
 container = "Open-File Report 2007-1088, U.S. Geological Survey"
 status = "verified"
 note = "Page 3 read on the page image. A work of the United States Government."
+
+[references.andreassian_sari2019]
+authors = "Andréassian, V.; Sari, T."
+year = 2019
+title = "Technical Note: On the puzzling similarity of two water balance formulas - Turc-Mezentsev vs. Tixeront-Fu"
+container = "Hydrology and Earth System Sciences 23, 2339-2350"
+doi = "10.5194/hess-23-2339-2019"
+status = "verified"
+note = "Pages 2339 to 2341 read, table 1 on the page image."
 
 # --- Quantity kinds ---------------------------------------------------
 
@@ -125,6 +135,48 @@ specialization_of = "DimensionlessRatio"
 bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two depths of water." }
 description = "Mean annual precipitation over the mean annual potential evapotranspiration, here that of Thornthwaite: small where it is dry."
 
+[kinds.MeanAnnualPrecipitation]
+label = "Mean Annual Precipitation"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "Water that falls." }
+description = "Depth of water that falls on a place or a catchment in a year, averaged over many years."
+
+[kinds.MeanAnnualPotentialEvapotranspiration]
+label = "Mean Annual Potential Evapotranspiration"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "Water that the air can take over a year." }
+description = "Depth of water that the air could take in a year from a surface that lacks none, averaged over many years."
+
+[kinds.MeanAnnualActualEvapotranspiration]
+label = "Mean Annual Actual Evapotranspiration"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "Water given to the air over a year." }
+description = "Depth of water that a catchment gives to the air in a year, averaged over many years: neither more than what falls nor more than the air can take."
+
+[kinds.MeanAnnualRunoff]
+label = "Mean Annual Runoff"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "Water that leaves the catchment." }
+description = "Volume of water that leaves a catchment by its river in a year, over the area of the catchment, averaged over many years."
+
+[kinds.TurcMezentsevParameter]
+label = "Parameter of the Formula of Turc and Mezentsev"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The evaporation stays below the water that falls." }
+description = "Exponent n of the mean annual water balance of Turc and Mezentsev; the larger, the more the catchment evaporates. Not that of Tixeront and Fu, larger by about 0.72."
+
+[kinds.TixerontFuParameter]
+label = "Parameter of the Formula of Tixeront and Fu"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 1, high = inf, unit = "UNITLESS", criterion = "At 1, nothing evaporates." }
+description = "Exponent m of the mean annual water balance of Tixeront and Fu; the larger, the more the catchment evaporates. Not that of Turc and Mezentsev, smaller by about 0.72."
+
+[kinds.PlantAvailableWaterCoefficient]
+label = "Plant Available Water Coefficient of Zhang"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The plants add to the evaporation." }
+description = "Coefficient w of the mean annual water balance of Zhang et al. (2001): the larger, the more the plants draw on the water of the soil."
+
 # --- Named assumptions ------------------------------------------------
 
 [assumptions.well_watered_surface]
@@ -140,6 +192,16 @@ category = "approximation"
 definition = "The air that comes from the surroundings, drier or warmer, brings no energy to the surface beyond what the formula counts."
 sources = [{ reference = "mcmahon2013", section = "supplement, p. 27" }]
 keywords = ["advection", "oasis effect"]
+
+[assumptions.no_change_in_stored_water]
+label = "Water stored by the catchment unchanged"
+category = "approximation"
+definition = "Averaged over many years, the water that the catchment holds in its soil and its aquifers does not change: what falls evaporates or runs off."
+sources = [
+  { reference = "mcmahon2013", section = "p. 1345" },
+  { reference = "andreassian_sari2019", section = "p. 2339" },
+]
+keywords = ["water balance", "steady state", "Budyko"]
 
 # --- Air: pressure, vapour, wind --------------------------------------
 
@@ -712,6 +774,235 @@ notation = { E_m = '\mathrm{PET}_{\mathrm{Hamon}}', h = '12\,D' }
 assumptions = [
   { text = "The area never lacks water (p. 3).", names = ["well_watered_surface"] },
 ]
+
+# --- A catchment over many years ---------------------------------------
+
+[formulations.schreiber1904_mean_annual_evapotranspiration]
+label = "Mean annual evapotranspiration of a catchment, Schreiber formula"
+expression = "P * (1 - exp(-E_0 / P))"
+fixed_units = false
+output = { identifier = "E", kind = "MeanAnnualActualEvapotranspiration", unit = "MilliM-PER-YR", description = "Mean annual actual evapotranspiration" }
+inputs = [
+  { identifier = "P", kind = "MeanAnnualPrecipitation", unit = "MilliM-PER-YR", description = "Mean annual precipitation of the catchment" },
+  { identifier = "E_0", kind = "MeanAnnualPotentialEvapotranspiration", unit = "MilliM-PER-YR", description = "Mean annual potential evapotranspiration of the catchment" },
+]
+keywords = ["Budyko", "water balance", "aridity"]
+assumptions = [
+  { text = "Over many years, the water stored by the catchment does not change.", names = ["no_change_in_stored_water"], status = "deduced" },
+]
+
+[[formulations.schreiber1904_mean_annual_evapotranspiration.domains]]
+bounds = { P = [0, inf] }
+criterion = "The formula divides by the precipitation."
+excluded = { P = "low" }
+
+[[formulations.schreiber1904_mean_annual_evapotranspiration.citations]]
+reference = "mcmahon2013"
+equation = "25"
+note = "Pages 1345 and 1346, table 3, after Schreiber (1904), written there with the ratio E_0/P."
+notation = { E = 'E_{\mathrm{act}}', E_0 = 'E_{\mathrm{pot}}' }
+
+[formulations.oldekop1911_mean_annual_evapotranspiration]
+label = "Mean annual evapotranspiration of a catchment, Ol'dekop formula"
+expression = "E_0 * tanh(P / E_0)"
+fixed_units = false
+output = { identifier = "E", kind = "MeanAnnualActualEvapotranspiration", unit = "MilliM-PER-YR", description = "Mean annual actual evapotranspiration" }
+inputs = [
+  { identifier = "P", kind = "MeanAnnualPrecipitation", unit = "MilliM-PER-YR", description = "Mean annual precipitation of the catchment" },
+  { identifier = "E_0", kind = "MeanAnnualPotentialEvapotranspiration", unit = "MilliM-PER-YR", description = "Mean annual potential evapotranspiration of the catchment" },
+]
+keywords = ["Budyko", "water balance", "aridity"]
+assumptions = [
+  { text = "Over many years, the water stored by the catchment does not change.", names = ["no_change_in_stored_water"], status = "deduced" },
+]
+
+[[formulations.oldekop1911_mean_annual_evapotranspiration.domains]]
+bounds = { E_0 = [0, inf] }
+criterion = "The formula divides by the potential evapotranspiration."
+excluded = { E_0 = "low" }
+
+[[formulations.oldekop1911_mean_annual_evapotranspiration.citations]]
+reference = "mcmahon2013"
+equation = "25"
+note = "Pages 1345 and 1346, table 3, after Ol'dekop (1911), written there with the ratio E_0/P."
+notation = { E = 'E_{\mathrm{act}}', E_0 = 'E_{\mathrm{pot}}' }
+
+[formulations.budyko1974_mean_annual_evapotranspiration]
+label = "Mean annual evapotranspiration of a catchment, Budyko formula"
+expression = "sqrt(P * (1 - exp(-E_0 / P)) * E_0 * tanh(P / E_0))"
+fixed_units = false
+note = "The geometric mean of the values of Schreiber and of Ol'dekop."
+output = { identifier = "E", kind = "MeanAnnualActualEvapotranspiration", unit = "MilliM-PER-YR", description = "Mean annual actual evapotranspiration" }
+inputs = [
+  { identifier = "P", kind = "MeanAnnualPrecipitation", unit = "MilliM-PER-YR", description = "Mean annual precipitation of the catchment" },
+  { identifier = "E_0", kind = "MeanAnnualPotentialEvapotranspiration", unit = "MilliM-PER-YR", description = "Mean annual potential evapotranspiration of the catchment" },
+]
+keywords = ["Budyko", "water balance", "aridity"]
+assumptions = [
+  { text = "Over many years, the water stored by the catchment does not change.", names = ["no_change_in_stored_water"], status = "deduced" },
+]
+
+[[formulations.budyko1974_mean_annual_evapotranspiration.domains]]
+bounds = { P = [0, inf] }
+criterion = "The formula divides by the precipitation."
+excluded = { P = "low" }
+
+[[formulations.budyko1974_mean_annual_evapotranspiration.domains]]
+bounds = { E_0 = [0, inf] }
+criterion = "The formula divides by the potential evapotranspiration."
+excluded = { E_0 = "low" }
+
+[[formulations.budyko1974_mean_annual_evapotranspiration.citations]]
+reference = "mcmahon2013"
+equation = "25"
+note = "Pages 1345 and 1346, table 3, after Budyko (1974), written there with the ratio E_0/P."
+notation = { E = 'E_{\mathrm{act}}', E_0 = 'E_{\mathrm{pot}}' }
+
+[formulations.turc_mezentsev_mean_annual_evapotranspiration]
+label = "Mean annual evapotranspiration of a catchment, Turc and Mezentsev formula"
+expression = "P / (1 + (P / E_0) ** n) ** (1 / n)"
+fixed_units = false
+note = "Also called the formula of Turc and Pike, with n = 2."
+output = { identifier = "E", kind = "MeanAnnualActualEvapotranspiration", unit = "MilliM-PER-YR", description = "Mean annual actual evapotranspiration" }
+inputs = [
+  { identifier = "P", kind = "MeanAnnualPrecipitation", unit = "MilliM-PER-YR", description = "Mean annual precipitation of the catchment" },
+  { identifier = "E_0", kind = "MeanAnnualPotentialEvapotranspiration", unit = "MilliM-PER-YR", description = "Mean annual potential evapotranspiration of the catchment" },
+  { identifier = "n", kind = "TurcMezentsevParameter", unit = "UNITLESS", description = "Parameter of the catchment" },
+]
+keywords = ["Budyko", "water balance", "aridity"]
+assumptions = [
+  { text = "Over many years, the water stored by the catchment does not change.", names = ["no_change_in_stored_water"], status = "deduced" },
+]
+
+[[formulations.turc_mezentsev_mean_annual_evapotranspiration.domains]]
+bounds = { E_0 = [0, inf] }
+criterion = "The formula divides by the potential evapotranspiration."
+excluded = { E_0 = "low" }
+
+[[formulations.turc_mezentsev_mean_annual_evapotranspiration.domains]]
+bounds = { n = [0, inf] }
+criterion = "The formula divides by the parameter."
+excluded = { n = "low" }
+
+[[formulations.turc_mezentsev_mean_annual_evapotranspiration.citations]]
+reference = "mcmahon2013"
+equation = "25"
+note = "Pages 1345 and 1346, table 3, generalized Turc-Pike model, written there with the ratio E_0/P."
+notation = { E = 'E_{\mathrm{act}}', E_0 = 'E_{\mathrm{pot}}', n = 'e' }
+
+[[formulations.turc_mezentsev_mean_annual_evapotranspiration.citations]]
+reference = "andreassian_sari2019"
+equation = "2"
+note = "Page 2340, table 1, written there (P^-n + E_0^-n)^(-1/n)."
+
+[formulations.tixeront_fu_mean_annual_evapotranspiration]
+label = "Mean annual evapotranspiration of a catchment, Tixeront and Fu formula"
+expression = "P * (1 + E_0 / P - (1 + (E_0 / P) ** m) ** (1 / m))"
+fixed_units = false
+note = "Within 2.5 % of the formula of Turc and Mezentsev for m = n + 0.72, but in very dry climates (Andréassian and Sari 2019, p. 2341)."
+output = { identifier = "E", kind = "MeanAnnualActualEvapotranspiration", unit = "MilliM-PER-YR", description = "Mean annual actual evapotranspiration" }
+inputs = [
+  { identifier = "P", kind = "MeanAnnualPrecipitation", unit = "MilliM-PER-YR", description = "Mean annual precipitation of the catchment" },
+  { identifier = "E_0", kind = "MeanAnnualPotentialEvapotranspiration", unit = "MilliM-PER-YR", description = "Mean annual potential evapotranspiration of the catchment" },
+  { identifier = "m", kind = "TixerontFuParameter", unit = "UNITLESS", description = "Parameter of the catchment" },
+]
+keywords = ["Budyko", "water balance", "aridity"]
+assumptions = [
+  { text = "Over many years, the water stored by the catchment does not change.", names = ["no_change_in_stored_water"], status = "deduced" },
+]
+
+[[formulations.tixeront_fu_mean_annual_evapotranspiration.domains]]
+bounds = { P = [0, inf] }
+criterion = "The formula divides by the precipitation."
+excluded = { P = "low" }
+
+[[formulations.tixeront_fu_mean_annual_evapotranspiration.citations]]
+reference = "mcmahon2013"
+equation = "25"
+note = "Pages 1345 and 1346, table 3, Fu-Zhang model, written there with the ratio E_0/P."
+notation = { E = 'E_{\mathrm{act}}', E_0 = 'E_{\mathrm{pot}}', m = 'f' }
+
+[[formulations.tixeront_fu_mean_annual_evapotranspiration.citations]]
+reference = "andreassian_sari2019"
+equation = "4"
+note = "Page 2340, table 1, written there P + E_0 - (P^m + E_0^m)^(1/m)."
+
+[formulations.zhang2001_mean_annual_evapotranspiration]
+label = "Mean annual evapotranspiration of a catchment, Zhang formula"
+expression = "P * (1 + w * E_0 / P) / (1 + w * E_0 / P + P / E_0)"
+fixed_units = false
+output = { identifier = "E", kind = "MeanAnnualActualEvapotranspiration", unit = "MilliM-PER-YR", description = "Mean annual actual evapotranspiration" }
+inputs = [
+  { identifier = "P", kind = "MeanAnnualPrecipitation", unit = "MilliM-PER-YR", description = "Mean annual precipitation of the catchment" },
+  { identifier = "E_0", kind = "MeanAnnualPotentialEvapotranspiration", unit = "MilliM-PER-YR", description = "Mean annual potential evapotranspiration of the catchment" },
+  { identifier = "w", kind = "PlantAvailableWaterCoefficient", unit = "UNITLESS", description = "Plant available water coefficient" },
+]
+keywords = ["Budyko", "water balance", "aridity"]
+assumptions = [
+  { text = "Over many years, the water stored by the catchment does not change.", names = ["no_change_in_stored_water"], status = "deduced" },
+]
+
+[[formulations.zhang2001_mean_annual_evapotranspiration.domains]]
+bounds = { P = [0, inf] }
+criterion = "The formula divides by the precipitation."
+excluded = { P = "low" }
+
+[[formulations.zhang2001_mean_annual_evapotranspiration.domains]]
+bounds = { E_0 = [0, inf] }
+criterion = "The formula divides by the potential evapotranspiration."
+excluded = { E_0 = "low" }
+
+[[formulations.zhang2001_mean_annual_evapotranspiration.citations]]
+reference = "mcmahon2013"
+equation = "25"
+note = "Pages 1345 and 1346, table 3, after Zhang et al. (2001), written there with the ratio E_0/P."
+notation = { E = 'E_{\mathrm{act}}', E_0 = 'E_{\mathrm{pot}}' }
+
+[formulations.mean_annual_runoff]
+label = "Mean annual runoff of a catchment"
+expression = "P - E"
+fixed_units = false
+output = { identifier = "Q", kind = "MeanAnnualRunoff", unit = "MilliM-PER-YR", description = "Mean annual runoff" }
+inputs = [
+  { identifier = "P", kind = "MeanAnnualPrecipitation", unit = "MilliM-PER-YR", description = "Mean annual precipitation of the catchment" },
+  { identifier = "E", kind = "MeanAnnualActualEvapotranspiration", unit = "MilliM-PER-YR", description = "Mean annual actual evapotranspiration of the catchment" },
+]
+keywords = ["water balance", "streamflow"]
+assumptions = [
+  { text = "Over many years, the water stored by the catchment does not change.", names = ["no_change_in_stored_water"], status = "deduced" },
+]
+
+[[formulations.mean_annual_runoff.domains]]
+at_least = { P = "E" }
+criterion = "A catchment does not evaporate more than what falls on it, over many years."
+
+[[formulations.mean_annual_runoff.citations]]
+reference = "andreassian_sari2019"
+note = "Page 2339, written E = P - Q."
+assumptions = [
+  "The catchment does not leak toward deep aquifers.",
+]
+
+[formulations.unep_aridity_index]
+label = "Aridity index of the UNEP"
+expression = "P / E_0"
+fixed_units = false
+note = "The source takes 20 to 30 years or more. The inverse ratio, E_0/P, is the aridity index of the works after Budyko."
+output = { identifier = "AI", kind = "UnepAridityIndex", unit = "UNITLESS", description = "Aridity index" }
+inputs = [
+  { identifier = "P", kind = "MeanAnnualPrecipitation", unit = "MilliM-PER-YR", description = "Mean annual precipitation" },
+  { identifier = "E_0", kind = "MeanAnnualPotentialEvapotranspiration", unit = "MilliM-PER-YR", description = "Mean annual potential evapotranspiration of Thornthwaite" },
+]
+
+[[formulations.unep_aridity_index.domains]]
+bounds = { E_0 = [0, inf] }
+criterion = "The formula divides by the potential evapotranspiration."
+excluded = { E_0 = "low" }
+
+[[formulations.unep_aridity_index.citations]]
+reference = "pereira2025"
+note = "Box 2.4, p. 40."
+notation = { AI = '\mathrm{AI}', P = 'P_t', E_0 = '\mathrm{CEI}_{TH}' }
 
 # --- Systems ----------------------------------------------------------
 
