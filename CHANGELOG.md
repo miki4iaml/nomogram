@@ -192,6 +192,19 @@ and this project adheres to
   (no truncation of their sizes, fall speed as a power of the diameter,
   equilibrium shape, one size distribution for each rain rate) and the
   spherical Earth.
+- Family `precipitation-frequency`: the rainfall intensity by duration and
+  return period (IDF). The general form and those of Koutsoyiannis et al.
+  (2024) and Ulrich et al. (2020), whose parameters the user gives;
+  relations fitted in India (Kothyari et al. 1990, Ram Babu et al. 2006),
+  Sweden and London (Dahlström 2010, 2021); the intensity factor of the
+  Spanish norm 5.2-IC. Each says where its data come from. With them, the
+  laws of Gumbel and of extreme values, the frequency factor, plotting
+  positions, and the risk over several years.
+- The return period of the annual maximum and the one that counts every
+  event are two kinds, with the relations of Chow (1953) between them.
+  Neither is the duration of the rain.
+- Kinds for the depth of precipitation and of rain, linked to their CF
+  names.
 - The assumptions of the formulas of visibility, with names for the uniform
   extinction along the path, the scattered light lost and the gamma size
   distribution of the drops.
