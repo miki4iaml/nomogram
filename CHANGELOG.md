@@ -119,6 +119,20 @@ and this project adheres to
   static energy, for a closed and for an open system, and the form the
   model conserves; the specific heat and the virtual temperature of air with
   cloud and precipitation; the enthalpy flux at the surface.
+- Family `rain`: the number of raindrops by diameter in the distributions of
+  Marshall and Palmer (1948), Joss et al. (1968), Moumouni et al. (2021,
+  Benin) and Kelkar (1961), and their mean diameters;
+  the fall speed and the axis ratio of a drop; the radar equation, the
+  height, the range and the velocity limits of a radar beam; ten relations
+  between the reflectivity factor and the rate of rain, snow or hail (FMH-11);
+  the rain rate from a polarimetric radar (JPOLE); the attenuation of radio
+  waves by rain (ITU-R P.838-3); the start of the rain in a cloud
+  (Khairoutdinov and Kogan 2000; Kessler 1995); its kinetic energy (RUSLE2). Some references are marked
+  `to-confirm`. The units mm, mm-1, mm/h, mm6/m3, degree/km, s-1, W, J/m3,
+  kg/(m3 s), g/(m3 s) and MJ/(ha mm).
+- Logarithmic units: a reflectivity factor is taken and written in dBZ as
+  well as in mm6/m3, a differential reflectivity in dB as well as a ratio;
+  attenuations are in dB/km. `ureg` knows `dBZ`, defined as in MetPy.
 
 ### Changed
 
@@ -164,6 +178,12 @@ and this project adheres to
   not solve even where an input the loop does not read is NaN.
 - A condition that compares the same two values twice (`a < b < a`) is
   refused when the catalog is loaded.
+- A quantity equation whose expression gives a unit that no factor brings
+  into that of its output (degC for an output in K, mm⁶/m³ for one in dBZ)
+  is refused when the catalog is loaded; its values were converted as if
+  the units had one zero. No formulation of the catalog was in this case.
+- Newton's method follows a variable that an equation takes in a
+  logarithmic unit (dBZ) and another holds in a linear one.
 
 ## [0.12.0] - 2026-12-28
 

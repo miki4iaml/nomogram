@@ -12,7 +12,7 @@ from typing import Any, NoReturn
 import numpy as np
 import pytest
 
-from nomogram.catalog import catalog, load_catalog
+from nomogram.catalog import CatalogError, catalog, load_catalog
 from nomogram.comparison import compose
 from nomogram.model import (
     Formulation,
@@ -41,6 +41,14 @@ SOURCE = """
 authors = "A."
 title = "T"
 status = "verified"
+"""
+
+#: A kind that takes a linear and a logarithmic unit.
+REFLECTIVITY = """
+[kinds.ReflectivityFactor]
+label = "Reflectivity factor"
+specialization_of = "Volume"
+units = ["MilliM6-PER-M3", "DeciBZ"]
 """
 
 ONE = 'kind = "DimensionlessRatio", unit = "UNITLESS"'
@@ -289,6 +297,53 @@ def test_an_offset_between_units() -> None:
     assert solution["t"].to("degC").magnitude == pytest.approx(25.0, rel=1e-12)
     assert solution["T"].to("K").magnitude == pytest.approx(303.15, rel=1e-12)
     assert solution.iterations == 1
+
+
+def test_the_slope_to_a_logarithmic_unit_depends_on_the_value() -> None:
+    # Z = 1000 L / 30 (Z in mm^6/m^3), L = 10 log10(Z) (Z taken in dBZ):
+    # Z = 1000, L = 30.
+    z = 'kind = "ReflectivityFactor", unit = "MilliM6-PER-M3"'
+    dbz = 'kind = "ReflectivityFactor", unit = "DeciBZ"'
+    f = formulations(
+        REFLECTIVITY,
+        entry("linear", "1000 * L / 30", "Z", ["L"], output_kind=z),
+        entry("level", "u", "L", ["u"], input_kinds={"u": dbz}),
+    )
+    system = System(
+        "levels",
+        "Linear and in dBZ",
+        (Equation(f["linear"]), Equation(f["level"], bind={"u": "Z"})),
+        start={"L": "20"},
+    )
+    solution = system.evaluate()
+    assert solution["Z"].to("mm^6/m^3").magnitude == pytest.approx(1000.0)
+    assert solution["L"].to("").magnitude == pytest.approx(30.0)
+
+
+@pytest.mark.parametrize(
+    ("given", "output"),
+    [
+        (("CelsiusTemperature", "DEG_C"), ("ThermodynamicTemperature", "K")),
+        (
+            ("ReflectivityFactor", "MilliM6-PER-M3"),
+            ("ReflectivityFactor", "DeciBZ"),
+        ),
+    ],
+)
+def test_no_factor_brings_a_value_across_an_offset(
+    given: tuple[str, str], output: tuple[str, str]
+) -> None:
+    unit = 'kind = "{}", unit = "{}"'
+    text = entry(
+        "same_value",
+        "x",
+        "y",
+        ["x"],
+        output_kind=unit.format(*output),
+        input_kinds={"x": unit.format(*given)},
+    ).replace("fixed_units = true", "fixed_units = false")
+    with pytest.raises(CatalogError, match="no factor converts"):
+        formulations(REFLECTIVITY, text)
 
 
 def test_a_singular_jacobian_gives_nan_and_a_warning() -> None:

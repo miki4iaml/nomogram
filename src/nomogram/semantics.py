@@ -335,7 +335,8 @@ class UnitDefinition:
     """A QUDT unit definition, with its pint expression.
 
     A value v in this unit is ``(v + offset) * multiplier`` in the coherent
-    SI unit of the same dimension (QUDT's conversion rule).
+    SI unit of the same dimension (QUDT's conversion rule), except in a
+    logarithmic unit (``DeciB``), to which QUDT gives the multiplier 0.
 
     Attributes
     ----------

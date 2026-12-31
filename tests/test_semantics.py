@@ -75,6 +75,10 @@ def test_reference_case_kinds_are_present() -> None:
         assert name in CATALOG.quantity_kinds
 
 
+#: Units of levels and of their gradients.
+LOGARITHMIC = {"DeciB", "DeciBZ", "DeciB-PER-KiloM"}
+
+
 @pytest.mark.parametrize("name", sorted(CATALOG.units))
 def test_pint_expression_has_the_qudt_dimension(name: str) -> None:
     unit = CATALOG.units[name]
@@ -85,6 +89,11 @@ def test_pint_expression_has_the_qudt_dimension(name: str) -> None:
 def test_pint_expression_follows_the_qudt_conversion_rule(name: str) -> None:
     # QUDT: a value v in the unit is (v + offset) * multiplier in SI.
     unit = CATALOG.units[name]
+    if name in LOGARITHMIC:
+        # QUDT gives its logarithmic units the multiplier 0: the rule does
+        # not apply to them.
+        assert unit.multiplier == 0.0
+        return
     for value in (0.0, 10.0):
         si = Q_(value, unit.pint).to_base_units().magnitude
         # QUDT rounds the foot-candle, 10.7639 lx, to 10.764 lx.
@@ -96,7 +105,9 @@ def test_pint_expression_follows_the_qudt_conversion_rule(name: str) -> None:
 @pytest.mark.parametrize("name", sorted(CATALOG.units))
 def test_offset_units_are_the_qudt_units_with_an_offset(name: str) -> None:
     unit = CATALOG.units[name]
-    assert is_offset_unit(unit.pint) is (unit.offset != 0.0)
+    # A level has an offset too: 0 dB is a ratio of 1.
+    offset = unit.offset != 0.0 or name in {"DeciB", "DeciBZ"}
+    assert is_offset_unit(unit.pint) is offset
 
 
 #: Interval-scale kinds whose zero is a reference surface or point rather
@@ -137,7 +148,7 @@ def test_radio_refractivity_kinds_and_units() -> None:
         "PPM",
         "UNITLESS",
     }
-    lengths = {"M", "KiloM", "FT", "MicroM", "NanoM", "AU"}
+    lengths = {"M", "KiloM", "FT", "MilliM", "MicroM", "NanoM", "AU"}
     assert set(kinds["Height"].applicable_units) == lengths
     assert kinds["Height"].cf_standard_names == ("height",)
     # ppm, as ITU-R P.453 and QUDT (since 3.5.4) write it.
@@ -163,7 +174,7 @@ def test_a_dew_point_is_given_in_degc_or_in_k() -> None:
 
 def test_kinds_of_vertical_coordinates_and_of_the_wind() -> None:
     kinds = CATALOG.quantity_kinds
-    lengths = {"M", "KiloM", "FT", "MicroM", "NanoM", "AU"}
+    lengths = {"M", "KiloM", "FT", "MilliM", "MicroM", "NanoM", "AU"}
     assert set(kinds["Length"].applicable_units) == lengths
     assert kinds["AccelerationOfGravity"].applicable_units == ("M-PER-SEC2",)
     assert kinds["TemperatureGradient"].applicable_units == ("K-PER-M",)
@@ -234,8 +245,9 @@ def test_links_of_qudt_to_the_si_and_to_wikidata() -> None:
     # 23 with QUDT 3.5.4, and those of Force and the newton, kept for the
     # thrust of the criterion of contrail formation; then those of the
     # black body (the hertz, its frequency...) and of the light of the Moon
-    # (the lux, the steradian...), and of the mass concentration.
-    assert sum(m.target.startswith(si) for m in links) == 40
+    # (the lux, the steradian...), of the mass concentration, and of the
+    # power (the watt...).
+    assert sum(m.target.startswith(si) for m in links) == 43
     # The per mille's own item since QUDT 3.5.4, no longer the percent's.
     assert [m.target for m in CATALOG.units["PERMILLE"].matches] == [
         "http://www.wikidata.org/entity/Q181011"

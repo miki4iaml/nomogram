@@ -565,6 +565,7 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
     assert not any("metpy171" in k[1] for k in origins)
     assert origins == {
         ("iapws_sr1_86", "T_c"): "stated",
+        ("marshall_palmer1948_rain_water_content", "rho_w"): "added",
         ("iso2533_acceleration_of_free_fall", "r"): "stated",
         ("iapws_sr1_86", "p_c"): "stated",
         ("iapws_r14_08_sublimation", "T_t"): "stated",

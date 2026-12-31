@@ -71,6 +71,7 @@ source takes a value beyond a domain).
 
 from __future__ import annotations
 
+import math
 import warnings
 from collections.abc import Callable, Mapping
 from dataclasses import InitVar, dataclass, field
@@ -1510,20 +1511,23 @@ def _link(
     def convert_to(value: Any) -> Any:
         return _on_scale(target, Q_(value, unit), scale)[0]
 
+    def on_scale(value: Any) -> Any:
+        converted = convert_to(value)
+        return converted, _slope(convert_to, value, converted)
+
     if scale != "convert" or target.scale is None or target.scale.is_reference:
-        # A unit conversion is affine.
-        zero, one = convert_to(np.array(0.0)), convert_to(np.array(1.0))
-        slope = float(one - zero)
+        # A unit conversion is affine, except to or from a logarithmic unit
+        # (dBZ), whose slope depends on the value.
+        one, two, three = (convert_to(np.array(v)) for v in (1.0, 2.0, 3.0))
+        slope = float(two - one)
+        if not math.isclose(float(three - two), slope, rel_tol=1e-6):
+            return on_scale
 
         def affine(value: Any) -> Any:
             converted = convert_to(value)
             return converted, np.full(np.shape(converted), slope)
 
         return affine
-
-    def on_scale(value: Any) -> Any:
-        converted = convert_to(value)
-        return converted, _slope(convert_to, value, converted)
 
     return on_scale
 

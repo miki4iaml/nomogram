@@ -1,0 +1,1456 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Rain and weather radar: size, shape and fall speed of raindrops, rain rate
+# from the measurements of a radar, attenuation of radio waves by rain,
+# start of the rain in a cloud, and its kinetic energy.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "rain"
+label = "Rain and weather radar"
+format = 2
+requires = ["clouds"]
+keywords = ["rain", "precipitation", "raindrop", "radar", "drop size distribution"]
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.PrecipitationRate]
+label = "Precipitation Rate"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "A volume of water over an area and a time, counted downward." }
+description = "Depth of liquid water that the precipitation, rain, snow or hail once melted, brings per unit of time; also called its intensity."
+cf_standard_names = [{ name = "lwe_precipitation_rate", relation = "exact", verified = 2026-12-30 }]
+
+[kinds.RainfallRate]
+label = "Rainfall Rate"
+specialization_of = "PrecipitationRate"
+description = "Depth of water that the rain brings per unit of time; also called the rain rate or the rainfall intensity. A flux of volume: the mass flux of the rain is this rate times the density of water, 1 mm/h being 1 kg/m2 in an hour."
+cf_standard_names = [{ name = "rainfall_rate", relation = "exact", verified = 2026-12-30 }]
+
+[kinds.SnowfallRate]
+label = "Snowfall Rate"
+specialization_of = "PrecipitationRate"
+description = "Depth of liquid water of the falling snow, once melted, per unit of time. Not the depth of the snow on the ground."
+cf_standard_names = [{ name = "lwe_snowfall_rate", relation = "exact", verified = 2026-12-30 }]
+
+[kinds.RaindropDiameter]
+label = "Raindrop Diameter"
+specialization_of = "Diameter"
+description = "Diameter of the sphere of the same volume as the drop, which is flattened when it is large; also called the equivolume diameter."
+
+[kinds.RaindropSizeDistributionSlope]
+label = "Slope of the Size Distribution of Raindrops"
+specialization_of = "InverseLength"
+bounds = { low = 0, high = inf, unit = "PER-M", criterion = "The number of drops decreases with their diameter." }
+description = "Rate Lambda at which the number of drops decreases with their diameter in an exponential distribution, N(D) = N_0 exp(-Lambda D)."
+
+[kinds.RaindropSizeDistributionShapeParameter]
+label = "Shape Parameter of the Size Distribution of Raindrops"
+specialization_of = "DimensionlessRatio"
+description = "Exponent mu of the diameter in a gamma distribution, N(D) = N_0 D^mu exp(-Lambda D): 0 for an exponential one, larger for a narrower one."
+
+[kinds.RaindropSizeDistributionWeibullExponent]
+label = "Exponent of the Distribution of Rain Water over the Diameters"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The part of the water increases with the diameter." }
+description = "Exponent n of the part of the rain water in drops smaller than D, F = 1 - exp(-(D/a)^n), the form of Best: larger for a narrower distribution."
+
+[kinds.RaindropSizeDistributionDiameterScale]
+label = "Diameter Scale of the Size Distribution of Raindrops"
+specialization_of = "Diameter"
+description = "Diameter a below which lies the part 1 - 1/e of the rain water, in the form of Best."
+
+[kinds.RaindropSizeClassWidth]
+label = "Width of a Class of Raindrop Diameters"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A width." }
+description = "Difference between the largest and the smallest diameters of a class of drops."
+
+[kinds.RaindropMassWeightedMeanDiameter]
+label = "Mass-Weighted Mean Diameter of Raindrops"
+specialization_of = "Diameter"
+description = "Mean diameter of the drops of the rain, each weighted by its mass, D_m: the fourth over the third moment of the size distribution."
+
+[kinds.RaindropMedianVolumeDiameter]
+label = "Median Volume Diameter of Raindrops"
+specialization_of = "Diameter"
+description = "Diameter D_0 that divides the water of the rain in two halves, one in smaller and one in larger drops."
+
+[kinds.RaindropNumberConcentrationInSizeClass]
+label = "Number Concentration of Raindrops in a Size Class"
+specialization_of = "NumberDensity"
+description = "Number of raindrops per volume of air whose diameters lie in a class of a given width: the size distribution N(D) times the width."
+
+[kinds.RaindropAxisRatio]
+label = "Axis Ratio of a Raindrop"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two lengths." }
+description = "Vertical over horizontal axis of a raindrop: 1 for a sphere, less for a large drop, which the air flattens. Fits exceed 1 slightly for the smallest drops."
+
+[kinds.RaindropFallSpeed]
+label = "Terminal Fall Speed of a Raindrop"
+specialization_of = "Speed"
+description = "Speed at which a raindrop falls in still air once the drag balances its weight."
+
+[kinds.RadarReflectivityFactor]
+label = "Radar Reflectivity Factor"
+specialization_of = "Volume"
+units = ["DeciBZ"]
+bounds = { low = 0, high = inf, unit = "M3", criterion = "A sum of powers of diameters." }
+description = "Sum of the sixth powers of the diameters of the drops per volume of air, Z. It has the dimension of a volume but is not one. Not the radar reflectivity, a cross section per volume. In mm6/m3, or as a level in dBZ, ten times its decimal logarithm in mm6/m3."
+cf_standard_names = [{ name = "equivalent_reflectivity_factor", relation = "close", verified = 2026-12-30 }]
+
+[kinds.DifferentialReflectivity]
+label = "Differential Reflectivity"
+specialization_of = "DimensionlessRatio"
+units = ["DeciB"]
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two reflectivity factors." }
+description = "Ratio of the reflectivity factor in horizontal to that in vertical polarization: a number, Z_dr, or in decibels, Z_DR."
+
+[kinds.SpecificDifferentialPhase]
+label = "Specific Differential Phase"
+specialization_of = "PhaseCoefficient"
+description = "Half the rate, along the beam, of the difference of phase between the waves of the two polarizations that come back to the radar, K_DP. Negative for vertically oriented particles."
+
+[kinds.RadarElevationAngle]
+label = "Elevation Angle of a Radar Beam"
+specialization_of = "PlaneAngle"
+description = "Angle of the axis of the beam above the horizontal at the antenna."
+
+[kinds.RadarRange]
+label = "Range of a Radar Target"
+specialization_of = "Distance"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
+description = "Distance from the radar to the target along the beam."
+
+[kinds.RadarMaximumUnambiguousRange]
+label = "Maximum Unambiguous Range"
+specialization_of = "RadarRange"
+description = "Range from which the echo of a pulse returns just before the next pulse leaves."
+
+[kinds.RadarMaximumUnambiguousVelocity]
+label = "Maximum Unambiguous Velocity"
+specialization_of = "Speed"
+description = "Radial speed beyond which a pulsed Doppler radar folds the velocity; also called the Nyquist velocity."
+
+[kinds.PulseRepetitionTime]
+label = "Pulse Repetition Time"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A duration." }
+description = "Time between two successive pulses of a radar; its inverse is the pulse repetition frequency."
+
+[kinds.PulseDuration]
+label = "Pulse Duration"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A duration." }
+description = "Duration of a pulse of a radar; also called the pulse width."
+
+[kinds.RadarTransmittedPower]
+label = "Power Transmitted by a Radar"
+specialization_of = "Power"
+bounds = { low = 0, high = inf, unit = "W", criterion = "A power transmitted." }
+description = "Peak power of the pulses a radar transmits."
+
+[kinds.RadarReceivedPower]
+label = "Power Received by a Radar"
+specialization_of = "Power"
+bounds = { low = 0, high = inf, unit = "W", criterion = "A power received." }
+description = "Mean power of the echo a radar receives."
+
+[kinds.AntennaGain]
+label = "Antenna Gain"
+specialization_of = "DimensionlessRatio"
+units = ["DeciB"]
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two powers." }
+description = "Power per solid angle on the axis of the antenna over that of an isotropic one: a number, or in decibels (dBi)."
+
+[kinds.AntennaBeamWidth]
+label = "Beam Width of an Antenna"
+specialization_of = "PlaneAngle"
+bounds = { low = 0, high = inf, unit = "RAD", criterion = "A width." }
+description = "Angle between the two directions in which the one-way power is half that of the axis; also called the 3 dB beam width."
+
+[kinds.DielectricFactor]
+label = "Dielectric Factor"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The square of a modulus." }
+description = "Square of the modulus of K = (m^2 - 1)/(m^2 + 2), m being the complex refractive index of the target."
+
+[kinds.SpecificAttenuationByRain]
+label = "Specific Attenuation by Rain"
+specialization_of = "Log10RatioPerLength"
+bounds = { low = 0, high = inf, unit = "DeciB-PER-KiloM", criterion = "Rain only weakens the wave." }
+description = "Attenuation of a radio wave by rain per length of its path, gamma: ten times the decimal logarithm of the ratio of the powers, over that length. Not the extinction coefficient, ln(10)/10 = 0.230 times this number, which takes the natural logarithm."
+
+[kinds.RainAttenuationCoefficient]
+label = "Coefficient of the Specific Attenuation by Rain"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "An attenuation, never negative." }
+description = "Number k of the power law gamma = k R^alpha: the specific attenuation, in dB/km, at a rain rate of 1 mm/h."
+
+[kinds.RainAttenuationExponent]
+label = "Exponent of the Specific Attenuation by Rain"
+specialization_of = "DimensionlessRatio"
+description = "Exponent alpha of the rain rate in the power law gamma = k R^alpha."
+
+[kinds.RadioPathElevationAngle]
+label = "Elevation Angle of a Radio Path"
+specialization_of = "PlaneAngle"
+description = "Angle of the path of a radio wave above the horizontal."
+
+[kinds.PolarizationTiltAngle]
+label = "Tilt Angle of a Polarization"
+specialization_of = "PlaneAngle"
+description = "Angle of the polarization with the horizontal: 0 for a horizontal one, 90 degrees for a vertical one, 45 degrees for a circular one, by convention."
+
+[kinds.AutoconversionRate]
+label = "Autoconversion Rate"
+specialization_of = "InverseTime"
+bounds = { low = 0, high = inf, unit = "PER-SEC", criterion = "Cloud water only turns into rain." }
+description = "Mass of cloud water that turns into rain by the collisions of cloud droplets, per mass of air and per unit of time."
+
+[kinds.AutoconversionRatePerVolume]
+label = "Autoconversion Rate per Volume"
+specialization_of = "MassConcentrationRateOfChange"
+bounds = { low = 0, high = inf, unit = "KiloGM-PER-M3-SEC", criterion = "Cloud water only turns into rain." }
+description = "Mass of cloud water that turns into rain by the collisions of cloud droplets, per volume of air and per unit of time."
+
+[kinds.AccretionRatePerVolume]
+label = "Accretion Rate per Volume"
+specialization_of = "MassConcentrationRateOfChange"
+bounds = { low = 0, high = inf, unit = "KiloGM-PER-M3-SEC", criterion = "Cloud water only turns into rain." }
+description = "Mass of cloud water that raindrops collect as they fall, per volume of air and per unit of time."
+
+[kinds.AutoconversionRateCoefficient]
+label = "Rate Coefficient of the Autoconversion"
+specialization_of = "InverseTime"
+bounds = { low = 0, high = inf, unit = "PER-SEC", criterion = "A part per unit of time." }
+description = "Part of the cloud water above the threshold that turns into rain per unit of time."
+
+[kinds.CloudLiquidWaterContentThresholdForRain]
+label = "Threshold of Cloud Water for Rain"
+specialization_of = "CloudLiquidWaterContent"
+description = "Content of liquid water above which a cloud begins to turn into rain."
+
+[kinds.CollectionEfficiency]
+label = "Collection Efficiency"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two numbers of droplets." }
+description = "Part of the cloud droplets in the path of a raindrop that it collects."
+
+[kinds.RainFallSpeed]
+label = "Fall Speed of the Rain"
+specialization_of = "Speed"
+description = "Terminal fall speed that stands for all the drops of the rain, by the convention of the source."
+
+[kinds.AccretionRate]
+label = "Accretion Rate"
+specialization_of = "InverseTime"
+bounds = { low = 0, high = inf, unit = "PER-SEC", criterion = "Cloud water only turns into rain." }
+description = "Mass of cloud water that raindrops collect as they fall, per mass of air and per unit of time."
+
+[kinds.UnitKineticEnergyOfRain]
+label = "Unit Kinetic Energy of Rain"
+specialization_of = "EnergyDensity"
+bounds = { low = 0, high = inf, unit = "J-PER-M3", criterion = "A kinetic energy." }
+description = "Kinetic energy the rain brings to the ground per area and per depth of water fallen. Times the rainfall rate, the power per area."
+
+# --- References -------------------------------------------------------
+
+[references.fmh11_part_b]
+authors = "Office of the Federal Coordinator for Meteorological Services and Supporting Research"
+year = 2005
+title = "Federal Meteorological Handbook No. 11, Doppler Radar Meteorological Observations, Part B: Doppler Radar Theory and Meteorology"
+container = "FCM-H11B-2005"
+status = "verified"
+note = "Pages 2-7, 2-9 and 5-1 to 5-7 read."
+
+[references.ryzhkov2003_jpole]
+authors = "Ryzhkov, A. V.; Giangrande, S.; Schuur, T."
+year = 2003
+title = "Rainfall Measurements with the Polarimetric WSR-88D Radar"
+container = "National Severe Storms Laboratory"
+url = "https://www.nssl.noaa.gov/publications/wsr88d_reports/JPOLE_Rainfall_Measurements_Report.pdf"
+status = "verified"
+note = "Table 4 (p. 14) and appendix A (p. 42) read."
+
+[references.itu_r_p838_3]
+authors = "ITU-R"
+year = 2005
+title = "Recommendation ITU-R P.838-3: Specific attenuation model for rain for use in prediction methods"
+url = "https://www.itu.int/rec/R-REC-P.838-3-200503-I/en"
+status = "verified"
+note = "In force on 2026-12-30. Equations 1 to 5 and tables 1 to 5 read."
+
+[references.usda2013_rusle2]
+authors = "USDA Agricultural Research Service"
+year = 2013
+title = "Science Documentation: Revised Universal Soil Loss Equation, Version 2 (RUSLE2)"
+url = "https://soils.uga.edu/files/2016/08/RUSLE2_Science_Doc.pdf"
+status = "verified"
+note = "Read on the kinetic energy of rain, equation 3.14 (p. 45); for the model of May 2008."
+
+[references.marshall_palmer1948]
+authors = "Marshall, J. S.; Palmer, W. McK."
+year = 1948
+title = "The distribution of raindrops with size"
+container = "Journal of Meteorology 5, 165-166"
+doi = "10.1175/1520-0469(1948)005<0165:TDORWS>2.0.CO;2"
+status = "to-confirm"
+note = "Read in a retyped copy, not in the original."
+
+[references.joss1968]
+authors = "Joss, J.; Thams, J. C.; Waldvogel, A."
+year = 1968
+title = "The variation of raindrop size distributions at Locarno"
+container = "Proceedings of the International Conference on Cloud Physics, Toronto"
+status = "to-confirm"
+note = "Not read: cited by the fascicle 3J/FAS/9 of the ITU-R (2023, table 1) and by the report NTIA 83-129, with the same values."
+
+[references.itu_r_3j_fas_9]
+authors = "ITU-R Working Party 3J"
+year = 2023
+title = "Fascicle on Recommendation ITU-R P.838: Rain specific attenuation formulation"
+container = "Document 3J/FAS/9, revision 1"
+url = "https://www.itu.int/oth/R0A0400008C/en"
+status = "verified"
+note = "Section 3 read, table 1."
+
+[references.steiner2004]
+authors = "Steiner, M.; Smith, J. A.; Uijlenhoet, R."
+year = 2004
+title = "A microphysical interpretation of radar reflectivity-rain rate relationships"
+container = "Journal of the Atmospheric Sciences 61, 1114-1131"
+doi = "10.1175/1520-0469(2004)061<1114:AMIORR>2.0.CO;2"
+status = "verified"
+note = "Page 1116 read, equations 6 to 13."
+
+[references.moumouni2021]
+authors = "Moumouni, S.; Adjikpe, L. S.; Lawin, A. E."
+year = 2021
+title = "Impact of integration time steps of rain drop size distribution on their structuring and their modelling: a case study in northern Benin"
+container = "Comptes Rendus. Geoscience 353, 135-153"
+doi = "10.5802/crgeos.55"
+status = "verified"
+note = "Pages 138, 139 and 146 read."
+
+[references.kelkar1961]
+authors = "Kelkar, V. N."
+year = 1961
+title = "Size distribution of raindrops - Part III"
+container = "Indian Journal of Meteorology and Geophysics 12, 553-559"
+doi = "10.54302/mausam.v12i4.4233"
+status = "verified"
+note = "Pages 553 to 556 read. The journal is now Mausam."
+
+[references.best1950]
+authors = "Best, A. C."
+year = 1950
+title = "The size distribution of raindrops"
+container = "Quarterly Journal of the Royal Meteorological Society 76, 16-36"
+doi = "10.1002/qj.49707632704"
+status = "to-confirm"
+note = "Not read: cited by Kelkar (1961)."
+
+[references.atlas1973]
+authors = "Atlas, D.; Srivastava, R. C.; Sekhon, R. S."
+year = 1973
+title = "Doppler radar characteristics of precipitation at vertical incidence"
+container = "Reviews of Geophysics 11, 1-35"
+doi = "10.1029/RG011i001p00001"
+status = "to-confirm"
+note = "Not read: cited by Bolek and Testik (2022)."
+
+[references.bolek_testik2022]
+authors = "Bolek, A.; Testik, F. Y."
+year = 2022
+title = "Rainfall microphysics influenced by strong wind during a tornadic storm"
+container = "Journal of Hydrometeorology 23, 733-746"
+doi = "10.1175/JHM-D-21-0004.1"
+status = "verified"
+note = "Page 1 read, equations 1 and 2, in the copy of the NSF public access repository."
+
+[references.beard_chuang1987]
+authors = "Beard, K. V.; Chuang, C."
+year = 1987
+title = "A new model for the equilibrium shape of raindrops"
+container = "Journal of the Atmospheric Sciences 44, 1509-1524"
+doi = "10.1175/1520-0469(1987)044<1509:ANMFTE>2.0.CO;2"
+status = "to-confirm"
+note = "Not read: cited by the JPOLE report."
+
+[references.andsager1999]
+authors = "Andsager, K.; Beard, K. V.; Laird, N. F."
+year = 1999
+title = "Laboratory measurements of axis ratios for large raindrops"
+container = "Journal of the Atmospheric Sciences 56, 2673-2683"
+doi = "10.1175/1520-0469(1999)056<2673:LMOARF>2.0.CO;2"
+status = "to-confirm"
+note = "Not read: cited by the JPOLE report."
+
+[references.brandes2002]
+authors = "Brandes, E. A.; Zhang, G.; Vivekanandan, J."
+year = 2002
+title = "Experiments in rainfall estimation with a polarimetric radar in a subtropical environment"
+container = "Journal of Applied Meteorology 41, 674-685"
+doi = "10.1175/1520-0450(2002)041<0674:EIREWA>2.0.CO;2"
+status = "to-confirm"
+note = "Not read: cited by the JPOLE report."
+
+[references.joss1970]
+authors = "Joss, J.; Schram, K.; Thams, J. C.; Waldvogel, A."
+year = 1970
+title = "On the quantitative determination of precipitation by radar"
+container = "Wissenschaftliche Mitteilungen 63, Eidgenossische Kommission zum Studium der Hagelbildung und der Hagelabwehr"
+status = "to-confirm"
+note = "Not read: cited by FMH-11."
+
+[references.rosenfeld1993]
+authors = "Rosenfeld, D.; Wolff, D. B.; Atlas, D."
+year = 1993
+title = "General probability-matched relations between radar reflectivity and rain rate"
+container = "Journal of Applied Meteorology 32, 50-72"
+doi = "10.1175/1520-0450(1993)032<0050:GPMRBR>2.0.CO;2"
+status = "to-confirm"
+note = "Not read: cited by FMH-11."
+
+[references.khairoutdinov_kogan2000]
+authors = "Khairoutdinov, M.; Kogan, Y."
+year = 2000
+title = "A new cloud physics parameterization in a large-eddy simulation model of marine stratocumulus"
+container = "Monthly Weather Review 128, 229-243"
+doi = "10.1175/1520-0493(2000)128<0229:ANCPPI>2.0.CO;2"
+status = "verified"
+note = "Pages 234, 235 and 243 read, equations 29 and 33."
+
+[references.kessler1995]
+authors = "Kessler, E."
+year = 1995
+title = "On the continuity and distribution of water substance in atmospheric circulations"
+container = "Atmospheric Research 38, 109-145"
+doi = "10.1016/0169-8095(94)00090-Z"
+status = "verified"
+note = "Pages 121 to 124 read, equations 9 to 14."
+
+[references.rinehart2010]
+authors = "Rinehart, R. E."
+year = 2010
+title = "Radar for Meteorologists"
+container = "Rinehart Publications, 5th edition"
+status = "to-confirm"
+note = "Not read: cited by the course of Muller."
+
+[references.muller_doppler_formulas]
+authors = "Muller, B. M."
+title = "Doppler Radar Formulas"
+container = "Course of Embry-Riddle Aeronautical University"
+url = "https://wx.erau.edu/faculty/mullerb/Wx365/Doppler_formulas/doppler_formulas.pdf"
+status = "verified"
+note = "The equation of the height of the beam and two worked examples."
+
+[references.douglas1963]
+authors = "Douglas, R. H."
+year = 1963
+title = "Size distribution of Alberta hail samples"
+container = "Scientific Report MW-36, Stormy Weather Group, McGill University, Montreal"
+status = "to-confirm"
+note = "Not read: cited by FMH-11."
+
+# --- Raindrops --------------------------------------------------------
+
+[formulations.marshall_palmer1948_slope]
+label = "Slope of the size distribution of raindrops (Marshall and Palmer 1948)"
+expression = "a * R ** -b"
+fixed_units = true
+note = "The integral of the distribution over the diameters, with the fall speeds of Atlas et al. (1973), gives a rate 5 to 18 % above R between 0.5 and 100 mm/h."
+output = { identifier = "Lambda", kind = "RaindropSizeDistributionSlope", unit = "PER-MilliM", description = "Slope of the distribution" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { a = 4.1, b = 0.21 }
+keywords = ["drop size distribution", "Marshall-Palmer", "exponential distribution"]
+
+[[formulations.marshall_palmer1948_slope.citations]]
+reference = "marshall_palmer1948"
+equation = "3"
+note = "Page 166, 41 R^-0.21 cm-1."
+notation = { Lambda = '\Lambda' }
+
+[[formulations.marshall_palmer1948_slope.citations]]
+reference = "fmh11_part_b"
+note = "Page 5-2, under equation 5-1; the exponent is printed -2.1."
+notation = { Lambda = '\Lambda' }
+
+[formulations.marshall_palmer1948_number_in_class]
+label = "Number of raindrops in a class of diameters (Marshall and Palmer 1948)"
+expression = "N_0 * exp(-Lambda(R=R) * D) * dD"
+calls = { Lambda = "marshall_palmer1948_slope" }
+fixed_units = true
+note = "N(D) times the width of the class, which has to be narrow."
+output = { identifier = "n", kind = "RaindropNumberConcentrationInSizeClass", unit = "PER-M3", description = "Number of drops of the class per volume of air" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+  { identifier = "D", kind = "RaindropDiameter", unit = "MilliM", description = "Diameter of the drop" },
+  { identifier = "dD", kind = "RaindropSizeClassWidth", unit = "MilliM", description = "Width of the class" },
+]
+coefficients = { N_0 = 8000 }
+keywords = ["drop size distribution", "Marshall-Palmer", "exponential distribution"]
+
+[[formulations.marshall_palmer1948_number_in_class.citations]]
+reference = "marshall_palmer1948"
+equation = "1"
+note = "Page 166, N_0 = 0.08 cm-4, that is 8000 m-3 mm-1. The measurements fall below the exponential for diameters under 1.5 mm."
+notation = { dD = '\delta D', N_0 = 'N_0' }
+
+[[formulations.marshall_palmer1948_number_in_class.citations]]
+reference = "fmh11_part_b"
+equation = "5-1"
+note = "Page 5-1."
+
+[formulations.marshall_palmer1948_rain_water_content]
+label = "Water content of the rain (Marshall and Palmer 1948)"
+expression = "1e-9 * pi * rho_w * N_0 / Lambda(R=R) ** 4"
+calls = { Lambda = "marshall_palmer1948_slope" }
+fixed_units = true
+note = "1e-9 is the ratio of 1 mm3 to 1 m3."
+output = { identifier = "M", kind = "RainWaterContent", unit = "GM-PER-M3", description = "Mass of rain per volume of air" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { rho_w = { value = 1e6, unit = "GM-PER-M3", unit_basis = "added", note = "The density of water, 1 g/cm3, which the source does not print." }, N_0 = 8000 }
+keywords = ["drop size distribution", "Marshall-Palmer", "rain water content"]
+
+[[formulations.marshall_palmer1948_rain_water_content.citations]]
+reference = "marshall_palmer1948"
+note = "Page 166 and table 1: the integral of the mass of the drops over every diameter, 89 R^0.84 mg/m3."
+
+[formulations.marshall_palmer1948_reflectivity_factor]
+label = "Radar reflectivity factor of the exponential distribution (Marshall and Palmer 1948)"
+expression = "720 * N_0 / Lambda(R=R) ** 7"
+calls = { Lambda = "marshall_palmer1948_slope" }
+fixed_units = true
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { N_0 = 8000 }
+keywords = ["drop size distribution", "Marshall-Palmer", "Z-R relation"]
+
+[[formulations.marshall_palmer1948_reflectivity_factor.citations]]
+reference = "marshall_palmer1948"
+note = "Page 166 and table 1: the integral of N(D) D^6 over every diameter, 296 R^1.47 mm6/m3. The measurements of the same table give 220 R^1.60."
+
+[formulations.atlas1973_raindrop_fall_speed]
+label = "Terminal fall speed of a raindrop (Atlas et al. 1973)"
+expression = "a - b * exp(-c * D)"
+fixed_units = true
+note = "Near sea level: drops fall faster in thinner air. The expression is negative, and has no value, below 0.11 mm."
+output = { identifier = "V_t", kind = "RaindropFallSpeed", unit = "M-PER-SEC", description = "Terminal fall speed" }
+inputs = [
+  { identifier = "D", kind = "RaindropDiameter", unit = "MilliM", description = "Diameter of the drop" },
+]
+coefficients = { a = 9.65, b = 10.3, c = 0.6 }
+keywords = ["terminal velocity", "raindrop", "fall speed"]
+
+[[formulations.atlas1973_raindrop_fall_speed.citations]]
+reference = "bolek_testik2022"
+equation = "2"
+note = "Within 2 % of the measurements of Gunn and Kinzer (1949) between 0.5 and 5 mm."
+notation = { V_t = 'V_t' }
+
+[[formulations.atlas1973_raindrop_fall_speed.citations]]
+reference = "atlas1973"
+
+[formulations.beard_chuang1987_raindrop_axis_ratio]
+label = "Axis ratio of a raindrop at equilibrium (Beard and Chuang 1987)"
+expression = "a_0 + a_1 * D - a_2 * D ** 2 + a_3 * D ** 3 - a_4 * D ** 4"
+fixed_units = true
+note = "In a steady flow; real drops oscillate and are more spherical on average."
+output = { identifier = "r", kind = "RaindropAxisRatio", unit = "UNITLESS", description = "Vertical over horizontal axis of the drop" }
+inputs = [
+  { identifier = "D", kind = "RaindropDiameter", unit = "MilliM", description = "Diameter of the drop" },
+]
+coefficients = { a_0 = 1.0048, a_1 = 0.00057, a_2 = 0.02628, a_3 = 0.003682, a_4 = 0.0001677 }
+keywords = ["raindrop shape", "oblateness"]
+
+[[formulations.beard_chuang1987_raindrop_axis_ratio.citations]]
+reference = "ryzhkov2003_jpole"
+equation = "A1"
+note = "Page 42."
+
+[[formulations.beard_chuang1987_raindrop_axis_ratio.citations]]
+reference = "beard_chuang1987"
+
+[formulations.andsager1999_raindrop_axis_ratio]
+label = "Mean axis ratio of an oscillating raindrop (Andsager et al. 1999)"
+expression = "a_0 - a_1 * D - a_2 * D ** 2"
+fixed_units = true
+output = { identifier = "r", kind = "RaindropAxisRatio", unit = "UNITLESS", description = "Vertical over horizontal axis of the drop" }
+inputs = [
+  { identifier = "D", kind = "RaindropDiameter", unit = "MilliM", description = "Diameter of the drop" },
+]
+coefficients = { a_0 = 1.012, a_1 = 0.01445, a_2 = 0.01028 }
+keywords = ["raindrop shape", "oblateness"]
+
+[[formulations.andsager1999_raindrop_axis_ratio.citations]]
+reference = "ryzhkov2003_jpole"
+equation = "A2"
+note = "Page 42."
+
+[[formulations.andsager1999_raindrop_axis_ratio.citations.domains]]
+bounds = { D = [1.1, 4.4] }
+criterion = "'the shape of raindrops in the size range between 1.1 and 4.4 mm is better described by the following formula' (p. 42)."
+
+[[formulations.andsager1999_raindrop_axis_ratio.citations]]
+reference = "andsager1999"
+
+[formulations.brandes2002_raindrop_axis_ratio]
+label = "Axis ratio of a raindrop, from several observers (Brandes et al. 2002)"
+expression = "a_0 + a_1 * D - a_2 * D ** 2 + a_3 * D ** 3 - a_4 * D ** 4"
+fixed_units = true
+output = { identifier = "r", kind = "RaindropAxisRatio", unit = "UNITLESS", description = "Vertical over horizontal axis of the drop" }
+inputs = [
+  { identifier = "D", kind = "RaindropDiameter", unit = "MilliM", description = "Diameter of the drop" },
+]
+coefficients = { a_0 = 0.9951, a_1 = 0.0251, a_2 = 0.03644, a_3 = 0.00503, a_4 = 0.0002492 }
+keywords = ["raindrop shape", "oblateness"]
+
+[[formulations.brandes2002_raindrop_axis_ratio.citations]]
+reference = "ryzhkov2003_jpole"
+equation = "A3"
+note = "Page 42."
+
+[[formulations.brandes2002_raindrop_axis_ratio.citations]]
+reference = "brandes2002"
+
+[formulations.joss1968_drizzle_number_in_class]
+label = "Number of raindrops in a class of diameters, drizzle (Joss et al. 1968)"
+expression = "N_0 * exp(-a * R ** -b * D) * dD"
+fixed_units = true
+note = "N(D) times the width of the class, which has to be narrow. Measured at Locarno, Switzerland."
+output = { identifier = "n", kind = "RaindropNumberConcentrationInSizeClass", unit = "PER-M3", description = "Number of drops of the class per volume of air" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+  { identifier = "D", kind = "RaindropDiameter", unit = "MilliM", description = "Diameter of the drop" },
+  { identifier = "dD", kind = "RaindropSizeClassWidth", unit = "MilliM", description = "Width of the class" },
+]
+coefficients = { N_0 = 30000, a = 5.7, b = 0.21 }
+keywords = ["drop size distribution", "exponential distribution", "drizzle"]
+
+[[formulations.joss1968_drizzle_number_in_class.citations]]
+reference = "itu_r_3j_fas_9"
+note = "Section 3.1, table 1."
+notation = { dD = '\delta D' }
+
+[[formulations.joss1968_drizzle_number_in_class.citations]]
+reference = "joss1968"
+
+[formulations.joss1968_widespread_number_in_class]
+label = "Number of raindrops in a class of diameters, widespread rain (Joss et al. 1968)"
+expression = "N_0 * exp(-a * R ** -b * D) * dD"
+fixed_units = true
+note = "N(D) times the width of the class, which has to be narrow. Measured at Locarno, Switzerland."
+output = { identifier = "n", kind = "RaindropNumberConcentrationInSizeClass", unit = "PER-M3", description = "Number of drops of the class per volume of air" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+  { identifier = "D", kind = "RaindropDiameter", unit = "MilliM", description = "Diameter of the drop" },
+  { identifier = "dD", kind = "RaindropSizeClassWidth", unit = "MilliM", description = "Width of the class" },
+]
+coefficients = { N_0 = 7000, a = 4.1, b = 0.21 }
+keywords = ["drop size distribution", "exponential distribution", "widespread"]
+
+[[formulations.joss1968_widespread_number_in_class.citations]]
+reference = "itu_r_3j_fas_9"
+note = "Section 3.1, table 1."
+notation = { dD = '\delta D' }
+
+[[formulations.joss1968_widespread_number_in_class.citations]]
+reference = "joss1968"
+
+[formulations.joss1968_thunderstorm_number_in_class]
+label = "Number of raindrops in a class of diameters, the rain of thunderstorms (Joss et al. 1968)"
+expression = "N_0 * exp(-a * R ** -b * D) * dD"
+fixed_units = true
+note = "N(D) times the width of the class, which has to be narrow. Measured at Locarno, Switzerland."
+output = { identifier = "n", kind = "RaindropNumberConcentrationInSizeClass", unit = "PER-M3", description = "Number of drops of the class per volume of air" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+  { identifier = "D", kind = "RaindropDiameter", unit = "MilliM", description = "Diameter of the drop" },
+  { identifier = "dD", kind = "RaindropSizeClassWidth", unit = "MilliM", description = "Width of the class" },
+]
+coefficients = { N_0 = 1400, a = 3.0, b = 0.21 }
+keywords = ["drop size distribution", "exponential distribution", "thunderstorm"]
+
+[[formulations.joss1968_thunderstorm_number_in_class.citations]]
+reference = "itu_r_3j_fas_9"
+note = "Section 3.1, table 1."
+notation = { dD = '\delta D' }
+
+[[formulations.joss1968_thunderstorm_number_in_class.citations]]
+reference = "joss1968"
+
+[formulations.moumouni2021_gamma_number_in_class]
+label = "Number of raindrops in a class of diameters, gamma distribution in Benin (Moumouni et al. 2021)"
+expression = "kappa * R ** alpha * (D / (d_1 * R ** beta)) ** mu * exp(-lambda_ * D / (d_1 * R ** beta)) * dD"
+fixed_units = true
+note = "Tropical rain of the West African monsoon, measured at Djougou. kappa follows from mu and lambda (equation 20), computed by nomogram with the gamma function; d_1 is the 1 mm that makes the scaled diameter a number. With the fall speed 3.78 D^0.67, the distribution gives back R within 1 % at 0.5 mm/h and 4 % at 100 mm/h, the printed exponents being rounded."
+output = { identifier = "n", kind = "RaindropNumberConcentrationInSizeClass", unit = "PER-M3", description = "Number of drops of the class per volume of air" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+  { identifier = "D", kind = "RaindropDiameter", unit = "MilliM", description = "Diameter of the drop" },
+  { identifier = "dD", kind = "RaindropSizeClassWidth", unit = "MilliM", description = "Width of the class" },
+]
+coefficients = { kappa = 167745.2, alpha = 0.374, d_1 = 1, beta = 0.136, mu = 7.05, lambda_ = 7.69 }
+keywords = ["drop size distribution", "gamma distribution", "tropical rain", "monsoon", "West Africa"]
+
+[[formulations.moumouni2021_gamma_number_in_class.citations]]
+reference = "moumouni2021"
+equation = "11, 21"
+note = "Pages 138 and 139, with the values of table 4 (p. 146) for spectra of 1 min."
+notation = { dD = '\delta D', lambda_ = '\lambda' }
+
+[formulations.moumouni2021_lognormal_number_in_class]
+label = "Number of raindrops in a class of diameters, lognormal distribution in Benin (Moumouni et al. 2021)"
+expression = "chi * R ** alpha / (sqrt(2 * pi) * D / R ** beta * ln(sigma)) * exp(-ln(D / (theta * R ** beta)) ** 2 / (2 * ln(sigma) ** 2)) * dD"
+fixed_units = true
+note = "Tropical rain of the West African monsoon, measured at Djougou. chi follows from sigma and theta (equation 24), computed by nomogram. With the fall speed 3.78 D^0.67, the distribution gives back R within 1 % at 0.5 mm/h and 4 % at 100 mm/h, the printed exponents being rounded."
+output = { identifier = "n", kind = "RaindropNumberConcentrationInSizeClass", unit = "PER-M3", description = "Number of drops of the class per volume of air" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+  { identifier = "D", kind = "RaindropDiameter", unit = "MilliM", description = "Diameter of the drop" },
+  { identifier = "dD", kind = "RaindropSizeClassWidth", unit = "MilliM", description = "Width of the class" },
+]
+coefficients = { chi = 63.65242, alpha = 0.374, beta = 0.136, sigma = 1.34, theta = 1.06 }
+keywords = ["drop size distribution", "lognormal distribution", "tropical rain", "monsoon", "West Africa"]
+
+[[formulations.moumouni2021_lognormal_number_in_class.citations]]
+reference = "moumouni2021"
+equation = "11, 25"
+note = "Pages 138 and 139, with the values of table 4 (p. 146) for spectra of 1 min."
+notation = { dD = '\delta D' }
+
+[formulations.kelkar1961_number_in_class]
+label = "Number of raindrops in a class of diameters, general rains (Kelkar 1961)"
+expression = "W_1 * R ** r * n / a(R=R) * (D / a(R=R)) ** (n - 1) * exp(-(D / a(R=R)) ** n) * dD / (pi / 6 * D ** 3)"
+calls = { a = "kelkar1961_diameter_scale" }
+fixed_units = true
+note = "The source gives n by classes of the rainfall rate, not as a function of it: it is an input. The place and the season of the measurements are in part I of the series (1959), not read."
+output = { identifier = "N_c", kind = "RaindropNumberConcentrationInSizeClass", unit = "PER-M3", description = "Number of drops of the class per volume of air" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+  { identifier = "D", kind = "RaindropDiameter", unit = "MilliM", description = "Diameter of the drop" },
+  { identifier = "n", kind = "RaindropSizeDistributionWeibullExponent", unit = "UNITLESS", description = "Exponent of the distribution: 1.93 below 0.6 mm/h, 1.70 to 1.1, 1.94 to 3.8, 4.00 to 7.3, 3.67 to 20, 3.43 to 41" },
+  { identifier = "dD", kind = "RaindropSizeClassWidth", unit = "MilliM", description = "Width of the class" },
+]
+coefficients = { W_1 = 71, r = 0.88 }
+keywords = ["drop size distribution", "Weibull distribution", "India"]
+
+[[formulations.kelkar1961_number_in_class.citations]]
+reference = "kelkar1961"
+note = "Pages 553 to 556: the total water 71 I^0.88 mm3/m3, the form of Best, a, and n in table 2. The number of drops is the water of the class over the volume of a drop."
+notation = { R = 'I', D = 'x', dD = '\delta x' }
+assumptions = ["The data of part I (1959), 'confined to general rains' (p. 553)."]
+
+[[formulations.kelkar1961_number_in_class.citations.domains]]
+bounds = { D = [0.5, 4] }
+criterion = "'the relation is satisfied for values of x greater than 0.5 mm' (p. 555), and the classes of table 1 end at 4 mm."
+
+[[formulations.kelkar1961_number_in_class.citations]]
+reference = "best1950"
+note = "The form of the distribution."
+
+[formulations.kelkar1961_diameter_scale]
+label = "Diameter scale of the size distribution, general rains (Kelkar 1961)"
+expression = "A * R ** p"
+fixed_units = true
+output = { identifier = "a", kind = "RaindropSizeDistributionDiameterScale", unit = "MilliM", description = "Diameter scale" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { A = 1.054, p = 0.176 }
+keywords = ["drop size distribution", "India"]
+
+[[formulations.kelkar1961_diameter_scale.citations]]
+reference = "kelkar1961"
+note = "Page 555."
+notation = { R = 'I' }
+
+[formulations.steiner2004_mass_weighted_mean_diameter]
+label = "Mass-weighted mean diameter of a gamma or an exponential distribution"
+expression = "(4 + mu) / Lambda"
+fixed_units = false
+output = { identifier = "D_m", kind = "RaindropMassWeightedMeanDiameter", unit = "MilliM", description = "Mass-weighted mean diameter" }
+inputs = [
+  { identifier = "Lambda", kind = "RaindropSizeDistributionSlope", unit = "PER-MilliM", description = "Slope of the distribution" },
+  { identifier = "mu", kind = "RaindropSizeDistributionShapeParameter", unit = "UNITLESS", description = "Shape parameter, 0 for an exponential distribution" },
+]
+keywords = ["drop size distribution", "mean diameter"]
+
+[[formulations.steiner2004_mass_weighted_mean_diameter.domains]]
+bounds = { mu = [-4, inf] }
+criterion = "The integral of the mass diverges for mu <= -4."
+excluded = { mu = "low" }
+
+[[formulations.steiner2004_mass_weighted_mean_diameter.citations]]
+reference = "steiner2004"
+equation = "9"
+note = "Page 1116."
+notation = { D_m = '\overline{D}_m', Lambda = '\Lambda' }
+
+[formulations.steiner2004_median_volume_diameter]
+label = "Median volume diameter of a gamma or an exponential distribution"
+expression = "(3.67 + mu) / Lambda"
+fixed_units = false
+output = { identifier = "D_0", kind = "RaindropMedianVolumeDiameter", unit = "MilliM", description = "Median volume diameter" }
+inputs = [
+  { identifier = "Lambda", kind = "RaindropSizeDistributionSlope", unit = "PER-MilliM", description = "Slope of the distribution" },
+  { identifier = "mu", kind = "RaindropSizeDistributionShapeParameter", unit = "UNITLESS", description = "Shape parameter, 0 for an exponential distribution" },
+]
+keywords = ["drop size distribution", "median diameter"]
+
+[[formulations.steiner2004_median_volume_diameter.domains]]
+bounds = { mu = [-3.67, inf] }
+criterion = "The approximation gives no diameter for mu <= -3.67."
+excluded = { mu = "low" }
+
+[[formulations.steiner2004_median_volume_diameter.citations]]
+reference = "steiner2004"
+equation = "9, 10"
+note = "Page 1116, D_0 = D_m (3.67 + mu)/(4 + mu), an approximation."
+notation = { Lambda = '\Lambda' }
+
+# --- Weather radar ----------------------------------------------------
+
+[formulations.fmh11_radar_equation]
+label = "Radar reflectivity factor from the received power (radar equation)"
+expression = "1024 * ln(2) / (pi ** 3 * c) * lamda ** 2 / (P_t * tau * G ** 2 * theta ** 2) * r ** 2 * P_r / K_2"
+fixed_units = false
+note = "For spherical drops small before the wavelength (Rayleigh), a volume uniformly filled, a Gaussian main lobe and no attenuation."
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "P_r", kind = "RadarReceivedPower", unit = "W", description = "Mean power received" },
+  { identifier = "r", kind = "RadarRange", unit = "M", description = "Range" },
+  { identifier = "P_t", kind = "RadarTransmittedPower", unit = "W", description = "Peak power transmitted" },
+  { identifier = "tau", kind = "PulseDuration", unit = "SEC", description = "Duration of the pulse" },
+  { identifier = "G", kind = "AntennaGain", unit = "UNITLESS", description = "Gain of the antenna" },
+  { identifier = "theta", kind = "AntennaBeamWidth", unit = "RAD", description = "Beam width at half power" },
+  { identifier = "lamda", kind = "Wavelength", unit = "M", description = "Wavelength" },
+  { identifier = "K_2", kind = "DielectricFactor", unit = "UNITLESS", description = "Dielectric factor, 0.93 for water and 0.2 for ice" },
+]
+constants = ["c_si2019"]
+keywords = ["radar equation", "reflectivity", "received power"]
+
+[[formulations.fmh11_radar_equation.citations]]
+reference = "fmh11_part_b"
+equation = "5-3"
+note = "Page 5-2."
+notation = { P_r = '\overline{P_r}', tau = '\tau', theta = '\theta_{3\,\mathrm{dB}}', lamda = '\lambda', K_2 = '|K|^2' }
+
+[formulations.fmh11_maximum_unambiguous_range]
+label = "Maximum unambiguous range of a pulsed radar"
+expression = "c * T_s / 2"
+fixed_units = false
+output = { identifier = "r_a", kind = "RadarMaximumUnambiguousRange", unit = "M", description = "Maximum unambiguous range" }
+inputs = [
+  { identifier = "T_s", kind = "PulseRepetitionTime", unit = "SEC", description = "Pulse repetition time" },
+]
+constants = ["c_si2019"]
+keywords = ["pulse repetition", "range folding", "Doppler dilemma"]
+
+[[formulations.fmh11_maximum_unambiguous_range.citations]]
+reference = "fmh11_part_b"
+note = "Page 2-7."
+notation = { T_s = '\mathrm{PRT}' }
+
+[formulations.fmh11_maximum_unambiguous_velocity]
+label = "Maximum unambiguous velocity of a Doppler radar (Nyquist)"
+expression = "lamda / (4 * T_s)"
+fixed_units = false
+note = "Times the maximum unambiguous range, c lambda/8: a longer range costs velocity (the Doppler dilemma)."
+output = { identifier = "v_a", kind = "RadarMaximumUnambiguousVelocity", unit = "M-PER-SEC", description = "Maximum unambiguous velocity" }
+inputs = [
+  { identifier = "lamda", kind = "Wavelength", unit = "M", description = "Wavelength" },
+  { identifier = "T_s", kind = "PulseRepetitionTime", unit = "SEC", description = "Pulse repetition time" },
+]
+keywords = ["Nyquist velocity", "aliasing", "Doppler dilemma"]
+
+[[formulations.fmh11_maximum_unambiguous_velocity.citations]]
+reference = "fmh11_part_b"
+note = "Page 2-9, printed 2 v_a/lambda = 1/(2 PRT)."
+notation = { T_s = '\mathrm{PRT}', lamda = '\lambda' }
+
+[formulations.rinehart2010_radar_beam_height]
+label = "Height of a radar beam, for an Earth of 4/3 its radius"
+expression = "sqrt(r ** 2 + (4 * R_e / 3 + H_0) ** 2 + 2 * r * (4 * R_e / 3 + H_0) * sin(phi)) - 4 * R_e / 3"
+fixed_units = true
+note = "The factor 4/3 stands for the refraction in a standard atmosphere; in a duct the beam bends more."
+output = { identifier = "H", kind = "Altitude", unit = "KiloM", description = "Altitude of the axis of the beam" }
+inputs = [
+  { identifier = "r", kind = "RadarRange", unit = "KiloM", description = "Range" },
+  { identifier = "phi", kind = "RadarElevationAngle", unit = "RAD", description = "Elevation angle of the beam" },
+  { identifier = "H_0", kind = "Altitude", unit = "KiloM", description = "Altitude of the antenna" },
+]
+coefficients = { R_e = 6374 }
+keywords = ["beam height", "4/3 Earth radius", "refraction"]
+
+[[formulations.rinehart2010_radar_beam_height.citations]]
+reference = "muller_doppler_formulas"
+note = "After Rinehart (2010)."
+notation = { phi = '\phi' }
+
+[[formulations.rinehart2010_radar_beam_height.citations]]
+reference = "rinehart2010"
+
+[formulations.fmh11_marshall_palmer_z_r]
+label = "Reflectivity factor of stratiform rain, 200 R^1.6 (after Marshall and Palmer)"
+expression = "a * R ** b"
+fixed_units = true
+note = "After the work of Marshall and Palmer (1948), whose table 1 gives 220 R^1.60."
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { a = 200, b = 1.6 }
+keywords = ["Z-R relation"]
+
+[[formulations.fmh11_marshall_palmer_z_r.citations]]
+reference = "fmh11_part_b"
+equation = "5-7"
+note = "Page 5-5."
+
+[formulations.joss1970_drizzle_z_r]
+label = "Reflectivity factor of drizzle (Joss et al. 1970)"
+expression = "a * R ** b"
+fixed_units = true
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { a = 140, b = 1.5 }
+keywords = ["Z-R relation"]
+
+[[formulations.joss1970_drizzle_z_r.citations]]
+reference = "fmh11_part_b"
+equation = "5-8"
+note = "Page 5-6."
+
+[[formulations.joss1970_drizzle_z_r.citations]]
+reference = "joss1970"
+
+[formulations.joss1970_thunderstorm_z_r]
+label = "Reflectivity factor of the rain of thunderstorms (Joss et al. 1970)"
+expression = "a * R ** b"
+fixed_units = true
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { a = 500, b = 1.5 }
+keywords = ["Z-R relation"]
+
+[[formulations.joss1970_thunderstorm_z_r.citations]]
+reference = "fmh11_part_b"
+equation = "5-9"
+note = "Page 5-6."
+
+[[formulations.joss1970_thunderstorm_z_r.citations]]
+reference = "joss1970"
+
+[formulations.fmh11_winter_stratiform_east_z_r]
+label = "Reflectivity factor of winter stratiform precipitation, east of the Continental Divide"
+expression = "a * R ** b"
+fixed_units = true
+note = "Also for orographic rain in the east of the United States."
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { a = 130, b = 2.0 }
+keywords = ["Z-R relation"]
+
+[[formulations.fmh11_winter_stratiform_east_z_r.citations]]
+reference = "fmh11_part_b"
+equation = "5-18"
+note = "Page 5-7."
+
+[formulations.fmh11_winter_stratiform_west_z_r]
+label = "Reflectivity factor of winter stratiform precipitation, west of the Continental Divide"
+expression = "a * R ** b"
+fixed_units = true
+note = "Also for orographic rain in the west of the United States."
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { a = 75, b = 2.0 }
+keywords = ["Z-R relation"]
+
+[[formulations.fmh11_winter_stratiform_west_z_r.citations]]
+reference = "fmh11_part_b"
+equation = "5-19"
+note = "Page 5-7."
+
+[formulations.fmh11_convective_z_r]
+label = "Reflectivity factor of rain, default of the WSR-88D radars, 300 R^1.4"
+expression = "a * R ** b"
+fixed_units = true
+note = "Hail raises the reflectivity: the rate is often capped, at about 53 dBZ (p. 5-7)."
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { a = 300, b = 1.4 }
+keywords = ["Z-R relation"]
+
+[[formulations.fmh11_convective_z_r.citations]]
+reference = "fmh11_part_b"
+equation = "5-16"
+note = "Page 5-6."
+
+[formulations.rosenfeld1993_tropical_z_r]
+label = "Reflectivity factor of tropical convective rain (Rosenfeld et al. 1993)"
+expression = "a * R ** b"
+fixed_units = true
+note = "For tropical convective systems, hurricanes making landfall among them."
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { a = 250, b = 1.2 }
+keywords = ["Z-R relation"]
+
+[[formulations.rosenfeld1993_tropical_z_r.citations]]
+reference = "fmh11_part_b"
+equation = "5-17"
+note = "Page 5-6."
+
+[[formulations.rosenfeld1993_tropical_z_r.citations]]
+reference = "rosenfeld1993"
+
+[formulations.fmh11_snow_z_r]
+label = "Reflectivity factor of snow, 2000 R^2"
+expression = "a * R ** b"
+fixed_units = true
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "R", kind = "SnowfallRate", unit = "MilliM-PER-HR", description = "Snowfall rate, in depth of water" },
+]
+coefficients = { a = 2000, b = 2.0 }
+keywords = ["Z-R relation", "snow"]
+
+[[formulations.fmh11_snow_z_r.citations]]
+reference = "fmh11_part_b"
+equation = "5-13"
+note = "Page 5-6."
+
+[formulations.douglas1963_wet_hail_z_r]
+label = "Reflectivity factor of hail in wet growth (Douglas 1963)"
+expression = "a * R ** b"
+fixed_units = true
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "R", kind = "PrecipitationRate", unit = "MilliM-PER-HR", description = "Rate of the hail, in depth of water" },
+]
+coefficients = { a = 84000, b = 1.29 }
+keywords = ["Z-R relation", "hail"]
+
+[[formulations.douglas1963_wet_hail_z_r.citations]]
+reference = "fmh11_part_b"
+equation = "5-14"
+note = "Page 5-6."
+
+[[formulations.douglas1963_wet_hail_z_r.citations]]
+reference = "douglas1963"
+
+[formulations.douglas1963_dry_hail_z_r]
+label = "Reflectivity factor of hail in dry growth (Douglas 1963)"
+expression = "a * R ** b"
+fixed_units = true
+output = { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" }
+inputs = [
+  { identifier = "R", kind = "PrecipitationRate", unit = "MilliM-PER-HR", description = "Rate of the hail, in depth of water" },
+]
+coefficients = { a = 22500, b = 1.17 }
+keywords = ["Z-R relation", "hail"]
+
+[[formulations.douglas1963_dry_hail_z_r.citations]]
+reference = "fmh11_part_b"
+equation = "5-15"
+note = "Page 5-6."
+
+[[formulations.douglas1963_dry_hail_z_r.citations]]
+reference = "douglas1963"
+
+[formulations.jpole_kdp_equilibrium_rainfall_rate]
+label = "Rainfall rate from the specific differential phase, S band, equilibrium drops (JPOLE)"
+expression = "a * K_DP ** b"
+fixed_units = true
+note = "From drop sizes measured in Oklahoma. The source gives a negative rate for a negative phase, which noise causes; no value here."
+output = { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" }
+inputs = [
+  { identifier = "K_DP", kind = "SpecificDifferentialPhase", unit = "DEG-PER-KiloM", description = "Specific differential phase" },
+]
+coefficients = { a = 44.0, b = 0.822 }
+keywords = ["polarimetric radar", "S band"]
+
+[[formulations.jpole_kdp_equilibrium_rainfall_rate.citations]]
+reference = "ryzhkov2003_jpole"
+note = "Table 4, relation 4, p. 14."
+notation = { K_DP = 'K_\mathrm{DP}' }
+
+[formulations.jpole_kdp_brandes_rainfall_rate]
+label = "Rainfall rate from the specific differential phase, S band, Brandes drops (JPOLE)"
+expression = "a * K_DP ** b"
+fixed_units = true
+note = "From drop sizes measured in Oklahoma. The source gives a negative rate for a negative phase, which noise causes; no value here."
+output = { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" }
+inputs = [
+  { identifier = "K_DP", kind = "SpecificDifferentialPhase", unit = "DEG-PER-KiloM", description = "Specific differential phase" },
+]
+coefficients = { a = 45.3, b = 0.786 }
+keywords = ["polarimetric radar", "S band"]
+
+[[formulations.jpole_kdp_brandes_rainfall_rate.citations]]
+reference = "ryzhkov2003_jpole"
+note = "Table 4, relation 6, p. 14."
+notation = { K_DP = 'K_\mathrm{DP}' }
+
+[formulations.jpole_z_zdr_equilibrium_rainfall_rate]
+label = "Rainfall rate from the reflectivity factor and the differential reflectivity, S band, equilibrium drops (JPOLE)"
+expression = "a * Z ** b * Z_dr ** c"
+fixed_units = true
+note = "From drop sizes measured in Oklahoma. Z_dr is the linear ratio, which the decibels of Z_DR are converted to."
+output = { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" }
+inputs = [
+  { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" },
+  { identifier = "Z_dr", kind = "DifferentialReflectivity", unit = "UNITLESS", description = "Differential reflectivity, linear" },
+]
+coefficients = { a = 0.0142, b = 0.77, c = -1.67 }
+keywords = ["polarimetric radar", "S band"]
+
+[[formulations.jpole_z_zdr_equilibrium_rainfall_rate.citations]]
+reference = "ryzhkov2003_jpole"
+note = "Table 4, relation 11, p. 14."
+notation = { Z_dr = 'Z_\mathrm{dr}' }
+
+[formulations.jpole_z_zdr_brandes_rainfall_rate]
+label = "Rainfall rate from the reflectivity factor and the differential reflectivity, S band, Brandes drops (JPOLE)"
+expression = "a * Z ** b * Z_dr ** c"
+fixed_units = true
+note = "From drop sizes measured in Oklahoma. Z_dr is the linear ratio, which the decibels of Z_DR are converted to."
+output = { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" }
+inputs = [
+  { identifier = "Z", kind = "RadarReflectivityFactor", unit = "MilliM6-PER-M3", description = "Radar reflectivity factor" },
+  { identifier = "Z_dr", kind = "DifferentialReflectivity", unit = "UNITLESS", description = "Differential reflectivity, linear" },
+]
+coefficients = { a = 0.0149, b = 0.752, c = -1.24 }
+keywords = ["polarimetric radar", "S band"]
+
+[[formulations.jpole_z_zdr_brandes_rainfall_rate.citations]]
+reference = "ryzhkov2003_jpole"
+note = "Table 4, relation 13, p. 14."
+notation = { Z_dr = 'Z_\mathrm{dr}' }
+
+# --- Attenuation of radio waves ---------------------------------------
+
+[formulations.itu_r_p838_coefficient_horizontal]
+label = "Coefficient k of the attenuation by rain, horizontal polarization (ITU-R P.838)"
+expression = "10 ** (a_1 * exp(-((log10(f) - b_1) / c_1) ** 2) + a_2 * exp(-((log10(f) - b_2) / c_2) ** 2) + a_3 * exp(-((log10(f) - b_3) / c_3) ** 2) + a_4 * exp(-((log10(f) - b_4) / c_4) ** 2) + m * log10(f) + q)"
+fixed_units = true
+output = { identifier = "k_H", kind = "RainAttenuationCoefficient", unit = "UNITLESS", description = "Coefficient k" }
+inputs = [
+  { identifier = "f", kind = "Frequency", unit = "GigaHZ", description = "Frequency" },
+]
+coefficients = { a_1 = -5.3398, b_1 = -0.10008, c_1 = 1.13098, a_2 = -0.35351, b_2 = 1.2697, c_2 = 0.454, a_3 = -0.23789, b_3 = 0.86036, c_3 = 0.15354, a_4 = -0.94158, b_4 = 0.64552, c_4 = 0.16817, m = -0.18961, q = 0.71147 }
+keywords = ["rain attenuation", "microwave", "radio propagation"]
+
+[[formulations.itu_r_p838_coefficient_horizontal.citations]]
+reference = "itu_r_p838_3"
+equation = "2"
+note = "With the coefficients of table 1."
+notation = { q = 'c_k', m = 'm_k' }
+
+[[formulations.itu_r_p838_coefficient_horizontal.citations.domains]]
+bounds = { f = [1, 1000] }
+criterion = "'in the range from 1 to 1 000 GHz' (p. 1)."
+
+[formulations.itu_r_p838_coefficient_vertical]
+label = "Coefficient k of the attenuation by rain, vertical polarization (ITU-R P.838)"
+expression = "10 ** (a_1 * exp(-((log10(f) - b_1) / c_1) ** 2) + a_2 * exp(-((log10(f) - b_2) / c_2) ** 2) + a_3 * exp(-((log10(f) - b_3) / c_3) ** 2) + a_4 * exp(-((log10(f) - b_4) / c_4) ** 2) + m * log10(f) + q)"
+fixed_units = true
+output = { identifier = "k_V", kind = "RainAttenuationCoefficient", unit = "UNITLESS", description = "Coefficient k" }
+inputs = [
+  { identifier = "f", kind = "Frequency", unit = "GigaHZ", description = "Frequency" },
+]
+coefficients = { a_1 = -3.80595, b_1 = 0.56934, c_1 = 0.81061, a_2 = -3.44965, b_2 = -0.22911, c_2 = 0.51059, a_3 = -0.39902, b_3 = 0.73042, c_3 = 0.11899, a_4 = 0.50167, b_4 = 1.07319, c_4 = 0.27195, m = -0.16398, q = 0.63297 }
+keywords = ["rain attenuation", "microwave", "radio propagation"]
+
+[[formulations.itu_r_p838_coefficient_vertical.citations]]
+reference = "itu_r_p838_3"
+equation = "2"
+note = "With the coefficients of table 2."
+notation = { q = 'c_k', m = 'm_k' }
+
+[[formulations.itu_r_p838_coefficient_vertical.citations.domains]]
+bounds = { f = [1, 1000] }
+criterion = "'in the range from 1 to 1 000 GHz' (p. 1)."
+
+[formulations.itu_r_p838_exponent_horizontal]
+label = "Exponent alpha of the attenuation by rain, horizontal polarization (ITU-R P.838)"
+expression = "a_1 * exp(-((log10(f) - b_1) / c_1) ** 2) + a_2 * exp(-((log10(f) - b_2) / c_2) ** 2) + a_3 * exp(-((log10(f) - b_3) / c_3) ** 2) + a_4 * exp(-((log10(f) - b_4) / c_4) ** 2) + a_5 * exp(-((log10(f) - b_5) / c_5) ** 2) + m * log10(f) + q"
+fixed_units = true
+output = { identifier = "alpha_H", kind = "RainAttenuationExponent", unit = "UNITLESS", description = "Exponent alpha" }
+inputs = [
+  { identifier = "f", kind = "Frequency", unit = "GigaHZ", description = "Frequency" },
+]
+coefficients = { a_1 = -0.14318, b_1 = 1.82442, c_1 = -0.55187, a_2 = 0.29591, b_2 = 0.77564, c_2 = 0.19822, a_3 = 0.32177, b_3 = 0.63773, c_3 = 0.13164, a_4 = -5.3761, b_4 = -0.9623, c_4 = 1.47828, a_5 = 16.1721, b_5 = -3.2998, c_5 = 3.4399, m = 0.67849, q = -1.95537 }
+keywords = ["rain attenuation", "microwave", "radio propagation"]
+
+[[formulations.itu_r_p838_exponent_horizontal.citations]]
+reference = "itu_r_p838_3"
+equation = "3"
+note = "With the coefficients of table 3."
+notation = { q = 'c_\alpha', m = 'm_\alpha' }
+
+[[formulations.itu_r_p838_exponent_horizontal.citations.domains]]
+bounds = { f = [1, 1000] }
+criterion = "'in the range from 1 to 1 000 GHz' (p. 1)."
+
+[formulations.itu_r_p838_exponent_vertical]
+label = "Exponent alpha of the attenuation by rain, vertical polarization (ITU-R P.838)"
+expression = "a_1 * exp(-((log10(f) - b_1) / c_1) ** 2) + a_2 * exp(-((log10(f) - b_2) / c_2) ** 2) + a_3 * exp(-((log10(f) - b_3) / c_3) ** 2) + a_4 * exp(-((log10(f) - b_4) / c_4) ** 2) + a_5 * exp(-((log10(f) - b_5) / c_5) ** 2) + m * log10(f) + q"
+fixed_units = true
+output = { identifier = "alpha_V", kind = "RainAttenuationExponent", unit = "UNITLESS", description = "Exponent alpha" }
+inputs = [
+  { identifier = "f", kind = "Frequency", unit = "GigaHZ", description = "Frequency" },
+]
+coefficients = { a_1 = -0.07771, b_1 = 2.3384, c_1 = -0.76284, a_2 = 0.56727, b_2 = 0.95545, c_2 = 0.54039, a_3 = -0.20238, b_3 = 1.1452, c_3 = 0.26809, a_4 = -48.2991, b_4 = 0.791669, c_4 = 0.116226, a_5 = 48.5833, b_5 = 0.791459, c_5 = 0.116479, m = -0.053739, q = 0.83433 }
+keywords = ["rain attenuation", "microwave", "radio propagation"]
+
+[[formulations.itu_r_p838_exponent_vertical.citations]]
+reference = "itu_r_p838_3"
+equation = "3"
+note = "With the coefficients of table 4."
+notation = { q = 'c_\alpha', m = 'm_\alpha' }
+
+[[formulations.itu_r_p838_exponent_vertical.citations.domains]]
+bounds = { f = [1, 1000] }
+criterion = "'in the range from 1 to 1 000 GHz' (p. 1)."
+
+[formulations.itu_r_p838_coefficient]
+label = "Coefficient k of the attenuation by rain, any linear or circular polarization (ITU-R P.838)"
+expression = "(k_H + k_V + (k_H - k_V) * cos(theta) ** 2 * cos(2 * tau)) / 2"
+fixed_units = false
+output = { identifier = "k", kind = "RainAttenuationCoefficient", unit = "UNITLESS", description = "Coefficient k" }
+inputs = [
+  { identifier = "k_H", kind = "RainAttenuationCoefficient", unit = "UNITLESS", description = "Coefficient, horizontal polarization" },
+  { identifier = "k_V", kind = "RainAttenuationCoefficient", unit = "UNITLESS", description = "Coefficient, vertical polarization" },
+  { identifier = "theta", kind = "RadioPathElevationAngle", unit = "RAD", description = "Elevation angle of the path" },
+  { identifier = "tau", kind = "PolarizationTiltAngle", unit = "RAD", description = "Tilt angle of the polarization" },
+]
+keywords = ["rain attenuation", "polarization"]
+
+[[formulations.itu_r_p838_coefficient.citations]]
+reference = "itu_r_p838_3"
+equation = "4"
+notation = { theta = '\theta', tau = '\tau' }
+
+[formulations.itu_r_p838_exponent]
+label = "Exponent alpha of the attenuation by rain, any linear or circular polarization (ITU-R P.838)"
+expression = "(k_H * alpha_H + k_V * alpha_V + (k_H * alpha_H - k_V * alpha_V) * cos(theta) ** 2 * cos(2 * tau)) / (k_H + k_V + (k_H - k_V) * cos(theta) ** 2 * cos(2 * tau))"
+fixed_units = false
+output = { identifier = "alpha", kind = "RainAttenuationExponent", unit = "UNITLESS", description = "Exponent alpha" }
+inputs = [
+  { identifier = "k_H", kind = "RainAttenuationCoefficient", unit = "UNITLESS", description = "Coefficient, horizontal polarization" },
+  { identifier = "k_V", kind = "RainAttenuationCoefficient", unit = "UNITLESS", description = "Coefficient, vertical polarization" },
+  { identifier = "alpha_H", kind = "RainAttenuationExponent", unit = "UNITLESS", description = "Exponent, horizontal polarization" },
+  { identifier = "alpha_V", kind = "RainAttenuationExponent", unit = "UNITLESS", description = "Exponent, vertical polarization" },
+  { identifier = "theta", kind = "RadioPathElevationAngle", unit = "RAD", description = "Elevation angle of the path" },
+  { identifier = "tau", kind = "PolarizationTiltAngle", unit = "RAD", description = "Tilt angle of the polarization" },
+]
+keywords = ["rain attenuation", "polarization"]
+
+[[formulations.itu_r_p838_exponent.citations]]
+reference = "itu_r_p838_3"
+equation = "5"
+note = "With k of equation 4 in the denominator."
+notation = { theta = '\theta', tau = '\tau', alpha_H = '\alpha_H', alpha_V = '\alpha_V' }
+
+[formulations.itu_r_p838_specific_attenuation]
+label = "Specific attenuation by rain from its coefficients (ITU-R P.838)"
+expression = "k * R ** alpha"
+fixed_units = true
+output = { identifier = "gamma", kind = "SpecificAttenuationByRain", unit = "DeciB-PER-KiloM", description = "Specific attenuation" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+  { identifier = "k", kind = "RainAttenuationCoefficient", unit = "UNITLESS", description = "Coefficient k" },
+  { identifier = "alpha", kind = "RainAttenuationExponent", unit = "UNITLESS", description = "Exponent alpha" },
+]
+keywords = ["rain attenuation", "microwave", "radio propagation"]
+
+[[formulations.itu_r_p838_specific_attenuation.citations]]
+reference = "itu_r_p838_3"
+equation = "1"
+notation = { gamma = '\gamma_R', alpha = '\alpha' }
+
+[formulations.itu_r_p838_specific_attenuation_horizontal]
+label = "Specific attenuation by rain, horizontal polarization (ITU-R P.838)"
+expression = "k(f=f) * R ** alpha(f=f)"
+calls = { k = "itu_r_p838_coefficient_horizontal", alpha = "itu_r_p838_exponent_horizontal" }
+fixed_units = true
+output = { identifier = "gamma", kind = "SpecificAttenuationByRain", unit = "DeciB-PER-KiloM", description = "Specific attenuation" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+  { identifier = "f", kind = "Frequency", unit = "GigaHZ", description = "Frequency" },
+]
+keywords = ["rain attenuation", "microwave", "radio propagation"]
+
+[[formulations.itu_r_p838_specific_attenuation_horizontal.citations]]
+reference = "itu_r_p838_3"
+equation = "1, 2, 3"
+note = "With the polarization alone: equations 4 and 5 give it for an inclined path."
+notation = { gamma = '\gamma_R' }
+
+[formulations.itu_r_p838_specific_attenuation_vertical]
+label = "Specific attenuation by rain, vertical polarization (ITU-R P.838)"
+expression = "k(f=f) * R ** alpha(f=f)"
+calls = { k = "itu_r_p838_coefficient_vertical", alpha = "itu_r_p838_exponent_vertical" }
+fixed_units = true
+output = { identifier = "gamma", kind = "SpecificAttenuationByRain", unit = "DeciB-PER-KiloM", description = "Specific attenuation" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+  { identifier = "f", kind = "Frequency", unit = "GigaHZ", description = "Frequency" },
+]
+keywords = ["rain attenuation", "microwave", "radio propagation"]
+
+[[formulations.itu_r_p838_specific_attenuation_vertical.citations]]
+reference = "itu_r_p838_3"
+equation = "1, 2, 3"
+note = "With the polarization alone: equations 4 and 5 give it for an inclined path."
+notation = { gamma = '\gamma_R' }
+
+# --- Start of the rain, and its energy --------------------------------
+
+[formulations.khairoutdinov_kogan2000_autoconversion_rate]
+label = "Rate at which cloud droplets turn into rain (Khairoutdinov and Kogan 2000)"
+expression = "a * q_l ** b * N_c ** -c"
+fixed_units = true
+note = "Fitted on simulations of marine stratocumulus with drizzle."
+output = { identifier = "S_aut", kind = "AutoconversionRate", unit = "PER-SEC", description = "Autoconversion rate" }
+inputs = [
+  { identifier = "q_l", kind = "MassFractionOfCloudLiquidWater", unit = "KiloGM-PER-KiloGM", description = "Cloud liquid water, per mass of air" },
+  { identifier = "N_c", kind = "CloudDropletNumberConcentration", unit = "PER-CentiM3", description = "Number of cloud droplets per volume of air" },
+]
+coefficients = { a = 1350, b = 2.47, c = 1.79 }
+keywords = ["autoconversion", "drizzle", "cloud microphysics", "IFS"]
+
+[[formulations.khairoutdinov_kogan2000_autoconversion_rate.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "7.50"
+note = "Page 134, without the factor F_aut = 1.5 by which the IFS multiplies it for the variations within a grid box; it takes 50 droplets per cm3 over the ocean and 300 over land."
+notation = { S_aut = 'S_\mathrm{aut}' }
+
+[[formulations.khairoutdinov_kogan2000_autoconversion_rate.citations]]
+reference = "khairoutdinov_kogan2000"
+equation = "29"
+note = "Page 234."
+assumptions = ["Developed and tested for stratocumulus of middle latitudes and of the extratropics, over upwelling off the west coasts of continents: 'it may not be valid to extrapolate its use to other cloud types and conditions' (p. 243)."]
+
+[formulations.khairoutdinov_kogan2000_accretion_rate]
+label = "Rate at which raindrops collect cloud water (Khairoutdinov and Kogan 2000)"
+expression = "a * (q_l * q_r) ** b"
+fixed_units = true
+note = "Fitted on simulations of marine stratocumulus with drizzle."
+output = { identifier = "S_acc", kind = "AccretionRate", unit = "PER-SEC", description = "Accretion rate" }
+inputs = [
+  { identifier = "q_l", kind = "MassFractionOfCloudLiquidWater", unit = "KiloGM-PER-KiloGM", description = "Cloud liquid water, per mass of air" },
+  { identifier = "q_r", kind = "MassFractionOfRain", unit = "KiloGM-PER-KiloGM", description = "Rain water, per mass of air" },
+]
+coefficients = { a = 67, b = 1.15 }
+keywords = ["accretion", "collection", "cloud microphysics", "IFS"]
+
+[[formulations.khairoutdinov_kogan2000_accretion_rate.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "7.51"
+note = "Page 134, without the factor F_acc = 3 by which the IFS multiplies it for the variations within a grid box."
+notation = { S_acc = 'S_\mathrm{acc}' }
+
+[[formulations.khairoutdinov_kogan2000_accretion_rate.citations]]
+reference = "khairoutdinov_kogan2000"
+equation = "33"
+note = "Page 235."
+assumptions = ["Developed and tested for stratocumulus of middle latitudes and of the extratropics, over upwelling off the west coasts of continents: 'it may not be valid to extrapolate its use to other cloud types and conditions' (p. 243)."]
+
+[formulations.kessler1995_autoconversion_rate]
+label = "Rate at which cloud water turns into rain above a threshold (Kessler)"
+expression = "piecewise((0, m <= a), (k_1 * (m - a), m > a))"
+fixed_units = false
+note = "The author presents the threshold and the coefficient as parameters to vary, not as measured values."
+output = { identifier = "S_aut", kind = "AutoconversionRatePerVolume", unit = "KiloGM-PER-M3-SEC", description = "Autoconversion rate" }
+inputs = [
+  { identifier = "m", kind = "CloudLiquidWaterContent", unit = "KiloGM-PER-M3", description = "Cloud liquid water, per volume of air" },
+  { identifier = "a", kind = "CloudLiquidWaterContentThresholdForRain", unit = "KiloGM-PER-M3", description = "Threshold, often 0.5 to 1 g/m3" },
+  { identifier = "k_1", kind = "AutoconversionRateCoefficient", unit = "PER-SEC", description = "Rate coefficient, often 1e-3 or 1e-4 s-1" },
+]
+keywords = ["autoconversion", "cloud microphysics", "Kessler scheme"]
+
+[[formulations.kessler1995_autoconversion_rate.citations]]
+reference = "kessler1995"
+equation = "9"
+note = "Pages 121 and 122."
+
+[formulations.kessler1995_accretion_rate]
+label = "Rate at which raindrops collect cloud water (Kessler)"
+expression = "b * E * 8e6 ** (1 / 8) * m * M ** (7 / 8)"
+fixed_units = true
+note = "For the distribution of Marshall and Palmer, with their N_0 of 8e6 m-4, which the source leaves open and which the number in front of the formula contains, and air near the ground; higher, the source multiplies it by exp(k z/2), with k about 1e-4 m-1."
+output = { identifier = "S_acc", kind = "AccretionRatePerVolume", unit = "GM-PER-M3-SEC", description = "Accretion rate" }
+inputs = [
+  { identifier = "m", kind = "CloudLiquidWaterContent", unit = "GM-PER-M3", description = "Cloud liquid water, per volume of air" },
+  { identifier = "M", kind = "RainWaterContent", unit = "GM-PER-M3", description = "Rain water, per volume of air" },
+  { identifier = "E", kind = "CollectionEfficiency", unit = "UNITLESS", description = "Collection efficiency" },
+]
+coefficients = { b = 0.000696 }
+keywords = ["accretion", "collection", "cloud microphysics", "Kessler scheme"]
+
+[[formulations.kessler1995_accretion_rate.citations]]
+reference = "kessler1995"
+equation = "12"
+note = "Page 123."
+
+[formulations.kessler1995_rain_fall_speed]
+label = "Fall speed of the rain, that of the drop of median volume (Kessler)"
+expression = "v_0 * 8e6 ** (-1 / 8) * M ** (1 / 8)"
+fixed_units = true
+note = "For the distribution of Marshall and Palmer, with their N_0 of 8e6 m-4, which the source leaves open and which the number in front of the formula contains, and air near the ground; higher, the source multiplies it by exp(k z/2), with k about 1e-4 m-1."
+output = { identifier = "V", kind = "RainFallSpeed", unit = "M-PER-SEC", description = "Fall speed" }
+inputs = [
+  { identifier = "M", kind = "RainWaterContent", unit = "GM-PER-M3", description = "Rain water, per volume of air" },
+]
+coefficients = { v_0 = 38.3 }
+keywords = ["terminal velocity", "sedimentation", "Kessler scheme"]
+
+[[formulations.kessler1995_rain_fall_speed.citations]]
+reference = "kessler1995"
+equation = "14"
+note = "Page 124, where the speed is negative, downward."
+
+[formulations.rusle2_unit_kinetic_energy_of_rain]
+label = "Unit kinetic energy of rain (RUSLE2)"
+expression = "e_m * (1 - a * exp(-b * R))"
+fixed_units = true
+note = "Times the rainfall rate, the power per area. For soil erosion."
+output = { identifier = "e", kind = "UnitKineticEnergyOfRain", unit = "MegaJ-PER-HA-MilliM", description = "Kinetic energy per area and depth of water" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { e_m = 0.29, a = 0.72, b = 0.082 }
+keywords = ["rain erosivity", "soil erosion", "kinetic energy"]
+
+[[formulations.rusle2_unit_kinetic_energy_of_rain.citations]]
+reference = "usda2013_rusle2"
+equation = "3.14"
+note = "Page 45."
+notation = { R = 'i' }

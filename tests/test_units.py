@@ -37,6 +37,10 @@ def test_adding_two_temperature_points_is_refused() -> None:
         ("K", False),
         ("delta_degC", False),
         ("hPa", False),
+        # 0 dB is a ratio of 1 and 0 dBZ is 1 mm6/m3; 0 dB/km is nothing.
+        ("dB", True),
+        ("dBZ", True),
+        ("dB/km", False),
     ],
 )
 def test_is_offset_unit(unit: str, offset: bool) -> None:
@@ -94,3 +98,16 @@ def test_pint_does_not_tell_kelvin_points_from_differences() -> None:
 
 def test_scale_types() -> None:
     assert {s.value for s in ScaleType} == {"ratio", "interval"}
+
+
+def test_a_reflectivity_factor_of_metpy_is_read() -> None:
+    # MetPy defines dBz so in its own registry, with the option by which pint
+    # converts dB/km to a wrong value; nomogram's registry refuses that.
+    other = pint.UnitRegistry(autoconvert_offset_to_baseunit=True)
+    other.define("dBz = 1e-18 m^3; logbase: 10; logfactor: 10 = dBZ")
+    found = convert(other.Quantity(40, "dBZ"), "mm^6/m^3")
+    assert found.magnitude == pytest.approx(1e4)
+    assert convert(found, "dBZ").magnitude == pytest.approx(40)
+    assert convert(other.Quantity(0.7, "dB/km"), "dB/km").magnitude == 0.7
+    with pytest.raises(pint.DimensionalityError):
+        convert(Q_(0.7, "dB/km"), "1/km")
