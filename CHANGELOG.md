@@ -138,6 +138,8 @@ and this project adheres to
   of a radar target; the vertically integrated liquid of a layer.
 - The Earth rotation angle and the Greenwich mean sidereal time, and the
   zenith hydrostatic delay of radio waves, of the IERS Conventions (2010).
+- The roughness Reynolds numbers for heat and humidity of the LKB model of
+  the sea surface (Liu, Katsaros and Businger 1979).
 - Logarithmic units: a reflectivity factor is taken and written in dBZ as
   well as in mm6/m3, a differential reflectivity in dB as well as a ratio;
   attenuations are in dB/km. `ureg` knows `dBZ`, defined as in MetPy.

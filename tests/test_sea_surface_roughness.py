@@ -246,3 +246,36 @@ def test_the_background_roughness_of_the_wave_model() -> None:
         u_s=Q_(0.5, "m/s"),
     )
     assert float(z_b) == pytest.approx(0.0065 * 0.25 / g_n, rel=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("r_r", "r_t", "r_q"),
+    [
+        (5.820, 0.2705, 0.4226),
+        (5.282, 0.2986, 0.4598),
+        (5.859, 0.2686, 0.4201),
+        (5.481, 0.2875, 0.4452),
+        (0.1279, 0.2036, 0.3306),
+        (0.1119, 0.1799, 0.2962),
+        (25.96, 3.824e-2, 7.315e-2),
+        (25.59, 3.904e-2, 7.449e-2),
+        (5.246, 0.3007, 0.4625),
+        (5.956, 0.2642, 0.4142),
+    ],
+)
+def test_the_table_of_the_lkb_model(r_r: float, r_t: float, r_q: float) -> None:
+    # The test calculations of Liu and Blanc (1984), p. 13 and 14.
+    for scalar, expected in (("heat", r_t), ("humidity", r_q)):
+        key = f"liu1979_roughness_reynolds_number_{scalar}"
+        assert float(evaluate(key, R_r=Q_(r_r, ""))) == pytest.approx(
+            expected, rel=2e-3
+        )
+
+
+def test_the_table_of_the_lkb_model_ends_at_1000() -> None:
+    formula = CATALOG.formulations["liu1979_roughness_reynolds_number_heat"]
+    assert math.isnan(formula.evaluate(R_r=Q_(1001.0, "")).magnitude)
+    edges = np.array([0.11, 0.825, 3.0, 10.0, 30.0, 100.0, 300.0])
+    at = formula.evaluate(R_r=Q_(edges, "")).magnitude
+    beyond = formula.evaluate(R_r=Q_(edges * (1 + 1e-9), "")).magnitude
+    np.testing.assert_allclose(beyond, at, rtol=0.03)
