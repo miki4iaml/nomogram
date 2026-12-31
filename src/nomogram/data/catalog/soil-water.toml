@@ -39,7 +39,7 @@ title = "Rainfall-Runoff Processes"
 container = "Utah State University"
 url = "https://hydrology.usu.edu/rrp/"
 status = "verified"
-note = "Pages 5:8 to 5:24 (infiltration) and 6:2 to 6:8 (TOPMODEL, after Beven et al. 1995) read; a workbook."
+note = "Pages 5:9 to 5:31 (infiltration) and 6:2 to 6:8 (TOPMODEL, after Beven et al. 1995) read; a workbook."
 
 # --- Quantity kinds ---------------------------------------------------
 
@@ -297,7 +297,7 @@ keywords = ["isotropy", "anisotropy"]
 [assumptions.no_retention_hysteresis]
 label = "One retention curve, without hysteresis"
 category = "approximation"
-definition = "The soil holds the same water at a given suction, and conducts it as well, whether it is drying or wetting."
+definition = "The soil holds the same water at a given suction, and conducts it as well at a given suction or water content, whether it is drying or wetting."
 sources = [{ reference = "brooks_corey1964", section = "p. 2, which describes the hysteresis" }]
 keywords = ["hysteresis", "drainage", "imbibition", "wetting", "drying"]
 
@@ -305,7 +305,7 @@ keywords = ["hysteresis", "drainage", "imbibition", "wetting", "drying"]
 label = "Sharp wetting front"
 category = "idealization"
 definition = "The infiltrated water saturates the soil down to a front, below which the water content is still the initial one, the same at all depths."
-sources = [{ reference = "tarboton2003", section = "p. 5:8" }]
+sources = [{ reference = "tarboton2003", section = "p. 5:9" }]
 keywords = ["Green-Ampt", "piston flow"]
 
 [assumptions.negligible_ponding_depth]
@@ -313,7 +313,7 @@ label = "Negligible depth of ponded water"
 category = "approximation"
 definition = "The water that stands on the ground is too shallow to push that of the soil down."
 sources = [
-  { reference = "tarboton2003", section = "p. 5:8" },
+  { reference = "tarboton2003", section = "p. 5:9" },
   { reference = "rossman_huber2016", section = "p. 105" },
 ]
 keywords = ["ponding", "infiltration"]
@@ -370,6 +370,7 @@ note = "Page 4."
 notation = { h = 'P_c', h_b = 'P_b', lam = '\lambda' }
 assumptions = [
   { text = "The theory is expected to be valid for isotropic media only (p. 4).", names = ["isotropic_porous_medium"] },
+  "Curved interfaces separate the water from the air, which is not always so below the field capacity or between clay platelets (p. 2).",
   "The curve is that of the drainage; the theory may hold for it only (p. 4).",
   "The porous matrix keeps its geometry as it dries (p. 4).",
 ]
@@ -401,7 +402,7 @@ criterion = "A soil holds no more water than when saturated."
 [[formulations.clapp_hornberger1978_suction.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
 equation = "8.88"
-note = "Page 185, for the matric potential, which is negative: psi = -h. For a loam, b = 6.04, h_s = 0.338 m and theta_s = 0.472."
+note = "Pages 185 and 186, for the matric potential, which is negative: psi = -h. For a loam, b = 6.04, h_s = 0.338 m and theta_s = 0.472."
 notation = { h = '-\psi', h_s = '-\psi_\mathrm{sat}', theta_s = '\theta_\mathrm{sat}' }
 
 [formulations.van_genuchten1980_retention]
@@ -430,8 +431,8 @@ excluded = { n = "low" }
 [[formulations.van_genuchten1980_retention.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
 equation = "8.90"
-note = "Page 186, with the parameters of six textures in tables 8.7 and 8.8. The field capacity is the water content at -0.10 bar, the permanent wilting point that at -15 bar."
-notation = { theta_s = '\theta_\mathrm{sat}', theta_r = '\theta_\mathrm{res}' }
+note = "Page 186, where h is called the pressure head and taken positive, with the parameters of six textures in tables 8.7 and 8.8. The field capacity is the water content at -0.10 bar, the permanent wilting point that at -15 bar."
+notation = { theta_s = '\theta_\mathrm{sat}' }
 
 # --- Conductivity and diffusivity -------------------------------------
 
@@ -459,6 +460,7 @@ note = "Page 4."
 notation = { lam = '\lambda' }
 assumptions = [
   { text = "The theory is expected to be valid for isotropic media only (p. 4).", names = ["isotropic_porous_medium"] },
+  "Curved interfaces separate the water from the air, which is not always so below the field capacity or between clay platelets (p. 2).",
   "The permeability follows the analysis of Burdine (p. 3), and is zero at the residual saturation, close to which it may be inaccurate (p. 4).",
   "The theory may hold for the drainage only (p. 4).",
 ]
@@ -486,6 +488,7 @@ note = "Page 4."
 notation = { lam = '\lambda' }
 assumptions = [
   { text = "The theory is expected to be valid for isotropic media only (p. 4).", names = ["isotropic_porous_medium"] },
+  "Curved interfaces separate the water from the air, which is not always so below the field capacity or between clay platelets (p. 2).",
   "The permeability follows the analysis of Burdine (p. 3), and is largest at the residual saturation (p. 4).",
   "The theory may hold for the drainage only (p. 4).",
 ]
@@ -499,6 +502,9 @@ output = { identifier = "K_rw", kind = "RelativePermeabilityToWater", unit = "UN
 inputs = [
   { identifier = "S_e", kind = "EffectiveSaturation", unit = "UNITLESS", description = "Effective saturation" },
 ]
+assumptions = [
+  { text = "One permeability stands for all the directions.", names = ["isotropic_porous_medium"], status = "deduced" },
+]
 keywords = ["Burdine", "consolidated rock", "petroleum"]
 
 [[formulations.corey_relative_permeability_to_water.citations]]
@@ -506,7 +512,6 @@ reference = "brooks_corey1964"
 equation = "8"
 note = "Page 3, after Corey (1954). Found on many samples of consolidated rock; for unconsolidated sands, exponents of 3.5 and 3.0 are quoted."
 assumptions = [
-  { text = "The theory is expected to be valid for isotropic media only (p. 4).", names = ["isotropic_porous_medium"] },
   "In theory, valid for one distribution of the pore sizes only (p. 3).",
 ]
 
@@ -588,7 +593,7 @@ excluded = { n = "low" }
 [[formulations.van_genuchten1980_conductivity.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
 equation = "8.89"
-note = "Page 186, with the parameters of six textures in table 8.7, where l is from -2.342 to 2.500."
+note = "Page 186, where h is called the pressure head and taken positive, with the parameters of six textures in table 8.7, where l is from -2.342 to 2.500."
 notation = { K = '\gamma', K_s = '\gamma_\mathrm{sat}' }
 
 [formulations.ecmwf_cy50r1_soil_water_flux]
@@ -603,6 +608,10 @@ inputs = [
   { identifier = "D", kind = "SoilWaterDiffusivity", unit = "M2-PER-SEC", description = "Diffusivity of the water in the soil" },
   { identifier = "dtheta_dz", kind = "SoilWaterContentGradient", unit = "PER-M", description = "Gradient of the water content, z downward" },
 ]
+assumptions = [
+  { text = "The suction depends on the water content only.", names = ["no_retention_hysteresis"], status = "deduced" },
+  { text = "The soil is the same above and below: the water content jumps between two different soils, while the suction does not.", status = "deduced" },
+]
 keywords = ["Darcy", "Richards equation", "drainage"]
 
 [[formulations.ecmwf_cy50r1_soil_water_flux.citations]]
@@ -610,6 +619,9 @@ reference = "ecmwf_ifs_cy50r1_part4"
 equation = "8.81"
 note = "Page 183."
 notation = { K = '\gamma', D = '\lambda', dtheta_dz = '\frac{\partial\theta}{\partial z}', rho_w = '\rho_\mathrm{w}' }
+assumptions = [
+  "The soil is unsaturated (p. 183).",
+]
 
 # --- Infiltration of the rain -----------------------------------------
 
@@ -626,10 +638,14 @@ inputs = [
 ]
 keywords = ["Horton", "infiltration excess", "SWMM"]
 
+[[formulations.horton_infiltration_capacity.domains]]
+at_least = { f_0 = "f_c" }
+criterion = "The capacity falls with time: its value at the start is the largest."
+
 [[formulations.horton_infiltration_capacity.citations]]
 reference = "rossman_huber2016"
 equation = "4-1"
-note = "Page 88, after Horton (1933, 1940)."
+note = "Page 88, after Horton (1933, 1940); the final capacity is written with the sign of infinity."
 notation = { f = 'f_p', k = 'k_d' }
 assumptions = [
   { text = "The rainfall intensity always exceeds the infiltration capacity (p. 88).", names = ["water_supply_exceeds_infiltration_capacity"] },
@@ -639,7 +655,7 @@ assumptions = [
 [[formulations.horton_infiltration_capacity.citations]]
 reference = "tarboton2003"
 equation = "50"
-note = "Page 5:13. It follows from the equation of Richards with a conductivity and a diffusivity that do not depend on the water content."
+note = "Page 5:14. It follows from the equation of Richards with a conductivity and a diffusivity that do not depend on the water content."
 notation = { f = 'f_c', f_c = 'f_1' }
 
 [formulations.horton_cumulative_infiltration]
@@ -661,11 +677,15 @@ bounds = { k = [0, inf] }
 criterion = "The formula divides by the decay rate."
 excluded = { k = "low" }
 
+[[formulations.horton_cumulative_infiltration.domains]]
+at_least = { f_0 = "f_c" }
+criterion = "The capacity falls with time: its value at the start is the largest."
+
 [[formulations.horton_cumulative_infiltration.citations]]
 reference = "rossman_huber2016"
 equation = "4-3"
-note = "Page 90."
-notation = { k = 'k_d' }
+note = "Page 90, where t is an equivalent time; the final capacity is written with the sign of infinity."
+notation = { k = 'k_d', t = 't_p' }
 assumptions = [
   { text = "The rainfall intensity always exceeds the infiltration capacity (p. 88).", names = ["water_supply_exceeds_infiltration_capacity"] },
 ]
@@ -673,8 +693,11 @@ assumptions = [
 [[formulations.horton_cumulative_infiltration.citations]]
 reference = "tarboton2003"
 equation = "52"
-note = "Page 5:13."
+note = "Page 5:14."
 notation = { f_c = 'f_1' }
+assumptions = [
+  { text = "The water is supplied without limit (p. 5:14).", names = ["water_supply_exceeds_infiltration_capacity"] },
+]
 
 [formulations.green_ampt_infiltration_capacity]
 label = "Infiltration capacity, model of Green and Ampt"
@@ -702,14 +725,18 @@ note = "Page 105. Applies only once the surface is saturated."
 notation = { f = 'f_p', h_f = '\psi_s', dtheta = '\theta_d' }
 assumptions = [
   { text = "The depth of ponded water is small beside the other depths (p. 105).", names = ["negligible_ponding_depth"] },
-  { text = "A saturated layer goes down from the surface (p. 105).", names = ["sharp_wetting_front"] },
+  { text = "A saturated layer goes down from the surface, the soil below keeping its initial water content (p. 104).", names = ["sharp_wetting_front"] },
 ]
 
 [[formulations.green_ampt_infiltration_capacity.citations]]
 reference = "tarboton2003"
 equation = "42"
-note = "Page 5:10."
+note = "Page 5:11."
 notation = { f = 'f_c', K_s = 'K_\mathrm{sat}', h_f = '|\psi_f|', dtheta = '\Delta\theta' }
+assumptions = [
+  { text = "The effect of the depth of ponding is neglected (p. 5:9).", names = ["negligible_ponding_depth"] },
+  { text = "The wetting front is a sharp interface between the saturated soil and the soil at its initial water content, the same at all depths (p. 5:9).", names = ["sharp_wetting_front"] },
+]
 
 [formulations.green_ampt_infiltration_at_ponding]
 label = "Cumulative infiltration at ponding, model of Green and Ampt"
@@ -736,14 +763,18 @@ note = "Page 105."
 notation = { F_p = 'F_s', w = 'i', h_f = '\psi_s', dtheta = '\theta_d' }
 assumptions = [
   { text = "The depth of ponded water is small beside the other depths (p. 105).", names = ["negligible_ponding_depth"] },
-  { text = "A saturated layer goes down from the surface (p. 105).", names = ["sharp_wetting_front"] },
+  { text = "A saturated layer goes down from the surface, the soil below keeping its initial water content (p. 104).", names = ["sharp_wetting_front"] },
 ]
 
 [[formulations.green_ampt_infiltration_at_ponding.citations]]
 reference = "tarboton2003"
 equation = "45"
-note = "Page 5:10."
+note = "Page 5:11."
 notation = { K_s = 'K_\mathrm{sat}', h_f = '|\psi_f|', dtheta = '\Delta\theta' }
+assumptions = [
+  { text = "The effect of the depth of ponding is neglected (p. 5:9).", names = ["negligible_ponding_depth"] },
+  { text = "The wetting front is a sharp interface between the saturated soil and the soil at its initial water content, the same at all depths (p. 5:9).", names = ["sharp_wetting_front"] },
+]
 
 [formulations.time_to_ponding]
 label = "Time to ponding under a constant rain"
@@ -760,9 +791,9 @@ keywords = ["Green-Ampt", "Horton", "Philip", "ponding"]
 [[formulations.time_to_ponding.citations]]
 reference = "tarboton2003"
 equation = "46"
-note = "Page 5:10, for the model of Green and Ampt; equations 55 and 63 for those of Horton and of Philip."
+note = "Page 5:11, for the model of Green and Ampt; equations 55 and 63 for those of Horton and of Philip."
 assumptions = [
-  "The rain is constant from its beginning to ponding (p. 5:10).",
+  "The rain is constant from its beginning to ponding (p. 5:11).",
 ]
 
 [formulations.green_ampt_cumulative_infiltration]
@@ -785,12 +816,12 @@ criterion = "Water enters the soil; the equation has another root, below zero."
 [[formulations.green_ampt_cumulative_infiltration.citations]]
 reference = "tarboton2003"
 equation = "49"
-note = "Page 5:12, with nothing infiltrated at the start (t_s = 0, F_s = 0). Equation 4-31 of Rossman and Huber (2016, p. 106) is printed without the time t; their equation 4-32, over a time step, has it."
+note = "Page 5:13, with nothing infiltrated at the start (t_s = 0, F_s = 0). Equation 4-31 of Rossman and Huber (2016, p. 106) is printed without the time t; their equation 4-32, over a time step, has it."
 notation = { K_s = 'K_\mathrm{sat}', h_f = '|\psi_f|', dtheta = '\Delta\theta' }
 assumptions = [
-  { text = "The water is supplied without limit (p. 5:8).", names = ["water_supply_exceeds_infiltration_capacity"] },
-  { text = "The effect of the depth of ponding is neglected (p. 5:8).", names = ["negligible_ponding_depth"] },
-  { text = "The wetting front is a sharp interface between the saturated soil and the soil at its initial water content, the same at all depths (p. 5:8).", names = ["sharp_wetting_front"] },
+  { text = "The water is supplied without limit (p. 5:9).", names = ["water_supply_exceeds_infiltration_capacity"] },
+  { text = "The effect of the depth of ponding is neglected (p. 5:9).", names = ["negligible_ponding_depth"] },
+  { text = "The wetting front is a sharp interface between the saturated soil and the soil at its initial water content, the same at all depths (p. 5:9).", names = ["sharp_wetting_front"] },
 ]
 
 [formulations.green_ampt_infiltration_under_ponding]
@@ -801,7 +832,7 @@ note = "The time runs from the moment when F_s has infiltrated, not from the beg
 output = { identifier = "F", kind = "CumulativeInfiltration", unit = "MilliM", description = "Cumulative infiltration since the beginning of the rain" }
 inputs = [
   { identifier = "t", kind = "InfiltrationDuration", unit = "HR", description = "Time since the depth F_s had infiltrated, the surface being saturated" },
-  { identifier = "F_s", kind = "CumulativeInfiltrationAtPonding", unit = "MilliM", description = "Cumulative infiltration at the start of the time" },
+  { identifier = "F_s", kind = "CumulativeInfiltration", unit = "MilliM", description = "Cumulative infiltration at the start of the time" },
   { identifier = "K_s", kind = "SaturatedHydraulicConductivity", unit = "MilliM-PER-HR", description = "Saturated hydraulic conductivity" },
   { identifier = "h_f", kind = "WettingFrontSuctionHead", unit = "MilliM", description = "Suction head at the wetting front" },
   { identifier = "dtheta", kind = "SoilWaterContentDeficit", unit = "UNITLESS", description = "Water content missing for the soil to be saturated" },
@@ -815,12 +846,12 @@ criterion = "The depth infiltrated only grows; the equation has another root, be
 [[formulations.green_ampt_infiltration_under_ponding.citations]]
 reference = "tarboton2003"
 equation = "49"
-note = "Page 5:12."
+note = "Page 5:13."
 notation = { t = '(t - t_s)', K_s = 'K_\mathrm{sat}', h_f = '|\psi_f|', dtheta = '\Delta\theta' }
 assumptions = [
-  { text = "The surface stays ponded (p. 5:12).", names = ["water_supply_exceeds_infiltration_capacity"] },
-  { text = "The effect of the depth of ponding is neglected (p. 5:8).", names = ["negligible_ponding_depth"] },
-  { text = "The wetting front is a sharp interface between the saturated soil and the soil at its initial water content, the same at all depths (p. 5:8).", names = ["sharp_wetting_front"] },
+  { text = "The surface stays ponded (p. 5:13).", names = ["water_supply_exceeds_infiltration_capacity"] },
+  { text = "The effect of the depth of ponding is neglected (p. 5:9).", names = ["negligible_ponding_depth"] },
+  { text = "The wetting front is a sharp interface between the saturated soil and the soil at its initial water content, the same at all depths (p. 5:9).", names = ["sharp_wetting_front"] },
 ]
 
 [formulations.philip_infiltration_capacity]
@@ -843,11 +874,11 @@ excluded = { t = "low" }
 [[formulations.philip_infiltration_capacity.citations]]
 reference = "tarboton2003"
 equation = "59"
-note = "Page 5:16. K_p is from 1/3 to 1 times the saturated conductivity."
+note = "Page 5:17. K_p is from 1/3 to 1 times the saturated conductivity."
 notation = { f = 'f_c', S = 'S_p' }
 assumptions = [
-  "The series that solves the equation of Richards is cut after two terms (p. 5:15).",
-  { text = "The surface is ponded from the start (p. 5:17).", names = ["water_supply_exceeds_infiltration_capacity"] },
+  "The series that solves the equation of Richards is cut after two terms (p. 5:16).",
+  { text = "The surface is ponded from the start (p. 5:18).", names = ["water_supply_exceeds_infiltration_capacity"] },
 ]
 
 [formulations.philip_cumulative_infiltration]
@@ -865,18 +896,18 @@ keywords = ["Philip", "sorptivity", "infiltration excess"]
 [[formulations.philip_cumulative_infiltration.citations]]
 reference = "tarboton2003"
 equation = "58"
-note = "Page 5:15. K_p is from 1/3 to 1 times the saturated conductivity (p. 5:16)."
+note = "Page 5:16. K_p is from 1/3 to 1 times the saturated conductivity (p. 5:17)."
 notation = { S = 'S_p' }
 assumptions = [
-  "The series that solves the equation of Richards is cut after two terms (p. 5:15).",
-  { text = "The surface is ponded from the start (p. 5:17).", names = ["water_supply_exceeds_infiltration_capacity"] },
+  "The series that solves the equation of Richards is cut after two terms (p. 5:16).",
+  { text = "The surface is ponded from the start (p. 5:18).", names = ["water_supply_exceeds_infiltration_capacity"] },
 ]
 
 [formulations.ecmwf_cy50r1_maximum_infiltration]
 label = "Largest infiltration from a saturated surface (IFS CY50R1)"
 expression = "rho_w * (b * K_s * h_s / theta_s * (theta_s - theta_1) / (z_1 / 2) + K_s)"
 fixed_units = false
-note = "The first scheme of the model, TESSEL, whose first layer is 7 cm thick. It hardly ever limits the infiltration, except in a frozen soil (p. 187)."
+note = "An earlier scheme of the model, TESSEL, whose first layer is 7 cm thick. It hardly ever limits the infiltration, except in a frozen soil (p. 187)."
 output = { identifier = "I_max", kind = "MaximumInfiltrationMassFlux", unit = "KiloGM-PER-M2-SEC", description = "Largest mass flux of water into the soil" }
 inputs = [
   { identifier = "rho_w", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the water" },
@@ -925,7 +956,7 @@ notation = { sigma_or = '\sigma_\mathrm{or}' }
 label = "Saturated fraction of a grid box (IFS CY50R1)"
 expression = "1 - (1 - W / W_s) ** (b / (b + 1))"
 fixed_units = false
-note = "W and W_s are the water of the first 50 cm of soil. Equation 8.93 is printed with the exponent b, which applies to the infiltration capacity of a point, not to the mean water of the grid box: for the latter the exponent is b/(b + 1), as in the open code of the model, ECLand, and in the scientific documentation of SURFEX v7.2 (equations 4.24 to 4.26)."
+note = "W and W_s are the water of the first 50 cm of soil. Equation 8.93 is printed with the exponent b, which applies to the infiltration capacity of a point, not to the mean water of the grid box: for the latter the exponent is b/(b + 1), as in the scientific documentation of SURFEX v7.2 (equations 4.24 to 4.26); the runoff computed by the open code of the model, ECLand, implies it."
 output = { identifier = "s", kind = "SaturatedAreaFraction", unit = "UNITLESS", description = "Saturated fraction of the grid box" }
 inputs = [
   { identifier = "W", kind = "SoilWaterDepth", unit = "MilliM", description = "Water held in the first 50 cm" },
@@ -951,7 +982,7 @@ assumptions = [
 label = "Surface runoff of a grid box over a time step (IFS CY50R1)"
 expression = "P - (W_s - W) + W_s * max(0, (1 - W / W_s) ** (1 / (b + 1)) - P / ((b + 1) * W_s)) ** (b + 1)"
 fixed_units = false
-note = "P is the depth of water of the time step, not a rate: the runoff depends on the step. W and W_s are the water of the first 50 cm of soil. Equation 8.94 gives the infiltration, P - R, and is printed with the opposite signs; those here are those of the integral of the saturated fraction, of the open code of the model, ECLand, and of the scientific documentation of SURFEX v7.2 (equation 4.25)."
+note = "P is the depth of water of the time step, not a rate: the runoff depends on the step. W and W_s are the water of the first 50 cm of soil. Equation 8.94 gives the infiltration, P - R, and is printed with the opposite signs; those here are those of the integral of the saturated fraction, of the open code of the model, ECLand, and of the scientific documentation of SURFEX v7.2 (equation 4.25). The maximum with 0 is taken inside the power, as in the code: beyond, all the soil is saturated."
 output = { identifier = "R", kind = "SurfaceRunoffDepth", unit = "MilliM", description = "Surface runoff of the time step" }
 inputs = [
   { identifier = "P", kind = "SurfaceWaterInputDepth", unit = "MilliM", description = "Throughfall and melted snow of the time step" },

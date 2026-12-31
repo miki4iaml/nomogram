@@ -369,7 +369,7 @@ TARBOTON: dict[str, Input] = {
 
 @pytest.mark.parametrize(("time", "depth"), [(0.0079, 1.79995), (0.2579, 2.354)])
 def test_the_infiltration_after_ponding_of_tarboton(time: float, depth: float) -> None:
-    # Example 1, pages 5:23 and 5:24: ponding 0.992 h after the start.
+    # Example 1, pages 5:25 and 5:26: ponding 0.992 h after the start.
     found = value(
         "green_ampt_infiltration_under_ponding",
         "cm",

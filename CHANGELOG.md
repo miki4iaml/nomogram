@@ -222,7 +222,8 @@ and this project adheres to
   1980); the infiltration of the rain by Horton, Green and Ampt and Philip,
   with the time to ponding; the flux of Darcy, the infiltration and the
   surface runoff of a grid box in the IFS CY50R1. A system gives the
-  infiltration of a constant rain after ponding.
+  infiltration of a constant rain after ponding. Five named assumptions,
+  among them `sharp_wetting_front` and `no_retention_hysteresis`.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil and the runoff.
 - The return period of the annual maximum and the one that counts every
