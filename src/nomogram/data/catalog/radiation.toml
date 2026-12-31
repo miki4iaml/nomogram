@@ -116,13 +116,29 @@ url = "https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir6631.pdf"
 status = "verified"
 note = "Read, pp. 6-7: the two definitions of the brightness temperature, the 'equivalent black-body definition', the inverse of the Planck law, 'most commonly used', and the 'power definition' (equation 6), which the report takes."
 
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.blackbody]
+label = "Black body"
+category = "idealization"
+definition = "The source absorbs all the radiation it receives, whatever its wavelength, direction and polarization; its emissivity is 1."
+sources = [{ reference = "richmond_nicodemus1985", section = "p. 3" }]
+keywords = ["blackbody", "Planck radiator"]
+
+[assumptions.unit_refractive_index]
+label = "Refractive index taken as 1"
+category = "approximation"
+definition = "The refractive index of the medium where the radiation propagates is taken as 1, as in a vacuum or, nearly, in air."
+sources = [{ reference = "richmond_nicodemus1985", section = "p. 9" }]
+keywords = ["radiation in vacuum", "radiation in air"]
+
 # --- Planck law -------------------------------------------------------
 
 [formulations.planck_spectral_radiance]
 label = "Spectral radiance of a black body by wavelength, Planck law"
 expression = "2 * h * c ** 2 / lamda ** 5 / (exp(h * c / (lamda * k * T)) - 1)"
 fixed_units = false
-note = "Per unit wavelength: its maximum is not where the radiance per unit frequency or wavenumber has its own. In vacuum, or in air at the accuracy the source states."
+note = "Per unit wavelength: its maximum is not where the radiance per unit frequency or wavenumber has its own."
 output = { identifier = "L_lamda", kind = "SpectralRadiance", unit = "W-PER-M2-M-SR", description = "Spectral radiance of the black body, per unit wavelength" }
 inputs = [
   { identifier = "lamda", kind = "Wavelength", unit = "M", description = "Wavelength in vacuum" },
@@ -134,12 +150,16 @@ keywords = ["Planck function"]
 [[formulations.planck_spectral_radiance.citations]]
 reference = "richmond_nicodemus1985"
 equation = "12.3a"
+assumptions = [
+  { text = "The source is a black body at a uniform temperature (pp. 3 and 5).", names = ["blackbody"] },
+  { text = "The refractive index of the medium is taken as 1, where the error this makes is acceptable, as in air (p. 9).", names = ["unit_refractive_index"] },
+  "The medium does not attenuate the radiation (p. 6).",
+]
 
 [formulations.planck_spectral_exitance]
 label = "Spectral exitance of a black body by wavelength, Planck law"
 expression = "2 * pi * h * c ** 2 / lamda ** 5 / (exp(h * c / (lamda * k * T)) - 1)"
 fixed_units = false
-note = "pi times the spectral radiance, a black body being Lambertian (p. 9 of the source)."
 output = { identifier = "M_lamda", kind = "SpectralEmittance", unit = "W-PER-M2-M", description = "Spectral exitance of the black body, per unit wavelength" }
 inputs = [
   { identifier = "lamda", kind = "Wavelength", unit = "M", description = "Wavelength in vacuum" },
@@ -151,6 +171,11 @@ keywords = ["Planck function", "spectral emissive power"]
 [[formulations.planck_spectral_exitance.citations]]
 reference = "richmond_nicodemus1985"
 equation = "12.14"
+assumptions = [
+  { text = "The source is a black body at a uniform temperature (pp. 3 and 5).", names = ["blackbody"] },
+  "The black body is Lambertian: its exitance is pi times its radiance (p. 9).",
+  { text = "The refractive index of the medium is taken as 1 (p. 9).", names = ["unit_refractive_index"] },
+]
 
 [formulations.wien_spectral_radiance]
 label = "Spectral radiance of a black body by wavelength, Wien approximation"
@@ -167,6 +192,12 @@ constants = ["h_si2019", "c_si2019", "k_si2019"]
 [[formulations.wien_spectral_radiance.citations]]
 reference = "richmond_nicodemus1985"
 equation = "12.24"
+assumptions = [
+  { text = "The source is a black body at a uniform temperature (pp. 3 and 5).", names = ["blackbody"] },
+  "The product of the wavelength and the temperature is small beside h c/k: exp(h c/(lambda k T)) - 1 is taken as exp(h c/(lambda k T)) (equation 12.26).",
+  { text = "The refractive index of the medium is taken as 1 (p. 11).", names = ["unit_refractive_index"] },
+  "The medium does not attenuate the radiation (p. 6).",
+]
 
 [formulations.rayleigh_jeans_spectral_radiance]
 label = "Spectral radiance of a black body by wavelength, Rayleigh-Jeans approximation"
@@ -183,6 +214,12 @@ constants = ["c_si2019", "k_si2019"]
 [[formulations.rayleigh_jeans_spectral_radiance.citations]]
 reference = "richmond_nicodemus1985"
 equation = "12.27"
+assumptions = [
+  { text = "The source is a black body at a uniform temperature (pp. 3 and 5).", names = ["blackbody"] },
+  "The product of the wavelength and the temperature is large beside h c/k: the exponential is expanded in series to the first order (equation 12.29).",
+  { text = "The refractive index of the medium is taken as 1 (p. 11).", names = ["unit_refractive_index"] },
+  "The medium does not attenuate the radiation (p. 6).",
+]
 
 # --- Stefan-Boltzmann law ---------------------------------------------
 
@@ -200,12 +237,17 @@ keywords = ["emissive power"]
 [[formulations.stefan_boltzmann_exitance.citations]]
 reference = "richmond_nicodemus1985"
 equation = "12.17"
+assumptions = [
+  { text = "The source is a black body at a uniform temperature (pp. 3 and 5).", names = ["blackbody"] },
+  { text = "The refractive index of the medium does not depend on the wavelength, and its square is taken as 1, as in air (p. 9).", names = ["unit_refractive_index"] },
+  "The black body is Lambertian: its exitance is pi times its radiance (p. 9).",
+]
 
 [formulations.stefan_boltzmann_radiance]
 label = "Radiance of a black body, Stefan-Boltzmann law"
 expression = "sigma * T ** 4 / pi"
 fixed_units = false
-note = "The source writes sigma_L T^4, with sigma_L = sigma/pi (equations 12.16 and 12.18)."
+note = "The source writes n^2 sigma_L T^4, n being the refractive index and sigma_L = sigma/pi (equations 12.15, 12.16 and 12.18)."
 output = { identifier = "L", kind = "Radiance", unit = "W-PER-M2-SR", description = "Radiance of the black body over all wavelengths" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the black body" },
@@ -215,6 +257,11 @@ constants = ["sigma_codata2022"]
 [[formulations.stefan_boltzmann_radiance.citations]]
 reference = "richmond_nicodemus1985"
 equation = "12.15"
+assumptions = [
+  { text = "The source is a black body at a uniform temperature (pp. 3 and 5).", names = ["blackbody"] },
+  { text = "The refractive index of the medium does not depend on the wavelength, and is taken as 1 here (p. 9).", names = ["unit_refractive_index"] },
+  "The medium does not attenuate the radiation (p. 6).",
+]
 
 # --- Wien displacement law --------------------------------------------
 
@@ -237,6 +284,10 @@ equation = "Table XLIX, b"
 [[formulations.wien_peak_wavelength.citations]]
 reference = "richmond_nicodemus1985"
 equation = "12.22"
+assumptions = [
+  { text = "The source is a black body at a uniform temperature (pp. 3 and 5).", names = ["blackbody"] },
+  { text = "The refractive index of the medium is taken as 1, as in air (p. 10).", names = ["unit_refractive_index"] },
+]
 
 [formulations.wien_peak_frequency]
 label = "Frequency of the peak of the radiance per unit frequency, Wien displacement law"
@@ -249,6 +300,10 @@ inputs = [
 ]
 coefficients = { x = { value = 2.82143937212, note = "Root of (x - 3) exp(x) + 3 = 0, as Lilly (2010, p. 6) prints it; CODATA prints 2.821 439 372..." } }
 constants = ["h_si2019", "k_si2019"]
+assumptions = [
+  { text = "The source is a black body.", names = ["blackbody"], status = "deduced" },
+  { text = "The refractive index of the medium is taken as 1.", names = ["unit_refractive_index"], status = "deduced" },
+]
 
 [[formulations.wien_peak_frequency.citations]]
 reference = "codata2006"
@@ -269,6 +324,10 @@ inputs = [
 ]
 coefficients = { x = { value = 2.82143937212, note = "Root of 3 (1 - exp(-x)) = x, as the source prints it." } }
 constants = ["h_si2019", "c_si2019", "k_si2019"]
+assumptions = [
+  { text = "The source is a black body.", names = ["blackbody"], status = "deduced" },
+  { text = "The refractive index of the medium is taken as 1.", names = ["unit_refractive_index"], status = "deduced" },
+]
 
 [[formulations.wien_peak_wavenumber.citations]]
 reference = "lilly2010"
@@ -284,7 +343,7 @@ equation = "62, 63"
 label = "Brightness temperature from the spectral radiance, inverse of the Planck law"
 expression = "h * c / (lamda * k) / ln(1 + 2 * h * c ** 2 / (lamda ** 5 * L_lamda))"
 fixed_units = false
-note = "At one wavelength: a sensor's band has its own coefficients. A spectral exitance is first divided by pi: QUDT lists units without the steradian for a spectral radiance, so the units do not tell them apart."
+note = "A spectral exitance is first divided by pi: QUDT lists units without the steradian for a spectral radiance, so the units do not tell them apart."
 keywords = ["radiance temperature"]
 output = { identifier = "T_B", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature" }
 inputs = [
@@ -292,6 +351,9 @@ inputs = [
   { identifier = "lamda", kind = "Wavelength", unit = "M", description = "Wavelength in vacuum" },
 ]
 constants = ["h_si2019", "c_si2019", "k_si2019"]
+assumptions = [
+  { text = "The radiance is that of one wavelength: the band of a sensor has its own coefficients.", status = "deduced" },
+]
 
 [[formulations.planck_brightness_temperature.citations]]
 reference = "stull2017"
@@ -312,6 +374,10 @@ constants = ["h_si2019", "k_si2019"]
 [[formulations.rayleigh_jeans_brightness_temperature_of_black_body.citations]]
 reference = "leslie_diliberto2021"
 equation = "p. 15, technique 2"
+assumptions = [
+  { text = "The calibration target is a perfect black body, of emissivity 1 (p. 14).", names = ["blackbody"] },
+  "The radiation is taken as monochromatic over the channel (p. 15).",
+]
 
 [formulations.modified_rayleigh_jeans_brightness_temperature_of_black_body]
 label = "Brightness temperature of a black body, modified Rayleigh-Jeans form (TROPICS)"
@@ -328,3 +394,7 @@ constants = ["h_si2019", "k_si2019"]
 [[formulations.modified_rayleigh_jeans_brightness_temperature_of_black_body.citations]]
 reference = "leslie_diliberto2021"
 equation = "p. 15, technique 3"
+assumptions = [
+  { text = "The calibration target is a perfect black body, of emissivity 1 (p. 14).", names = ["blackbody"] },
+  "The radiation is taken as monochromatic over the channel (p. 15).",
+]

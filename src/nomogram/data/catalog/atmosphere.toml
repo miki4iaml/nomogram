@@ -102,6 +102,15 @@ url = "https://www.ecmwf.int/en/elibrary/81734-ifs-documentation-cy50r1-part-4-p
 status = "verified"
 note = "Chapter 2 read in part: 2.51, the emissivity of a cloud; 2.4.2, the size and the overlap of clouds (equations 2.53 to 2.62, pp. 22 to 24); 2.4.6, the effective cosine of the solar zenith angle (equation 2.64, p. 27); 2.6, the solar eclipses (equation 2.104, pp. 35 and 36); and the flux at the top of the atmosphere (equation 2.109, p. 38). Chapter 3, read on the page images: section 3.2, the surface layer, with the numbers of CY49R1 (equations 3.8 to 3.35); section 3.10, the diagnostics, equations 3.137 to 3.142 (temperature and humidity at 2 m), 3.144 to 3.147 (wind at 10 m and friction velocity) and 3.156 (visibility), 39 above those of CY49R1 (section 3.9), and 3.157 to 3.167, the extinction by air, cloud and precipitation (pp. 73 to 75). Chapter 7 read on clouds: equations 7.19 (p. 127), 7.23 and 7.24 (p. 128), 7.67 (p. 137) and 7.98 (p. 145). The same constants as CY49R1. DOI checked with DataCite on 2026-11-04, which gives 2026 as the year of publication."
 
+[references.hansen_travis1974]
+authors = "Hansen, J. E.; Travis, L. D."
+year = 1974
+title = "Light scattering in planetary atmospheres"
+container = "Space Science Reviews 16, 527-610"
+doi = "10.1007/BF00168069"
+status = "verified"
+note = "Read on the page images: section 2.2, pages 543 and 544."
+
 [references.large_yeager2004]
 authors = "Large, W. G. and Yeager, S. G."
 year = 2004
@@ -238,6 +247,13 @@ category = "approximation"
 definition = "The acceleration of gravity decreases with the height z as (r_0 / (r_0 + z))^2, r_0 being the radius of the Earth that the formula takes."
 sources = [{ reference = "ussa1976", section = "p. 8, equation 17" }]
 keywords = ["Newton's law of gravitation"]
+
+[assumptions.constant_gravity]
+label = "Constant gravity"
+category = "approximation"
+definition = "The gravity does not vary with the height over the layer: the geopotential is g z, and a mass of air per unit area, in hydrostatic equilibrium, is a difference of pressure divided by g."
+sources = [{ reference = "hansen_travis1974", section = "p. 543" }]
+keywords = ["gravity independent of height"]
 
 # --- Quantity kinds ---------------------------------------------------
 
@@ -1019,7 +1035,7 @@ keywords = ["geopotential", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 note = "Section 12.2 (p. 245): g = 9.80665 m s-2, then Phi = g z."
 notation = { Phi = '\Phi', g_n = "g" }
-assumptions = ["A constant gravity, g = 9.80665 m s-2, on a spherical Earth (12.2)."]
+assumptions = [{ text = "A constant gravity, g = 9.80665 m s-2, on a spherical Earth (12.2).", names = ["constant_gravity"] }]
 
 [formulations.ecmwf_ifs_square_of_brunt_vaisala_frequency]
 label = "Square of the Brunt-Vaisala frequency from the temperature and its vertical gradient (IFS)"

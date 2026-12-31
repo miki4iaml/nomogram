@@ -129,15 +129,6 @@ doi = "10.1029/2002JC001418"
 status = "verified"
 note = "Read: section 4.2, equations 6 to 15, pages 5-6 to 5-9."
 
-[references.unsworth_monteith1975]
-authors = "Unsworth, M. H.; Monteith, J. L."
-year = 1975
-title = "Long-wave radiation at the ground. I. Angular distribution of incoming radiation"
-container = "Quarterly Journal of the Royal Meteorological Society 101, 13-24"
-doi = "10.1002/qj.49710142703"
-status = "verified"
-note = "Read: pages 13 to 22."
-
 [references.andreas_ackley1982]
 authors = "Andreas, E. L.; Ackley, S. F."
 year = 1982
@@ -453,6 +444,9 @@ note = "Models of the clear-sky emissivity, in hPa."
 [[formulations.angstrom1918_clear_sky.citations]]
 reference = "flerchinger2009"
 note = "Table 1, which prints the same 0.067 for a vapour pressure in kPa."
+assumptions = [
+  { text = "The temperature and the humidity of the air near the ground stand for those of the whole column (p. 2).", names = ["surface_values_for_column"] },
+]
 
 [formulations.brunt1932_clear_sky]
 label = "Clear-sky longwave radiation (Brunt 1932)"
@@ -473,6 +467,9 @@ reference = "brunt1932"
 [[formulations.brunt1932_clear_sky.citations]]
 reference = "flerchinger2009"
 note = "Table 1, as cited by Niemela et al. (2001)."
+assumptions = [
+  { text = "The temperature and the humidity of the air near the ground stand for those of the whole column (p. 2).", names = ["surface_values_for_column"] },
+]
 
 [[formulations.brunt1932_clear_sky.citations]]
 reference = "morales_salinas2023"
@@ -488,6 +485,9 @@ inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "ipts48", scale_basis = "inferred-from-date" },
 ]
 coefficients = { a = 5.31e-13 }
+assumptions = [
+  { text = "The humidity follows the temperature.", status = "deduced" },
+]
 
 [[formulations.swinbank1963_clear_sky.citations]]
 reference = "swinbank1963"
@@ -495,6 +495,9 @@ reference = "swinbank1963"
 [[formulations.swinbank1963_clear_sky.citations]]
 reference = "flerchinger2009"
 note = "Table 1."
+assumptions = [
+  { text = "The temperature of the air near the ground stands for that of the whole column (p. 2).", names = ["surface_values_for_column"] },
+]
 
 [[formulations.swinbank1963_clear_sky.citations]]
 reference = "formetta2016"
@@ -511,6 +514,9 @@ inputs = [
 ]
 coefficients = { a = 0.261, b = 0.000777, T_0 = 273.0 }
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The humidity follows the temperature.", status = "deduced" },
+]
 
 [[formulations.idso_jackson1969_clear_sky.citations]]
 reference = "idso_jackson1969"
@@ -522,6 +528,9 @@ note = "Models of the clear-sky emissivity."
 [[formulations.idso_jackson1969_clear_sky.citations]]
 reference = "flerchinger2009"
 note = "Table 1, with 0.00077 and 273.16."
+assumptions = [
+  { text = "The temperature of the air near the ground stands for that of the whole column (p. 2).", names = ["surface_values_for_column"] },
+]
 
 [[formulations.idso_jackson1969_clear_sky.citations]]
 reference = "koniglanglo_augstein1994"
@@ -531,7 +540,7 @@ note = "Table 1, in the form of Parkinson and Washington (1979), printed 273 - T
 label = "Clear-sky longwave radiation (Brutsaert 1975)"
 expression = "sigma * T ** 4 * a * (e / T) ** (1 / 7)"
 fixed_units = true
-note = "Derived from a standard profile of the atmosphere, not fitted. It tends to 0 with the vapour pressure."
+note = "Derived, not fitted. It tends to 0 with the vapour pressure."
 output = { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "ipts68", scale_basis = "inferred-from-date" },
@@ -539,6 +548,9 @@ inputs = [
 ]
 coefficients = { a = 1.24 }
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The temperature and the vapour pressure decrease with the height as in a standard atmosphere, which sets the coefficient 1.24 (p. 477).", status = "stated-by-other", reference = "crawford_duchon1999" },
+]
 
 [[formulations.brutsaert1975_clear_sky.citations]]
 reference = "brutsaert1975"
@@ -550,6 +562,9 @@ note = "Models of the clear-sky emissivity."
 [[formulations.brutsaert1975_clear_sky.citations]]
 reference = "flerchinger2009"
 note = "Table 1, 1.723 for a vapour pressure in kPa."
+assumptions = [
+  { text = "The temperature and the humidity of the air near the ground stand for those of the whole column (p. 2).", names = ["surface_values_for_column"] },
+]
 
 [formulations.satterlund1979_clear_sky]
 label = "Clear-sky longwave radiation (Satterlund 1979)"
@@ -569,6 +584,9 @@ reference = "satterlund1979"
 [[formulations.satterlund1979_clear_sky.citations]]
 reference = "flerchinger2009"
 note = "Table 1, written with 10 e, e in kPa, and with the division by 2016 outside the exponent."
+assumptions = [
+  { text = "The temperature and the humidity of the air near the ground stand for those of the whole column (p. 2).", names = ["surface_values_for_column"] },
+]
 
 [[formulations.satterlund1979_clear_sky.citations]]
 reference = "crawford_duchon1999"
@@ -586,6 +604,9 @@ inputs = [
 ]
 coefficients = { a = 0.7, b = 5.95e-05, T_1 = 1500.0 }
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The air holds an ordinary load of aerosol: in remote areas, where it is lower, the emissivity is 0.099 too high (p. 442).", status = "stated-by-other", reference = "andreas_ackley1982" },
+]
 
 [[formulations.idso1981_clear_sky.citations]]
 reference = "idso1981"
@@ -597,6 +618,9 @@ note = "Models of the clear-sky emissivity."
 [[formulations.idso1981_clear_sky.citations]]
 reference = "flerchinger2009"
 note = "Table 1."
+assumptions = [
+  { text = "The temperature and the humidity of the air near the ground stand for those of the whole column (p. 2).", names = ["surface_values_for_column"] },
+]
 
 [[formulations.idso1981_clear_sky.citations]]
 reference = "koniglanglo_augstein1994"
@@ -613,6 +637,9 @@ inputs = [
 ]
 coefficients = { a = 119.0, b = 1.06 }
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The temperature of the air near the ground stands for that of the whole column.", names = ["surface_values_for_column"], status = "deduced" },
+]
 
 [[formulations.monteith_unsworth1990_clear_sky.citations]]
 reference = "monteith_unsworth1990"
@@ -620,6 +647,9 @@ reference = "monteith_unsworth1990"
 [[formulations.monteith_unsworth1990_clear_sky.citations]]
 reference = "unsworth_monteith1975"
 note = "Summary, page 13: the same formula, from measurements in England; an uncertainty of 30 W/m2 is given on page 21."
+assumptions = [
+  "The humidity follows the temperature: at many sites, the precipitable water is closely related to the air temperature (p. 19).",
+]
 
 [[formulations.monteith_unsworth1990_clear_sky.citations]]
 reference = "formetta2016"
@@ -637,6 +667,9 @@ inputs = [
 ]
 coefficients = { a = 0.23, b = 0.48 }
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The temperature and the humidity of the air near the ground stand for those of the whole column.", names = ["surface_values_for_column"], status = "deduced" },
+]
 
 [[formulations.konzelmann1994_clear_sky.citations]]
 reference = "konzelmann1994"
@@ -668,18 +701,23 @@ note = "Models of the clear-sky emissivity."
 [[formulations.prata1996_clear_sky.citations]]
 reference = "flerchinger2009"
 note = "Table 1, with 4650 e/T for e in kPa: a precipitable water in kg/m2, 100 times the 46.5 e/T of this formula, in g/cm2."
+assumptions = [
+  { text = "The temperature and the humidity of the air near the ground stand for those of the whole column (p. 2).", names = ["surface_values_for_column"] },
+]
 
 [formulations.prata1996_precipitable_water]
 label = "Precipitable water from the vapour pressure at the surface (Prata 1996)"
 expression = "w_2 * e / T"
 fixed_units = true
-note = "For a standard profile of humidity."
 output = { identifier = "w", kind = "PrecipitableWater", unit = "KiloGM-PER-M2", description = "Precipitable water" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "its90", scale_basis = "inferred-from-date" },
   { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure near the surface" },
 ]
 coefficients = { w_2 = 465.0 }
+assumptions = [
+  { text = "The temperature and the humidity of the air near the ground stand for those of the whole column, by a standard profile.", names = ["surface_values_for_column"], status = "deduced" },
+]
 
 [[formulations.prata1996_precipitable_water.citations]]
 reference = "prata1996"
@@ -706,6 +744,9 @@ reference = "dilley_obrien1998"
 reference = "flerchinger2009"
 note = "Table 1."
 units = { T_0 = "K", w_0 = "KiloGM-PER-M2" }
+assumptions = [
+  { text = "The temperature of the air near the ground stands for that of the whole column (p. 2).", names = ["surface_values_for_column"] },
+]
 
 [[formulations.dilley_obrien1998_clear_sky.citations]]
 reference = "formetta2016"
@@ -715,7 +756,6 @@ note = "Tables 1 and 2."
 label = "Clear-sky longwave radiation at an elevation (Deacon 1970)"
 expression = "L_0 - a * z / 1000 * sigma * T ** 4"
 fixed_units = true
-note = "Made for the formula of Swinbank (1963)."
 output = { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" }
 inputs = [
   { identifier = "L_0", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky, by a formula fitted near sea level" },
@@ -731,6 +771,9 @@ reference = "deacon1970"
 [[formulations.deacon1970_elevation_correction.citations]]
 reference = "flerchinger2009"
 note = "Equation 3: 'this expression was developed using data to no more than 1700 m'."
+assumptions = [
+  "The flux of the clear sky is that of Swinbank (1963), for which the correction was made (p. 2).",
+]
 
 # --- Longwave radiation of the cloudy sky -----------------------------
 
@@ -747,6 +790,10 @@ inputs = [
 ]
 coefficients = { k = 0.275, a = 0.67, b = 0.05 }
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
+  { text = "The temperature and the humidity of the air near the ground stand for those of the whole column.", names = ["surface_values_for_column"], status = "deduced" },
+]
 
 [[formulations.marshunova1961_cloudy_sky.citations]]
 reference = "marshunova1961"
@@ -769,11 +816,18 @@ inputs = [
 ]
 coefficients = { k = 0.27, a = 0.601, b = 5.95e-05, T_1 = 1500.0 }
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
+  { text = "The temperature and the humidity of the air near the ground stand for those of the whole column.", names = ["surface_values_for_column"], status = "deduced" },
+]
 
 [[formulations.andreas_ackley1982_cloudy_sky.citations]]
 reference = "andreas_ackley1982"
 equation = "17"
 note = "Page 442, for the emissivity of the clear sky only. For the clouds, the article multiplies the net longwave flux by 1 - 0.8 c (equation 18); the factor 1 + 0.27 c^2 is not in the pages read."
+assumptions = [
+  "The air holds little aerosol, as in the Arctic and the Antarctic: the emissivity of Idso (1981) is lowered by 0.099.",
+]
 
 [[formulations.andreas_ackley1982_cloudy_sky.citations]]
 reference = "koniglanglo_augstein1994"
@@ -793,6 +847,9 @@ inputs = [
 ]
 coefficients = { X = 0.35, Y = 100.0, Z = 0.35 }
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
+]
 
 [[formulations.iziomon2003_lowland.citations]]
 reference = "iziomon2003"
@@ -801,6 +858,9 @@ reference = "iziomon2003"
 reference = "flerchinger2009"
 note = "Tables 1 and 2, notes: the constants of the two sites, between which it interpolates with the elevation."
 units = { X = "UNITLESS", Z = "UNITLESS" }
+assumptions = [
+  { text = "The temperature and the humidity of the air near the ground stand for those of the whole column (p. 2).", names = ["surface_values_for_column"] },
+]
 
 [formulations.iziomon2003_mountain]
 label = "Longwave radiation of the sky, mountain site (Iziomon et al. 2003)"
@@ -815,6 +875,9 @@ inputs = [
 ]
 coefficients = { X = 0.43, Y = 115.0, Z = 0.5 }
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
+]
 
 [[formulations.iziomon2003_mountain.citations]]
 reference = "iziomon2003"
@@ -823,6 +886,9 @@ reference = "iziomon2003"
 reference = "flerchinger2009"
 note = "Tables 1 and 2, notes: the constants of the two sites, between which it interpolates with the elevation."
 units = { X = "UNITLESS", Z = "UNITLESS" }
+assumptions = [
+  { text = "The temperature and the humidity of the air near the ground stand for those of the whole column (p. 2).", names = ["surface_values_for_column"] },
+]
 
 [formulations.brutsaert1982_cloudy_sky]
 label = "Longwave radiation of the cloudy sky (Brutsaert 1982)"
@@ -835,6 +901,9 @@ inputs = [
   { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
 ]
 coefficients = { a = 0.22 }
+assumptions = [
+  { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
+]
 
 [[formulations.brutsaert1982_cloudy_sky.citations]]
 reference = "brutsaert1982"
@@ -854,6 +923,9 @@ inputs = [
   { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
 ]
 coefficients = { a = 0.26 }
+assumptions = [
+  { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
+]
 
 [[formulations.jacobs1978_cloudy_sky.citations]]
 reference = "jacobs1978"
@@ -873,10 +945,16 @@ inputs = [
   { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
 ]
 coefficients = { a = 0.22, n = 2.75 }
+assumptions = [
+  { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
+]
 
 [[formulations.maykut_church1973_cloudy_sky.citations]]
 reference = "maykut_church1973"
 note = "Page 625 prints the flux itself, sigma T^4 (0.7855 + 0.000312 G^2.75), G being the cloudiness in tenths, fitted on some 3000 hourly observations at Barrow. Divided by its value without cloud, it gives the factor 1 + 0.2234 c^2.75, rounded here to 0.22."
+assumptions = [
+  "The effect of the clouds does not depend on the vapour pressure: at Barrow, 0.1 to 2 hPa during much of the year, 5 to 10 hPa at most in summer, its influence on the flux is negligible (p. 625).",
+]
 
 [[formulations.maykut_church1973_cloudy_sky.citations]]
 reference = "flerchinger2009"
@@ -893,6 +971,9 @@ inputs = [
   { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
 ]
 coefficients = { a = 0.0496, n = 2.45 }
+assumptions = [
+  { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
+]
 
 [[formulations.sugita_brutsaert1993_cloudy_sky.citations]]
 reference = "sugita_brutsaert1993"
@@ -919,6 +1000,12 @@ constants = ["sigma_codata2022"]
 reference = "unsworth_monteith1975"
 equation = "11"
 note = "Page 22, written on the emissivities. Made for means over several weeks: on a given occasion, the emissivity may be higher or lower."
+assumptions = [
+  { text = "The base of the clouds radiates as a black body, 11 K below the air near the ground, a mean over the year, with this air at 284 K (pp. 21-22).", names = ["unit_emissivity"] },
+  { text = "The difference of temperature between the air near the ground and the base of the clouds is small beside the temperature (p. 21).", names = ["small_temperature_difference"] },
+  "The air below the clouds, whose base is above some 1000 m, radiates as under a cloudless sky (p. 21).",
+  "The cloud cover alone describes the clouds, whatever their type, height and optical depth; under high clouds, the emissivity may be close to that of the clear sky (p. 22).",
+]
 
 [[formulations.unsworth_monteith1975_cloudy_sky.citations]]
 reference = "flerchinger2009"
@@ -928,7 +1015,7 @@ note = "Table 2, written on the emissivities."
 label = "Longwave radiation of the cloudy sky, from the solar radiation (Crawford and Duchon 1999)"
 expression = "piecewise(((1 - s) * sigma * T ** 4 + s * L_clr, s < 1), (L_clr, s >= 1))"
 fixed_units = true
-note = "1 - s stands for the cloud cover, in daytime only; the source sets a negative one to 0, which gives the clear sky when s is above 1. Tian et al. (2023) define s with the radiation at the top of the atmosphere, which makes a cloud of a quarter of a clear sky."
+note = "The source sets a negative cloud cover, 1 - s, to 0, which gives the clear sky when s is above 1. Tian et al. (2023) define s with the radiation at the top of the atmosphere, which makes a cloud of a quarter of a clear sky."
 output = { identifier = "L_down", kind = "DownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux" }
 inputs = [
   { identifier = "L_clr", kind = "ClearSkyDownwellingLongwaveFlux", unit = "W-PER-M2", description = "Downwelling longwave flux of the clear sky" },
@@ -941,6 +1028,10 @@ constants = ["sigma_codata2022"]
 reference = "crawford_duchon1999"
 equation = "11"
 note = "With equation 3 for the cloud fraction, 1 - s, whose negative values are set to 0 (p. 476)."
+assumptions = [
+  "The part 1 - s of the solar radiation that is missing stands for the cloud cover (equation 3), in daytime only (p. 478).",
+  { text = "A covered sky radiates as a black body at the air temperature (equation 11).", names = ["unit_emissivity"] },
+]
 
 [[formulations.crawford_duchon1999_cloudy_sky.citations]]
 reference = "flerchinger2009"
@@ -964,6 +1055,9 @@ reference = "lhomme2007"
 [[formulations.lhomme2007_cloudy_sky.citations]]
 reference = "flerchinger2009"
 note = "Table 2; s is defined in its paragraph 13."
+assumptions = [
+  "The ratio s of the solar radiation received to that of a clear sky stands for the cloudiness; at night, it is that of the afternoon before (p. 3).",
+]
 
 [formulations.kimball1982_cloudy_sky]
 label = "Longwave radiation of the cloudy sky, one layer of clouds (Kimball et al. 1982)"
@@ -986,8 +1080,11 @@ reference = "kimball1982"
 
 [[formulations.kimball1982_cloudy_sky.citations]]
 reference = "flerchinger2009"
-note = "Table 2 and paragraph 14: simplified to one layer of clouds of emissivity 1, whose temperature it takes 11 K below that of the air."
+note = "Table 2 and paragraph 14, which takes the temperature of the clouds 11 K below that of the air."
 units = { a_0 = "UNITLESS", b_0 = "UNITLESS" }
+assumptions = [
+  { text = "The clouds form a single layer, of emissivity 1 (p. 3).", names = ["unit_emissivity"] },
+]
 
 # --- Solar radiation of the clear and of the cloudy sky ---------------
 
@@ -1009,10 +1106,17 @@ criterion = "The Sun above the horizon: the formula describes daylight only."
 [[formulations.haurwitz1945_clear_sky.citations]]
 reference = "haurwitz1945"
 note = "Page 157 for the form, table 4, page 160, for the coefficients, cloudiness 0: 94.4 cal/(cm2 h), which is 1098 W/m2, and 0.059. Fitted on means for air masses from 1.1 to 5.0 at Blue Hill, for average conditions rather than a given instant."
+assumptions = [
+  { text = "The air mass is the secant of the zenith angle (p. 155).", names = ["plane_parallel"] },
+  "The distance to the Sun is not corrected for: 3 % at most (p. 156).",
+]
 
 [[formulations.haurwitz1945_clear_sky.citations]]
 reference = "reno2012"
 note = "Equation 18, with 0.057 for 0.059."
+assumptions = [
+  "The zenith angle of the Sun alone sets the irradiance: the formula is a correlation with the measurements of a site, to apply elsewhere with care (p. 14).",
+]
 
 [formulations.daneshyar1978_direct]
 label = "Clear-sky direct solar radiation (Daneshyar 1978, after Paltridge and Proctor 1976)"
@@ -1034,6 +1138,10 @@ reference = "daneshyar1978"
 [[formulations.daneshyar1978_direct.citations]]
 reference = "reno2012"
 note = "Equation 14."
+assumptions = [
+  { text = "The sky is clear (p. 14).", names = ["clear_sky"] },
+  "The zenith angle of the Sun alone sets the irradiance: the formula is a correlation with the measurements of a site, to apply elsewhere with care (p. 14).",
+]
 
 [formulations.daneshyar1978_diffuse]
 label = "Clear-sky diffuse solar radiation (Daneshyar 1978, after Paltridge and Proctor 1976)"
@@ -1056,6 +1164,10 @@ reference = "daneshyar1978"
 [[formulations.daneshyar1978_diffuse.citations]]
 reference = "reno2012"
 note = "Equation 15."
+assumptions = [
+  { text = "The sky is clear (p. 14).", names = ["clear_sky"] },
+  "The zenith angle of the Sun alone sets the irradiance: the formula is a correlation with the measurements of a site, to apply elsewhere with care (p. 14).",
+]
 
 [formulations.meinel1976_direct]
 label = "Clear-sky direct solar radiation (Meinel and Meinel 1976)"
@@ -1078,6 +1190,10 @@ reference = "meinel1976"
 [[formulations.meinel1976_direct.citations]]
 reference = "reno2012"
 note = "Equation 22 and 23."
+assumptions = [
+  { text = "The sky is clear (p. 15).", names = ["clear_sky"] },
+  "The zenith angle of the Sun and the irradiance outside the atmosphere alone set the irradiance: the formula is a correlation with the measurements of a site, to apply elsewhere with care (p. 14).",
+]
 
 [formulations.kasten_czeplak1980_clear_sky]
 label = "Clear-sky solar radiation (Kasten and Czeplak 1980)"
@@ -1100,6 +1216,9 @@ reference = "kasten_czeplak1980"
 [[formulations.kasten_czeplak1980_clear_sky.citations]]
 reference = "reno2012"
 note = "Equation 17."
+assumptions = [
+  "The zenith angle of the Sun alone sets the irradiance: the formula is a correlation with the measurements of a site, to apply elsewhere with care (p. 14).",
+]
 
 [formulations.berger_duffie1979_clear_sky]
 label = "Clear-sky solar radiation (Berger and Duffie 1979)"
@@ -1122,6 +1241,9 @@ reference = "badescu1997"
 [[formulations.berger_duffie1979_clear_sky.citations]]
 reference = "reno2012"
 note = "Equation 19."
+assumptions = [
+  "The zenith angle of the Sun and the irradiance outside the atmosphere alone set the irradiance: the formula is a correlation with the measurements of a site, to apply elsewhere with care (p. 14).",
+]
 
 [formulations.adnot1979_clear_sky]
 label = "Clear-sky solar radiation (Adnot et al. 1979)"
@@ -1143,6 +1265,9 @@ reference = "badescu1997"
 [[formulations.adnot1979_clear_sky.citations]]
 reference = "reno2012"
 note = "Equation 20."
+assumptions = [
+  "The zenith angle of the Sun alone sets the irradiance: the formula is a correlation with the measurements of a site, to apply elsewhere with care (p. 14).",
+]
 
 [formulations.robledo_soler2000_clear_sky]
 label = "Clear-sky solar radiation (Robledo and Soler 2000)"
@@ -1164,6 +1289,9 @@ reference = "robledo_soler2000"
 [[formulations.robledo_soler2000_clear_sky.citations]]
 reference = "reno2012"
 note = "Equation 21."
+assumptions = [
+  "The zenith angle of the Sun alone sets the irradiance: the formula is a correlation with the measurements of a site, to apply elsewhere with care (p. 14).",
+]
 
 [formulations.kasten_czeplak1980_cloudy_sky]
 label = "Solar radiation of the cloudy sky (Kasten and Czeplak 1980)"
@@ -1175,6 +1303,9 @@ inputs = [
   { identifier = "c", kind = "CloudAreaFraction", unit = "UNITLESS", description = "Cloud cover, from 0 to 1" },
 ]
 coefficients = { a = 0.75, n = 3.4 }
+assumptions = [
+  { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
+]
 
 [[formulations.kasten_czeplak1980_cloudy_sky.citations]]
 reference = "kasten_czeplak1980"
@@ -1195,6 +1326,9 @@ inputs = [
   { identifier = "beta", kind = "NoonSolarElevation", unit = "DEG", description = "Elevation of the Sun at noon" },
 ]
 coefficients = { a = 0.62, b = 0.0019 }
+assumptions = [
+  { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
+]
 
 [[formulations.reed1977_cloudy_sky.domains]]
 bounds = { beta = [0.0, 90.0] }
@@ -1256,12 +1390,15 @@ note = "Table II, p. 362, written Q_p/R_s; a ratio of energies, without unit."
 label = "Photosynthetic photon flux density from the energy (McCree 1972)"
 expression = "a * Q"
 fixed_units = true
-note = "A mean over the spectrum of daylight, not a constant: a black body at 5772 K gives 4.57 too, a lamp another value."
+note = "The factor is not a constant: a black body at 5772 K gives 4.57 too, a lamp another value."
 output = { identifier = "Q_p", kind = "PhotosyntheticPhotonFluxDensity", unit = "MicroMOL-PER-M2-SEC", description = "Photon flux density, 0.4 to 0.7 um" }
 inputs = [
   { identifier = "Q", kind = "PhotosyntheticallyActiveFlux", unit = "W-PER-M2", description = "Photosynthetically active flux, 0.4 to 0.7 um" },
 ]
 coefficients = { a = 4.57 }
+assumptions = [
+  { text = "The light has the spectrum of daylight.", status = "deduced" },
+]
 
 [[formulations.mccree1972_photon_flux.citations]]
 reference = "mccree1972"
@@ -1288,6 +1425,11 @@ inputs = [
 ]
 coefficients = { a = 0.39, b = 0.056 }
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
+  { text = "The difference between the temperatures of the sea and of the air is small beside them.", names = ["small_temperature_difference"], status = "deduced" },
+  { text = "The humidity of the air near the surface stands for that of the whole column, and the temperature of the sea for the temperature of the air.", names = ["surface_values_for_column"], status = "deduced" },
+]
 
 [[formulations.hastenrath_lamb1978_net_longwave_flux.citations]]
 reference = "hastenrath_lamb1978"
@@ -1310,6 +1452,11 @@ inputs = [
 ]
 coefficients = { a = 0.39, b = 0.05, k_0 = 0.6823 }
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
+  { text = "The difference between the temperatures of the sea and of the air is small beside them.", names = ["small_temperature_difference"], status = "deduced" },
+  { text = "The temperature and the humidity of the air near the ground stand for those of the whole column.", names = ["surface_values_for_column"], status = "deduced" },
+]
 
 [[formulations.berliand1952_net_longwave_flux.citations]]
 reference = "berliand1952"
@@ -1332,6 +1479,10 @@ inputs = [
 ]
 coefficients = { a = 0.653, b = 0.00535, k_0 = 0.1762 }
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The cloud cover alone describes the clouds, whatever their type, height and optical depth.", status = "deduced" },
+  { text = "The temperature and the humidity of the air near the ground stand for those of the whole column.", names = ["surface_values_for_column"], status = "deduced" },
+]
 
 [[formulations.bignami1995_net_longwave_flux.citations]]
 reference = "bignami1995"
@@ -1355,11 +1506,18 @@ inputs = [
 ]
 coefficients = { a = 0.955, b_0 = 18.44, b_1 = 2.34, b_2 = 10.77 }
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The temperature of the air near the surface, adjusted for the clouds, stands for that of the whole column.", names = ["surface_values_for_column"], status = "deduced" },
+]
 
 [[formulations.josey2003_net_longwave_flux.citations]]
 reference = "josey2003"
 equation = "9"
 note = "Page 5-7, for the flux of the atmosphere (J1); the net flux follows as in equation 15, with a longwave reflectivity of 0.045, hence a = 0.955. The source counts a loss of the sea as positive."
+assumptions = [
+  "The cloud cover alone describes the clouds, whatever their type, height and optical depth, though their type and height are likely to have an influence (p. 5-9).",
+  "The humidity of the air near the surface has no effect left, which the source checked below about 21 hPa of vapour pressure (p. 5-7).",
+]
 
 [[formulations.josey2003_net_longwave_flux.citations]]
 reference = "gotm_airsea"
@@ -1380,11 +1538,17 @@ inputs = [
 ]
 coefficients = { a = 0.955, b_0 = 18.44, b_1 = 2.34, b_2 = 10.77, d = 0.84, D_0 = 4.01 }
 constants = ["sigma_codata2022"]
+assumptions = [
+  { text = "The temperature of the air near the surface, adjusted for the clouds, stands for that of the whole column.", names = ["surface_values_for_column"], status = "deduced" },
+]
 
 [[formulations.josey2003_net_longwave_flux_from_dew_point.citations]]
 reference = "josey2003"
 equation = "15"
 note = "Page 5-9, from the flux of the atmosphere of equation 14 (J2), with a longwave reflectivity of 0.045, hence a = 0.955. The source counts a loss of the sea as positive."
+assumptions = [
+  "The cloud cover and the dew point depression, an indirect measure of the temperature of the cloud base (p. 5-8), describe the clouds; their amount and type at different levels are likely to have an influence (p. 5-9).",
+]
 
 [[formulations.josey2003_net_longwave_flux_from_dew_point.citations]]
 reference = "gotm_airsea"
@@ -1399,6 +1563,9 @@ inputs = [
   { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the solar zenith angle" },
 ]
 coefficients = { a = 0.058, b = 0.3 }
+assumptions = [
+  { text = "The wind, the foam and the chlorophyll have no effect on the albedo.", status = "deduced" },
+]
 
 [[formulations.larsen_barkstrom1977_sea_albedo.domains]]
 bounds = { mu_0 = [0.0, 1.0] }
@@ -1420,6 +1587,9 @@ inputs = [
   { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the solar zenith angle" },
 ]
 coefficients = { a_1 = 0.05, a_2 = 1.1, a_3 = 1.4, a_4 = 0.15 }
+assumptions = [
+  { text = "The wind, the foam and the chlorophyll have no effect on the albedo.", status = "deduced" },
+]
 
 [[formulations.payne1972_sea_albedo.domains]]
 bounds = { mu_0 = [0.0, 1.0] }
