@@ -217,7 +217,15 @@ and this project adheres to
   compactness of Gravelius, the topographic index and the deficits of
   TOPMODEL; the volume of a retention basin (ASTEE 2017). A named
   assumption, `linear_reservoir`.
-- Family `hydrology`, an aggregate of the extreme rainfall and the runoff.
+- Family `soil-water`: the water a soil holds at a suction and how it lets
+  it flow (Brooks and Corey 1964, Clapp and Hornberger 1978, van Genuchten
+  1980); the infiltration of the rain by Horton, Green and Ampt and Philip,
+  with the time to ponding; the flux of Darcy, the infiltration and the
+  surface runoff of a grid box in the IFS CY50R1. A system gives the
+  infiltration of a constant rain after ponding. Five named assumptions,
+  among them `sharp_wetting_front` and `no_retention_hysteresis`.
+- Family `hydrology`, an aggregate of the extreme rainfall, the water in the
+  soil and the runoff.
 - The return period of the annual maximum and the one that counts every
   event are two kinds, with the relations of Chow (1953) between them.
   Neither is the duration of the rain.

@@ -1,0 +1,1019 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Water in the soil: how a soil holds it and lets it flow, how the rain
+# enters it, and what runs off its surface.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "soil-water"
+label = "Water in the soil: retention, conductivity and infiltration"
+format = 2
+requires = ["rain"]
+keywords = ["soil moisture", "unsaturated zone", "vadose zone", "retention curve", "infiltration", "hydraulic conductivity", "porous medium"]
+
+# --- References -------------------------------------------------------
+
+[references.brooks_corey1964]
+authors = "Brooks, R. H.; Corey, A. T."
+year = 1964
+title = "Hydraulic properties of porous media"
+container = "Hydrology Papers 3, Colorado State University, Fort Collins"
+url = "https://mountainscholar.org/bitstream/handle/10217/61288/HydrologyPapers_n3.pdf"
+status = "verified"
+note = "Pages 1 to 5 read on the page images."
+
+[references.rossman_huber2016]
+authors = "Rossman, L. A.; Huber, W. C."
+year = 2016
+title = "Storm Water Management Model Reference Manual, Volume I: Hydrology (Revised)"
+container = "EPA/600/R-15/162A, U.S. Environmental Protection Agency, Cincinnati"
+status = "verified"
+note = "Pages 88 to 90 (Horton) and 104 to 106 (Green-Ampt) read on the page images. A work of the United States Government."
+
+[references.tarboton2003]
+authors = "Tarboton, D. G."
+year = 2003
+title = "Rainfall-Runoff Processes"
+container = "Utah State University"
+url = "https://hydrology.usu.edu/rrp/"
+status = "verified"
+note = "Pages 5:9 to 5:31 (infiltration) and 6:2 to 6:8 (TOPMODEL, after Beven et al. 1995) read; a workbook."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.SoilWaterContent]
+label = "Volumetric Water Content of a Soil"
+specialization_of = "VolumeFraction"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The water is a part of the volume of the soil." }
+description = "Volume of water over the volume of the soil that holds it, pores and air included."
+
+[kinds.SaturatedSoilWaterContent]
+label = "Volumetric Water Content of a Saturated Soil"
+specialization_of = "VolumeFraction"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The water is a part of the volume of the soil." }
+description = "Water content of the soil when the water fills all the pores it can fill; close to the porosity."
+
+[kinds.ResidualSoilWaterContent]
+label = "Residual Volumetric Water Content of a Soil"
+specialization_of = "VolumeFraction"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The water is a part of the volume of the soil." }
+description = "Water content toward which a retention curve tends for a large suction; a parameter of the curve."
+
+[kinds.SoilWaterContentDeficit]
+label = "Water Content Missing for a Soil to Be Saturated"
+specialization_of = "VolumeFraction"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the volume of the soil." }
+description = "Water content of the saturated soil minus that before the infiltration."
+
+[kinds.DegreeOfSaturation]
+label = "Degree of Saturation of a Porous Medium"
+specialization_of = "VolumeFraction"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The water fills a part of the pores." }
+description = "Volume of water over the volume of the interconnected pores."
+
+[kinds.ResidualDegreeOfSaturation]
+label = "Residual Degree of Saturation of a Porous Medium"
+specialization_of = "VolumeFraction"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The water fills a part of the pores." }
+description = "Degree of saturation at which the permeability to the water is taken as zero."
+
+[kinds.EffectiveSaturation]
+label = "Effective Saturation of a Porous Medium"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "0 at the residual saturation, 1 when saturated." }
+description = "Water above the residual one over the most the pores can hold above it."
+
+[kinds.SoilSuctionHead]
+label = "Suction Head of the Water in a Soil"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "Counted positive in an unsaturated soil." }
+description = "Height of water whose weight balances the capillary pressure, that of the air minus that of the water; the matric potential, or pressure head, with the sign changed."
+
+[kinds.AirEntrySuctionHead]
+label = "Air-Entry Suction Head of a Soil"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "Counted positive in an unsaturated soil." }
+description = "Parameter of a power law of the retention: the suction head at which its curve reaches saturation; the bubbling pressure of Brooks and Corey."
+
+[kinds.WettingFrontSuctionHead]
+label = "Suction Head at a Wetting Front"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "Counted positive in an unsaturated soil." }
+description = "Suction head just below the front down to which the infiltrated water has gone; a parameter of the model of Green and Ampt."
+
+[kinds.PoreSizeDistributionIndex]
+label = "Pore-Size Distribution Index"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The saturation falls as the suction grows." }
+description = "Exponent lambda of Brooks and Corey: small for pores of many sizes, large for pores of one size."
+
+[kinds.ClappHornbergerExponent]
+label = "Exponent of the Retention Curve of Clapp and Hornberger"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The water content falls as the suction grows." }
+description = "Exponent b, larger for finer soils; it plays the part of 1 over the pore-size distribution index."
+
+[kinds.VanGenuchtenInverseLength]
+label = "Parameter alpha of van Genuchten"
+specialization_of = "InverseLength"
+bounds = { low = 0, high = inf, unit = "PER-M", criterion = "The inverse of a suction head." }
+description = "Scale of the suction in the retention curve of van Genuchten."
+
+[kinds.VanGenuchtenExponent]
+label = "Parameter n of van Genuchten"
+specialization_of = "DimensionlessRatio"
+description = "Exponent of the retention curve of van Genuchten, larger for pores of one size."
+
+[kinds.VanGenuchtenConductivityExponent]
+label = "Parameter l of van Genuchten and Mualem"
+specialization_of = "DimensionlessRatio"
+description = "Exponent of the effective saturation in the hydraulic conductivity, for the tortuosity of the pores; of either sign."
+
+[kinds.HydraulicConductivity]
+label = "Hydraulic Conductivity"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "The water flows toward the lower head." }
+description = "Volume of water per time and per area that flows through a porous medium, over the gradient of the hydraulic head."
+
+[kinds.SaturatedHydraulicConductivity]
+label = "Saturated Hydraulic Conductivity"
+specialization_of = "HydraulicConductivity"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "The water flows toward the lower head." }
+description = "Hydraulic conductivity of a porous medium whose pores are full of water."
+
+[kinds.RelativePermeabilityToWater]
+label = "Relative Permeability to Water"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The pores full of water let it flow best." }
+description = "Permeability to the water of a medium that holds water and air, over that of the medium full of water; also the ratio of the hydraulic conductivities."
+
+[kinds.RelativePermeabilityToAir]
+label = "Relative Permeability to Air"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The pores full of air let it flow best." }
+description = "Permeability to the air of a medium that holds water and air, over that of the medium full of one fluid."
+
+[kinds.SoilWaterDiffusivity]
+label = "Diffusivity of the Water in a Soil"
+specialization_of = "AreaPerTime"
+bounds = { low = 0, high = inf, unit = "M2-PER-SEC", criterion = "The water flows toward the drier soil." }
+description = "Hydraulic conductivity times the slope of the suction head, as a function of the water content, taken positive."
+
+[kinds.SoilWaterContentGradient]
+label = "Vertical Gradient of the Water Content of a Soil"
+specialization_of = "InverseLength"
+description = "Change of the volumetric water content per length, positive where the soil gets wetter downward."
+
+[kinds.DownwardSoilWaterFlux]
+label = "Downward Flux of Water in a Soil"
+specialization_of = "MassFluxDensity"
+description = "Mass of water per time and per area that flows through a horizontal surface in the soil, positive downward."
+
+[kinds.InfiltrationCapacity]
+label = "Infiltration Capacity"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "Water that enters the soil." }
+description = "Largest depth of water per time that the soil can take in through its surface at an instant. What infiltrates is the least of the capacity and of the water supplied."
+
+[kinds.InitialInfiltrationCapacity]
+label = "Initial Infiltration Capacity"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "Water that enters the soil." }
+description = "Infiltration capacity at the beginning of the storm, in the equation of Horton."
+
+[kinds.FinalInfiltrationCapacity]
+label = "Final Infiltration Capacity"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "Water that enters the soil." }
+description = "Infiltration capacity toward which that of a storm tends, in the equation of Horton."
+
+[kinds.InfiltrationCapacityDecayRate]
+label = "Decay Rate of the Infiltration Capacity"
+specialization_of = "InverseTime"
+bounds = { low = 0, high = inf, unit = "PER-SEC", criterion = "The capacity falls with time." }
+description = "Inverse of the time that divides by e the excess of the infiltration capacity over its final value."
+
+[kinds.CumulativeInfiltration]
+label = "Cumulative Infiltration"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "Water that enters the soil." }
+description = "Depth of water that has entered the soil since the beginning of the storm."
+
+[kinds.CumulativeInfiltrationAtPonding]
+label = "Cumulative Infiltration at Ponding"
+specialization_of = "CumulativeInfiltration"
+bounds = { low = 0, high = inf, unit = "M", criterion = "Water that enters the soil." }
+description = "Depth of water that has entered the soil when its surface becomes saturated."
+
+[kinds.InfiltrationDuration]
+label = "Duration of the Infiltration"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A duration." }
+description = "Time since water has covered the surface of the soil without a break, from the beginning of the storm or from ponding."
+
+[kinds.TimeToPonding]
+label = "Time to Ponding"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A duration." }
+description = "Time from the beginning of the rain to the saturation of the surface of the soil."
+
+[kinds.SoilSorptivity]
+label = "Sorptivity of a Soil"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The suction draws the water in." }
+description = "Coefficient of the square root of time in the infiltration of Philip, a length over the square root of a time; here the number it takes in the units of the formula."
+
+[kinds.PhilipConductivity]
+label = "Conductivity Term of the Infiltration of Philip"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "The gravity draws the water in." }
+description = "Coefficient of time in the infiltration of Philip; a part of the saturated hydraulic conductivity, or all of it."
+
+[kinds.MaximumInfiltrationMassFlux]
+label = "Largest Mass Flux of Water into a Soil"
+specialization_of = "MassFluxDensity"
+bounds = { low = 0, high = inf, unit = "KiloGM-PER-M2-SEC", criterion = "Water that enters the soil." }
+description = "Largest mass of water per time and per area that the soil can take in through its surface: the infiltration capacity times the density of the water."
+
+[kinds.SoilLayerThickness]
+label = "Thickness of a Soil Layer"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A length." }
+description = "Thickness of a layer of the soil in a model."
+
+[kinds.SubgridOrographyStandardDeviation]
+label = "Standard Deviation of the Orography within a Grid Box"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A standard deviation." }
+description = "Standard deviation of the height of the ground within a grid box of a model."
+
+[kinds.InfiltrationCapacityShapeParameter]
+label = "Shape Parameter of the Infiltration Capacity of a Grid Box"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The saturated part grows with the water held." }
+description = "Exponent b of the distribution of the water that the soil can take in over a grid box, in the Arno and VIC schemes: the runoff grows with it. Not the exponent of a retention curve."
+
+[kinds.SoilWaterDepth]
+label = "Depth of Water Held in a Soil"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A volume of water over an area." }
+description = "Volume of water per area held in the soil down to a depth that the formula states."
+
+[kinds.SaturatedSoilWaterDepth]
+label = "Depth of Water Held in a Saturated Soil"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A volume of water over an area." }
+description = "Volume of water per area that the saturated soil holds down to a depth that the formula states."
+
+[kinds.SaturatedAreaFraction]
+label = "Fraction of an Area Whose Soil Is Saturated"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the area." }
+description = "Area where the soil can take in no more water over that of the grid box or of the catchment."
+
+[kinds.SurfaceWaterInputDepth]
+label = "Depth of Water Supplied to the Surface of a Soil"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A volume of water over an area." }
+description = "Rain that goes through the vegetation and melted snow that reach the ground during a time step."
+
+[kinds.SurfaceRunoffDepth]
+label = "Surface Runoff Depth"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A volume of water over an area." }
+description = "Volume of water per area that does not enter the soil during a time step. Without the fast flow within the soil, which the direct runoff of a storm counts."
+
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.isotropic_porous_medium]
+label = "Isotropic porous medium"
+category = "idealization"
+definition = "The porous medium has the same properties in every direction."
+sources = [{ reference = "brooks_corey1964", section = "p. 4" }]
+keywords = ["isotropy", "anisotropy"]
+
+[assumptions.no_retention_hysteresis]
+label = "One retention curve, without hysteresis"
+category = "approximation"
+definition = "The soil holds the same water at a given suction, and conducts it as well at a given suction or water content, whether it is drying or wetting."
+sources = [{ reference = "brooks_corey1964", section = "p. 2, which describes the hysteresis" }]
+keywords = ["hysteresis", "drainage", "imbibition", "wetting", "drying"]
+
+[assumptions.sharp_wetting_front]
+label = "Sharp wetting front"
+category = "idealization"
+definition = "The infiltrated water saturates the soil down to a front, below which the water content is still the initial one, the same at all depths."
+sources = [{ reference = "tarboton2003", section = "p. 5:9" }]
+keywords = ["Green-Ampt", "piston flow"]
+
+[assumptions.negligible_ponding_depth]
+label = "Negligible depth of ponded water"
+category = "approximation"
+definition = "The water that stands on the ground is too shallow to push that of the soil down."
+sources = [
+  { reference = "tarboton2003", section = "p. 5:9" },
+  { reference = "rossman_huber2016", section = "p. 105" },
+]
+keywords = ["ponding", "infiltration"]
+
+[assumptions.water_supply_exceeds_infiltration_capacity]
+label = "Water supplied faster than the soil takes it in"
+category = "framework"
+definition = "From the start of the time counted, the rain is at least as intense as the infiltration capacity, so that the soil takes in all it can."
+sources = [{ reference = "rossman_huber2016", section = "section 4.2, p. 88" }]
+keywords = ["ponded conditions", "infiltration capacity"]
+
+# --- Formulations -----------------------------------------------------
+
+# --- Retention: the water held at a suction ---------------------------
+
+[formulations.brooks_corey1964_effective_saturation]
+label = "Effective saturation from the degree of saturation"
+expression = "(S - S_r) / (1 - S_r)"
+fixed_units = false
+output = { identifier = "S_e", kind = "EffectiveSaturation", unit = "UNITLESS", description = "Effective saturation" }
+inputs = [
+  { identifier = "S", kind = "DegreeOfSaturation", unit = "UNITLESS", description = "Degree of saturation" },
+  { identifier = "S_r", kind = "ResidualDegreeOfSaturation", unit = "UNITLESS", description = "Residual degree of saturation" },
+]
+keywords = ["normalized saturation", "residual saturation"]
+
+[[formulations.brooks_corey1964_effective_saturation.domains]]
+bounds = { S_r = [0, 1] }
+at_least = { S = "S_r" }
+criterion = "Below the residual saturation the effective one would be negative; at 1, no water is left to move."
+excluded = { S_r = "high" }
+
+[[formulations.brooks_corey1964_effective_saturation.citations]]
+reference = "brooks_corey1964"
+note = "Page 3, after equation 5; the term is Corey's."
+
+[formulations.brooks_corey1964_retention]
+label = "Effective saturation from the suction (Brooks and Corey 1964)"
+expression = "(h_b / h) ** lam"
+fixed_units = false
+note = "Written by the source for the capillary pressures; the ratio of the heads is the same."
+output = { identifier = "S_e", kind = "EffectiveSaturation", unit = "UNITLESS", description = "Effective saturation" }
+inputs = [
+  { identifier = "h", kind = "SoilSuctionHead", unit = "M", description = "Suction head" },
+  { identifier = "h_b", kind = "AirEntrySuctionHead", unit = "M", description = "Bubbling pressure, as a suction head" },
+  { identifier = "lam", kind = "PoreSizeDistributionIndex", unit = "UNITLESS", description = "Pore-size distribution index" },
+]
+keywords = ["water retention curve", "soil moisture characteristic", "pF curve", "bubbling pressure"]
+
+[[formulations.brooks_corey1964_retention.citations]]
+reference = "brooks_corey1964"
+equation = "12"
+note = "Page 4."
+notation = { h = 'P_c', h_b = 'P_b', lam = '\lambda' }
+assumptions = [
+  { text = "The theory is expected to be valid for isotropic media only (p. 4).", names = ["isotropic_porous_medium"] },
+  "Curved interfaces separate the water from the air, which is not always so below the field capacity or between clay platelets (p. 2).",
+  "The curve is that of the drainage; the theory may hold for it only (p. 4).",
+  "The porous matrix keeps its geometry as it dries (p. 4).",
+]
+
+[[formulations.brooks_corey1964_retention.citations.domains]]
+at_least = { h = "h_b" }
+criterion = "The theory does not hold below the bubbling pressure (p. 4)."
+
+[formulations.clapp_hornberger1978_suction]
+label = "Suction from the water content (Clapp and Hornberger 1978)"
+expression = "h_s * (theta / theta_s) ** (-b)"
+fixed_units = false
+output = { identifier = "h", kind = "SoilSuctionHead", unit = "M", description = "Suction head" }
+inputs = [
+  { identifier = "theta", kind = "SoilWaterContent", unit = "UNITLESS", description = "Volumetric water content" },
+  { identifier = "theta_s", kind = "SaturatedSoilWaterContent", unit = "UNITLESS", description = "Volumetric water content at saturation" },
+  { identifier = "h_s", kind = "AirEntrySuctionHead", unit = "M", description = "Suction head at saturation" },
+  { identifier = "b", kind = "ClappHornbergerExponent", unit = "UNITLESS", description = "Exponent of the retention curve" },
+]
+assumptions = [
+  { text = "The suction depends on the water content only.", names = ["no_retention_hysteresis"], status = "deduced" },
+]
+keywords = ["water retention curve", "soil moisture characteristic", "matric potential", "TESSEL"]
+
+[[formulations.clapp_hornberger1978_suction.domains]]
+at_most = { theta = "theta_s" }
+criterion = "A soil holds no more water than when saturated."
+
+[[formulations.clapp_hornberger1978_suction.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.88"
+note = "Pages 185 and 186, for the matric potential, which is negative: psi = -h. For a loam, b = 6.04, h_s = 0.338 m and theta_s = 0.472."
+notation = { h = '-\psi', h_s = '-\psi_\mathrm{sat}', theta_s = '\theta_\mathrm{sat}' }
+
+[formulations.van_genuchten1980_retention]
+label = "Water content from the suction (van Genuchten 1980)"
+expression = "theta_r + (theta_s - theta_r) / (1 + (alpha * h) ** n) ** (1 - 1 / n)"
+fixed_units = false
+output = { identifier = "theta", kind = "SoilWaterContent", unit = "UNITLESS", description = "Volumetric water content" }
+inputs = [
+  { identifier = "h", kind = "SoilSuctionHead", unit = "M", description = "Suction head" },
+  { identifier = "theta_s", kind = "SaturatedSoilWaterContent", unit = "UNITLESS", description = "Volumetric water content at saturation" },
+  { identifier = "theta_r", kind = "ResidualSoilWaterContent", unit = "UNITLESS", description = "Residual volumetric water content" },
+  { identifier = "alpha", kind = "VanGenuchtenInverseLength", unit = "PER-M", description = "Scale of the suction" },
+  { identifier = "n", kind = "VanGenuchtenExponent", unit = "UNITLESS", description = "Exponent of the retention curve" },
+]
+assumptions = [
+  { text = "The water content depends on the suction only.", names = ["no_retention_hysteresis"], status = "deduced" },
+]
+keywords = ["water retention curve", "soil moisture characteristic", "field capacity", "wilting point", "HTESSEL"]
+
+[[formulations.van_genuchten1980_retention.domains]]
+bounds = { n = [1, inf] }
+at_least = { theta_s = "theta_r" }
+criterion = "The water content falls as the suction grows for n above 1 only."
+excluded = { n = "low" }
+
+[[formulations.van_genuchten1980_retention.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.90"
+note = "Page 186, where h is called the pressure head and taken positive, with the parameters of six textures in tables 8.7 and 8.8. The field capacity is the water content at -0.10 bar, the permanent wilting point that at -15 bar."
+notation = { theta_s = '\theta_\mathrm{sat}' }
+
+# --- Conductivity and diffusivity -------------------------------------
+
+[formulations.brooks_corey1964_relative_permeability_to_water]
+label = "Relative permeability to water (Brooks and Corey 1964)"
+expression = "S_e ** ((2 + 3 * lam) / lam)"
+fixed_units = false
+note = "Times the saturated hydraulic conductivity, the hydraulic conductivity."
+output = { identifier = "K_rw", kind = "RelativePermeabilityToWater", unit = "UNITLESS", description = "Relative permeability to water" }
+inputs = [
+  { identifier = "S_e", kind = "EffectiveSaturation", unit = "UNITLESS", description = "Effective saturation" },
+  { identifier = "lam", kind = "PoreSizeDistributionIndex", unit = "UNITLESS", description = "Pore-size distribution index" },
+]
+keywords = ["Burdine", "unsaturated conductivity", "wetting phase"]
+
+[[formulations.brooks_corey1964_relative_permeability_to_water.domains]]
+bounds = { lam = [0, inf] }
+criterion = "The index is above zero (p. 4 of the source): the formula divides by it."
+excluded = { lam = "low" }
+
+[[formulations.brooks_corey1964_relative_permeability_to_water.citations]]
+reference = "brooks_corey1964"
+equation = "13"
+note = "Page 4."
+notation = { lam = '\lambda' }
+assumptions = [
+  { text = "The theory is expected to be valid for isotropic media only (p. 4).", names = ["isotropic_porous_medium"] },
+  "Curved interfaces separate the water from the air, which is not always so below the field capacity or between clay platelets (p. 2).",
+  "The permeability follows the analysis of Burdine (p. 3), and is zero at the residual saturation, close to which it may be inaccurate (p. 4).",
+  "The theory may hold for the drainage only (p. 4).",
+]
+
+[formulations.brooks_corey1964_relative_permeability_to_air]
+label = "Relative permeability to air (Brooks and Corey 1964)"
+expression = "(1 - S_e) ** 2 * (1 - S_e ** ((2 + lam) / lam))"
+fixed_units = false
+output = { identifier = "K_rnw", kind = "RelativePermeabilityToAir", unit = "UNITLESS", description = "Relative permeability to air" }
+inputs = [
+  { identifier = "S_e", kind = "EffectiveSaturation", unit = "UNITLESS", description = "Effective saturation" },
+  { identifier = "lam", kind = "PoreSizeDistributionIndex", unit = "UNITLESS", description = "Pore-size distribution index" },
+]
+keywords = ["Burdine", "nonwetting phase", "gas permeability"]
+
+[[formulations.brooks_corey1964_relative_permeability_to_air.domains]]
+bounds = { lam = [0, inf] }
+criterion = "The index is above zero (p. 4 of the source): the formula divides by it."
+excluded = { lam = "low" }
+
+[[formulations.brooks_corey1964_relative_permeability_to_air.citations]]
+reference = "brooks_corey1964"
+equation = "15"
+note = "Page 4."
+notation = { lam = '\lambda' }
+assumptions = [
+  { text = "The theory is expected to be valid for isotropic media only (p. 4).", names = ["isotropic_porous_medium"] },
+  "Curved interfaces separate the water from the air, which is not always so below the field capacity or between clay platelets (p. 2).",
+  "The permeability follows the analysis of Burdine (p. 3), and is largest at the residual saturation (p. 4).",
+  "The theory may hold for the drainage only (p. 4).",
+]
+
+[formulations.corey_relative_permeability_to_water]
+label = "Relative permeability to water, fourth power of Corey"
+expression = "S_e ** 4"
+fixed_units = false
+note = "That of Brooks and Corey for an index of 2."
+output = { identifier = "K_rw", kind = "RelativePermeabilityToWater", unit = "UNITLESS", description = "Relative permeability to water" }
+inputs = [
+  { identifier = "S_e", kind = "EffectiveSaturation", unit = "UNITLESS", description = "Effective saturation" },
+]
+assumptions = [
+  { text = "One permeability stands for all the directions.", names = ["isotropic_porous_medium"], status = "deduced" },
+]
+keywords = ["Burdine", "consolidated rock", "petroleum"]
+
+[[formulations.corey_relative_permeability_to_water.citations]]
+reference = "brooks_corey1964"
+equation = "8"
+note = "Page 3, after Corey (1954). Found on many samples of consolidated rock; for unconsolidated sands, exponents of 3.5 and 3.0 are quoted."
+assumptions = [
+  "In theory, valid for one distribution of the pore sizes only (p. 3).",
+]
+
+[formulations.clapp_hornberger1978_conductivity]
+label = "Hydraulic conductivity from the water content (Clapp and Hornberger 1978)"
+expression = "K_s * (theta / theta_s) ** (2 * b + 3)"
+fixed_units = false
+output = { identifier = "K", kind = "HydraulicConductivity", unit = "M-PER-SEC", description = "Hydraulic conductivity" }
+inputs = [
+  { identifier = "theta", kind = "SoilWaterContent", unit = "UNITLESS", description = "Volumetric water content" },
+  { identifier = "theta_s", kind = "SaturatedSoilWaterContent", unit = "UNITLESS", description = "Volumetric water content at saturation" },
+  { identifier = "K_s", kind = "SaturatedHydraulicConductivity", unit = "M-PER-SEC", description = "Saturated hydraulic conductivity" },
+  { identifier = "b", kind = "ClappHornbergerExponent", unit = "UNITLESS", description = "Exponent of the retention curve" },
+]
+assumptions = [
+  { text = "The conductivity depends on the water content only.", names = ["no_retention_hysteresis"], status = "deduced" },
+]
+keywords = ["unsaturated conductivity", "TESSEL"]
+
+[[formulations.clapp_hornberger1978_conductivity.domains]]
+at_most = { theta = "theta_s" }
+criterion = "A soil holds no more water than when saturated."
+
+[[formulations.clapp_hornberger1978_conductivity.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.87"
+note = "Page 185, where the conductivity is written gamma. The model keeps it at or above its value at the permanent wilting point."
+notation = { K = '\gamma', K_s = '\gamma_\mathrm{sat}', theta_s = '\theta_\mathrm{sat}' }
+
+[formulations.clapp_hornberger1978_diffusivity]
+label = "Diffusivity of the water in a soil (Clapp and Hornberger 1978)"
+expression = "b * K_s * h_s / theta_s * (theta / theta_s) ** (b + 2)"
+fixed_units = false
+output = { identifier = "D", kind = "SoilWaterDiffusivity", unit = "M2-PER-SEC", description = "Diffusivity of the water in the soil" }
+inputs = [
+  { identifier = "theta", kind = "SoilWaterContent", unit = "UNITLESS", description = "Volumetric water content" },
+  { identifier = "theta_s", kind = "SaturatedSoilWaterContent", unit = "UNITLESS", description = "Volumetric water content at saturation" },
+  { identifier = "K_s", kind = "SaturatedHydraulicConductivity", unit = "M-PER-SEC", description = "Saturated hydraulic conductivity" },
+  { identifier = "h_s", kind = "AirEntrySuctionHead", unit = "M", description = "Suction head at saturation" },
+  { identifier = "b", kind = "ClappHornbergerExponent", unit = "UNITLESS", description = "Exponent of the retention curve" },
+]
+assumptions = [
+  { text = "The diffusivity depends on the water content only.", names = ["no_retention_hysteresis"], status = "deduced" },
+]
+keywords = ["Richards equation", "TESSEL"]
+
+[[formulations.clapp_hornberger1978_diffusivity.domains]]
+at_most = { theta = "theta_s" }
+criterion = "A soil holds no more water than when saturated."
+
+[[formulations.clapp_hornberger1978_diffusivity.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.87"
+note = "Page 185, where the diffusivity is written lambda. The model keeps it at or above its value at the permanent wilting point."
+notation = { D = '\lambda', K_s = '\gamma_\mathrm{sat}', h_s = '(-\psi_\mathrm{sat})', theta_s = '\theta_\mathrm{sat}' }
+
+[formulations.van_genuchten1980_conductivity]
+label = "Hydraulic conductivity from the suction (van Genuchten 1980)"
+expression = "K_s * ((1 + (alpha * h) ** n) ** (1 - 1 / n) - (alpha * h) ** (n - 1)) ** 2 / (1 + (alpha * h) ** n) ** ((1 - 1 / n) * (l + 2))"
+fixed_units = false
+output = { identifier = "K", kind = "HydraulicConductivity", unit = "M-PER-SEC", description = "Hydraulic conductivity" }
+inputs = [
+  { identifier = "h", kind = "SoilSuctionHead", unit = "M", description = "Suction head" },
+  { identifier = "K_s", kind = "SaturatedHydraulicConductivity", unit = "M-PER-SEC", description = "Saturated hydraulic conductivity" },
+  { identifier = "alpha", kind = "VanGenuchtenInverseLength", unit = "PER-M", description = "Scale of the suction" },
+  { identifier = "n", kind = "VanGenuchtenExponent", unit = "UNITLESS", description = "Exponent of the retention curve" },
+  { identifier = "l", kind = "VanGenuchtenConductivityExponent", unit = "UNITLESS", description = "Exponent of the effective saturation" },
+]
+assumptions = [
+  { text = "The conductivity depends on the suction only.", names = ["no_retention_hysteresis"], status = "deduced" },
+]
+keywords = ["Mualem", "unsaturated conductivity", "HTESSEL"]
+
+[[formulations.van_genuchten1980_conductivity.domains]]
+bounds = { n = [1, inf] }
+criterion = "The water content falls as the suction grows for n above 1 only."
+excluded = { n = "low" }
+
+[[formulations.van_genuchten1980_conductivity.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.89"
+note = "Page 186, where h is called the pressure head and taken positive, with the parameters of six textures in table 8.7, where l is from -2.342 to 2.500."
+notation = { K = '\gamma', K_s = '\gamma_\mathrm{sat}' }
+
+[formulations.ecmwf_cy50r1_soil_water_flux]
+label = "Vertical flux of water in a soil, law of Darcy (IFS CY50R1)"
+expression = "rho_w * (K - D * dtheta_dz)"
+fixed_units = false
+note = "The gravity draws the water down, and the suction toward the drier soil. Equation 8.81 is printed with the opposite sign, the text giving the flux positive downward; the sign here is that of the text and of the free drainage at the bottom, F = rho_w K (equation 8.96)."
+output = { identifier = "F_w", kind = "DownwardSoilWaterFlux", unit = "KiloGM-PER-M2-SEC", description = "Flux of water, positive downward" }
+inputs = [
+  { identifier = "rho_w", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the water" },
+  { identifier = "K", kind = "HydraulicConductivity", unit = "M-PER-SEC", description = "Hydraulic conductivity" },
+  { identifier = "D", kind = "SoilWaterDiffusivity", unit = "M2-PER-SEC", description = "Diffusivity of the water in the soil" },
+  { identifier = "dtheta_dz", kind = "SoilWaterContentGradient", unit = "PER-M", description = "Gradient of the water content, z downward" },
+]
+assumptions = [
+  { text = "The suction depends on the water content only.", names = ["no_retention_hysteresis"], status = "deduced" },
+  { text = "The soil is the same above and below: the water content jumps between two different soils, while the suction does not.", status = "deduced" },
+]
+keywords = ["Darcy", "Richards equation", "drainage"]
+
+[[formulations.ecmwf_cy50r1_soil_water_flux.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.81"
+note = "Page 183."
+notation = { K = '\gamma', D = '\lambda', dtheta_dz = '\frac{\partial\theta}{\partial z}', rho_w = '\rho_\mathrm{w}' }
+assumptions = [
+  "The soil is unsaturated (p. 183).",
+]
+
+# --- Infiltration of the rain -----------------------------------------
+
+[formulations.horton_infiltration_capacity]
+label = "Infiltration capacity, equation of Horton"
+expression = "f_c + (f_0 - f_c) * exp(-k * t)"
+fixed_units = false
+output = { identifier = "f", kind = "InfiltrationCapacity", unit = "MilliM-PER-HR", description = "Infiltration capacity" }
+inputs = [
+  { identifier = "f_0", kind = "InitialInfiltrationCapacity", unit = "MilliM-PER-HR", description = "Infiltration capacity at the start" },
+  { identifier = "f_c", kind = "FinalInfiltrationCapacity", unit = "MilliM-PER-HR", description = "Infiltration capacity after a long time" },
+  { identifier = "k", kind = "InfiltrationCapacityDecayRate", unit = "PER-HR", description = "Decay rate" },
+  { identifier = "t", kind = "InfiltrationDuration", unit = "HR", description = "Time since the beginning of the storm" },
+]
+keywords = ["Horton", "infiltration excess", "SWMM"]
+
+[[formulations.horton_infiltration_capacity.domains]]
+at_least = { f_0 = "f_c" }
+criterion = "The capacity falls with time: its value at the start is the largest."
+
+[[formulations.horton_infiltration_capacity.citations]]
+reference = "rossman_huber2016"
+equation = "4-1"
+note = "Page 88, after Horton (1933, 1940); the final capacity is written with the sign of infinity."
+notation = { f = 'f_p', k = 'k_d' }
+assumptions = [
+  { text = "The rainfall intensity always exceeds the infiltration capacity (p. 88).", names = ["water_supply_exceeds_infiltration_capacity"] },
+  "The equation is empirical (p. 88).",
+]
+
+[[formulations.horton_infiltration_capacity.citations]]
+reference = "tarboton2003"
+equation = "50"
+note = "Page 5:14. It follows from the equation of Richards with a conductivity and a diffusivity that do not depend on the water content."
+notation = { f = 'f_c', f_c = 'f_1' }
+
+[formulations.horton_cumulative_infiltration]
+label = "Cumulative infiltration, equation of Horton"
+expression = "f_c * t + (f_0 - f_c) / k * (1 - exp(-k * t))"
+fixed_units = false
+note = "For a rain at first weaker than the capacity, the sources count t from the time that gives the depth really infiltrated, not from the beginning of the rain."
+output = { identifier = "F", kind = "CumulativeInfiltration", unit = "MilliM", description = "Cumulative infiltration" }
+inputs = [
+  { identifier = "f_0", kind = "InitialInfiltrationCapacity", unit = "MilliM-PER-HR", description = "Infiltration capacity at the start" },
+  { identifier = "f_c", kind = "FinalInfiltrationCapacity", unit = "MilliM-PER-HR", description = "Infiltration capacity after a long time" },
+  { identifier = "k", kind = "InfiltrationCapacityDecayRate", unit = "PER-HR", description = "Decay rate" },
+  { identifier = "t", kind = "InfiltrationDuration", unit = "HR", description = "Time since the beginning of the storm" },
+]
+keywords = ["Horton", "infiltration excess", "SWMM"]
+
+[[formulations.horton_cumulative_infiltration.domains]]
+bounds = { k = [0, inf] }
+criterion = "The formula divides by the decay rate."
+excluded = { k = "low" }
+
+[[formulations.horton_cumulative_infiltration.domains]]
+at_least = { f_0 = "f_c" }
+criterion = "The capacity falls with time: its value at the start is the largest."
+
+[[formulations.horton_cumulative_infiltration.citations]]
+reference = "rossman_huber2016"
+equation = "4-3"
+note = "Page 90, where t is an equivalent time; the final capacity is written with the sign of infinity."
+notation = { k = 'k_d', t = 't_p' }
+assumptions = [
+  { text = "The rainfall intensity always exceeds the infiltration capacity (p. 88).", names = ["water_supply_exceeds_infiltration_capacity"] },
+]
+
+[[formulations.horton_cumulative_infiltration.citations]]
+reference = "tarboton2003"
+equation = "52"
+note = "Page 5:14."
+notation = { f_c = 'f_1' }
+assumptions = [
+  { text = "The water is supplied without limit (p. 5:14).", names = ["water_supply_exceeds_infiltration_capacity"] },
+]
+
+[formulations.green_ampt_infiltration_capacity]
+label = "Infiltration capacity, model of Green and Ampt"
+expression = "K_s * (1 + h_f * dtheta / F)"
+fixed_units = false
+note = "Before the surface is saturated, all the rain infiltrates."
+output = { identifier = "f", kind = "InfiltrationCapacity", unit = "MilliM-PER-HR", description = "Infiltration capacity" }
+inputs = [
+  { identifier = "F", kind = "CumulativeInfiltration", unit = "MilliM", description = "Cumulative infiltration" },
+  { identifier = "K_s", kind = "SaturatedHydraulicConductivity", unit = "MilliM-PER-HR", description = "Saturated hydraulic conductivity" },
+  { identifier = "h_f", kind = "WettingFrontSuctionHead", unit = "MilliM", description = "Suction head at the wetting front" },
+  { identifier = "dtheta", kind = "SoilWaterContentDeficit", unit = "UNITLESS", description = "Water content missing for the soil to be saturated" },
+]
+keywords = ["Green-Ampt", "infiltration excess", "SWMM"]
+
+[[formulations.green_ampt_infiltration_capacity.domains]]
+bounds = { F = [0, inf] }
+criterion = "The formula divides by the depth infiltrated."
+excluded = { F = "low" }
+
+[[formulations.green_ampt_infiltration_capacity.citations]]
+reference = "rossman_huber2016"
+equation = "4-27"
+note = "Page 105. Applies only once the surface is saturated."
+notation = { f = 'f_p', h_f = '\psi_s', dtheta = '\theta_d' }
+assumptions = [
+  { text = "The depth of ponded water is small beside the other depths (p. 105).", names = ["negligible_ponding_depth"] },
+  { text = "A saturated layer goes down from the surface, the soil below keeping its initial water content (p. 104).", names = ["sharp_wetting_front"] },
+]
+
+[[formulations.green_ampt_infiltration_capacity.citations]]
+reference = "tarboton2003"
+equation = "42"
+note = "Page 5:11."
+notation = { f = 'f_c', K_s = 'K_\mathrm{sat}', h_f = '|\psi_f|', dtheta = '\Delta\theta' }
+assumptions = [
+  { text = "The effect of the depth of ponding is neglected (p. 5:9).", names = ["negligible_ponding_depth"] },
+  { text = "The wetting front is a sharp interface between the saturated soil and the soil at its initial water content, the same at all depths (p. 5:9).", names = ["sharp_wetting_front"] },
+]
+
+[formulations.green_ampt_infiltration_at_ponding]
+label = "Cumulative infiltration at ponding, model of Green and Ampt"
+expression = "K_s * h_f * dtheta / (w - K_s)"
+fixed_units = false
+note = "A rain at most as intense as the saturated conductivity never saturates the surface: no value. Melted snow counts as rain."
+output = { identifier = "F_p", kind = "CumulativeInfiltrationAtPonding", unit = "MilliM", description = "Cumulative infiltration at ponding" }
+inputs = [
+  { identifier = "w", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rain that reaches the ground, constant" },
+  { identifier = "K_s", kind = "SaturatedHydraulicConductivity", unit = "MilliM-PER-HR", description = "Saturated hydraulic conductivity" },
+  { identifier = "h_f", kind = "WettingFrontSuctionHead", unit = "MilliM", description = "Suction head at the wetting front" },
+  { identifier = "dtheta", kind = "SoilWaterContentDeficit", unit = "UNITLESS", description = "Water content missing for the soil to be saturated" },
+]
+keywords = ["Green-Ampt", "ponding", "infiltration excess", "SWMM"]
+
+[[formulations.green_ampt_infiltration_at_ponding.domains]]
+at_least = { w = "K_s" }
+criterion = "A weaker rain never saturates the surface."
+
+[[formulations.green_ampt_infiltration_at_ponding.citations]]
+reference = "rossman_huber2016"
+equation = "4-29"
+note = "Page 105."
+notation = { F_p = 'F_s', w = 'i', h_f = '\psi_s', dtheta = '\theta_d' }
+assumptions = [
+  { text = "The depth of ponded water is small beside the other depths (p. 105).", names = ["negligible_ponding_depth"] },
+  { text = "A saturated layer goes down from the surface, the soil below keeping its initial water content (p. 104).", names = ["sharp_wetting_front"] },
+]
+
+[[formulations.green_ampt_infiltration_at_ponding.citations]]
+reference = "tarboton2003"
+equation = "45"
+note = "Page 5:11."
+notation = { K_s = 'K_\mathrm{sat}', h_f = '|\psi_f|', dtheta = '\Delta\theta' }
+assumptions = [
+  { text = "The effect of the depth of ponding is neglected (p. 5:9).", names = ["negligible_ponding_depth"] },
+  { text = "The wetting front is a sharp interface between the saturated soil and the soil at its initial water content, the same at all depths (p. 5:9).", names = ["sharp_wetting_front"] },
+]
+
+[formulations.time_to_ponding]
+label = "Time to ponding under a constant rain"
+expression = "F_p / w"
+fixed_units = false
+note = "Until then all the rain infiltrates."
+output = { identifier = "t_p", kind = "TimeToPonding", unit = "HR", description = "Time from the beginning of the rain to ponding" }
+inputs = [
+  { identifier = "F_p", kind = "CumulativeInfiltrationAtPonding", unit = "MilliM", description = "Cumulative infiltration at ponding" },
+  { identifier = "w", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rain that reaches the ground, constant" },
+]
+keywords = ["Green-Ampt", "Horton", "Philip", "ponding"]
+
+[[formulations.time_to_ponding.citations]]
+reference = "tarboton2003"
+equation = "46"
+note = "Page 5:11, for the model of Green and Ampt; equations 55 and 63 for those of Horton and of Philip."
+assumptions = [
+  "The rain is constant from its beginning to ponding (p. 5:11).",
+]
+
+[formulations.green_ampt_cumulative_infiltration]
+label = "Cumulative infiltration since the beginning, model of Green and Ampt"
+expression = "F == K_s * t + h_f * dtheta * ln(1 + F / (h_f * dtheta))"
+fixed_units = false
+output = { identifier = "F", kind = "CumulativeInfiltration", unit = "MilliM", description = "Cumulative infiltration" }
+inputs = [
+  { identifier = "t", kind = "InfiltrationDuration", unit = "HR", description = "Time since the beginning of the infiltration" },
+  { identifier = "K_s", kind = "SaturatedHydraulicConductivity", unit = "MilliM-PER-HR", description = "Saturated hydraulic conductivity" },
+  { identifier = "h_f", kind = "WettingFrontSuctionHead", unit = "MilliM", description = "Suction head at the wetting front" },
+  { identifier = "dtheta", kind = "SoilWaterContentDeficit", unit = "UNITLESS", description = "Water content missing for the soil to be saturated" },
+]
+keywords = ["Green-Ampt", "infiltration excess"]
+
+[[formulations.green_ampt_cumulative_infiltration.domains]]
+bounds = { F = [0, inf] }
+criterion = "Water enters the soil; the equation has another root, below zero."
+
+[[formulations.green_ampt_cumulative_infiltration.citations]]
+reference = "tarboton2003"
+equation = "49"
+note = "Page 5:13, with nothing infiltrated at the start (t_s = 0, F_s = 0). Equation 4-31 of Rossman and Huber (2016, p. 106) is printed without the time t; their equation 4-32, over a time step, has it."
+notation = { K_s = 'K_\mathrm{sat}', h_f = '|\psi_f|', dtheta = '\Delta\theta' }
+assumptions = [
+  { text = "The water is supplied without limit (p. 5:9).", names = ["water_supply_exceeds_infiltration_capacity"] },
+  { text = "The effect of the depth of ponding is neglected (p. 5:9).", names = ["negligible_ponding_depth"] },
+  { text = "The wetting front is a sharp interface between the saturated soil and the soil at its initial water content, the same at all depths (p. 5:9).", names = ["sharp_wetting_front"] },
+]
+
+[formulations.green_ampt_infiltration_under_ponding]
+label = "Cumulative infiltration after ponding, model of Green and Ampt"
+expression = "t == (F - F_s) / K_s + h_f * dtheta / K_s * ln((F_s + h_f * dtheta) / (F + h_f * dtheta))"
+fixed_units = false
+note = "The time runs from the moment when F_s has infiltrated, not from the beginning of the rain."
+output = { identifier = "F", kind = "CumulativeInfiltration", unit = "MilliM", description = "Cumulative infiltration since the beginning of the rain" }
+inputs = [
+  { identifier = "t", kind = "InfiltrationDuration", unit = "HR", description = "Time since the depth F_s had infiltrated, the surface being saturated" },
+  { identifier = "F_s", kind = "CumulativeInfiltration", unit = "MilliM", description = "Cumulative infiltration at the start of the time" },
+  { identifier = "K_s", kind = "SaturatedHydraulicConductivity", unit = "MilliM-PER-HR", description = "Saturated hydraulic conductivity" },
+  { identifier = "h_f", kind = "WettingFrontSuctionHead", unit = "MilliM", description = "Suction head at the wetting front" },
+  { identifier = "dtheta", kind = "SoilWaterContentDeficit", unit = "UNITLESS", description = "Water content missing for the soil to be saturated" },
+]
+keywords = ["Green-Ampt", "ponding", "infiltration excess"]
+
+[[formulations.green_ampt_infiltration_under_ponding.domains]]
+at_least = { F = "F_s" }
+criterion = "The depth infiltrated only grows; the equation has another root, below F_s."
+
+[[formulations.green_ampt_infiltration_under_ponding.citations]]
+reference = "tarboton2003"
+equation = "49"
+note = "Page 5:13."
+notation = { t = '(t - t_s)', K_s = 'K_\mathrm{sat}', h_f = '|\psi_f|', dtheta = '\Delta\theta' }
+assumptions = [
+  { text = "The surface stays ponded (p. 5:13).", names = ["water_supply_exceeds_infiltration_capacity"] },
+  { text = "The effect of the depth of ponding is neglected (p. 5:9).", names = ["negligible_ponding_depth"] },
+  { text = "The wetting front is a sharp interface between the saturated soil and the soil at its initial water content, the same at all depths (p. 5:9).", names = ["sharp_wetting_front"] },
+]
+
+[formulations.philip_infiltration_capacity]
+label = "Infiltration capacity, two terms of Philip"
+expression = "S / (2 * sqrt(t)) + K_p"
+fixed_units = true
+output = { identifier = "f", kind = "InfiltrationCapacity", unit = "CentiM-PER-HR", description = "Infiltration capacity" }
+inputs = [
+  { identifier = "t", kind = "InfiltrationDuration", unit = "HR", description = "Time since the beginning of the infiltration" },
+  { identifier = "S", kind = "SoilSorptivity", unit = "UNITLESS", description = "Sorptivity, in cm per square root of an hour" },
+  { identifier = "K_p", kind = "PhilipConductivity", unit = "CentiM-PER-HR", description = "Coefficient of the gravity" },
+]
+keywords = ["Philip", "sorptivity", "infiltration excess"]
+
+[[formulations.philip_infiltration_capacity.domains]]
+bounds = { t = [0, inf] }
+criterion = "The capacity has no limit at the start."
+excluded = { t = "low" }
+
+[[formulations.philip_infiltration_capacity.citations]]
+reference = "tarboton2003"
+equation = "59"
+note = "Page 5:17. K_p is from 1/3 to 1 times the saturated conductivity."
+notation = { f = 'f_c', S = 'S_p' }
+assumptions = [
+  "The series that solves the equation of Richards is cut after two terms (p. 5:16).",
+  { text = "The surface is ponded from the start (p. 5:18).", names = ["water_supply_exceeds_infiltration_capacity"] },
+]
+
+[formulations.philip_cumulative_infiltration]
+label = "Cumulative infiltration, two terms of Philip"
+expression = "S * sqrt(t) + K_p * t"
+fixed_units = true
+output = { identifier = "F", kind = "CumulativeInfiltration", unit = "CentiM", description = "Cumulative infiltration" }
+inputs = [
+  { identifier = "t", kind = "InfiltrationDuration", unit = "HR", description = "Time since the beginning of the infiltration" },
+  { identifier = "S", kind = "SoilSorptivity", unit = "UNITLESS", description = "Sorptivity, in cm per square root of an hour" },
+  { identifier = "K_p", kind = "PhilipConductivity", unit = "CentiM-PER-HR", description = "Coefficient of the gravity" },
+]
+keywords = ["Philip", "sorptivity", "infiltration excess"]
+
+[[formulations.philip_cumulative_infiltration.citations]]
+reference = "tarboton2003"
+equation = "58"
+note = "Page 5:16. K_p is from 1/3 to 1 times the saturated conductivity (p. 5:17)."
+notation = { S = 'S_p' }
+assumptions = [
+  "The series that solves the equation of Richards is cut after two terms (p. 5:16).",
+  { text = "The surface is ponded from the start (p. 5:18).", names = ["water_supply_exceeds_infiltration_capacity"] },
+]
+
+[formulations.ecmwf_cy50r1_maximum_infiltration]
+label = "Largest infiltration from a saturated surface (IFS CY50R1)"
+expression = "rho_w * (b * K_s * h_s / theta_s * (theta_s - theta_1) / (z_1 / 2) + K_s)"
+fixed_units = false
+note = "An earlier scheme of the model, TESSEL, whose first layer is 7 cm thick. It hardly ever limits the infiltration, except in a frozen soil (p. 187)."
+output = { identifier = "I_max", kind = "MaximumInfiltrationMassFlux", unit = "KiloGM-PER-M2-SEC", description = "Largest mass flux of water into the soil" }
+inputs = [
+  { identifier = "rho_w", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the water" },
+  { identifier = "theta_1", kind = "SoilWaterContent", unit = "UNITLESS", description = "Volumetric water content of the first layer" },
+  { identifier = "theta_s", kind = "SaturatedSoilWaterContent", unit = "UNITLESS", description = "Volumetric water content at saturation" },
+  { identifier = "K_s", kind = "SaturatedHydraulicConductivity", unit = "M-PER-SEC", description = "Saturated hydraulic conductivity" },
+  { identifier = "h_s", kind = "AirEntrySuctionHead", unit = "M", description = "Suction head at saturation" },
+  { identifier = "b", kind = "ClappHornbergerExponent", unit = "UNITLESS", description = "Exponent of the retention curve" },
+  { identifier = "z_1", kind = "SoilLayerThickness", unit = "M", description = "Thickness of the first layer" },
+]
+keywords = ["TESSEL", "infiltration capacity", "Clapp-Hornberger"]
+
+[[formulations.ecmwf_cy50r1_maximum_infiltration.domains]]
+at_most = { theta_1 = "theta_s" }
+criterion = "A soil holds no more water than when saturated."
+
+[[formulations.ecmwf_cy50r1_maximum_infiltration.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.92"
+note = "Page 187."
+notation = { b = 'b_c', K_s = '\gamma_\mathrm{sat}', h_s = '(-\psi_\mathrm{sat})', theta_s = '\theta_\mathrm{sat}', I_max = 'I_\mathrm{max}', rho_w = '\rho_\mathrm{w}' }
+assumptions = [
+  "The surface is saturated, and the diffusivity is that of the saturated soil (p. 187).",
+]
+
+# --- Surface runoff of a grid box -------------------------------------
+
+[formulations.ecmwf_cy50r1_infiltration_shape_parameter]
+label = "Shape parameter of the infiltration from the orography (IFS CY50R1)"
+expression = "piecewise((0.01, sigma_or <= 110 / 0.99), ((sigma_or - 100) / (sigma_or + 1000), 110 / 0.99 < sigma_or < 1200), (0.5, sigma_or >= 1200))"
+fixed_units = true
+note = "Kept from 0.01 to 0.5, which the ratio reaches at 111 m and at 1200 m."
+output = { identifier = "b", kind = "InfiltrationCapacityShapeParameter", unit = "UNITLESS", description = "Shape parameter of the infiltration capacity" }
+inputs = [
+  { identifier = "sigma_or", kind = "SubgridOrographyStandardDeviation", unit = "M", description = "Standard deviation of the orography" },
+]
+keywords = ["HTESSEL", "ECLand", "Arno scheme", "VIC", "subgrid orography"]
+
+[[formulations.ecmwf_cy50r1_infiltration_shape_parameter.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.93"
+note = "Pages 187 and 188."
+notation = { sigma_or = '\sigma_\mathrm{or}' }
+
+[formulations.ecmwf_cy50r1_saturated_fraction]
+label = "Saturated fraction of a grid box (IFS CY50R1)"
+expression = "1 - (1 - W / W_s) ** (b / (b + 1))"
+fixed_units = false
+note = "W and W_s are the water of the first 50 cm of soil. Equation 8.93 is printed with the exponent b, which applies to the infiltration capacity of a point, not to the mean water of the grid box: for the latter the exponent is b/(b + 1), as in the scientific documentation of SURFEX v7.2 (equations 4.24 to 4.26); the runoff computed by the open code of the model, ECLand, implies it."
+output = { identifier = "s", kind = "SaturatedAreaFraction", unit = "UNITLESS", description = "Saturated fraction of the grid box" }
+inputs = [
+  { identifier = "W", kind = "SoilWaterDepth", unit = "MilliM", description = "Water held in the first 50 cm" },
+  { identifier = "W_s", kind = "SaturatedSoilWaterDepth", unit = "MilliM", description = "Water held in the first 50 cm when saturated" },
+  { identifier = "b", kind = "InfiltrationCapacityShapeParameter", unit = "UNITLESS", description = "Shape parameter of the infiltration capacity" },
+]
+keywords = ["HTESSEL", "ECLand", "Arno scheme", "VIC", "variable infiltration capacity", "contributing area"]
+
+[[formulations.ecmwf_cy50r1_saturated_fraction.domains]]
+at_most = { W = "W_s" }
+criterion = "A soil holds no more water than when saturated."
+
+[[formulations.ecmwf_cy50r1_saturated_fraction.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.93"
+note = "Page 187, after Dümenil and Todini (1992)."
+notation = { s = '\frac{s}{S}', W_s = 'W_\mathrm{sat}' }
+assumptions = [
+  "The water that the soil can take in changes over the grid box, with the orography (p. 187).",
+]
+
+[formulations.ecmwf_cy50r1_surface_runoff]
+label = "Surface runoff of a grid box over a time step (IFS CY50R1)"
+expression = "P - (W_s - W) + W_s * max(0, (1 - W / W_s) ** (1 / (b + 1)) - P / ((b + 1) * W_s)) ** (b + 1)"
+fixed_units = false
+note = "P is the depth of water of the time step, not a rate: the runoff depends on the step. W and W_s are the water of the first 50 cm of soil. Equation 8.94 gives the infiltration, P - R, and is printed with the opposite signs; those here are those of the integral of the saturated fraction, of the open code of the model, ECLand, and of the scientific documentation of SURFEX v7.2 (equation 4.25). The maximum with 0 is taken inside the power, as in the code: beyond, all the soil is saturated."
+output = { identifier = "R", kind = "SurfaceRunoffDepth", unit = "MilliM", description = "Surface runoff of the time step" }
+inputs = [
+  { identifier = "P", kind = "SurfaceWaterInputDepth", unit = "MilliM", description = "Throughfall and melted snow of the time step" },
+  { identifier = "W", kind = "SoilWaterDepth", unit = "MilliM", description = "Water held in the first 50 cm" },
+  { identifier = "W_s", kind = "SaturatedSoilWaterDepth", unit = "MilliM", description = "Water held in the first 50 cm when saturated" },
+  { identifier = "b", kind = "InfiltrationCapacityShapeParameter", unit = "UNITLESS", description = "Shape parameter of the infiltration capacity" },
+]
+keywords = ["HTESSEL", "ECLand", "Arno scheme", "VIC", "variable infiltration capacity", "saturation excess"]
+
+[[formulations.ecmwf_cy50r1_surface_runoff.domains]]
+at_most = { W = "W_s" }
+criterion = "A soil holds no more water than when saturated."
+
+[[formulations.ecmwf_cy50r1_surface_runoff.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.94"
+note = "Page 188, with equation 8.91."
+notation = { P = '(T + M)', W_s = 'W_\mathrm{sat}' }
+assumptions = [
+  "The water that the soil can take in changes over the grid box, with the orography (p. 187).",
+]
+
+# --- Systems ----------------------------------------------------------
+
+[systems.green_ampt_constant_rain]
+label = "Infiltration of a constant rain after ponding, model of Green and Ampt"
+equations = [
+  { formulation = "green_ampt_infiltration_at_ponding" },
+  { formulation = "time_to_ponding" },
+  { formulation = "green_ampt_infiltration_under_ponding", bind = { F_s = "F_p" } },
+  { formulation = "green_ampt_infiltration_capacity" },
+]
+reference = "tarboton2003"
+note = "No loop. The time t runs from ponding, t_p after the beginning of the rain: the end of a rain of duration d is t = d - t_p. The runoff is the rain w d less the cumulative infiltration F."

@@ -297,6 +297,12 @@ defines one, a sibling of the look-alikes
 | storage coefficient, K of Muskingum, R of Clark | volume of water held over the discharge, a time; not a resistance, though written R; one over it is the recession coefficient of Maillet | hydrology | `ReservoirTimeConstant` | h, d | Dooge 1973, eq. 56b |
 | topographic index, TWI | logarithm of the upslope area per length of contour over the slope of the ground; its value depends on the unit of the area, here in meters | hydrology, TOPMODEL | `TopographicIndex` | 1 | Tarboton 2003, eq. 84 |
 | runoff coefficient | in the rational method, peak discharge over the rainfall intensity times the area; elsewhere, volume that runs off over the volume of rain, of a storm or of a year | hydrology, urban drainage | `RunoffCoefficient` for the first, `VolumetricRunoffCoefficient` for a storm (French: coefficient d'apport) | 1 | HEC-22 (2024), eq. 4.1; ASTEE (2017), p. 49 |
+| soil moisture, water content | volume of water over the volume of soil; elsewhere a mass over the mass of dry soil, a depth of water in a layer, or a part of the pores | hydrology, numerical weather prediction | `SoilWaterContent` for the volumes, `SoilWaterDepth` for the depth, `DegreeOfSaturation` for the part of the pores | 1, mm | IFS CY50R1, Part IV, table 8.8; Brooks and Corey 1964, p. v |
+| suction, matric potential, pressure head (of a soil) | the capillary pressure as a height of water: the suction is positive, the matric potential negative in an unsaturated soil; the pressure head is negative too, though some texts count it positive | soil physics | `SoilSuctionHead`, positive | m | IFS CY50R1, Part IV, p. 185 (negative potential) and 186 (positive head); Tarboton 2003, p. 5:9 |
+| bubbling pressure, air-entry pressure, saturated matric potential | suction at which a power law of the retention reaches saturation | soil physics | `AirEntrySuctionHead` | m | Brooks and Corey 1964, p. 4; IFS CY50R1, Part IV, eq. 8.88 |
+| permeability, hydraulic conductivity | the conductivity, a speed, depends on the fluid; the intrinsic permeability, an area, on the medium only; the relative one is a ratio | soil physics, hydrogeology, petroleum | `HydraulicConductivity`, `HydraulicPermeability`, `RelativePermeabilityToWater` | m/s, m², 1 | Brooks and Corey 1964, p. v, for the permeabilities; IFS CY50R1, Part IV, p. 183, for the conductivity |
+| infiltration rate | the capacity, what the soil could take in, or what does infiltrate, the least of the capacity and of the rain | hydrology | `InfiltrationCapacity` for the first | mm/h | Rossman and Huber 2016, p. 89, eq. 4-2 |
+| b (of a soil) | exponent of the retention curve of Clapp and Hornberger, or shape of the infiltration capacity over a grid box, in the Arno and VIC schemes | land surface models | `ClappHornbergerExponent`, `InfiltrationCapacityShapeParameter` | 1 | IFS CY50R1, Part IV, eq. 8.88 and 8.93 |
 | mean diameter (of raindrops) | weighted by the mass, D_m, or the diameter that halves the water, D₀; 9 % apart for an exponential distribution | cloud physics, radar | `RaindropMassWeightedMeanDiameter`, `RaindropMedianVolumeDiameter` | mm | Steiner et al. (2004), eq. 9 and 10 |
 | VIL, vertically integrated liquid | rain water of a column, from the reflectivity of a radar; not the liquid water path of a cloud, whose droplets such a radar does not see | radar meteorology | `VerticallyIntegratedLiquid` | kg/m² | Stumpf et al. (2004), eq. 1 |
 | phase angle | deviation of a scattered ray, 0 forward | scattering | `ScatteringAngle` | rad | Henyey and Greenstein (1941), p. 76 |
@@ -929,4 +935,8 @@ qualifier P9758 *symbol represents*).
 - Nash, J. E. (1957), *The form of the instantaneous unit hydrograph*, IAHS
   Publication 45, 114-121.
 - Tarboton, D. G. (2003), *Rainfall-Runoff Processes*, Utah State University.
+- Brooks, R. H. and Corey, A. T. (1964), *Hydraulic properties of porous
+  media*, Hydrology Papers 3, Colorado State University.
+- Rossman, L. A. and Huber, W. C. (2016), *Storm Water Management Model
+  Reference Manual, Volume I: Hydrology (Revised)*, EPA/600/R-15/162A.
 - ASTEE (2017), *Mémento technique 2017*.

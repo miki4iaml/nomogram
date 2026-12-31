@@ -146,7 +146,8 @@ skip = "*.fr.md,uv.lock"
 # Linke, of a turbidity factor, and Soler, an author; Archiv and Serie, in
 # the title of a German journal.
 # MOR, the meteorological optical range of WMO.
-ignore-words-list = "flate,alph,mesures,pres,maco,exitance,lamda,linke,soler,archiv,serie,mor"
+# matric, of the potential of the water in a soil.
+ignore-words-list = "flate,alph,mesures,pres,maco,exitance,lamda,linke,soler,archiv,serie,mor,matric"
 # The subscript of z_ot, the roughness length for temperature of COARE
 # (Fairall et al. 2003) and of Frederickson et al. (1994), z_oT, in
 # notations only ([tT], so that this line passes).
