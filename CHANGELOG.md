@@ -252,7 +252,7 @@ and this project adheres to
 - Family `groundwater`: the flow through an aquifer (Darcy), its transmissivity
   and storage coefficient, the hydraulic conductivity from the permeability or
   from the grains (Kozeny and Carman), and the wells: pumping tests at steady
-  state (Dupuit and Thiem), the drawdown in time (Theis, Cooper and Jacob), the
+  state (Dupuit and Thiem, with the correction of Jacob), the drawdown in time (Theis, Cooper and Jacob), the
   well function (Kumbhakar and Singh 2024). Two named assumptions,
   `uniform_aquifer` and `fully_penetrating_well`.
 - The return period of the annual maximum and the one that counts every

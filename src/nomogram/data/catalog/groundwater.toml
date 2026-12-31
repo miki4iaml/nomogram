@@ -20,18 +20,20 @@ authors = "Heath, R. C."
 year = 1983
 title = "Basic ground-water hydrology"
 container = "U.S. Geological Survey Water-Supply Paper 2220"
+doi = "10.3133/wsp2220"
 url = "https://pubs.usgs.gov/wsp/2220/report.pdf"
 status = "verified"
-note = "Pages 12, 26 and 28 read on the page images."
+note = "Pages 12, 26, 28 and 29 read on the page images."
 
 [references.lohman1972]
 authors = "Lohman, S. W."
 year = 1972
 title = "Ground-water hydraulics"
 container = "U.S. Geological Survey Professional Paper 708"
+doi = "10.3133/pp708"
 url = "https://pubs.usgs.gov/pp/0708/report.pdf"
 status = "verified"
-note = "Pages 11, 12, 15 and 19 read on the page images."
+note = "Pages 11, 12, 15, 19 and 22 read on the page images."
 
 [references.kumbhakar_singh2024]
 authors = "Kumbhakar, M.; Singh, V. P."
@@ -41,7 +43,7 @@ container = "Journal of Hydrologic Engineering 29(2)"
 doi = "10.1061/jhyeff.heeng-6064"
 url = "https://arxiv.org/abs/2303.16871"
 status = "verified"
-note = "Read in the version of arXiv, whose pages and equations are cited."
+note = "Read in the version of arXiv, which has another title and whose pages and equations are cited."
 
 [references.urumovic2016]
 authors = "Urumović, K.; Urumović, K., Sr."
@@ -89,12 +91,6 @@ specialization_of = "Length"
 bounds = { low = 0, high = inf, unit = "M", criterion = "The aquifer holds water." }
 description = "Height of the water table above the impermeable base of an unconfined aquifer, lowered by the pumping."
 
-[kinds.Transmissivity]
-label = "Transmissivity of an Aquifer"
-specialization_of = "AreaPerTime"
-bounds = { low = 0, high = inf, unit = "M2-PER-SEC", criterion = "The water flows toward the lower head." }
-description = "Discharge per width of aquifer over the hydraulic gradient: hydraulic conductivity times thickness. Not the transmissivity of the air for light."
-
 [kinds.StorageCoefficient]
 label = "Storage Coefficient of an Aquifer"
 specialization_of = "DimensionlessRatio"
@@ -116,7 +112,7 @@ description = "Area of ground above the part of the aquifer considered."
 [kinds.Drawdown]
 label = "Drawdown"
 specialization_of = "Length"
-description = "Fall of the water level, or of the head, that a pumped well makes at a place; negative where a well feeds the aquifer."
+description = "Fall of the water level, or of the head, at a place, as a pumped well makes; negative where they rise."
 
 [kinds.CorrectedDrawdown]
 label = "Drawdown Corrected for the Thinning of the Aquifer"
@@ -164,14 +160,14 @@ description = "Diameter of the uniform spheres that would conduct the water as t
 [assumptions.fully_penetrating_well]
 label = "Well through the whole thickness of the aquifer"
 category = "idealization"
-definition = "The well takes water over the whole thickness of the aquifer, so that the water flows to it horizontally."
+definition = "The well takes water over the whole thickness of the aquifer."
 sources = [{ reference = "lohman1972", section = "p. 11 and 15" }]
-keywords = ["Dupuit", "radial flow", "well screen"]
+keywords = ["complete penetration", "well screen"]
 
 [assumptions.uniform_aquifer]
 label = "Homogeneous and isotropic aquifer"
 category = "idealization"
-definition = "The aquifer conducts and stores the water alike in all places and in all directions."
+definition = "The aquifer conducts and stores the water alike in all places, and conducts it alike in all directions."
 sources = [{ reference = "lohman1972", section = "p. 11 and 15" }]
 keywords = ["homogeneous", "isotropic"]
 
@@ -188,7 +184,7 @@ inputs = [
   { identifier = "A", kind = "AquiferSectionArea", unit = "M2", description = "Area across the flow" },
   { identifier = "i", kind = "HydraulicGradient", unit = "UNITLESS", description = "Hydraulic gradient" },
 ]
-keywords = ["Darcy", "seepage", "porous medium"]
+keywords = ["Darcy's law", "Darcy", "seepage", "porous medium", "hydraulic gradient"]
 
 [[formulations.darcy1856_groundwater_discharge.citations]]
 reference = "heath1983"
@@ -224,7 +220,7 @@ label = "Hydraulic conductivity from the grains and the porosity, Kozeny and Car
 expression = "rho * g_n / mu * n_e ** 3 / (180 * (1 - n_e) ** 2) * D_m ** 2"
 constants = ["g_n_cgpm1901"]
 fixed_units = false
-note = "The source warns against the diameter D10 in this equation, and finds the geometric mean the best for D_m. The page gives a second form with a coefficient of 0.0625 for a diameter in millimeters and water at 10 degC, not entered. The source gives no value for the acceleration of gravity: the standard one is taken."
+note = "The source warns against the diameter D10 in this equation, and finds the geometric mean the best for D_m. The page gives a second form with a coefficient of 0.0625 for a diameter in millimeters and water at 10 degC, not entered: 1.5 times the first form in m/s. The source gives no value for the acceleration of gravity: the standard one is taken."
 output = { identifier = "K", kind = "SaturatedHydraulicConductivity", unit = "M-PER-SEC", description = "Hydraulic conductivity" }
 inputs = [
   { identifier = "n_e", kind = "EffectivePorosity", unit = "UNITLESS", description = "Effective porosity" },
@@ -262,7 +258,7 @@ note = "Page 26."
 label = "Storage coefficient of an aquifer"
 expression = "V / (A * s)"
 fixed_units = false
-note = "The source gives 1e-5 to 1e-3 for most confined aquifers."
+note = "The source gives 1e-5 to 1e-3 for most confined aquifers. In an unconfined one the coefficient is nearly the specific yield, about 0.1 to 0.3 (p. 29)."
 output = { identifier = "S", kind = "StorageCoefficient", unit = "UNITLESS", description = "Storage coefficient" }
 inputs = [
   { identifier = "V", kind = "ReleasedWaterVolume", unit = "M3", description = "Volume of water released" },
@@ -281,7 +277,7 @@ note = "Page 28, in words."
 label = "Hydraulic conductivity from a pumping test at steady state, unconfined aquifer (Dupuit and Thiem)"
 expression = "Q * ln(r_2 / r_1) / (pi * (h_2 ** 2 - h_1 ** 2))"
 fixed_units = false
-note = "The pumping has lasted until the levels hardly change. The source counts the pumping rate negative and writes 2.30 log10; here Q is positive for a pumped well. Thiem (1906) not read."
+note = "The pumping has lasted until the levels hardly change. The source keeps the minus sign of the law of Darcy and writes 2.30 log10; here Q is positive for a pumped well. Thiem (1906) not read."
 output = { identifier = "K", kind = "SaturatedHydraulicConductivity", unit = "M-PER-SEC", description = "Hydraulic conductivity" }
 inputs = [
   { identifier = "Q", kind = "PumpingRate", unit = "M3-PER-SEC", description = "Pumping rate" },
@@ -298,7 +294,8 @@ equation = "31"
 note = "Page 11."
 assumptions = [
   { text = "The aquifer is reasonably homogeneous.", names = ["uniform_aquifer"] },
-  { text = "The well penetrates the aquifer fully and the head is the same along a vertical.", names = ["fully_penetrating_well"] },
+  { text = "The well penetrates the aquifer fully.", names = ["fully_penetrating_well"] },
+  "The head is the same along a vertical (Dupuit).",
   "The base of the aquifer and the water table at rest are horizontal.",
 ]
 
@@ -306,7 +303,7 @@ assumptions = [
 label = "Transmissivity from a pumping test at steady state, confined aquifer (Thiem)"
 expression = "Q * ln(r_2 / r_1) / (2 * pi * (s_1 - s_2))"
 fixed_units = false
-note = "Also for a thick unconfined aquifer, whose drawdown is small beside its thickness, and for a thin one with the drawdowns corrected (jacob1963_corrected_drawdown). The source counts the pumping rate negative and writes 2.30 log10; here Q is positive for a pumped well. Thiem (1906) not read."
+note = "Also for a thick unconfined aquifer, whose drawdown is small beside its thickness, and for a thin one with the drawdowns corrected (jacob1963_corrected_drawdown). The source keeps the minus sign of the law of Darcy and writes 2.30 log10; here Q is positive for a pumped well. Thiem (1906) not read."
 output = { identifier = "T", kind = "Transmissivity", unit = "M2-PER-SEC", description = "Transmissivity" }
 inputs = [
   { identifier = "Q", kind = "PumpingRate", unit = "M3-PER-SEC", description = "Pumping rate" },
@@ -330,7 +327,7 @@ assumptions = [
 label = "Drawdown corrected for the thinning of an unconfined aquifer (Jacob)"
 expression = "s - s ** 2 / (2 * b)"
 fixed_units = false
-note = "Jacob (1963) not read."
+note = "The storage coefficient found with corrected drawdowns is to be corrected too: times (b - s)/b (p. 22, equation 64). Jacob (1963) not read."
 output = { identifier = "s_c", kind = "CorrectedDrawdown", unit = "M", description = "Corrected drawdown" }
 inputs = [
   { identifier = "s", kind = "Drawdown", unit = "M", description = "Drawdown" },
@@ -351,7 +348,7 @@ note = "Page 12, a part of the equation."
 label = "Well function, approximation of Kumbhakar and Singh"
 expression = "piecewise((-0.5772156649 - ln(u) + exp(-u / 2) * (u + u ** 2 / 4 + u ** 3 / 18 + u ** 4 / 144 + 23 * u ** 5 / 28800), u <= 1), (0.7042 * exp(-0.99994 * u) * ln(1 + 1.39 / u ** 0.8346) ** 1.21, u > 1))"
 fixed_units = false
-note = "The source gives the constant of Euler as 0.5772, with four decimals; ten are written here. The two branches differ by 0.02 % at 1."
+note = "The source gives the constant of Euler as 0.5772, with four decimals; ten are written here. The two branches differ by 0.02 % at 1. By our calculation, the approximation departs from the exponential integral by 0.052 % at most, near 2."
 output = { identifier = "W", kind = "WellFunction", unit = "UNITLESS", description = "Well function" }
 inputs = [
   { identifier = "u", kind = "WellFunctionArgument", unit = "UNITLESS", description = "Argument" },
@@ -368,7 +365,7 @@ reference = "kumbhakar_singh2024"
 equation = "5 and 10"
 note = "Table 1, p. 7."
 notation = { W = 'W(u)' }
-accuracy = "Within 0.05 % of the exponential integral for the source, for u up to 100; 0.052 % at most, near 2, by our calculation."
+accuracy = "Within 0.05 % of the exponential integral for the source, for u up to 100."
 
 [[formulations.kumbhakar2024_well_function.citations.domains]]
 bounds = { u = [0, 100] }
@@ -379,7 +376,7 @@ label = "Drawdown around a pumped well, confined aquifer (Theis)"
 expression = "Q / (4 * pi * T) * W(u=r ** 2 * S / (4 * T * t))"
 calls = { W = "kumbhakar2024_well_function" }
 fixed_units = false
-note = "The well function is that of Kumbhakar and Singh (2024), within 0.05 %; the source gives a series and a table. Theis (1935) not read."
+note = "The well function is that of Kumbhakar and Singh (2024), within 0.05 %; the source gives a series and a table. It finds a constant storage coefficient of doubtful validity, above all in an unconfined aquifer. Theis (1935) not read."
 output = { identifier = "s", kind = "Drawdown", unit = "M", description = "Drawdown" }
 inputs = [
   { identifier = "Q", kind = "PumpingRate", unit = "M3-PER-SEC", description = "Pumping rate" },
@@ -388,17 +385,18 @@ inputs = [
   { identifier = "r", kind = "DistanceFromWell", unit = "M", description = "Distance from the well" },
   { identifier = "t", kind = "PumpingDuration", unit = "SEC", description = "Time since the start of the pumping" },
 ]
-keywords = ["Theis", "well function", "pumping test", "aquifer test", "transient flow"]
+keywords = ["Theis", "well function", "pumping test", "aquifer test", "transient flow", "cone of depression", "borehole"]
 
 [[formulations.theis1935_drawdown.citations]]
 reference = "lohman1972"
-equation = "44 to 48"
-note = "Page 15."
+equation = "44 and 45"
+note = "Page 15; the form with W(u), not numbered, comes before equation 48."
 assumptions = [
   { text = "The aquifer is homogeneous and isotropic.", names = ["uniform_aquifer"] },
   { text = "The well penetrates the entire thickness of the aquifer.", names = ["fully_penetrating_well"] },
   "The aquifer has no limit that the pumping reaches.",
   "The diameter of the well is infinitesimal.",
+  "The well is pumped at a constant rate.",
   "The aquifer gives its water at once when the head falls, and its storage coefficient is constant.",
 ]
 
@@ -406,7 +404,7 @@ assumptions = [
 label = "Drawdown around a pumped well after a long time, confined aquifer (Cooper and Jacob)"
 expression = "Q / (4 * pi * T) * (-0.577216 - ln(r ** 2 * S / (4 * T * t)))"
 fixed_units = false
-note = "The first two terms of the series of Theis. Against logarithms of the time or of the distance it is a straight line, whose slope gives T. Cooper and Jacob (1946) not read."
+note = "The first two terms of the series of Theis, only for u = r^2 S / (4 T t) of at most about 0.01 (p. 22): below the drawdown of Theis by 0.25 % at 0.01 and by 5 % at 0.1, and negative beyond 0.56. Against logarithms of the time or of the distance it is a straight line, whose slope gives T. Cooper and Jacob (1946) not read."
 output = { identifier = "s", kind = "Drawdown", unit = "M", description = "Drawdown" }
 inputs = [
   { identifier = "Q", kind = "PumpingRate", unit = "M3-PER-SEC", description = "Pumping rate" },
@@ -415,16 +413,17 @@ inputs = [
   { identifier = "r", kind = "DistanceFromWell", unit = "M", description = "Distance from the well" },
   { identifier = "t", kind = "PumpingDuration", unit = "SEC", description = "Time since the start of the pumping" },
 ]
-keywords = ["Jacob", "straight-line method", "pumping test", "aquifer test"]
+keywords = ["Cooper-Jacob", "Jacob", "straight-line method", "pumping test", "aquifer test", "cone of depression"]
 
 [[formulations.cooper_jacob1946_drawdown.citations]]
 reference = "lohman1972"
 equation = "50"
-note = "Page 19, for r^2 S / (4 T t) of at most about 0.01; the assumptions p. 15."
+note = "Page 19; the limit p. 22, the assumptions p. 15."
 assumptions = [
   { text = "The aquifer is homogeneous and isotropic.", names = ["uniform_aquifer"] },
   { text = "The well penetrates the entire thickness of the aquifer.", names = ["fully_penetrating_well"] },
   "The aquifer has no limit that the pumping reaches.",
   "The diameter of the well is infinitesimal.",
+  "The well is pumped at a constant rate.",
   "The aquifer gives its water at once when the head falls, and its storage coefficient is constant.",
 ]

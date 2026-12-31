@@ -100,7 +100,7 @@ def test_theis_drawdown() -> None:
         assert value(
             "theis1935_drawdown", "m", t=(hours, "hour"), **test
         ) == pytest.approx(expected, rel=1e-6)
-    # Lohman (1972), table 6: drawdowns of a test, computed by hand.
+    # Lohman (1972), table 6: drawdowns in a theoretical aquifer.
     aquifer: dict[str, Input] = {
         "Q": (96000, "ft^3/day"),
         "T": (13700, "ft^2/day"),
@@ -162,8 +162,8 @@ def test_pumping_test_of_wichita() -> None:
         "thiem1906_confined_transmissivity",
         "ft^2/day",
         Q=(1000 * 231 * 0.0254**3, "m^3/min"),
-        r_1=(10, "ft"),
-        r_2=(100, "ft"),
+        r_1=(100, "ft"),
+        r_2=(1000, "ft"),
         s_1=(4.05, "ft"),
         s_2=(0.65, "ft"),
     ) == pytest.approx(20700, rel=0.005)
@@ -182,5 +182,8 @@ def test_the_formulas_are_found_by_their_trade_names() -> None:
         ("Dupuit", "thiem1906_unconfined_hydraulic_conductivity"),
         ("Kozeny-Carman", "kozeny_carman_hydraulic_conductivity"),
         ("E1", "kumbhakar2024_well_function"),
+        ("Darcy's law", "darcy1856_groundwater_discharge"),
+        ("Cooper-Jacob", "cooper_jacob1946_drawdown"),
+        ("cone of depression", "theis1935_drawdown"),
     ):
         assert key in {f.key for f in CATALOG.search(words).formulations}
