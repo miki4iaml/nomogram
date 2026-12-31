@@ -689,7 +689,7 @@ note = "p. 22; alpha_T and kappa from p. 23."
 notation = { dN_dz = "dN/dZ", Phi_H = '\phi_T', z = "Z", q_s = "q_*", T_s = "T_*", alpha_T = '\alpha_T', kappa = '\kappa' }
 units = { alpha_T = "UNITLESS", kappa = "UNITLESS" }
 assumptions = [
-  { text = "The fluxes are constant with height in the surface layer (Monin-Obukhov similarity).", names = ["constant_flux_layer"] }, { text = "The same gradient function for the mixing ratio and the potential temperature, phi_q = phi_T (p. 23).", names = ["equal_scalar_functions"] },
+  { text = "Monin-Obukhov similarity relates the profiles of the surface layer to the surface fluxes (p. 12).", names = ["monin_obukhov"] }, { text = "The same gradient function for the mixing ratio and the potential temperature, phi_q = phi_T (p. 23).", names = ["equal_scalar_functions"] },
   { text = "Hydrostatic equilibrium gives the pressure term, -0.032 m-1 near sea level (equations 2 and 4).", names = ["hydrostatic"] },
 ]
 
@@ -1075,7 +1075,7 @@ equation = "25"
 note = "p. 22; alpha_T and kappa from p. 23."
 notation = { z_s = "Z_*", q_s = "q_*", T_s = "T_*", alpha_T = '\alpha_T', kappa = '\kappa' }
 units = { alpha_T = "UNITLESS", kappa = "UNITLESS" }
-assumptions = ["A horizontal wave is ducted when its refraction exceeds the curvature of the Earth (p. 11).", { text = "Near sea level, the hydrostatic term of the gradient of N is -0.032 m-1 (equations 4 and 24).", names = ["hydrostatic"] }, { text = "The fluxes are constant with height in the surface layer (Monin-Obukhov similarity).", names = ["constant_flux_layer"] }]
+assumptions = ["A horizontal wave is ducted when its refraction exceeds the curvature of the Earth (p. 11).", { text = "Near sea level, the hydrostatic term of the gradient of N is -0.032 m-1 (equations 4 and 24).", names = ["hydrostatic"] }, { text = "Monin-Obukhov similarity relates the profiles of the surface layer to the surface fluxes (p. 12).", names = ["monin_obukhov"] }]
 
 [formulations.frederickson1994_evaporation_duct_height]
 label = "Evaporation duct height from the scales, an implicit equation (Frederickson et al. 1994, after Fairall et al. 1978)"

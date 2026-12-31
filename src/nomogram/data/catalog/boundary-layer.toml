@@ -984,6 +984,9 @@ inputs = [
   { identifier = "zeta", kind = "StabilityParameter", unit = "UNITLESS", description = "Stability parameter z/L" },
 ]
 keywords = ["gradient function", "Monin-Obukhov", "unstable", "free convection", "Carl"]
+assumptions = [
+  { text = "Stationary conditions and horizontal homogeneity, 'as required by Monin-Obukhov similarity hypothesis' (p. 582), in a layer of constant flux (p. 583); Kramm et al. give the expression in this frame, equation 3.2 (p. 584).", names = ["monin_obukhov"], status = "stated-by-other", reference = "kramm2013" },
+]
 
 [[formulations.carl1973_gradient_function_momentum_unstable.citations]]
 reference = "long1984"
@@ -1009,6 +1012,9 @@ inputs = [
   { identifier = "eta", kind = "ScaledStabilityParameter", unit = "UNITLESS", description = "Scaled stability parameter -gamma_m z/L" },
 ]
 keywords = ["gradient function", "KEYPS", "GUST", "Monin-Obukhov", "unstable", "implicit equation"]
+assumptions = [
+  { text = "Stationary conditions and horizontal homogeneity, 'as required by Monin-Obukhov similarity hypothesis' (p. 582), in a layer of constant flux (p. 583); Kramm et al. write the same equation, 2.7 (p. 583).", names = ["monin_obukhov"], status = "stated-by-other", reference = "kramm2013" },
+]
 
 [[formulations.long1984_gust_momentum.domains]]
 bounds = { Phi_M = [0, inf] }
@@ -1046,6 +1052,9 @@ reference = "long1984"
 equation = "2.2b"
 note = "p. 7, from 1.7b (p. 6)."
 notation = { Phi_H = '\varphi_h', eta = '\eta_h' }
+assumptions = [
+  { text = "The gradient function of the humidity is assumed equal to that of the temperature (pp. 2 and 4).", names = ["equal_scalar_functions"] },
+]
 
 [[formulations.long1984_gust_heat.citations.domains]]
 bounds = { eta = [0, inf] }
