@@ -11,7 +11,7 @@
 name = "runoff"
 label = "Runoff: from the rain to the peak discharge"
 format = 2
-requires = ["precipitation-frequency"]
+requires = ["precipitation-frequency", "soil-water"]
 keywords = ["runoff", "catchment", "watershed", "basin", "peak flow", "flood", "stormwater", "drainage", "response time"]
 
 # --- References -------------------------------------------------------
@@ -124,15 +124,6 @@ container = "International Association of Scientific Hydrology, Publication 45, 
 url = "https://iahs.info/uploads/dms/045011.pdf"
 status = "verified"
 note = "Pages 115 to 117 read."
-
-[references.tarboton2003]
-authors = "Tarboton, D. G."
-year = 2003
-title = "Rainfall-Runoff Processes"
-container = "Utah State University"
-url = "https://hydrology.usu.edu/rrp/"
-status = "verified"
-note = "Pages 6:2 to 6:8 read; a workbook, which presents TOPMODEL after Beven et al. (1995)."
 
 # --- Quantity kinds ---------------------------------------------------
 
@@ -350,12 +341,6 @@ label = "Length of the Outlet of a Reservoir"
 specialization_of = "Length"
 bounds = { low = 0, high = inf, unit = "M", criterion = "A length." }
 description = "Length of the porous plug through which a reservoir empties, along the flow."
-
-[kinds.HydraulicConductivity]
-label = "Hydraulic Conductivity"
-specialization_of = "VolumetricFlux"
-bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "The water flows toward the lower head." }
-description = "Volume of water per time and per area that flows through a porous medium, over the gradient of the hydraulic head."
 
 [kinds.SoilTransmissivity]
 label = "Transmissivity of a Soil or of an Aquifer"
