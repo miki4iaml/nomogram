@@ -167,6 +167,10 @@ and this project adheres to
   the surface, read in their sources. Eleven more are named, among them the
   black body, the plane-parallel atmosphere, straight rays, clear sky and
   values near the ground taken for the whole air column.
+- The assumptions of the spectral indices and of the land surface temperature,
+  read in their sources: among them, whether the reflectances are those of the
+  surface or at the top of the atmosphere. Two more are named: the Lambertian
+  reflection and the view near the nadir.
 
 ### Changed
 

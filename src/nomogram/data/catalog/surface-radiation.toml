@@ -931,7 +931,7 @@ equation = "6.21"
 note = "The source writes the global flux as the sum of its direct and diffuse parts. It takes an albedo of 0.2 when none is given."
 notation = { S_refl_t = 'I_{\mathrm{r}}', alpha = '\rho' }
 assumptions = [
-  "The ground reflects the light diffusely, the same radiance in all directions (p. 29).",
+  { text = "The ground reflects the light diffusely, the same radiance in all directions (p. 29).", names = ["lambertian_reflection"] },
 ]
 
 [formulations.hdkr_sky_diffuse_flux_on_tilted_surface]

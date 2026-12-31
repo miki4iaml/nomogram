@@ -195,13 +195,21 @@ doi = "10.1109/TGRS.2007.904834"
 status = "to-confirm"
 note = "Not read."
 
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.near_nadir_view]
+label = "View near the nadir"
+category = "regime"
+definition = "The sensor looks straight down, or nearly: the effect of the view angle on the path in the air and on the emissivity is left out."
+sources = [{ reference = "du2015", section = "section 2.2" }, { reference = "cristobal2018", section = "section 3" }]
+keywords = ["vertical view", "small view zenith angle"]
+
 # --- One band: radiative transfer --------------------------------------
 
 [formulations.cristobal2018_sensor_radiance]
 label = "Radiance at the sensor of a surface seen through the atmosphere"
 expression = "(epsilon * B + (1 - epsilon) * L_down) * tau + L_up"
 fixed_units = false
-note = "For a clear sky, and a surface that reflects the radiation of the sky equally in every direction."
 output = { identifier = "L", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Spectral radiance at the sensor" }
 inputs = [
   { identifier = "B", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Radiance of the black body at the temperature of the surface" },
@@ -210,10 +218,17 @@ inputs = [
   { identifier = "L_down", kind = "DownwellingAtmosphericSpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Downwelling radiance of the atmosphere" },
   { identifier = "L_up", kind = "UpwellingAtmosphericSpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Upwelling radiance of the atmosphere" },
 ]
+assumptions = [
+  { text = "The surface reflects the radiation of the sky equally in every direction.", names = ["lambertian_reflection"], status = "deduced" },
+  { text = "The atmosphere is free of clouds and in thermodynamic equilibrium (section 2.1).", names = ["clear_sky"], status = "stated-by-other", reference = "du2015" },
+]
 
 [[formulations.cristobal2018_sensor_radiance.citations]]
 reference = "cristobal2018"
 equation = "1"
+assumptions = [
+  "The spectral quantities are those of the band, integrated over the response of the sensor (section 2).",
+]
 
 [[formulations.cristobal2018_sensor_radiance.citations]]
 reference = "sekertekin_bonafoni2020"
@@ -234,6 +249,11 @@ inputs = [
   { identifier = "K_1", kind = "ThermalCalibrationConstantK1", unit = "W-PER-M2-MicroM-SR", description = "First constant of the band" },
   { identifier = "K_2", kind = "ThermalCalibrationConstantK2", unit = "K", description = "Second constant of the band" },
 ]
+assumptions = [
+  { text = "The surface reflects the radiation of the sky equally in every direction.", names = ["lambertian_reflection"], status = "deduced" },
+  { text = "The sky is clear.", names = ["clear_sky"], status = "deduced" },
+  { text = "The spectral quantities are those of the band, integrated over the response of the sensor.", status = "deduced" },
+]
 
 [[formulations.sekertekin2020_lst_radiative_transfer.citations]]
 reference = "sekertekin_bonafoni2020"
@@ -246,7 +266,7 @@ note = "With equation 8 for the radiance of the surface."
 label = "Land surface temperature, single-channel algorithm (Cristobal et al. 2018)"
 expression = "T_b + T_b ** 2 / (c_2 * L * (lambda_e ** 4 * L / c_1 + 1 / lambda_e)) * ((psi_1 * L + psi_2) / epsilon + psi_3 - L)"
 fixed_units = true
-note = "The Planck law made linear around the brightness temperature: gamma is the derivative of the temperature with respect to the radiance."
+note = "The factor before the last parenthesis, gamma in the source, is the derivative of the temperature with respect to the radiance."
 output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
 inputs = [
   { identifier = "T_b", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature at the sensor" },
@@ -258,11 +278,19 @@ inputs = [
   { identifier = "lambda_e", kind = "Wavelength", unit = "MicroM", description = "Effective wavelength of the band" },
 ]
 coefficients = { c_1 = 119104000.0, c_2 = 14387.7 }
+assumptions = [
+  { text = "The surface reflects the radiation of the sky equally in every direction.", names = ["lambertian_reflection"], status = "deduced" },
+  { text = "The sky is clear.", names = ["clear_sky"], status = "deduced" },
+  { text = "The Planck law is linear in the temperature around the brightness temperature (section 3.2).", status = "stated-by-other", reference = "sajib_wang2020" },
+]
 
 [[formulations.cristobal2018_lst_single_channel.citations]]
 reference = "cristobal2018"
 equation = "3"
 note = "With equations 4 and 5 for gamma and delta. The effective wavelength of the band 10 of Landsat 8 is 10.904 um."
+assumptions = [
+  "The spectral quantities are those of the band, integrated over the response of the sensor (section 2).",
+]
 
 [formulations.sekertekin2020_lst_single_channel]
 label = "Land surface temperature, single-channel algorithm, simplified"
@@ -280,6 +308,13 @@ inputs = [
   { identifier = "lambda_e", kind = "Wavelength", unit = "MicroM", description = "Effective wavelength of the band" },
 ]
 coefficients = { c_2 = 14387.7 }
+assumptions = [
+  { text = "The surface reflects the radiation of the sky equally in every direction.", names = ["lambertian_reflection"], status = "deduced" },
+  { text = "The sky is clear.", names = ["clear_sky"], status = "deduced" },
+  { text = "The spectral quantities are those of the band, integrated over the response of the sensor.", status = "deduced" },
+  { text = "The Planck law is linear in the temperature around the brightness temperature.", status = "deduced" },
+  { text = "The derivative of the Planck law is that of the Wien law, for short wavelengths and low temperatures.", status = "deduced" },
+]
 
 [[formulations.sekertekin2020_lst_single_channel.citations]]
 reference = "sekertekin_bonafoni2020"
@@ -354,7 +389,12 @@ coefficients = { a = 4.4729730361, b = -0.0000748260, c = 0.0466282124, d = 0.02
 [[formulations.cristobal2018_psi_1_landsat8.citations]]
 reference = "cristobal2018"
 equation = "11"
-note = "Table 1. Fitted on 4714 profiles of a clear sky, seen from the vertical."
+note = "Table 1. Fitted on simulations of 4714 profiles."
+assumptions = [
+  { text = "The sky is clear (section 3).", names = ["clear_sky"] },
+  { text = "The sensor looks at the nadir (section 3).", names = ["near_nadir_view"] },
+  { text = "The precipitable water and the air temperature near the surface describe the state of the atmosphere (section 3).", names = ["surface_values_for_column"] },
+]
 
 [formulations.cristobal2018_psi_2_landsat8]
 label = "Second atmospheric function of Landsat 8, from the water vapour and the air temperature"
@@ -371,7 +411,12 @@ coefficients = { a = -30.3702785256, b = 0.0009118768, c = -0.5731956714, d = -0
 [[formulations.cristobal2018_psi_2_landsat8.citations]]
 reference = "cristobal2018"
 equation = "11"
-note = "Table 1. Fitted on 4714 profiles of a clear sky, seen from the vertical."
+note = "Table 1. Fitted on simulations of 4714 profiles."
+assumptions = [
+  { text = "The sky is clear (section 3).", names = ["clear_sky"] },
+  { text = "The sensor looks at the nadir (section 3).", names = ["near_nadir_view"] },
+  { text = "The precipitable water and the air temperature near the surface describe the state of the atmosphere (section 3).", names = ["surface_values_for_column"] },
+]
 
 [formulations.cristobal2018_psi_3_landsat8]
 label = "Third atmospheric function of Landsat 8, from the water vapour and the air temperature"
@@ -388,7 +433,12 @@ coefficients = { a = -3.7618398628, b = -0.0001417749, c = 0.0911362208, d = 0.5
 [[formulations.cristobal2018_psi_3_landsat8.citations]]
 reference = "cristobal2018"
 equation = "11"
-note = "Table 1. Fitted on 4714 profiles of a clear sky, seen from the vertical."
+note = "Table 1. Fitted on simulations of 4714 profiles."
+assumptions = [
+  { text = "The sky is clear (section 3).", names = ["clear_sky"] },
+  { text = "The sensor looks at the nadir (section 3).", names = ["near_nadir_view"] },
+  { text = "The precipitable water and the air temperature near the surface describe the state of the atmosphere (section 3).", names = ["surface_values_for_column"] },
+]
 
 [formulations.jimenez_munoz2014_psi_1_landsat8]
 label = "First atmospheric function of Landsat 8, from the water vapour (Jimenez-Munoz et al. 2014)"
@@ -400,6 +450,9 @@ inputs = [
   { identifier = "w", kind = "PrecipitableWater", unit = "GM-PER-CentiM2", description = "Precipitable water" },
 ]
 coefficients = { a = 0.04019, b = 0.02916, c = 1.01523 }
+assumptions = [
+  { text = "The sky is clear.", names = ["clear_sky"], status = "deduced" },
+]
 
 [[formulations.jimenez_munoz2014_psi_1_landsat8.citations]]
 reference = "jimenez_munoz2014"
@@ -408,6 +461,9 @@ reference = "jimenez_munoz2014"
 reference = "sajib_wang2020"
 equation = "10"
 note = "Quoted from Jimenez-Munoz et al. (2014)."
+assumptions = [
+  "The precipitable water alone describes the state of the atmosphere (equation 8).",
+]
 
 [formulations.jimenez_munoz2014_psi_2_landsat8]
 label = "Second atmospheric function of Landsat 8, from the water vapour (Jimenez-Munoz et al. 2014)"
@@ -419,6 +475,9 @@ inputs = [
   { identifier = "w", kind = "PrecipitableWater", unit = "GM-PER-CentiM2", description = "Precipitable water" },
 ]
 coefficients = { a = -0.38333, b = -1.50294, c = 0.20324 }
+assumptions = [
+  { text = "The sky is clear.", names = ["clear_sky"], status = "deduced" },
+]
 
 [[formulations.jimenez_munoz2014_psi_2_landsat8.citations]]
 reference = "jimenez_munoz2014"
@@ -427,6 +486,9 @@ reference = "jimenez_munoz2014"
 reference = "sajib_wang2020"
 equation = "11"
 note = "Quoted from Jimenez-Munoz et al. (2014). The last coefficient has the sign of equation 11 and table 2; equation 9 prints a minus sign."
+assumptions = [
+  "The precipitable water alone describes the state of the atmosphere (equation 8).",
+]
 
 [formulations.jimenez_munoz2014_psi_3_landsat8]
 label = "Third atmospheric function of Landsat 8, from the water vapour (Jimenez-Munoz et al. 2014)"
@@ -438,6 +500,9 @@ inputs = [
   { identifier = "w", kind = "PrecipitableWater", unit = "GM-PER-CentiM2", description = "Precipitable water" },
 ]
 coefficients = { a = 0.00918, b = 1.36072, c = -0.27514 }
+assumptions = [
+  { text = "The sky is clear.", names = ["clear_sky"], status = "deduced" },
+]
 
 [[formulations.jimenez_munoz2014_psi_3_landsat8.citations]]
 reference = "jimenez_munoz2014"
@@ -446,6 +511,9 @@ reference = "jimenez_munoz2014"
 reference = "sajib_wang2020"
 equation = "12"
 note = "Quoted from Jimenez-Munoz et al. (2014)."
+assumptions = [
+  "The precipitable water alone describes the state of the atmosphere (equation 8).",
+]
 
 # --- One band: mono-window algorithm -----------------------------------
 
@@ -462,6 +530,10 @@ inputs = [
   { identifier = "T_m", kind = "EffectiveMeanAtmosphericTemperature", unit = "K", description = "Effective mean temperature of the atmosphere" },
 ]
 coefficients = { a = -67.355351, b = 0.458606 }
+assumptions = [
+  { text = "The surface reflects the radiation of the sky equally in every direction.", names = ["lambertian_reflection"], status = "deduced" },
+  { text = "The sky is clear.", names = ["clear_sky"], status = "deduced" },
+]
 
 [[formulations.qin2001_lst_mono_window.citations]]
 reference = "qin2001"
@@ -518,8 +590,13 @@ coefficients = { b_0 = -2.78009, b_1 = 1.01408, b_2 = 0.15833, b_3 = -0.34991, b
 [[formulations.du2015_lst_range_1.citations]]
 reference = "du2015"
 equation = "2"
-note = "Table 1, sub-range. Fitted on simulations of a clear sky seen near the vertical."
+note = "Table 1, sub-range. Fitted on simulations of 946 profiles."
 notation = { T_1 = 'T_i', T_2 = 'T_j' }
+assumptions = [
+  { text = "The atmosphere is free of clouds (sections 2.1 and 2.2).", names = ["clear_sky"] },
+  "The atmosphere is in thermodynamic equilibrium (section 2.1).",
+  { text = "The view angle, within the field of 15 degrees of the sensor, is left out (section 2.2).", names = ["near_nadir_view"] },
+]
 
 [formulations.du2015_lst_range_2]
 label = "Land surface temperature of Landsat 8, split window, 2.0 to 3.5 g/cm2 of water (Du et al. 2015)"
@@ -538,8 +615,13 @@ coefficients = { b_0 = 11.00824, b_1 = 0.95995, b_2 = 0.17243, b_3 = -0.28852, b
 [[formulations.du2015_lst_range_2.citations]]
 reference = "du2015"
 equation = "2"
-note = "Table 1, sub-range. Fitted on simulations of a clear sky seen near the vertical."
+note = "Table 1, sub-range. Fitted on simulations of 946 profiles."
 notation = { T_1 = 'T_i', T_2 = 'T_j' }
+assumptions = [
+  { text = "The atmosphere is free of clouds (sections 2.1 and 2.2).", names = ["clear_sky"] },
+  "The atmosphere is in thermodynamic equilibrium (section 2.1).",
+  { text = "The view angle, within the field of 15 degrees of the sensor, is left out (section 2.2).", names = ["near_nadir_view"] },
+]
 
 [formulations.du2015_lst_range_3]
 label = "Land surface temperature of Landsat 8, split window, 3.0 to 4.5 g/cm2 of water (Du et al. 2015)"
@@ -558,8 +640,13 @@ coefficients = { b_0 = 9.62610, b_1 = 0.96202, b_2 = 0.13834, b_3 = -0.17262, b_
 [[formulations.du2015_lst_range_3.citations]]
 reference = "du2015"
 equation = "2"
-note = "Table 1, sub-range. Fitted on simulations of a clear sky seen near the vertical."
+note = "Table 1, sub-range. Fitted on simulations of 946 profiles."
 notation = { T_1 = 'T_i', T_2 = 'T_j' }
+assumptions = [
+  { text = "The atmosphere is free of clouds (sections 2.1 and 2.2).", names = ["clear_sky"] },
+  "The atmosphere is in thermodynamic equilibrium (section 2.1).",
+  { text = "The view angle, within the field of 15 degrees of the sensor, is left out (section 2.2).", names = ["near_nadir_view"] },
+]
 
 [formulations.du2015_lst_range_4]
 label = "Land surface temperature of Landsat 8, split window, 4.0 to 5.5 g/cm2 of water (Du et al. 2015)"
@@ -578,8 +665,13 @@ coefficients = { b_0 = 0.61258, b_1 = 0.99124, b_2 = 0.10051, b_3 = -0.09664, b_
 [[formulations.du2015_lst_range_4.citations]]
 reference = "du2015"
 equation = "2"
-note = "Table 1, sub-range. Fitted on simulations of a clear sky seen near the vertical."
+note = "Table 1, sub-range. Fitted on simulations of 946 profiles."
 notation = { T_1 = 'T_i', T_2 = 'T_j' }
+assumptions = [
+  { text = "The atmosphere is free of clouds (sections 2.1 and 2.2).", names = ["clear_sky"] },
+  "The atmosphere is in thermodynamic equilibrium (section 2.1).",
+  { text = "The view angle, within the field of 15 degrees of the sensor, is left out (section 2.2).", names = ["near_nadir_view"] },
+]
 
 [formulations.du2015_lst_range_5]
 label = "Land surface temperature of Landsat 8, split window, 5.0 to 6.3 g/cm2 of water (Du et al. 2015)"
@@ -598,8 +690,13 @@ coefficients = { b_0 = -0.34808, b_1 = 0.98123, b_2 = 0.05599, b_3 = -0.03518, b
 [[formulations.du2015_lst_range_5.citations]]
 reference = "du2015"
 equation = "2"
-note = "Table 1, sub-range. Fitted on simulations of a clear sky seen near the vertical."
+note = "Table 1, sub-range. Fitted on simulations of 946 profiles."
 notation = { T_1 = 'T_i', T_2 = 'T_j' }
+assumptions = [
+  { text = "The atmosphere is free of clouds (sections 2.1 and 2.2).", names = ["clear_sky"] },
+  "The atmosphere is in thermodynamic equilibrium (section 2.1).",
+  { text = "The view angle, within the field of 15 degrees of the sensor, is left out (section 2.2).", names = ["near_nadir_view"] },
+]
 
 [formulations.du2015_lst_full_range]
 label = "Land surface temperature of Landsat 8, split window, 0.0 to 6.3 g/cm2 of water (Du et al. 2015)"
@@ -618,8 +715,13 @@ coefficients = { b_0 = -0.41165, b_1 = 1.00522, b_2 = 0.14543, b_3 = -0.27297, b
 [[formulations.du2015_lst_full_range.citations]]
 reference = "du2015"
 equation = "2"
-note = "Table 1, whole range. Fitted on simulations of a clear sky seen near the vertical."
+note = "Table 1, whole range. Fitted on simulations of 946 profiles."
 notation = { T_1 = 'T_i', T_2 = 'T_j' }
+assumptions = [
+  { text = "The atmosphere is free of clouds (sections 2.1 and 2.2).", names = ["clear_sky"] },
+  "The atmosphere is in thermodynamic equilibrium (section 2.1).",
+  { text = "The view angle, within the field of 15 degrees of the sensor, is left out (section 2.2).", names = ["near_nadir_view"] },
+]
 
 [formulations.jimenez_munoz2014_lst_split_window]
 label = "Land surface temperature of Landsat 8, split window (Jimenez-Munoz et al. 2014)"
@@ -635,6 +737,9 @@ inputs = [
   { identifier = "w", kind = "PrecipitableWater", unit = "GM-PER-CentiM2", description = "Precipitable water" },
 ]
 coefficients = { c_0 = -0.268, c_1 = 1.378, c_2 = 0.183, c_3 = 54.3, c_4 = -2.238, c_5 = -129.2, c_6 = 16.4 }
+assumptions = [
+  { text = "The sky is clear.", names = ["clear_sky"], status = "deduced" },
+]
 
 [[formulations.jimenez_munoz2014_lst_split_window.citations]]
 reference = "jimenez_munoz2014"
@@ -663,6 +768,10 @@ coefficients = { C = 45.257935, A_1 = 0.985361, A_2 = 1.332220, A_3 = -41.750015
 reference = "goes_r_lst_atbd2012"
 note = "Table 3.6, algorithm 6 (p. 33), after Ulivieri and Cannizzaro (1985), with the coefficients of table 3.4 (p. 29)."
 notation = { T_1 = 'T_{11}', T_2 = 'T_{12}', theta_v = '\theta' }
+assumptions = [
+  { text = "The sky is clear: the algorithm holds only for pixels without cloud (p. 85).", names = ["clear_sky"] },
+  "The pixel has one temperature; the roughness of the surface, and the change of its emissivity with the direction and within the pixel, are left out (pp. 32 and 85).",
+]
 
 [formulations.goes_r_lst_day_moist]
 label = "Land surface temperature of GOES-R, split window, day, moist air"
@@ -682,6 +791,10 @@ coefficients = { C = 52.651920, A_1 = 0.930713, A_2 = 2.408630, A_3 = -35.962742
 reference = "goes_r_lst_atbd2012"
 note = "Table 3.6, algorithm 6 (p. 33), after Ulivieri and Cannizzaro (1985), with the coefficients of table 3.4 (p. 29)."
 notation = { T_1 = 'T_{11}', T_2 = 'T_{12}', theta_v = '\theta' }
+assumptions = [
+  { text = "The sky is clear: the algorithm holds only for pixels without cloud (p. 85).", names = ["clear_sky"] },
+  "The pixel has one temperature; the roughness of the surface, and the change of its emissivity with the direction and within the pixel, are left out (pp. 32 and 85).",
+]
 
 [formulations.goes_r_lst_night_dry]
 label = "Land surface temperature of GOES-R, split window, night, dry air"
@@ -701,6 +814,10 @@ coefficients = { C = 44.597870, A_1 = 0.989985, A_2 = 1.065721, A_3 = -41.896751
 reference = "goes_r_lst_atbd2012"
 note = "Table 3.6, algorithm 6 (p. 33), after Ulivieri and Cannizzaro (1985), with the coefficients of table 3.4 (p. 29)."
 notation = { T_1 = 'T_{11}', T_2 = 'T_{12}', theta_v = '\theta' }
+assumptions = [
+  { text = "The sky is clear: the algorithm holds only for pixels without cloud (p. 85).", names = ["clear_sky"] },
+  "The pixel has one temperature; the roughness of the surface, and the change of its emissivity with the direction and within the pixel, are left out (pp. 32 and 85).",
+]
 
 [formulations.goes_r_lst_night_moist]
 label = "Land surface temperature of GOES-R, split window, night, moist air"
@@ -720,6 +837,10 @@ coefficients = { C = 61.992481, A_1 = 0.892190, A_2 = 2.721928, A_3 = -33.987152
 reference = "goes_r_lst_atbd2012"
 note = "Table 3.6, algorithm 6 (p. 33), after Ulivieri and Cannizzaro (1985), with the coefficients of table 3.4 (p. 29)."
 notation = { T_1 = 'T_{11}', T_2 = 'T_{12}', theta_v = '\theta' }
+assumptions = [
+  { text = "The sky is clear: the algorithm holds only for pixels without cloud (p. 85).", names = ["clear_sky"] },
+  "The pixel has one temperature; the roughness of the surface, and the change of its emissivity with the direction and within the pixel, are left out (pp. 32 and 85).",
+]
 
 # --- Emissivity from the vegetation index ------------------------------
 
@@ -773,10 +894,16 @@ inputs = [
   { identifier = "epsilon_s", kind = "ThermalBandEmissivity", unit = "UNITLESS", description = "Emissivity of the bare ground in the band" },
 ]
 coefficients = { epsilon_v = 0.99 }
+assumptions = [
+  { text = "The emissivity is the mean of those of the ground and of the plants, weighted by their areas: the cavities between the plants are left out.", status = "deduced" },
+]
 
 [[formulations.ermida2020_emissivity.citations]]
 reference = "ermida2020"
 equation = "2"
+assumptions = [
+  "The emissivity of the plants varies little: it is set to 0.99 (p. 4).",
+]
 
 [formulations.van_de_griend_owe1993_emissivity]
 label = "Emissivity from the vegetation index (van de Griend and Owe 1993)"
@@ -816,7 +943,10 @@ reference = "valor_caselles1996"
 [[formulations.valor_caselles1996_emissivity.citations]]
 reference = "sekertekin_bonafoni2020"
 equation = "18"
-note = "With the values of equation 20, for a surface whose emissivities and structure are unknown."
+note = "With the values of equation 20."
+assumptions = [
+  "The emissivities of the ground and of the plants and the structure of the vegetation are unknown: 0.960, 0.985 and a mean effect of the cavities, 0.015, are taken (section 4.2).",
+]
 
 [formulations.sobrino2008_emissivity]
 label = "Emissivity in the band 6 of Landsat 5 and 7, from the vegetation index (Sobrino et al. 2008)"
@@ -838,3 +968,6 @@ reference = "sobrino2008"
 reference = "sekertekin_bonafoni2020"
 equation = "21"
 note = "Table 4."
+assumptions = [
+  "The shape factor of the cavities between the plants takes its mean value, 0.55 (section 4.3).",
+]

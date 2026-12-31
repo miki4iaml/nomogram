@@ -559,3 +559,26 @@ def test_values_near_the_ground_stand_for_the_column_in_longwave_formulas() -> N
 def test_a_clear_sky_is_named_only_where_the_kind_does_not_say_it() -> None:
     for formulation in CATALOG.search(assumption="clear_sky").formulations:
         assert not (formulation.output.kind or "").startswith("ClearSky")
+
+
+def test_a_lambertian_surface_is_found_from_satellites_to_solar_panels() -> None:
+    found = {
+        f.key for f in CATALOG.search(assumption="lambertian_reflection").formulations
+    }
+    assert {
+        "nicodemus1977_lambertian_brdf",
+        "ground_reflected_flux_on_tilted_surface",
+        "cristobal2018_sensor_radiance",
+    } <= found
+
+
+def test_the_level_of_the_reflectances_of_an_index_is_stated() -> None:
+    surface = {
+        f.key for f in CATALOG.search(assumption="those of the surface").formulations
+    }
+    above = {
+        f.key for f in CATALOG.search(assumption="top of the atmosphere").formulations
+    }
+    assert {"huete2002_evi", "jiang2008_evi2"} <= surface
+    assert {"mcfeeters1996_ndwi", "xu2006_mndwi"} <= above
+    assert not surface & above
