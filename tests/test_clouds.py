@@ -320,9 +320,44 @@ def test_the_visibility_in_fog() -> None:
     assert visibility == pytest.approx(1.002 / 5**0.6473)
 
 
+def test_the_extinction_of_large_ice_particles_is_twice_their_area() -> None:
+    # 3 / (2 rho_ice r_e), the limit of geometric optics, with the effective
+    # radius that sun_rikus1999_ice_effective_radius gives for this size.
+    content, size = Q_(0.02, "g/m^3"), Q_(100, "um")
+    radius = value("sun_rikus1999_ice_effective_radius", "m", D_e=size)
+    extinction = value("fu1996_extinction_ice", "1/m", Q=content, D_e=size)
+    assert extinction == pytest.approx(3 * 0.02e-3 / (2 * 917 * radius), rel=5e-3)
+
+
+@pytest.mark.parametrize(
+    ("excess", "deviation"), [(1.02, 0.0013), (1.1, 0.0326), (0.5, 1.0049)]
+)
+def test_the_saturation_adjustment_departs_from_its_equation(
+    excess: float, deviation: float
+) -> None:
+    T, p = 300.0, 100000.0
+    _, latent, q_sat = ifs_saturation(T, p)
+    q_v = excess * q_sat
+    low, high = T - 40, T + 40
+    for _ in range(60):
+        middle = (low + high) / 2
+        if C_PD * (middle - T) > latent * (q_v - ifs_saturation(middle, p)[2]):
+            high = middle
+        else:
+            low = middle
+    adjusted = value(
+        "ecmwf_ifs_saturation_adjustment_temperature",
+        "K",
+        T=Q_(T, "K"),
+        p=Q_(p, "Pa"),
+        q_v=q_v,
+    )
+    assert adjusted - low == pytest.approx(deviation, abs=1e-4)
+
+
 def test_the_extinction_of_each_kind_of_water() -> None:
     content = Q_(0.02, "g/m^3")
-    old_ice = value("fu1996_extinction_ice", "1/m", Q=content, r_e=Q_(60, "um"))
+    old_ice = value("fu1996_extinction_ice", "1/m", Q=content, D_e=Q_(60, "um"))
     assert old_ice == pytest.approx(0.02 * (2.52061 / 60 - 9.45458e-5))
     parts = {
         "beta_liq": 1e-3,

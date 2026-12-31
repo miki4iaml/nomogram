@@ -554,7 +554,7 @@ label = "Temperature of air after the condensation of its excess vapour, or the 
 expression = "T + L(T=T) / c_pd * (q_v - q_sat(T=T, p=p)) / (1 + L(T=T) / c_pd * s_q(T=T, p=p))"
 calls = { L = "ecmwf_ifs_latent_heat_mixed_phase", q_sat = "ecmwf_ifs_saturation_specific_humidity", s_q = "ecmwf_ifs_saturation_specific_humidity_slope" }
 fixed_units = false
-note = "At constant pressure and enthalpy, linear about the initial temperature. Air that is not saturated is cooled to saturation, which supposes enough water to evaporate. One step; the source gives it an accuracy of the order of 1e-3 K. The slope counts the variation of the liquid fraction with the temperature."
+note = "At constant pressure and enthalpy, linear about the initial temperature. Air that is not saturated is cooled to saturation, which supposes enough water to evaporate. One step, to which the source gives an accuracy of the order of 1e-3 K; its deviation grows as the square of the distance to saturation: computed by nomogram at 300 K and 1000 hPa, 0.001 K for an excess of 2 %, 0.03 K for 10 %, and 1 K for air at 50 % of saturation. The slope counts the variation of the liquid fraction with the temperature."
 output = { identifier = "T_adj", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature after the adjustment" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
@@ -791,7 +791,7 @@ note = "The reference enthalpies only."
 label = "Moist static energy that the physics of the IFS conserves, latent heats constant"
 expression = "c_pd * T + L_v0 * q_v - (L_s0 - L_v0) * (q_i + q_s) + Phi"
 fixed_units = false
-note = "The forms above made linear at the triple point, with constant specific and latent heats, as in the saturation adjustment; the liquid water does not appear."
+note = "The forms above made linear at the triple point, with constant specific and latent heats, as in the saturation adjustment; the liquid water does not appear. It does not represent the change of enthalpy that a change in water vapour creates, which the form for an open system does (p. 249)."
 output = { identifier = "h", kind = "MoistStaticEnergy", unit = "J-PER-KiloGM", description = "Moist static energy" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
@@ -1212,13 +1212,13 @@ reference = "slingo1989"
 
 [formulations.fu1996_extinction_ice]
 label = "Visible extinction of cloud ice, from its water and the size of the particles (Fu 1996, as the IFS quotes it)"
-expression = "Q * (a_0 + a_1 / r_e)"
+expression = "Q * (a_0 + a_1 / D_e)"
 fixed_units = true
-note = "In the visibility of the IFS from cycle 41R1 to 47R2, with r_e = 60 um for freezing fog."
+note = "In the visibility of the IFS from cycle 41R1 to 47R2, with a size of 60 um for freezing fog. The IFS documentation prints an effective radius; the coefficients are those of the generalized effective size of Fu, 8 / (3 sqrt(3)) times the effective radius. For large particles they then give the extinction of twice the projected area, to within 0.1 %."
 output = { identifier = "beta", kind = "CloudExtinctionCoefficient", unit = "PER-M", description = "Extinction coefficient, 0.48 to 0.52 um" }
 inputs = [
   { identifier = "Q", kind = "CloudIceWaterContent", unit = "GM-PER-M3", description = "Cloud ice water content, the mean of the grid box in the IFS" },
-  { identifier = "r_e", kind = "CloudIceEffectiveRadius", unit = "MicroM", description = "Effective radius of the ice particles" },
+  { identifier = "D_e", kind = "CloudIceEffectiveDiameter", unit = "MicroM", description = "Generalized effective size of the ice particles" },
 ]
 coefficients = { a_0 = -9.45458e-5, a_1 = 2.52061 }
 keywords = ["ice", "fog", "extinction", "visibility", "IFS"]
@@ -1227,7 +1227,7 @@ keywords = ["ice", "fog", "extinction", "visibility", "IFS"]
 reference = "ecmwf_ifs_cy50r1_part4"
 equation = "3.163"
 note = "Page 74."
-notation = { beta = '\beta_\mathrm{ice}', Q = 'Q_i' }
+notation = { beta = '\beta_\mathrm{ice}', Q = 'Q_i', D_e = 'r_e' }
 
 [[formulations.fu1996_extinction_ice.citations]]
 reference = "fu1996"
@@ -1385,7 +1385,7 @@ notation = { r_eff = 'r_\mathrm{eff}' }
 label = "Extinction efficiency of ice particles, anomalous diffraction (Schumann 2012)"
 expression = "2 - 4 / (4 * pi * r_eff * (kappa - 1) / lamda) * (sin(4 * pi * r_eff * (kappa - 1) / lamda) - (1 - cos(4 * pi * r_eff * (kappa - 1) / lamda)) / (4 * pi * r_eff * (kappa - 1) / lamda))"
 fixed_units = false
-note = "An approximation of the Mie theory for spheres that do not absorb: it oscillates around 2 for large particles, and tends to 0 for small ones."
+note = "An approximation of the Mie theory for spheres that do not absorb: it oscillates around 2 for large particles, and tends to 0 for small ones. The refractive index is that of visible light: not for the thermal infrared, where ice absorbs."
 output = { identifier = "Q_ext", kind = "ExtinctionEfficiency", unit = "UNITLESS", description = "Extinction efficiency" }
 inputs = [
   { identifier = "r_eff", kind = "CloudIceEffectiveRadius", unit = "MicroM", description = "Effective radius of the ice particles" },
