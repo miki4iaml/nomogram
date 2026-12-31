@@ -619,6 +619,38 @@ definition = "The rain rate alone sets the size distribution of the drops, so th
 sources = [{ reference = "fmh11_part_b", section = "section 5.3.2, p. 5-5" }]
 keywords = ["Z-R relation"]
 
+# --- From a mass of water to its depth --------------------------------
+
+[formulations.precipitation_depth_from_mass]
+label = "Depth of precipitation, from its mass per area"
+expression = "m / rho_w"
+fixed_units = false
+output = { identifier = "P", kind = "PrecipitationDepth", unit = "MilliM", description = "Depth of the precipitation, melted" }
+inputs = [
+  { identifier = "m", kind = "MassPerArea", unit = "KiloGM-PER-M2", description = "Mass of the precipitation over an area" },
+  { identifier = "rho_w", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of liquid water" },
+]
+keywords = ["ECMWF", "GRIB", "water equivalent"]
+
+[[formulations.precipitation_depth_from_mass.citations]]
+reference = "wmo2024"
+note = "Section 6.1.2, p. 224, which gives liquid precipitation either as a depth, in mm (volume/area), or in kg m-2 (mass/area): the same number for a density of 1000 kg/m3."
+
+[formulations.precipitation_rate_from_mass_flux]
+label = "Precipitation rate, from its mass flux"
+expression = "F / rho_w"
+fixed_units = false
+output = { identifier = "R", kind = "PrecipitationRate", unit = "MilliM-PER-HR", description = "Precipitation rate, melted" }
+inputs = [
+  { identifier = "F", kind = "MassFluxDensity", unit = "KiloGM-PER-M2-SEC", description = "Mass flux of the precipitation, downward" },
+  { identifier = "rho_w", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of liquid water" },
+]
+keywords = ["ECMWF", "GRIB", "water equivalent"]
+
+[[formulations.precipitation_rate_from_mass_flux.citations]]
+reference = "wmo2024"
+note = "Section 6.1.2, p. 224, which gives liquid precipitation either as a depth, in mm (volume/area), or in kg m-2 (mass/area): the same number for a density of 1000 kg/m3."
+
 # --- Raindrops --------------------------------------------------------
 
 [formulations.marshall_palmer1948_slope]

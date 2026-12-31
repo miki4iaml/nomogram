@@ -147,6 +147,8 @@ references. The guides:
 | [COARE 3.6 as a system](docs/coare-system.md) | the loop of the code solved by Newton's method, and drawn |
 | [A clear day of a radiation station](docs/radiation-day.md) | the Sun, the sky and the balance computed, against measurements |
 | [Contrails](docs/contrails.md) | when an aircraft's exhaust saturates the air: Schumann's thresholds, Appleman's criterion of 1953 |
+| [A rain of ten years](docs/extreme-rainfall.md) | intensity, duration and return period by the relations of several countries |
+| [The variables of the ECMWF](docs/ecmwf-variables.md) | which quantity a variable of ERA5 is, its sign, its duration |
 | **Using it in a laboratory** | |
 | [Security and compliance](docs/security-and-compliance.md) | how it is developed, checked, published; a checklist |
 | [The logo](docs/logo.md) | a working nomogram |

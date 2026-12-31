@@ -212,6 +212,12 @@ and this project adheres to
 - The assumptions of the formulas of visibility, with names for the uniform
   extinction along the path, the scattered light lost and the gamma size
   distribution of the drops.
+- A guide, `docs/extreme-rainfall.md`: the rain of ten years by seven
+  relations, what each calls the rain of 24 hours and which return period it
+  counts.
+- A guide, `docs/ecmwf-variables.md`: the quantity kind, the sign and the
+  accumulation of variables of ERA5 and ERA5-Land, by `paramId`; two formulas
+  from a mass of precipitation to its depth and from a mass flux to a rate.
 - `search(assumption="regional_fit")` lists the formulas fitted on the
   measurements of one place or region; each names it, in the assumptions
   its legend shows.
