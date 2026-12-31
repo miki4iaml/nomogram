@@ -129,6 +129,35 @@ def test_the_general_rains_of_kelkar(
     assert part == pytest.approx(1 - math.exp(-1), abs=5e-3)
 
 
+def test_the_median_diameter_of_kelkar() -> None:
+    # Page 559, against the median of the form of Best, with n of table 2.
+    for rate, n in ((5.1, 4.0), (12, 3.67), (34, 3.43)):
+        median = value("kelkar1961_median_volume_diameter", "mm", R=Q_(rate, MM_H))
+        assert median == pytest.approx(0.8 * rate**0.27)
+        scale = value("kelkar1961_diameter_scale", "mm", R=Q_(rate, MM_H))
+        assert median == pytest.approx(math.log(2) ** (1 / n) * scale, rel=0.2)
+
+
+def test_the_distribution_of_waldvogel() -> None:
+    # Spectrum c of table 2: W = 381 mm3/m3, Z = 8306 mm6/m3.
+    water, z = Q_(0.381, "g/m^3"), Q_(8306, MM6_M3)
+    slope = value("waldvogel1974_slope", "1/mm", M=water, Z=z)
+    assert slope == pytest.approx(2.2, abs=0.05)
+    assert slope == pytest.approx(6.12 * (381 / 8306) ** (1 / 3), rel=1e-3)
+    name = "waldvogel1974_number_in_class"
+    start = value(name, "1/m^3", M=water, Z=z, D=Q_(0, "mm"), dD=Q_(1, "mm"))
+    assert start == pytest.approx(2790, rel=5e-3)
+    # The distribution gives back its water and its reflectivity factor.
+    diameters = np.arange(WIDTH / 2, 30, WIDTH)
+    found = F[name].evaluate(
+        M=water, Z=z, D=Q_(diameters, "mm"), dD=Q_(WIDTH, "mm"), outside="ignore"
+    )
+    numbers = np.asarray(found.to("1/m^3").magnitude)
+    volume = np.sum(numbers * diameters**3) * math.pi / 6
+    assert volume == pytest.approx(381, rel=1e-4)
+    assert np.sum(numbers * diameters**6) == pytest.approx(8306, rel=1e-4)
+
+
 @pytest.mark.parametrize("mu", [0.0, 3.0])
 def test_the_mean_and_the_median_diameters(mu: float) -> None:
     slope = 2.5
@@ -516,6 +545,7 @@ def test_the_search_finds_the_rain() -> None:
         "rain erosivity": "rusle2_unit_kinetic_energy_of_rain",
         "monsoon": "srivastava_kapoor1961_steady_z_r",
         "tropical rain": "thompson2015_tropical_ocean_z_r",
+        "N0 jump": "waldvogel1974_slope",
         "VIL": "stumpf2004_vertically_integrated_liquid_of_layer",
     }.items():
         assert f"formulations.{name}" in CATALOG.search(words).refs

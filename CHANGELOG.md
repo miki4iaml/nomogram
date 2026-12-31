@@ -133,7 +133,10 @@ and this project adheres to
 - Tropical and monsoon rain: the reflectivity factor over the equatorial
   oceans (Thompson et al. 2015) and at New Delhi (Srivastava and Kapoor
   1961); the shape and the slope of the size distributions of the Western
-  Ghats (Murali Krishna et al. 2021) and of Gadanki (Abhijeet et al. 2023).
+  Ghats (Murali Krishna et al. 2021) and of Gadanki (Abhijeet et al. 2023);
+  the median diameter of Kelkar (1961).
+- The exponential size distribution of the raindrops from their water
+  content and their reflectivity factor (Waldvogel 1974).
 - The axis ratio of raindrops of Thurai et al. (2007); the ground distance
   of a radar target; the vertically integrated liquid of a layer.
 - The Earth rotation angle and the Greenwich mean sidereal time, and the
