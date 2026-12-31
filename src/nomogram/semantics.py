@@ -76,8 +76,9 @@ class SpectralBand:
 
 
 #: The spectral bands an input may name: the common names of the
-#: electro-optical extension of STAC (``eo:common_name``, read on 2026-12-29
-#: at https://github.com/stac-extensions/eo), with their ranges.
+#: electro-optical extension of STAC (``eo:common_name``, version 2.0.0,
+#: read on 2026-12-29 at https://github.com/stac-extensions/eo), with their
+#: ranges.
 SPECTRAL_BANDS: Mapping[str, SpectralBand] = MappingProxyType(
     {
         band.name: band

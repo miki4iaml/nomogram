@@ -187,6 +187,10 @@ and this project adheres to
   spherical Earth.
 - The largest of several values, `max(a, b, ...)`, in the expressions of
   the catalog.
+- `docs/rosetta.md` tells how to read the angles, the cloud cover and the
+  scales of images described in STAC. Links to the CF standard names
+  `sensor_zenith_angle`, `sensor_azimuth_angle`, `barometric_altitude` and
+  `visibility_in_air`.
 
 ### Changed
 

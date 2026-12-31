@@ -84,6 +84,7 @@ label = "View Zenith Angle"
 specialization_of = "ZenithAngle"
 bounds = { low = 0, high = 90, unit = "DEG", criterion = "A sensor above the horizon of the point seen." }
 description = "Angle, at the surface, between the vertical and the direction of the sensor."
+cf_standard_names = [{ name = "sensor_zenith_angle", relation = "close", verified = 2026-12-31 }]
 
 # --- References -------------------------------------------------------
 

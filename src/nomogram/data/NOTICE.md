@@ -64,6 +64,6 @@ version 96, published under
 The names and usual ranges of the spectral bands
 (`nomogram.semantics.SPECTRAL_BANDS`) are the common band names of the
 [electro-optical extension of STAC](https://github.com/stac-extensions/eo),
-licensed under the
+version 2.0.0 (9 September 2024), licensed under the
 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), read on
 2026-12-29; the words that describe them are nomogram's.

@@ -80,6 +80,10 @@
       "canonical_units": "1",
       "pint": "dimensionless"
     },
+    "barometric_altitude": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
     "brightness_temperature": {
       "canonical_units": "K",
       "pint": "K"
@@ -295,6 +299,14 @@
     "sea_water_salinity": {
       "canonical_units": "1e-3",
       "pint": "permille"
+    },
+    "sensor_azimuth_angle": {
+      "canonical_units": "degree",
+      "pint": "degree"
+    },
+    "sensor_zenith_angle": {
+      "canonical_units": "degree",
+      "pint": "degree"
     },
     "single_scattering_albedo_in_air_due_to_ambient_aerosol_particles": {
       "canonical_units": "1",
@@ -667,7 +679,13 @@
       "dimension_vector": "A0E0L0I0M0H0T0D1",
       "iri": "http://qudt.org/vocab/quantitykind/Azimuth",
       "label": "Azimuth",
-      "matches": [],
+      "matches": [
+        {
+          "relation": "narrow",
+          "target": "http://vocab.nerc.ac.uk/standard_name/sensor_azimuth_angle/",
+          "verified": "2026-12-31"
+        }
+      ],
       "never_feeds": [],
       "organized_under": null,
       "scale_type": "ratio",
@@ -2218,7 +2236,12 @@
         {
           "relation": "close",
           "target": "http://www.wikidata.org/entity/Q17130615",
-          "verified": "2026-12-26"
+          "verified": "2026-12-31"
+        },
+        {
+          "relation": "close",
+          "target": "http://vocab.nerc.ac.uk/standard_name/barometric_altitude/",
+          "verified": "2026-12-31"
         }
       ],
       "never_feeds": [

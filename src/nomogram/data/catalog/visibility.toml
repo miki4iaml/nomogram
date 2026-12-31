@@ -39,6 +39,7 @@ label = "Visibility for Aeronautical Purposes"
 specialization_of = "Length"
 bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
 description = "The greater of the distances at which a black object against a bright background, and lights of about 1000 cd against an unlit one, can be seen: the visibility of a METAR. A SYNOP reports the meteorological optical range."
+cf_standard_names = [{ name = "visibility_in_air", relation = "broad", verified = 2026-12-31 }]
 
 [kinds.ObservationDistance]
 label = "Distance of Observation"

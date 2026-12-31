@@ -505,6 +505,25 @@ the net flux at the top of the atmosphere is the absorption by the
 atmosphere plus the net flux at the surface. A kinematic heat flux
 changes sign before it joins them.
 
+## Reading images described in STAC
+
+STAC (SpatioTemporal Asset Catalog) describes images and their files: it
+names no quantity, and refers to UCUM or UDUNITS-2 for units and to CF for
+the names of variables. nomogram takes from it the common names of the
+spectral bands (`Variable.band`). The fields below feed its formulas once
+converted; they have no persistent IRI, hence no `ExternalMatch`.
+
+| STAC field | nomogram | Conversion |
+|---|---|---|
+| `eo:common_name` | `Variable.band` | none: the same names |
+| `view:sun_elevation` | `TrueZenithAngle` or `ApparentZenithAngle`, as the producer computes it | 90° minus the elevation |
+| `view:sun_azimuth` | `AzimuthOfCelestialBody` | none: from true north, clockwise |
+| `view:incidence_angle` | `ViewZenithAngle` | none: at the ground, from the vertical to the satellite; not `IncidenceAngle`, between the Sun and a tilted surface |
+| `view:off_nadir` | none | the angle at the satellite, smaller than `ViewZenithAngle` because the Earth is round |
+| `view:azimuth` | `Azimuth` | check the direction in the data: from the scene to the satellite, as CF `sensor_azimuth_angle`, or the reverse, 180° away |
+| `eo:cloud_cover` | `CloudAreaFraction`, over the scene | divide by 100 |
+| `raster:scale`, `raster:offset` | the gain and the bias of a radiance or of a reflectance, as the file holds one or the other | value = scale × number + offset: the offset is added after the scale, unlike `DigitalNumberOffset` |
+
 ## Physical assumptions
 
 The assumptions of a formula name physical processes and states whose
@@ -804,6 +823,9 @@ qualifier P9758 *symbol represents*).
   <https://docs.sympy.org/latest/explanation/glossary.html>.
 - SymPy 1.14, *Solve an Equation Algebraically*,
   <https://docs.sympy.org/latest/guides/solving/solve-equation-algebraically.html>.
+- STAC, version 1.1.0, <https://github.com/radiantearth/stac-spec>
+  (Apache-2.0), and its extensions `eo` 2.0.0, `view` 1.1.0 and `raster`
+  2.0.0, <https://github.com/stac-extensions>, read on 31 December 2026.
 - CF standard name table, version 96,
   <https://cfconventions.org/Data/cf-standard-names/96/build/cf-standard-name-table.html>.
 - NIST, *Digital Library of Mathematical Functions*, § 1.4, *Calculus of
