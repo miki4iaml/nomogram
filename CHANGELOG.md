@@ -176,6 +176,8 @@ and this project adheres to
   domain above the length L', where the model takes the limited height.
 - The simplified roughness lengths of the IFS for heat and humidity over the
   sea state how far they are from the full ones.
+- The stability regime of a gradient or profile function is stated once, by
+  its validity domain, and no longer as an assumption too.
 - The masked values of a numpy array are NaN: they were read as if they had
   no mask.
 - An infinite input is taken by a system as by a formulation alone.
