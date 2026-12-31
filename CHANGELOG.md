@@ -170,6 +170,12 @@ and this project adheres to
 - The evaporation duct height of the Paulus-Jeske model in unstable
   conditions is 0 where the potential refractivity does not decrease from the
   sea surface, as its FORTRAN listing sets it.
+- The background Charnock coefficient of the ECMWF wave model takes the
+  0.0065 of its operational physics; it had the 0.0060 of a former option.
+- The stable evaporation duct height of the Paulus-Jeske model is outside its
+  domain above the length L', where the model takes the limited height.
+- The simplified roughness lengths of the IFS for heat and humidity over the
+  sea state how far they are from the full ones.
 - The masked values of a numpy array are NaN: they were read as if they had
   no mask.
 - An infinite input is taken by a system as by a formulation alone.

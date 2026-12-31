@@ -218,15 +218,31 @@ def test_the_sea_state_roughness_of_the_ifs_step_by_step(
     assert float(found) == pytest.approx(expected, rel=1e-9)
 
 
+@pytest.mark.parametrize(
+    ("scalar", "departures"), [("heat", (-28, 54, 96)), ("humidity", (-41, 41, 95))]
+)
+def test_the_departure_of_the_simplified_roughness_of_the_ifs(
+    scalar: str, departures: tuple[float, ...]
+) -> None:
+    # Those the notes give, at 0.1, 0.3 and 1 m/s.
+    u_s = speed(0.1, 0.3, 1.0)
+    key = f"ecmwf_ifs_roughness_length_{scalar}_sea"
+    whole = evaluate(f"{key}_state", u_s=u_s, alpha_Ch=Q_(0.018, ""), z_b=Q_(0.0, "m"))
+    z_0m = evaluate("ecmwf_ifs_roughness_length_momentum_sea", u_s=u_s)
+    simplified = evaluate(f"{key}_simplified", u_s=u_s, z_0M=Q_(z_0m, "m"))
+    found = 100 * (np.asarray(simplified) / np.asarray(whole) - 1)
+    np.testing.assert_allclose(found, departures, atol=0.6)
+
+
 def test_the_background_roughness_of_the_wave_model() -> None:
     g_n = CATALOG.constants["g_n_cgpm1901"].value
     alpha = evaluate(
         "ecmwf_wam_background_charnock_coefficient", U_10=speed(10.0, 33.0, 50.0)
     )
-    np.testing.assert_allclose(alpha, [0.006, 0.00305, 0.0001], rtol=1e-6)
+    np.testing.assert_allclose(alpha, [0.0065, 0.0033, 0.0001], rtol=1e-6)
     z_b = evaluate(
         "ecmwf_wam_background_roughness_length",
-        alpha_hat=Q_(0.006, ""),
+        alpha_hat=Q_(0.0065, ""),
         u_s=Q_(0.5, "m/s"),
     )
-    assert float(z_b) == pytest.approx(0.006 * 0.25 / g_n, rel=1e-12)
+    assert float(z_b) == pytest.approx(0.0065 * 0.25 / g_n, rel=1e-12)

@@ -309,6 +309,14 @@ container = "Proceedings of the International Conference on Cloud Physics, Toron
 status = "to-confirm"
 note = "Not read: cited by the fascicle 3J/FAS/9 of the ITU-R (2023, table 1) and by the report NTIA 83-129, with the same values."
 
+[references.joss1969]
+authors = "Joss, J.; Waldvogel, A."
+year = 1969
+title = "Raindrop size distribution and sampling size errors"
+container = "Journal of the Atmospheric Sciences 26, 566-569"
+doi = "10.1175/1520-0469(1969)026<0566:RSDASS>2.0.CO;2"
+status = "verified"
+
 [references.itu_r_3j_fas_9]
 authors = "ITU-R Working Party 3J"
 year = 2023
@@ -344,6 +352,15 @@ container = "Indian Journal of Meteorology and Geophysics 12, 553-559"
 doi = "10.54302/mausam.v12i4.4233"
 status = "verified"
 note = "Pages 553 to 556 read. The journal is now Mausam."
+
+[references.kelkar1968]
+authors = "Kelkar, V. N."
+year = 1968
+title = "Size distribution of raindrops - Part VI"
+container = "Indian Journal of Meteorology and Geophysics 19, 143-148"
+doi = "10.54302/mausam.v19i2.5228"
+status = "verified"
+note = "Read on images. The journal is now Mausam."
 
 [references.best1950]
 authors = "Best, A. C."
@@ -501,7 +518,7 @@ keywords = ["drop size distribution", "Marshall-Palmer", "exponential distributi
 [[formulations.marshall_palmer1948_number_in_class.citations]]
 reference = "marshall_palmer1948"
 equation = "1"
-note = "Page 166, N_0 = 0.08 cm-4, that is 8000 m-3 mm-1. The measurements fall below the exponential for diameters under 1.5 mm."
+note = "Page 166, N_0 = 0.08 cm-4, that is 8000 m-3 mm-1; the copy read prints cm-1. The measurements fall below the exponential for diameters under 1.5 mm."
 notation = { dD = '\delta D', N_0 = 'N_0' }
 
 [[formulations.marshall_palmer1948_number_in_class.citations]]
@@ -645,6 +662,10 @@ note = "Section 3.1, table 1."
 notation = { dD = '\delta D' }
 
 [[formulations.joss1968_drizzle_number_in_class.citations]]
+reference = "joss1969"
+note = "Page 567, table 1."
+
+[[formulations.joss1968_drizzle_number_in_class.citations]]
 reference = "joss1968"
 
 [formulations.joss1968_widespread_number_in_class]
@@ -667,6 +688,10 @@ note = "Section 3.1, table 1."
 notation = { dD = '\delta D' }
 
 [[formulations.joss1968_widespread_number_in_class.citations]]
+reference = "joss1969"
+note = "Page 567, table 1."
+
+[[formulations.joss1968_widespread_number_in_class.citations]]
 reference = "joss1968"
 
 [formulations.joss1968_thunderstorm_number_in_class]
@@ -687,6 +712,10 @@ keywords = ["drop size distribution", "exponential distribution", "thunderstorm"
 reference = "itu_r_3j_fas_9"
 note = "Section 3.1, table 1."
 notation = { dD = '\delta D' }
+
+[[formulations.joss1968_thunderstorm_number_in_class.citations]]
+reference = "joss1969"
+note = "Page 567, table 1."
 
 [[formulations.joss1968_thunderstorm_number_in_class.citations]]
 reference = "joss1968"
@@ -736,7 +765,7 @@ label = "Number of raindrops in a class of diameters, general rains (Kelkar 1961
 expression = "W_1 * R ** r * n / a(R=R) * (D / a(R=R)) ** (n - 1) * exp(-(D / a(R=R)) ** n) * dD / (pi / 6 * D ** 3)"
 calls = { a = "kelkar1961_diameter_scale" }
 fixed_units = true
-note = "The source gives n by classes of the rainfall rate, not as a function of it: it is an input. The place and the season of the measurements are in part I of the series (1959), not read."
+note = "The source gives n by classes of the rainfall rate, not as a function of it: it is an input. The place and the season of the measurements are in part I of the series (1959), not read. Part VI (1968), on single samples recorded at Poona, India, finds the same form in 90 of 104 cases of general monsoon rains, and in 134 of 169 of thunderstorms; averaging samples of different spectra departs from it."
 output = { identifier = "N_c", kind = "RaindropNumberConcentrationInSizeClass", unit = "PER-M3", description = "Number of drops of the class per volume of air" }
 inputs = [
   { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
@@ -756,6 +785,10 @@ assumptions = ["The data of part I (1959), 'confined to general rains' (p. 553).
 [[formulations.kelkar1961_number_in_class.citations.domains]]
 bounds = { D = [0.5, 4] }
 criterion = "'the relation is satisfied for values of x greater than 0.5 mm' (p. 555), and the classes of table 1 end at 4 mm."
+
+[[formulations.kelkar1961_number_in_class.citations]]
+reference = "kelkar1968"
+note = "Page 143, the form of the distribution, on single samples."
 
 [[formulations.kelkar1961_number_in_class.citations]]
 reference = "best1950"

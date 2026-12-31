@@ -1165,7 +1165,8 @@ def _beyond_relative(value: Any, other: Any, side: str, *, rounded: bool = True)
     of an interval is, unless ``rounded`` is false. NaN is never beyond."""
     value = np.asarray(value, dtype=float)
     other = np.asarray(other, dtype=float)
-    margin = BOUND_TOLERANCE * np.maximum(np.abs(other), 1.0) if rounded else 0.0
+    size = np.where(np.isfinite(other), np.maximum(np.abs(other), 1.0), 0.0)
+    margin = BOUND_TOLERANCE * size if rounded else 0.0
     if side == "most":
         return value > other + margin
     return value < other - margin
@@ -2661,6 +2662,8 @@ class Formulation:
                     ):  # pragma: no cover - a bound involving the output is written on it
                         continue  # the output, not given
                     beyond = _beyond_relative(arrays[identifier], arrays[other], side)
+                    # An infinity whose sign has no meaning bounds nothing.
+                    beyond = beyond & ~self._unsigned(other, arrays[other])
                     for name in (identifier, other):
                         beyond = self._where_read(name, beyond, arrays)
                     result = result | beyond

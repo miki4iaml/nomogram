@@ -1318,9 +1318,9 @@ notation = { l = '\lambda' }
 
 [formulations.right_ascension_from_ecliptic_coordinates]
 label = "Right ascension from the ecliptic longitude and latitude"
-expression = "l + atan((cos(beta) * (cos(epsilon) - 1) * sin(l) - sin(beta) * sin(epsilon)) * cos(l) / (cos(beta) * (cos(l) ** 2 + cos(epsilon) * sin(l) ** 2) - sin(beta) * sin(epsilon) * sin(l)))"
+expression = "l + 2 * atan((cos(beta) * (cos(epsilon) - 1) * sin(l) - sin(beta) * sin(epsilon)) * cos(l) / (sqrt((cos(beta) * cos(l)) ** 2 + (cos(beta) * sin(l) * cos(epsilon) - sin(beta) * sin(epsilon)) ** 2) + cos(beta) * (cos(l) ** 2 + cos(epsilon) * sin(l) ** 2) - sin(beta) * sin(epsilon) * sin(l)))"
 fixed_units = false
-note = "The source prints the sine and the cosine of the right ascension, each times that of the declination. This is the same angle written from l, tan(alpha - l), exact and in the turn of l for a body within 66 degrees of the ecliptic. The source adds to the longitude a nutation of at most 17 seconds of arc, left out here."
+note = "The source prints the sine and the cosine of the right ascension, each times that of the declination. This is the same angle written from l with the tangent of (alpha - l)/2, exact for every body, within half a turn of l; the celestial pole has no right ascension, and the result there means nothing. The source adds to the longitude a nutation of at most 17 seconds of arc, left out here."
 output = { identifier = "alpha", kind = "RightAscension", unit = "RAD", description = "Right ascension" }
 inputs = [
   { identifier = "l", kind = "EclipticLongitude", unit = "RAD", description = "Ecliptic longitude" },
