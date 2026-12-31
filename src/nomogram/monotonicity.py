@@ -571,8 +571,10 @@ def _prove(
         )
         return _Found("refuted", sign, method, first, steps, widths, plateaus, jumps)
     # For one input, a branch that varies is analytic: its derivative,
-    # proven of one sign, vanishes at isolated points only.
-    strict = not plateaus and (len(symbols) == 1 or not wide)
+    # proven of one sign, vanishes at isolated points only. Not so through
+    # max, constant wherever a constant is the largest.
+    analytic = len(symbols) == 1 and not expression.has(sympy.Max)
+    strict = not plateaus and (analytic or not wide)
     return _Found(
         "proven", sign, _METHOD, plateaus=plateaus, jumps=jumps, strict=strict
     )

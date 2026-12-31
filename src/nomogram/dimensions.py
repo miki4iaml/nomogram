@@ -325,6 +325,8 @@ def _constraints(expr: Any) -> Iterator[_Constraint]:
         if isinstance(expr, sympy.Piecewise):
             for relation in _relations(expr):
                 yield _Constraint("equal", (relation.lhs, relation.rhs), (relation,))
+                for side in (relation.lhs, relation.rhs):
+                    yield from _constraints(side)
         for branch in branches:
             yield from _constraints(branch)
         return

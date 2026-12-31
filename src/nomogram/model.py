@@ -1326,8 +1326,11 @@ def _check_maxima(key: str, expr: Any, unit_of: Callable[[Any], Any]) -> None:
     for node in sympy.preorder_traversal(expr):
         if not isinstance(node, sympy.Max):
             continue
-        values = [v for v in node.args if not v.is_zero]
-        first, *others = (unit_of(v) for value in values for v in _variants(value))
+        # A branch 0 of a value has every unit too.
+        values = [v for value in node.args for v in _variants(value) if not v.is_zero]
+        if not values:
+            continue
+        first, *others = (unit_of(v) for v in values)
         for unit in others:
             if unit.dimensionality != first.dimensionality or not _same_unit(
                 unit, first

@@ -166,13 +166,34 @@ def test_the_unit_of_a_coefficient_is_inferred_through_max() -> None:
     assert Q_(1.0, inferred).to("Pa/K").magnitude == pytest.approx(1.0)
 
 
+def test_a_branch_zero_has_every_unit_in_max() -> None:
+    f = one(
+        "max(piecewise((0, p < q), (p - q, p >= q)), q)",
+        {"p": HPA, "q": HPA},
+        HPA,
+    )
+    assert f.evaluate(p=Q_(5, "hPa"), q=Q_(1, "hPa")).magnitude == 4
+    assert f.evaluate(p=Q_(1, "hPa"), q=Q_(3, "hPa")).magnitude == 3
+
+
+def test_the_unit_of_a_coefficient_is_inferred_from_max_in_a_condition() -> None:
+    f = one(
+        "piecewise((p, p < max(A, B)), (2 * p, p >= max(A, B)))",
+        {"p": PA},
+        fixed_units=True,
+        extra="coefficients = { A = 1.0, B = 2.0 }",
+    )
+    for name in ("A", "B"):
+        assert Q_(1.0, f.coefficient_units[name].unit).to("Pa").magnitude == 1
+
+
 # --- Monotonicity ----------------------------------------------------------
 
 
 def over(expression: str, box: dict[str, tuple[float, float]], name: str = "a") -> str:
     f = one(expression, dict.fromkeys(box, ONE), ONE, fixed_units=True)
     found = monotonicity(f, name, box)
-    assert not (found.status == "proven" and found.strict and "b" in box)
+    assert not (found.status == "proven" and found.strict)
     return f"{found.status} {found.direction}"
 
 
@@ -189,6 +210,22 @@ def test_a_kink_is_not_taken_for_a_direction() -> None:
     assert not over(
         "max(1 - a, a - 1, b)", {"a": (0.0, 4.0), "b": (0.0, 0.5)}
     ).startswith("proven")
+
+
+def test_a_plateau_of_the_largest_value_is_not_strict() -> None:
+    def strict(expression: str) -> bool:
+        f = one(expression, {"a": ONE}, ONE, fixed_units=True)
+        found = monotonicity(f, "a", (0.0, 4.0))
+        assert found.status == "proven"
+        return found.strict
+
+    # Constant over a part of the interval.
+    assert not strict("max(a, 1)")
+    assert not strict("sqrt(max(a - 1, 0))")
+    assert not strict("max(a, 1) - a")
+    assert not strict("piecewise((max(a, 1), a < 2), (a, a >= 2))")
+    # The constant is never the largest.
+    assert strict("max(a, -1)")
 
 
 def test_the_interval_of_a_step_holds_both_its_values() -> None:
