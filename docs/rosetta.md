@@ -292,8 +292,11 @@ defines one, a sibling of the look-alikes
 | return period, recurrence interval | one over the probability that the maximum of a year reaches the value (annual maximum series, AEP) | hydrology | `ReturnPeriod` | a | Chow 1953, sections 7, 10 and 14 |
 | return period, average recurrence interval (ARI) | mean interval between all the events that reach the value (partial duration series, peaks over threshold); for the same value, shorter than the other by 0.5 to 0.6 year from 2 years up | hydrology | `PartialSeriesReturnPeriod` | a | Chow 1953, sections 8, 10 and 16, equation 3 |
 | time of concentration | time the runoff takes to reach the outlet from the point whose water takes the longest; on a hydrograph, from the end of the excess rainfall to the inflection of the recession | hydrology | `TimeOfConcentration` | h, min | NRCS 2010, chapter 15, p. 15-3 |
-| lag (of a catchment) | from the center of mass of the excess rainfall to the peak of the discharge; some authors count it to the center of mass of the runoff | hydrology | `CatchmentLagTime` | h | NRCS 2010, chapter 15, p. 15-3 |
-| runoff coefficient | in the rational method, peak discharge over the rainfall intensity times the area; elsewhere, volume that runs off over the volume of rain, of a storm or of a year | hydrology, urban drainage | `RunoffCoefficient` for the first | 1 | HEC-22 (2024), eq. 4.1 |
+| time to equilibrium | from the beginning of a constant rain to a constant discharge: the time of the wave, shorter than that of the water; some authors call it time of concentration | hydrology | `TimeToEquilibrium` | s, h | Beven 2020, appendix A |
+| lag (of a catchment) | from the center of mass of the excess rainfall to the peak of the discharge; some authors count it to the center of mass of the runoff | hydrology | `CatchmentLagTime` for the first, `CentroidLagTime` for the second | h | NRCS 2010, chapter 15, p. 15-3; Nash 1957, p. 116 |
+| storage coefficient, K of Muskingum, R of Clark | volume of water held over the discharge, a time; not a resistance, though written R; one over it is the recession coefficient of Maillet | hydrology | `ReservoirTimeConstant` | h, d | Dooge 1973, eq. 56b |
+| topographic index, TWI | logarithm of the upslope area per length of contour over the slope of the ground; its value depends on the unit of the area, here in meters | hydrology, TOPMODEL | `TopographicIndex` | 1 | Tarboton 2003, eq. 84 |
+| runoff coefficient | in the rational method, peak discharge over the rainfall intensity times the area; elsewhere, volume that runs off over the volume of rain, of a storm or of a year | hydrology, urban drainage | `RunoffCoefficient` for the first, `VolumetricRunoffCoefficient` for a storm (French: coefficient d'apport) | 1 | HEC-22 (2024), eq. 4.1; ASTEE (2017), p. 49 |
 | mean diameter (of raindrops) | weighted by the mass, D_m, or the diameter that halves the water, D₀; 9 % apart for an exponential distribution | cloud physics, radar | `RaindropMassWeightedMeanDiameter`, `RaindropMedianVolumeDiameter` | mm | Steiner et al. (2004), eq. 9 and 10 |
 | VIL, vertically integrated liquid | rain water of a column, from the reflectivity of a radar; not the liquid water path of a cloud, whose droplets such a radar does not see | radar meteorology | `VerticallyIntegratedLiquid` | kg/m² | Stumpf et al. (2004), eq. 1 |
 | phase angle | deviation of a scattered ray, 0 forward | scattering | `ScatteringAngle` | rad | Henyey and Greenstein (1941), p. 76 |
@@ -918,3 +921,12 @@ qualifier P9758 *symbol represents*).
   Handbook*, Part 630 Hydrology, Chapter 15, *Time of Concentration*.
 - Federal Highway Administration (2024), *Urban Drainage Design*, Hydraulic
   Engineering Circular No. 22, fourth edition, FHWA-HIF-24-006.
+- Beven, K. J. (2020), *A history of the concept of time of concentration*,
+  Hydrology and Earth System Sciences 24, 2655-2670,
+  doi:10.5194/hess-24-2655-2020.
+- Dooge, J. C. I. (1973), *Linear Theory of Hydrologic Systems*, U.S.
+  Department of Agriculture, Technical Bulletin 1468.
+- Nash, J. E. (1957), *The form of the instantaneous unit hydrograph*, IAHS
+  Publication 45, 114-121.
+- Tarboton, D. G. (2003), *Rainfall-Runoff Processes*, Utah State University.
+- ASTEE (2017), *Mémento technique 2017*.

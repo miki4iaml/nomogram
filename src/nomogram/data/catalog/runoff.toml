@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Miki
 # SPDX-License-Identifier: BSD-3-Clause
 #
-# From the rain to the flow: depth of direct runoff, time of concentration,
-# and peak discharge of a small catchment.
+# From the rain to the flow: depth of direct runoff, response times and peak
+# discharge of a catchment, reservoirs that delay the water, relief, storage
+# of the rain of a town.
 # Hand-written, validated when loaded by nomogram.catalog. Entries whose
 # details were not checked against the source carry status = "to-confirm".
 
@@ -11,7 +12,7 @@ name = "runoff"
 label = "Runoff: from the rain to the peak discharge"
 format = 2
 requires = ["precipitation-frequency"]
-keywords = ["runoff", "catchment", "watershed", "peak flow", "flood", "stormwater", "drainage"]
+keywords = ["runoff", "catchment", "watershed", "basin", "peak flow", "flood", "stormwater", "drainage", "response time"]
 
 # --- References -------------------------------------------------------
 
@@ -52,7 +53,7 @@ title = "Highway Hydrology, Hydraulic Design Series No. 2, third edition"
 container = "Federal Highway Administration, FHWA-HIF-24-007"
 url = "https://www.fhwa.dot.gov/engineering/hydraulics/pubs/hif24007.pdf"
 status = "verified"
-note = "Pages 37 to 46, 149 and 150 read."
+note = "Pages 37 to 47, 149, 150, 236, 237 and 243 to 246 read."
 
 [references.santikari_murdoch2018]
 authors = "Santikari, V. P.; Murdoch, L. C."
@@ -70,11 +71,80 @@ url = "https://www.pseau.org/outils/ouvrages/cerema_le_dimensionnement_des_resea
 status = "verified"
 note = "Pages 49 to 60 read; undated, in French. It reports the values of the technical instruction of 1977 (INT 77), not read."
 
+[references.michailidi2018]
+authors = "Michailidi, E. M.; Antoniadi, S.; Koukouvinos, A.; Bacchi, B.; Efstratiadis, A."
+year = 2018
+title = "Timing the time of concentration: shedding light on a paradox"
+container = "Hydrological Sciences Journal 63 (5), 721-740"
+doi = "10.1080/02626667.2018.1450985"
+status = "verified"
+note = "Read in the revised manuscript, tables 2 and 3."
+
+[references.gericke_smithers2014]
+authors = "Gericke, O. J.; Smithers, J. C."
+year = 2014
+title = "Review of methods used to estimate catchment response time for the purpose of peak discharge estimation"
+container = "Hydrological Sciences Journal 59 (11), 1935-1971"
+doi = "10.1080/02626667.2013.866712"
+status = "verified"
+note = "Pages 1941, 1948, 1951 and 1961 read."
+
+[references.laborde2009]
+authors = "Laborde, J.-P."
+year = 2009
+title = "Éléments d'hydrologie de surface"
+container = "École polytechnique de l'université de Nice - Sophia Antipolis"
+url = "https://www.pseau.org/outils/ouvrages/universite_de_nice_elements_d_hydrologie_de_surface_laborde_2009.pdf"
+status = "verified"
+note = "Pages 6, 11, 156 and 164 to 166 read; lecture notes, in French."
+
+[references.beven2020]
+authors = "Beven, K. J."
+year = 2020
+title = "A history of the concept of time of concentration"
+container = "Hydrology and Earth System Sciences 24, 2655-2670"
+doi = "10.5194/hess-24-2655-2020"
+status = "verified"
+note = "Pages 2664, 2665 and 2667 read."
+
+[references.dooge1973]
+authors = "Dooge, J. C. I."
+year = 1973
+title = "Linear Theory of Hydrologic Systems"
+container = "U.S. Department of Agriculture, Agricultural Research Service, Technical Bulletin 1468"
+url = "https://ageconsearch.umn.edu/record/160041/files/tb1468.pdf"
+status = "verified"
+note = "Pages 288 and 289 read. Lectures, published by the United States Department of Agriculture."
+
+[references.nash1957]
+authors = "Nash, J. E."
+year = 1957
+title = "The form of the instantaneous unit hydrograph"
+container = "International Association of Scientific Hydrology, Publication 45, 114-121"
+url = "https://iahs.info/uploads/dms/045011.pdf"
+status = "verified"
+note = "Pages 115 to 117 read."
+
+[references.tarboton2003]
+authors = "Tarboton, D. G."
+year = 2003
+title = "Rainfall-Runoff Processes"
+container = "Utah State University"
+url = "https://hydrology.usu.edu/rrp/"
+status = "verified"
+note = "Pages 6:2 to 6:8 read; a workbook, which presents TOPMODEL after Beven et al. (1995)."
+
 # --- Quantity kinds ---------------------------------------------------
+
+[kinds.Discharge]
+label = "Discharge"
+specialization_of = "VolumeFlowRate"
+bounds = { low = 0, high = inf, unit = "M3-PER-SEC", criterion = "A volume of water over a time." }
+description = "Volume of water per time through a section of a stream, or that enters or leaves a catchment, an aquifer or a reservoir."
 
 [kinds.PeakDischarge]
 label = "Peak Discharge"
-specialization_of = "VolumeFlowRate"
+specialization_of = "Discharge"
 bounds = { low = 0, high = inf, unit = "M3-PER-SEC", criterion = "A volume of water over a time." }
 description = "Largest volume of water per time that a rain brings to the outlet of a catchment."
 
@@ -186,6 +256,12 @@ specialization_of = "DimensionlessRatio"
 bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A roughness." }
 description = "Number n of Manning for a flow a few centimeters deep at most, written as a pure number: formulas in meters and in feet take the same value, their own factor making up for the units."
 
+[kinds.ChezyCoefficient]
+label = "Coefficient of Chézy"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A speed is not negative." }
+description = "Number C of the relation of Chézy, speed over the square root of a depth times a slope, written as a pure number for meters and seconds: its unit, m^0.5/s, is not one the catalog writes."
+
 [kinds.RainfallUniformityCoefficient]
 label = "Coefficient of the Uniformity of the Rain in Time"
 specialization_of = "DimensionlessRatio"
@@ -197,6 +273,162 @@ label = "Catchment Elongation"
 specialization_of = "DimensionlessRatio"
 bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two lengths." }
 description = "Length of the longest path of the water over the side of the square of the same area as the catchment."
+
+[kinds.KerbyRetardanceCoefficient]
+label = "Retardance Coefficient of Kerby"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A roughness." }
+description = "Number that tells how much the ground slows a flow over land, in the relation of Kerby: 0.02 for a pavement, 0.80 for a dense grass. Close to the n of Manning in its idea, with tables of its own."
+
+[kinds.MeanElevationAboveOutlet]
+label = "Mean Elevation of a Catchment above its Outlet"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "The water flows down to the outlet." }
+description = "Mean elevation of the catchment less that of its outlet. Not the drop along the longest path of the water, larger as a rule."
+
+[kinds.TimeToEquilibrium]
+label = "Time to Equilibrium"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A length of time." }
+description = "Time from the beginning of a constant rain to a constant discharge: that of the wave down the slope, shorter than the time of the water itself."
+
+[kinds.CentroidLagTime]
+label = "Lag Time between Centers of Mass"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A length of time." }
+description = "Time from the center of mass of the excess rainfall to that of the direct runoff. The lag of the NRCS ends at the peak of the discharge."
+
+[kinds.ReservoirTimeConstant]
+label = "Time Constant of a Linear Reservoir"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A length of time." }
+description = "Volume of water held over the discharge, once the two are steady: the time in which the discharge of a reservoir that nothing feeds falls to 1/e, 37 %. The R C of an electric circuit, the volume being the charge and the discharge the current."
+
+[kinds.TimeSinceDischarge]
+label = "Time since a Known Discharge"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A length of time." }
+description = "Time since the instant at which the discharge was the initial one."
+
+[kinds.RoutingTimeStep]
+label = "Time Step of a Flood Routing"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A length of time." }
+description = "Time between two values of a hydrograph."
+
+[kinds.NumberOfReservoirs]
+label = "Number of Reservoirs in Series"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A count, extended to the numbers that are not whole." }
+description = "Number of equal linear reservoirs that stand for a catchment; a fit may give one that is not whole."
+
+[kinds.MuskingumWeightingFactor]
+label = "Weighting Factor of Muskingum"
+specialization_of = "DimensionlessRatio"
+description = "Part of the inflow in the discharge that sets the water held in a reach: 0 for a linear reservoir, 0.5 for a wave that moves without flattening."
+
+[kinds.StoredWaterVolume]
+label = "Volume of Stored Water"
+specialization_of = "Volume"
+bounds = { low = 0, high = inf, unit = "M3", criterion = "A volume." }
+description = "Volume of water held in a reservoir, an aquifer, a basin or a reach of a river."
+
+[kinds.ReservoirArea]
+label = "Horizontal Area of a Reservoir"
+specialization_of = "Area"
+bounds = { low = 0, high = inf, unit = "M2", criterion = "An area." }
+description = "Area of the water surface of a reservoir, whose drop gives the volume that leaves it."
+
+[kinds.OutletSectionArea]
+label = "Section of the Outlet of a Reservoir"
+specialization_of = "Area"
+bounds = { low = 0, high = inf, unit = "M2", criterion = "An area." }
+description = "Area of the section of the porous plug through which a reservoir empties."
+
+[kinds.OutletLength]
+label = "Length of the Outlet of a Reservoir"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A length." }
+description = "Length of the porous plug through which a reservoir empties, along the flow."
+
+[kinds.HydraulicConductivity]
+label = "Hydraulic Conductivity"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "The water flows toward the lower head." }
+description = "Volume of water per time and per area that flows through a porous medium, over the gradient of the hydraulic head."
+
+[kinds.SoilTransmissivity]
+label = "Transmissivity of a Soil or of an Aquifer"
+specialization_of = "AreaPerTime"
+bounds = { low = 0, high = inf, unit = "M2-PER-SEC", criterion = "A conductivity times a thickness." }
+description = "Hydraulic conductivity summed over the saturated thickness."
+
+[kinds.GroundwaterRechargeRate]
+label = "Groundwater Recharge Rate"
+specialization_of = "VolumetricFlux"
+description = "Volume of water that reaches the water table per time and per area; once steady, the baseflow of the catchment over its area."
+
+[kinds.CatchmentPerimeter]
+label = "Catchment Perimeter"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A length." }
+description = "Length of the divide of the catchment, smoothed: it grows with the detail of the map."
+
+[kinds.CompactnessCoefficient]
+label = "Compactness Coefficient of a Catchment"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 1, high = inf, unit = "UNITLESS", criterion = "The circle has the shortest perimeter for its area." }
+description = "Perimeter of the catchment over that of the circle of the same area."
+
+[kinds.SpecificCatchmentArea]
+label = "Specific Catchment Area"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A length." }
+description = "Area upslope of a point that drains through it, per length of contour."
+
+[kinds.LocalLandSlope]
+label = "Slope of the Ground at a Point"
+specialization_of = "Gradient"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A slope counted downward." }
+description = "Tangent of the angle of the ground with the horizontal, at a point."
+
+[kinds.TopographicIndex]
+label = "Topographic Index"
+specialization_of = "DimensionlessRatio"
+description = "Logarithm of the specific catchment area, in meters, over the slope of the ground: high where the water gathers. Also called topographic wetness index. With an area in feet it would be 1.19 more."
+
+[kinds.CatchmentMeanTopographicIndex]
+label = "Mean Topographic Index of a Catchment"
+specialization_of = "DimensionlessRatio"
+description = "Mean of the topographic index over the catchment, areas in meters."
+
+[kinds.SoilStorageDeficit]
+label = "Storage Deficit of the Soil at a Point"
+specialization_of = "Length"
+description = "Depth of water missing at a point for the soil to be saturated; zero or negative where it is."
+
+[kinds.CatchmentMeanStorageDeficit]
+label = "Mean Storage Deficit of a Catchment"
+specialization_of = "Length"
+description = "Mean over the catchment of the depth of water missing for the soil to be saturated."
+
+[kinds.TransmissivityDecayDeficit]
+label = "Storage Deficit that Divides the Transmissivity by e"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A length." }
+description = "Parameter m of TOPMODEL: the deficit for which the transmissivity of the soil falls to 1/e of that of the saturated soil."
+
+[kinds.CriticalRainfallDuration]
+label = "Duration of the Rain that Fills a Basin Most"
+specialization_of = "RainfallDuration"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A length of time." }
+description = "Duration for which the rain of a return period brings the most water in excess of what a retention basin lets out."
+
+[kinds.VolumetricRunoffCoefficient]
+label = "Volumetric Runoff Coefficient"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "What runs off is a part of the rain." }
+description = "Volume that runs off over the volume of rain, for a rain of several hours or days. The French 'coefficient d'apport'. Not the coefficient of a peak discharge."
 
 # --- Named assumptions ------------------------------------------------
 
@@ -213,6 +445,13 @@ category = "approximation"
 definition = "The peak discharge has the return period of the rainfall it is computed from."
 sources = [{ reference = "kilgore2024_hds2", section = "section 6.2.1, p. 150" }]
 keywords = ["design flood", "frequency"]
+
+[assumptions.linear_reservoir]
+label = "Linear reservoir"
+category = "idealization"
+definition = "The discharge that leaves a reservoir is the volume of water it holds over a time that is constant."
+sources = [{ reference = "dooge1973", section = "equation 56b, p. 288" }]
+keywords = ["storage", "RC circuit", "exponential recession"]
 
 # --- Formulations -----------------------------------------------------
 
@@ -551,6 +790,149 @@ assumptions = [
 bounds = { M = [0.8, inf], I = [0.002, 0.05], A = [0, 200] }
 criterion = "The range of the pilot catchments: 200 ha at most, slopes 'comprises entre 0,2 % et 5 %', an elongation of 0.8 at least (p. 57)."
 
+[formulations.kilgore2024_kerby_overland_flow_time]
+label = "Travel time of a flow over land, relation of Kerby"
+expression = "alpha * (L * N) ** 0.467 * S ** -0.235"
+fixed_units = true
+note = "The Kerby-Kirpich method adds the travel time in the channel to it, for catchments of 0.25 to 150 square miles, channels of 1 to 50 miles and channel slopes of 0.002 to 0.02 (p. 47)."
+output = { identifier = "t_ov", kind = "SheetFlowTravelTime", unit = "MIN", description = "Travel time of the flow over land" }
+inputs = [
+  { identifier = "L", kind = "SheetFlowLength", unit = "M", description = "Length of the flow over land" },
+  { identifier = "N", kind = "KerbyRetardanceCoefficient", unit = "UNITLESS", description = "Retardance coefficient" },
+  { identifier = "S", kind = "SheetFlowSlope", unit = "UNITLESS", description = "Slope of the ground" },
+]
+coefficients = { alpha = 1.44 }
+keywords = ["Kerby", "Kerby-Kirpich", "overland flow", "tc"]
+assumptions = [
+  { text = "The ground is like the small catchments of the United States that give the fit (Gericke and Smithers 2014, p. 1941).", names = ["regional_fit"], status = "deduced" },
+]
+
+[[formulations.kilgore2024_kerby_overland_flow_time.citations]]
+reference = "kilgore2024_hds2"
+equation = "3.11"
+note = "Page 47; 0.828 for feet."
+
+[[formulations.kilgore2024_kerby_overland_flow_time.citations.domains]]
+bounds = { L = [0, 365.76] }
+criterion = "'maximum length of overland flow is 1,200 ft' (p. 47)."
+
+[[formulations.kilgore2024_kerby_overland_flow_time.citations]]
+reference = "gericke_smithers2014"
+equation = "1"
+note = "Page 1941, written 1.4394 (n L / S^0.5)^0.467, n being the roughness of Manning, for a time of concentration; the catchments of the fit cover less than 4 ha, with slopes under 1 % (p. 1941)."
+notation = { N = 'n', L = 'L_O', S = 'S_O' }
+
+[[formulations.kilgore2024_kerby_overland_flow_time.citations.domains]]
+bounds = { L = [0, 100] }
+criterion = "'The flow path length must also be limited to ±100 m' (p. 1941)."
+
+[formulations.giandotti_time_of_concentration]
+label = "Time of concentration (Giandotti 1934)"
+expression = "(a * A ** 0.5 + b * L) / (0.8 * H ** 0.5)"
+fixed_units = true
+output = { identifier = "t_c", kind = "TimeOfConcentration", unit = "HR", description = "Time of concentration" }
+inputs = [
+  { identifier = "A", kind = "Area", unit = "KiloM2", description = "Area of the catchment" },
+  { identifier = "L", kind = "FlowPathLength", unit = "KiloM", description = "Longest path of the water" },
+  { identifier = "H", kind = "MeanElevationAboveOutlet", unit = "M", description = "Mean elevation of the catchment above its outlet" },
+]
+coefficients = { a = 4, b = 1.5 }
+keywords = ["Giandotti", "tc", "Italy"]
+
+[[formulations.giandotti_time_of_concentration.citations]]
+reference = "michailidi2018"
+note = "Table 2, after Giandotti (1934), not read. Table 2 counts the drop from the 'centroid of the basin', table 3 from its mean elevation; the times of table 3 come from the latter."
+notation = { H = '\Delta H' }
+
+[formulations.passini_time_of_concentration]
+label = "Time of concentration (Passini)"
+expression = "a * (A * L) ** (1 / 3) / I ** 0.5"
+fixed_units = true
+note = "The factor changes with the region, from 0.05 to 0.4; the source advises to find it on a similar catchment whose floods are known. It seems that in 70 % of the cases the true time lies between half the estimate and twice it (p. 166)."
+output = { identifier = "t_c", kind = "TimeOfConcentration", unit = "HR", description = "Time of concentration" }
+inputs = [
+  { identifier = "A", kind = "Area", unit = "KiloM2", description = "Area of the catchment" },
+  { identifier = "L", kind = "FlowPathLength", unit = "KiloM", description = "Longest path of the water" },
+  { identifier = "I", kind = "FlowPathSlope", unit = "UNITLESS", description = "Mean slope of the watercourse" },
+]
+coefficients = { a = 0.108 }
+keywords = ["Passini", "tc"]
+
+[[formulations.passini_time_of_concentration.citations]]
+reference = "laborde2009"
+note = "Page 166; the work of Passini is not cited there. The mean slope is that of sections of lengths l_j and slopes i_j, 1 / sqrt(I) = sum(l_j / sqrt(i_j)) / L (p. 11)."
+notation = { A = 'S', L = 'l' }
+
+[formulations.bransby_williams_time_of_concentration]
+label = "Time of concentration (Bransby-Williams)"
+expression = "a * L / (A ** 0.1 * S ** 0.2)"
+fixed_units = true
+output = { identifier = "t_c", kind = "TimeOfConcentration", unit = "HR", description = "Time of concentration" }
+inputs = [
+  { identifier = "L", kind = "FlowPathLength", unit = "KiloM", description = "Length of the main watercourse" },
+  { identifier = "A", kind = "Area", unit = "KiloM2", description = "Area of the catchment" },
+  { identifier = "S", kind = "FlowPathSlope", unit = "UNITLESS", description = "Mean slope of the main watercourse" },
+]
+coefficients = { a = 0.2426 }
+keywords = ["Bransby Williams", "tc", "rural"]
+
+[[formulations.bransby_williams_time_of_concentration.citations]]
+reference = "gericke_smithers2014"
+equation = "A8"
+note = "Page 1961, after Williams (1922), not read. The flow over land is already counted."
+notation = { t_c = 'T_{C12}', L = 'L_{CH}', S = 'S_{CH}' }
+
+[[formulations.bransby_williams_time_of_concentration.citations.domains]]
+bounds = { A = [0, 130] }
+criterion = "'The use of this method is limited to rural catchment areas less than ±130 km2' (p. 1961)."
+
+[formulations.beven2020_time_to_equilibrium]
+label = "Time to equilibrium of a sheet flow down a plane"
+expression = "(C * (S / sqrt(1 + S ** 2)) ** 0.5) ** -(2 / 3) * i ** -(1 / 3) * L ** (2 / 3)"
+fixed_units = true
+note = "The time of the wave, whose speed is 1.5 times that of the water. The source writes sin(beta), beta being the angle of the plane: here S / (1 + S^2)^0.5, S = tan(beta). The unit of C, m^0.5/s, is not one the catalog writes."
+output = { identifier = "t_e", kind = "TimeToEquilibrium", unit = "SEC", description = "Time to equilibrium" }
+inputs = [
+  { identifier = "C", kind = "ChezyCoefficient", unit = "UNITLESS", description = "Roughness factor, for meters and seconds" },
+  { identifier = "S", kind = "SheetFlowSlope", unit = "UNITLESS", description = "Slope of the surface, the tangent of its angle" },
+  { identifier = "i", kind = "MaximumMeanRainfallIntensity", unit = "M-PER-SEC", description = "Intensity of the rain that runs off, constant" },
+  { identifier = "L", kind = "SheetFlowLength", unit = "M", description = "Length of the plane" },
+]
+keywords = ["kinematic wave", "celerity", "overland flow"]
+
+[[formulations.beven2020_time_to_equilibrium.citations]]
+reference = "beven2020"
+equation = "A16"
+note = "Page 2665."
+notation = { t_e = '\mathrm{TTE}_c' }
+assumptions = [
+  "The rain is constant and the flow follows the kinematic approximation (p. 2664); the water flows as a uniform sheet down a plane, its speed following a relation of the type of Darcy and Weisbach (p. 2665).",
+]
+
+[formulations.beven2020_time_of_concentration]
+label = "Time of concentration of a sheet flow down a plane"
+expression = "c * (C * (S / sqrt(1 + S ** 2)) ** 0.5) ** -(2 / 3) * i ** -(1 / 3) * L ** (2 / 3)"
+fixed_units = true
+note = "The time of a drop of water, 1.5 times that to equilibrium. The source holds that the latter tells when the discharge responds. The source writes sin(beta), beta being the angle of the plane: here S / (1 + S^2)^0.5, S = tan(beta). The unit of C, m^0.5/s, is not one the catalog writes."
+output = { identifier = "t_c", kind = "TimeOfConcentration", unit = "SEC", description = "Time of concentration" }
+inputs = [
+  { identifier = "C", kind = "ChezyCoefficient", unit = "UNITLESS", description = "Roughness factor, for meters and seconds" },
+  { identifier = "S", kind = "SheetFlowSlope", unit = "UNITLESS", description = "Slope of the surface, the tangent of its angle" },
+  { identifier = "i", kind = "MaximumMeanRainfallIntensity", unit = "M-PER-SEC", description = "Intensity of the rain that runs off, constant" },
+  { identifier = "L", kind = "SheetFlowLength", unit = "M", description = "Length of the plane" },
+]
+coefficients = { c = 1.5 }
+keywords = ["kinematic wave", "overland flow", "tc"]
+
+[[formulations.beven2020_time_of_concentration.citations]]
+reference = "beven2020"
+equation = "A15"
+note = "Page 2665."
+notation = { t_c = '\mathrm{TOC}_v' }
+assumptions = [
+  "The rain is constant and the flow follows the kinematic approximation (p. 2664); the water flows as a uniform sheet down a plane, its speed following a relation of the type of Darcy and Weisbach (p. 2665).",
+]
+
 [formulations.rainfall_duration_from_time_of_concentration]
 label = "Duration of the rain that gives the highest peak discharge"
 expression = "t_c"
@@ -779,7 +1161,373 @@ assumptions = [
   "The hydrograph is a triangle whose fall lasts 1.67 times its rise (p. 16A-2).",
 ]
 
+# --- Reservoirs -------------------------------------------------------
+
+[formulations.linear_reservoir_storage]
+label = "Water held in a linear reservoir"
+expression = "K * Q"
+fixed_units = false
+note = "As the charge of a capacitor that empties through a resistor, for K = R C."
+output = { identifier = "S", kind = "StoredWaterVolume", unit = "M3", description = "Volume of water held" }
+inputs = [
+  { identifier = "K", kind = "ReservoirTimeConstant", unit = "HR", description = "Time constant of the reservoir" },
+  { identifier = "Q", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge that leaves the reservoir" },
+]
+keywords = ["storage", "groundwater", "RC circuit"]
+
+[[formulations.linear_reservoir_storage.citations]]
+reference = "dooge1973"
+equation = "56b"
+note = "Page 288."
+assumptions = [
+  { text = "The groundwater reservoir acts as a single linear reservoir (p. 288).", names = ["linear_reservoir"] },
+]
+
+[formulations.linear_reservoir_recession]
+label = "Recession of the discharge without rain, form of Maillet"
+expression = "Q_0 * exp(-t / K)"
+fixed_units = false
+note = "Real recessions are more or less hyperbolic, and follow an exponential in part only (Laborde 2009, p. 156). The discharge halves in K ln 2, 0.69 K. A daily recession constant k, as models tabulate it, is exp(-1 day / K)."
+output = { identifier = "Q", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge that leaves the reservoir" }
+inputs = [
+  { identifier = "Q_0", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge at the start" },
+  { identifier = "t", kind = "TimeSinceDischarge", unit = "HR", description = "Time since the start" },
+  { identifier = "K", kind = "ReservoirTimeConstant", unit = "HR", description = "Time constant of the reservoir" },
+]
+keywords = ["Maillet", "baseflow", "low flow", "groundwater", "recession constant", "tarissement"]
+
+[[formulations.linear_reservoir_recession.citations]]
+reference = "dooge1973"
+equation = "56a"
+note = "Page 288."
+assumptions = [
+  { text = "The groundwater reservoir acts as a single linear reservoir (p. 288).", names = ["linear_reservoir"] },
+]
+
+[[formulations.linear_reservoir_recession.citations]]
+reference = "laborde2009"
+note = "Page 156, with the recession coefficient alpha = 1/K, from the scheme of Maillet."
+notation = { Q = 'q', Q_0 = 'q_0' }
+
+[formulations.linear_reservoir_uniform_recharge]
+label = "Discharge of a linear reservoir under a uniform recharge"
+expression = "R * (1 - exp(-t / K)) + Q_0 * exp(-t / K)"
+fixed_units = false
+output = { identifier = "Q", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge that leaves the reservoir" }
+inputs = [
+  { identifier = "R", kind = "Discharge", unit = "M3-PER-SEC", description = "Recharge, constant since the start" },
+  { identifier = "Q_0", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge at the start" },
+  { identifier = "t", kind = "TimeSinceDischarge", unit = "HR", description = "Time since the start" },
+  { identifier = "K", kind = "ReservoirTimeConstant", unit = "HR", description = "Time constant of the reservoir" },
+]
+keywords = ["baseflow", "groundwater", "RC circuit"]
+
+[[formulations.linear_reservoir_uniform_recharge.citations]]
+reference = "dooge1973"
+equation = "56c"
+note = "Page 289."
+assumptions = [
+  { text = "The groundwater reservoir acts as a single linear reservoir (p. 288).", names = ["linear_reservoir"] },
+]
+
+[formulations.maillet_time_constant]
+label = "Time constant of a reservoir that empties through a porous plug"
+expression = "A * l / (k * s)"
+fixed_units = false
+note = "The scheme counts a reservoir full of water: for an aquifer, take for A its area times its effective porosity. As a capacitance A times a resistance l / (k s), the level of the water being the voltage."
+output = { identifier = "K", kind = "ReservoirTimeConstant", unit = "HR", description = "Time constant of the reservoir" }
+inputs = [
+  { identifier = "A", kind = "ReservoirArea", unit = "M2", description = "Horizontal area of the reservoir" },
+  { identifier = "l", kind = "OutletLength", unit = "M", description = "Length of the plug" },
+  { identifier = "k", kind = "HydraulicConductivity", unit = "M-PER-SEC", description = "Hydraulic conductivity of the plug" },
+  { identifier = "s", kind = "OutletSectionArea", unit = "M2", description = "Section of the plug" },
+]
+keywords = ["Maillet", "Darcy", "RC circuit", "recession coefficient"]
+
+[[formulations.maillet_time_constant.citations]]
+reference = "laborde2009"
+note = "Page 156, the inverse of the recession coefficient alpha = k s / (S l)."
+notation = { A = 'S' }
+assumptions = [
+  { text = "The discharge follows the law of Darcy, and the reservoir has vertical walls (p. 156).", names = ["linear_reservoir"] },
+]
+
+# Cascade of reservoirs of Nash.
+
+[formulations.nash1957_lag]
+label = "Lag of a cascade of equal linear reservoirs (Nash 1957)"
+expression = "n * k"
+fixed_units = false
+output = { identifier = "t_L", kind = "CentroidLagTime", unit = "HR", description = "Lag between the centers of mass" }
+inputs = [
+  { identifier = "n", kind = "NumberOfReservoirs", unit = "UNITLESS", description = "Number of reservoirs" },
+  { identifier = "k", kind = "ReservoirTimeConstant", unit = "HR", description = "Time constant of each reservoir" },
+]
+keywords = ["unit hydrograph", "gamma distribution", "moment"]
+
+[[formulations.nash1957_lag.citations]]
+reference = "nash1957"
+equation = "5"
+note = "Page 116, the first moment of the instantaneous unit hydrograph, equation 4."
+assumptions = [
+  { text = "The catchment is a series of n equal linear reservoirs (p. 115).", names = ["linear_reservoir"] },
+]
+
+[formulations.nash_cascade_time_to_peak]
+label = "Time to peak of a cascade of equal linear reservoirs"
+expression = "(n - 1) * k"
+fixed_units = false
+note = "For a rain that falls in an instant."
+output = { identifier = "t_m", kind = "TimeToPeak", unit = "HR", description = "Time to peak" }
+inputs = [
+  { identifier = "n", kind = "NumberOfReservoirs", unit = "UNITLESS", description = "Number of reservoirs" },
+  { identifier = "k", kind = "ReservoirTimeConstant", unit = "HR", description = "Time constant of each reservoir" },
+]
+keywords = ["Nash", "unit hydrograph", "gamma distribution"]
+
+[[formulations.nash_cascade_time_to_peak.domains]]
+bounds = { n = [1, inf] }
+criterion = "With fewer than one reservoir, the discharge has no peak after the start."
+
+[[formulations.nash_cascade_time_to_peak.citations]]
+reference = "laborde2009"
+note = "Page 164; n is of the order of 4 to 5 in general."
+assumptions = [
+  { text = "The catchment is a series of n equal linear reservoirs (p. 164).", names = ["linear_reservoir"] },
+]
+
+[formulations.nash_cascade_time_constant]
+label = "Time constant of the cascade of Nash from its lag and its time to peak"
+expression = "t_L - t_m"
+fixed_units = false
+note = "Both times are counted for a rain that falls in an instant, or almost."
+output = { identifier = "k", kind = "ReservoirTimeConstant", unit = "HR", description = "Time constant of each reservoir" }
+inputs = [
+  { identifier = "t_L", kind = "CentroidLagTime", unit = "HR", description = "Lag between the centers of mass" },
+  { identifier = "t_m", kind = "TimeToPeak", unit = "HR", description = "Time to peak" },
+]
+keywords = ["unit hydrograph", "calibration"]
+
+[[formulations.nash_cascade_time_constant.citations]]
+reference = "nash1957"
+equation = "5"
+note = "Page 116, the lag n k, less the time to peak (n - 1) k of Laborde (2009, p. 164)."
+assumptions = [
+  { text = "The catchment is a series of n equal linear reservoirs (p. 115).", names = ["linear_reservoir"] },
+]
+
+[formulations.nash_cascade_number_of_reservoirs]
+label = "Number of reservoirs of the cascade of Nash from its lag"
+expression = "t_L / k"
+fixed_units = false
+output = { identifier = "n", kind = "NumberOfReservoirs", unit = "UNITLESS", description = "Number of reservoirs" }
+inputs = [
+  { identifier = "t_L", kind = "CentroidLagTime", unit = "HR", description = "Lag between the centers of mass" },
+  { identifier = "k", kind = "ReservoirTimeConstant", unit = "HR", description = "Time constant of each reservoir" },
+]
+keywords = ["unit hydrograph", "calibration"]
+
+[[formulations.nash_cascade_number_of_reservoirs.citations]]
+reference = "nash1957"
+equation = "5"
+note = "Page 116, solved for n."
+assumptions = [
+  { text = "The catchment is a series of n equal linear reservoirs (p. 115).", names = ["linear_reservoir"] },
+]
+
+# Reach of a river.
+
+[formulations.muskingum_storage]
+label = "Water held in a reach of a river, Muskingum"
+expression = "K * (X * I + (1 - X) * O)"
+fixed_units = false
+note = "For a flood that stays mostly in the channel (table 9.5, p. 236). X = 0 gives the linear reservoir. In the absence of data, X is commonly taken between 0.2 and 0.3 (p. 237)."
+output = { identifier = "S", kind = "StoredWaterVolume", unit = "M3", description = "Volume of water held in the reach" }
+inputs = [
+  { identifier = "K", kind = "ReservoirTimeConstant", unit = "HR", description = "Travel time of the wave through the reach" },
+  { identifier = "X", kind = "MuskingumWeightingFactor", unit = "UNITLESS", description = "Weighting factor" },
+  { identifier = "I", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge into the reach" },
+  { identifier = "O", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge out of the reach" },
+]
+keywords = ["flood routing", "river reach"]
+
+[[formulations.muskingum_storage.citations]]
+reference = "kilgore2024_hds2"
+equation = "9.6"
+note = "Pages 236 and 237."
+
+[[formulations.muskingum_storage.citations.domains]]
+bounds = { X = [0, 0.5] }
+criterion = "X 'varies between 0 and 0.5' (p. 237); beyond, the wave would grow on its way."
+
+[formulations.muskingum_routing_step]
+label = "Discharge out of a reach after a time step, Muskingum"
+expression = "((dt / 2 - K * X) * I_2 + (dt / 2 + K * X) * I_1 + (K - K * X - dt / 2) * O_1) / (K - K * X + dt / 2)"
+fixed_units = false
+note = "One step: a flood is routed by applying it to each value of the inflow in turn. For a flood that stays mostly in the channel (table 9.5, p. 236). A step shorter than 2 K X makes the weight of I_2 negative, and the discharge may come out negative, that is without a value here."
+output = { identifier = "O_2", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge out of the reach at the end of the step" }
+inputs = [
+  { identifier = "K", kind = "ReservoirTimeConstant", unit = "HR", description = "Travel time of the wave through the reach" },
+  { identifier = "X", kind = "MuskingumWeightingFactor", unit = "UNITLESS", description = "Weighting factor" },
+  { identifier = "dt", kind = "RoutingTimeStep", unit = "HR", description = "Time step" },
+  { identifier = "I_1", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge into the reach at the beginning of the step" },
+  { identifier = "I_2", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge into the reach at the end of the step" },
+  { identifier = "O_1", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge out of the reach at the beginning of the step" },
+]
+keywords = ["flood routing", "river reach", "hydrograph"]
+
+[[formulations.muskingum_routing_step.citations]]
+reference = "kilgore2024_hds2"
+equation = "9.7"
+note = "Page 237, with the coefficients C0, C1 and C2 of equations 9.8 to 9.10."
+notation = { dt = '\Delta t' }
+
+[[formulations.muskingum_routing_step.citations.domains]]
+bounds = { X = [0, 0.5] }
+criterion = "X 'varies between 0 and 0.5' (p. 237); beyond, the wave would grow on its way."
+
+# --- Relief -----------------------------------------------------------
+
+[formulations.gravelius_compactness_coefficient]
+label = "Compactness of a catchment (Gravelius)"
+expression = "P / (2 * sqrt(pi * A))"
+fixed_units = false
+output = { identifier = "K_c", kind = "CompactnessCoefficient", unit = "UNITLESS", description = "Compactness, 1 for a circle" }
+inputs = [
+  { identifier = "P", kind = "CatchmentPerimeter", unit = "KiloM", description = "Perimeter of the catchment" },
+  { identifier = "A", kind = "Area", unit = "KiloM2", description = "Area of the catchment" },
+]
+keywords = ["Gravelius", "shape factor", "circularity ratio"]
+
+[[formulations.gravelius_compactness_coefficient.citations]]
+reference = "laborde2009"
+note = "Page 6, also with the factor rounded to 0.28."
+
+[formulations.topographic_index]
+label = "Topographic index of a point of a catchment"
+expression = "ln(a / S)"
+fixed_units = true
+note = "Not defined where the ground is flat (p. 6:8)."
+output = { identifier = "lam", kind = "TopographicIndex", unit = "UNITLESS", description = "Topographic index" }
+inputs = [
+  { identifier = "a", kind = "SpecificCatchmentArea", unit = "M", description = "Upslope area per length of contour" },
+  { identifier = "S", kind = "LocalLandSlope", unit = "UNITLESS", description = "Slope of the ground" },
+]
+keywords = ["TOPMODEL", "TWI", "topographic wetness index"]
+
+[[formulations.topographic_index.citations]]
+reference = "tarboton2003"
+equation = "84"
+note = "Page 6:5."
+notation = { lam = '\lambda' }
+
+[formulations.topmodel_mean_deficit]
+label = "Mean storage deficit of a catchment, TOPMODEL"
+expression = "m * (ln(T_0 / r) - lam_m)"
+fixed_units = true
+output = { identifier = "D_m", kind = "CatchmentMeanStorageDeficit", unit = "M", description = "Mean storage deficit" }
+inputs = [
+  { identifier = "m", kind = "TransmissivityDecayDeficit", unit = "M", description = "Deficit that divides the transmissivity by e" },
+  { identifier = "T_0", kind = "SoilTransmissivity", unit = "M2-PER-SEC", description = "Transmissivity of the saturated soil" },
+  { identifier = "r", kind = "GroundwaterRechargeRate", unit = "M-PER-SEC", description = "Recharge, or baseflow over the area of the catchment" },
+  { identifier = "lam_m", kind = "CatchmentMeanTopographicIndex", unit = "UNITLESS", description = "Mean topographic index" },
+]
+keywords = ["TOPMODEL", "saturation excess", "baseflow"]
+
+[[formulations.topmodel_mean_deficit.citations]]
+reference = "tarboton2003"
+equation = "85"
+note = "Page 6:5, with a transmissivity that is the same everywhere; where it changes, its logarithm is averaged."
+notation = { D_m = '\overline{D}', T_0 = 'T_o', lam_m = '\overline{\lambda}' }
+assumptions = [
+  "The water table goes through successive steady states, and the recharge is the same everywhere (p. 6:2).",
+  "The hydraulic gradient is the slope of the ground, and the transmissivity falls exponentially with the deficit (p. 6:2).",
+]
+
+[formulations.topmodel_local_deficit]
+label = "Storage deficit at a point of a catchment, TOPMODEL"
+expression = "D_m - m * (lam - lam_m)"
+fixed_units = false
+note = "Below 0 the soil is saturated, and the rain that falls there runs off."
+output = { identifier = "D", kind = "SoilStorageDeficit", unit = "M", description = "Storage deficit" }
+inputs = [
+  { identifier = "D_m", kind = "CatchmentMeanStorageDeficit", unit = "M", description = "Mean storage deficit" },
+  { identifier = "m", kind = "TransmissivityDecayDeficit", unit = "M", description = "Deficit that divides the transmissivity by e" },
+  { identifier = "lam", kind = "TopographicIndex", unit = "UNITLESS", description = "Topographic index of the point" },
+  { identifier = "lam_m", kind = "CatchmentMeanTopographicIndex", unit = "UNITLESS", description = "Mean topographic index" },
+]
+keywords = ["TOPMODEL", "saturation excess", "variable source area"]
+
+[[formulations.topmodel_local_deficit.citations]]
+reference = "tarboton2003"
+equation = "87"
+note = "Page 6:6, with a transmissivity that is the same everywhere."
+notation = { D_m = '\overline{D}', lam = '\lambda', lam_m = '\overline{\lambda}' }
+assumptions = [
+  "The water table goes through successive steady states, and the recharge is the same everywhere (p. 6:2).",
+  "The hydraulic gradient is the slope of the ground, and the transmissivity falls exponentially with the deficit (p. 6:2).",
+]
+
+# --- Storage of the rain of a town ------------------------------------
+
+[formulations.astee2017_critical_duration]
+label = "Duration of the rain that fills a retention basin most, method of the rains (ASTEE 2017)"
+expression = "(0.06 * Q_f / (10 * C_a * A * a * (1 - b))) ** (-1 / b)"
+fixed_units = true
+note = "With the coefficients of Montana of the return period sought, for durations over 2 h (p. 53)."
+output = { identifier = "T_m", kind = "CriticalRainfallDuration", unit = "MIN", description = "Duration of the rain that fills the basin most" }
+inputs = [
+  { identifier = "Q_f", kind = "Discharge", unit = "L-PER-SEC", description = "Discharge let out of the basin, constant" },
+  { identifier = "C_a", kind = "VolumetricRunoffCoefficient", unit = "UNITLESS", description = "Volumetric runoff coefficient" },
+  { identifier = "A", kind = "Area", unit = "HA", description = "Area of the catchment" },
+  { identifier = "a", kind = "IntensityDurationFrequencyCoefficient", unit = "UNITLESS", description = "Coefficient of the form of Montana, for a depth in mm and minutes" },
+  { identifier = "b", kind = "DurationExponent", unit = "UNITLESS", description = "Exponent of the form of Montana" },
+]
+keywords = ["méthode des pluies", "detention basin", "retention", "France", "Montana", "critical duration"]
+
+[[formulations.astee2017_critical_duration.domains]]
+bounds = { b = [0, 1] }
+criterion = "Out of 0 to 1, the difference between the two volumes has no maximum."
+excluded = { b = "both" }
+
+[[formulations.astee2017_critical_duration.citations]]
+reference = "astee2017"
+equation = "13"
+note = "Page 54."
+
+[formulations.astee2017_storage_volume]
+label = "Volume of a retention basin, method of the rains (ASTEE 2017)"
+expression = "0.06 * b / (1 - b) * T_m * Q_f"
+fixed_units = true
+note = "The largest difference between the volume that comes and the one let out: it holds for the duration of equation 13 only. When T_m is over 24 h, that is for 2 L/s per hectare let out or less, it may be too small: the source then adds some 20 %, or turns to another method (p. 55)."
+output = { identifier = "V_m", kind = "StoredWaterVolume", unit = "M3", description = "Volume to store" }
+inputs = [
+  { identifier = "b", kind = "DurationExponent", unit = "UNITLESS", description = "Exponent of the form of Montana" },
+  { identifier = "T_m", kind = "CriticalRainfallDuration", unit = "MIN", description = "Duration of the rain that fills the basin most" },
+  { identifier = "Q_f", kind = "Discharge", unit = "L-PER-SEC", description = "Discharge let out of the basin, constant" },
+]
+keywords = ["méthode des pluies", "detention basin", "retention", "France", "Montana"]
+
+[[formulations.astee2017_storage_volume.domains]]
+bounds = { b = [0, 1] }
+criterion = "Out of 0 to 1, the difference between the two volumes has no maximum."
+excluded = { b = "both" }
+
+[[formulations.astee2017_storage_volume.citations]]
+reference = "astee2017"
+equation = "14"
+note = "Page 54."
+
 # --- Systems ----------------------------------------------------------
+
+[systems.nash_cascade_from_lag_and_time_to_peak]
+label = "Cascade of Nash from its lag and its time to peak"
+equations = [
+  { formulation = "nash_cascade_time_constant" },
+  { formulation = "nash_cascade_number_of_reservoirs" },
+]
+reference = "nash1957"
+note = "No loop. Nash finds the two parameters from the first two moments of the rain and of the runoff (equations 5 and 6); here the time to peak stands for the second one."
 
 [systems.nrcs_peak_discharge]
 label = "Peak discharge from the curve number and the shape of the catchment, SCS"
@@ -833,3 +1581,12 @@ equations = [
 start = { Q = "C * a * A ** 0.95 / 6.6 * (0.28 * M ** 0.84 * I ** -0.41 * A ** 0.507 * (0.1 * C * A) ** -0.287) ** -b" }
 reference = "kerloch_maelstaf"
 note = "Its closed solution is the formula of Caquot, whose coefficients the source gives for three regions of France; here those of Montana, a and b, are inputs. They are written for a depth in mm and minutes, with b counted positive, where the source prints it negative. The first guess is one pass of the equations from 0.1 m3/s per hectare of impervious area."
+
+[systems.astee2017_retention_basin]
+label = "Retention basin by the method of the rains (ASTEE 2017)"
+equations = [
+  { formulation = "astee2017_critical_duration" },
+  { formulation = "astee2017_storage_volume" },
+]
+reference = "astee2017"
+note = "No loop: the duration of the rain that fills the basin most, then the volume to store."
