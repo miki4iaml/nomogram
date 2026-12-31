@@ -232,6 +232,13 @@ sources = [{ reference = "ussa1976", section = "p. 10, equations 25 and 26" }]
 implies = ["constant_lapse_rate"]
 keywords = ["constant temperature"]
 
+[assumptions.inverse_square_gravity]
+label = "Gravity as the inverse square of the distance"
+category = "approximation"
+definition = "The acceleration of gravity decreases with the height z as (r_0 / (r_0 + z))^2, r_0 being the radius of the Earth that the formula takes."
+sources = [{ reference = "ussa1976", section = "p. 8, equation 17" }]
+keywords = ["Newton's law of gravitation"]
+
 # --- Quantity kinds ---------------------------------------------------
 
 # Altitude and height are QUDT kinds (CF: above the geoid, above the
@@ -577,6 +584,9 @@ inputs = [
 ]
 coefficients = { r_0 = 6356.766 }
 keywords = ["geopotential height", "standard atmosphere"]
+assumptions = [
+  { text = "Gravity decreases as the inverse square of the distance, with an effective radius of the Earth (p. 8, equation 17).", names = ["inverse_square_gravity"], status = "stated-by-other", reference = "ussa1976" },
+]
 
 [[formulations.itu_r_p835_geopotential_height.citations]]
 reference = "itu_r_p835_7"
@@ -600,6 +610,9 @@ inputs = [
 ]
 coefficients = { r_0 = 6356.766 }
 keywords = ["geopotential height", "standard atmosphere"]
+assumptions = [
+  { text = "Gravity decreases as the inverse square of the distance, with an effective radius of the Earth (p. 8, equation 17).", names = ["inverse_square_gravity"], status = "stated-by-other", reference = "ussa1976" },
+]
 
 [[formulations.itu_r_p835_geometric_altitude.citations]]
 reference = "itu_r_p835_7"
@@ -615,17 +628,24 @@ notation = { Z = "H", z = "h", r_0 = "r" }
 label = "Geometric altitude from the geopotential height, spherical Earth of the IFS (ERA5)"
 expression = "R_e * Z / (R_e - Z)"
 fixed_units = true
-note = "ERA5's approximation, neglecting horizontal variations of gravity, relative to the geoid. R_e = 6371.229 km is the radius of the spherical Earth the IFS assumes, given in the data documentation; the page on heights names it without a value. The form of ITU-R P.835 equation 1b, with another radius."
+note = "ERA5's approximation, relative to the geoid. R_e = 6371.229 km is the radius of the spherical Earth the IFS assumes, given in the data documentation; the page on heights names it without a value. The form of ITU-R P.835 equation 1b, with another radius."
 output = { identifier = "z", kind = "Altitude", unit = "KiloM", description = "Geometric altitude" }
 inputs = [
   { identifier = "Z", kind = "GeopotentialHeight", unit = "KiloM", description = "Geopotential height" },
 ]
 coefficients = { R_e = 6371.229 }
 keywords = ["geopotential height", "ERA5", "IFS"]
+assumptions = [
+  { names = ["inverse_square_gravity"], status = "deduced" },
+]
 
 [[formulations.era5_geometric_altitude.citations]]
 reference = "era5_documentation"
 notation = { z = '\mathrm{alt}', Z = "h", R_e = '\mathrm{Re}' }
+assumptions = [
+  "The horizontal variations of the gravitational acceleration are neglected.",
+  "The Earth is a perfect sphere.",
+]
 
 [formulations.wmo_geopotential_height_from_normal_gravity]
 label = "Geopotential height from the geometric height, a normal gravity and an effective radius (WMO Guide)"
@@ -640,11 +660,17 @@ inputs = [
 ]
 constants = ["g_n_cgpm1901"]
 keywords = ["geopotential height", "radiosonde", "GPS"]
+assumptions = [
+  { text = "Gravity decreases as the inverse square of the distance, with an effective radius.", names = ["inverse_square_gravity"], status = "deduced" },
+]
 
 [[formulations.wmo_geopotential_height_from_normal_gravity.citations]]
 reference = "wmo2024"
 equation = "12.13, 12.15"
 notation = { Z = "Z_1", z = "z_1", gamma = '\gamma_{\mathrm{s}}', g_n = '\gamma_{45}' }
+assumptions = [
+  "In 12.13, the effective radius takes account of the changes with height of the combined gravitational and centrifugal forces.",
+]
 
 [formulations.wmo_normal_gravity_smithsonian]
 label = "Normal gravity at the latitude, Smithsonian Meteorological Tables (WMO Guide)"
@@ -730,6 +756,9 @@ inputs = [
 ]
 constants = ["g_n_cgpm1901", "R_d_wmo2024"]
 keywords = ["hypsometric equation", "thickness", "radiosonde"]
+assumptions = [
+  { text = "Moist air as an ideal gas, through its virtual temperature.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.wmo_hypsometric_pressure.citations]]
 reference = "wmo2024"
@@ -751,6 +780,9 @@ inputs = [
 ]
 constants = ["R_d_ecmwf_ifs"]
 keywords = ["hypsometric equation", "geopotential", "IFS"]
+assumptions = [
+  { text = "Moist air as an ideal gas, through its virtual temperature.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_hypsometric_geopotential.citations]]
 reference = "ecmwf_ifs_cy49r1_part3"
@@ -818,7 +850,11 @@ keywords = ["barometric formula", "standard atmosphere", "lapse rate"]
 reference = "ussa1976"
 equation = "33a"
 notation = { T_b = '\mathrm{T}_{M,b}', L = '\mathrm{L}_{M,b}', g_n = "g_0'", R_star = "R^*" }
-assumptions = [{ text = "The hydrostatic equation (5), with g dZ replaced by g0' dH (16) and M/T by M0/T_M (22).", names = ["hydrostatic"] }, { text = "A constant gradient of the molecular-scale temperature through the layer.", names = ["constant_lapse_rate"] }]
+assumptions = [
+  { text = "The hydrostatic equation (5), with g dZ replaced by g0' dH (16) and M/T by M0/T_M (22).", names = ["hydrostatic"] },
+  { text = "A constant gradient of the molecular-scale temperature through the layer.", names = ["constant_lapse_rate"] },
+  { text = "Dry air as a perfect gas, homogeneously mixed at heights sufficiently below 86 km (1.2.2, p. 6).", names = ["dry_air", "ideal_gas"] },
+]
 
 [formulations.ussa1976_pressure_layer_isothermal]
 label = "Pressure in an isothermal layer (U.S. Standard Atmosphere 1976)"
@@ -839,7 +875,11 @@ keywords = ["barometric formula", "standard atmosphere", "isothermal"]
 reference = "ussa1976"
 equation = "33b"
 notation = { T_b = '\mathrm{T}_{M,b}', g_n = "g_0'", R_star = "R^*" }
-assumptions = [{ text = "The hydrostatic equation (5), with g dZ replaced by g0' dH (16) and M/T by M0/T_M (22).", names = ["hydrostatic"] }, { text = "A constant molecular-scale temperature through the layer.", names = ["isothermal_layer"] }]
+assumptions = [
+  { text = "The hydrostatic equation (5), with g dZ replaced by g0' dH (16) and M/T by M0/T_M (22).", names = ["hydrostatic"] },
+  { text = "A constant molecular-scale temperature through the layer.", names = ["isothermal_layer"] },
+  { text = "Dry air as a perfect gas, homogeneously mixed at heights sufficiently below 86 km (1.2.2, p. 6).", names = ["dry_air", "ideal_gas"] },
+]
 
 [formulations.wmo_sea_level_pressure]
 label = "Pressure reduced to sea level, exponential form (WMO Guide)"
@@ -857,6 +897,9 @@ inputs = [
 coefficients = { a = 0.0065, C_h = 0.12 }
 constants = ["g_n_cgpm1901", "R_d_wmo2024"]
 keywords = ["sea level pressure", "reduction", "station pressure"]
+assumptions = [
+  { text = "The fictitious column is an ideal gas in hydrostatic equilibrium.", names = ["ideal_gas", "hydrostatic"], status = "deduced" },
+]
 
 [[formulations.wmo_sea_level_pressure.citations]]
 reference = "wmo2024"
@@ -879,6 +922,9 @@ inputs = [
 ]
 coefficients = { K_p = 0.0148275, a = 0.0065, C_h = 0.12 }
 keywords = ["sea level pressure", "reduction", "station pressure"]
+assumptions = [
+  { text = "The fictitious column is an ideal gas in hydrostatic equilibrium.", names = ["ideal_gas", "hydrostatic"], status = "deduced" },
+]
 
 [[formulations.wmo_sea_level_pressure_log10.citations]]
 reference = "wmo2024"
@@ -938,7 +984,11 @@ keywords = ["dry adiabatic lapse rate", "lapse rate"]
 reference = "bechtold2015"
 equation = "38"
 notation = { dTdz = '\frac{\mathrm{d}T}{\mathrm{d}z}', c_pd = 'c_{p\mathrm{d}}' }
-assumptions = [{ text = "Hydrostatic equilibrium, dp = -rho g dz.", names = ["hydrostatic"] }, { text = "An adiabatic ascent without phase change.", names = ["no_phase_change"] }]
+assumptions = [
+  { text = "Hydrostatic equilibrium, dp = -rho g dz.", names = ["hydrostatic"] },
+  { text = "A reversible adiabatic ascent without phase change (section 8).", names = ["isentropic", "no_phase_change"] },
+  { text = "Only dry air is considered (section 8.1).", names = ["dry_air"] },
+]
 
 # Bechtold names his equation 38 the dry adiabatic lapse rate and prints
 # it as dT/dz: the lapse rate itself comes through its definition.
@@ -1014,6 +1064,8 @@ inputs = [
 constants = ["g_n_cgpm1901", "c_pd_ecmwf_ifs", "N_0_squared_ecmwf_ifs"]
 assumptions = [
   { text = "Hydrostatic equilibrium, to pass from the pressure of criterion 6.79 to the height of equation 5.2.", names = ["hydrostatic"], status = "deduced" },
+  { text = "Dry air: no humidity in equations 6.77 to 6.79.", names = ["dry_air"], status = "deduced" },
+  { text = "Air as an ideal gas: equation 6.78 is written with R_d T / g.", names = ["ideal_gas"], status = "deduced" },
 ]
 keywords = ["tropopause", "lapse rate", "static stability", "IFS"]
 
@@ -1102,6 +1154,10 @@ inputs = [
 ]
 coefficients = { P_0 = 1013.25, T_0 = 288.15, L_0 = -6.5, P_1 = 226.3226, T_1 = 216.65, P_2 = 54.74980, T_2 = 216.65, L_2 = 1.0, P_3 = 8.680422, T_3 = 228.65, L_3 = 2.8, P_4 = 1.109106, T_4 = 270.65, P_5 = 0.6694167, T_5 = 270.65, L_5 = -2.8, P_6 = 0.03956649, T_6 = 214.65, L_6 = -2.0, k = 34.1632 }
 keywords = ["standard atmosphere", "reference atmosphere", "pressure profile", "pressure altitude"]
+assumptions = [
+  { text = "Dry air as an ideal gas in hydrostatic equilibrium (1.2.2, p. 6).", names = ["dry_air", "ideal_gas", "hydrostatic"], status = "stated-by-other", reference = "ussa1976" },
+  { text = "Each layer has a constant gradient of temperature, zero in two of them.", names = ["constant_lapse_rate"], status = "deduced" },
+]
 
 [[formulations.itu_r_p835_pressure.citations]]
 reference = "itu_r_p835_7"
@@ -1123,6 +1179,10 @@ inputs = [
 ]
 coefficients = { a_1 = 3.731444, b_1 = 0.841728e-4, n_1 = 0.1902631, a_2 = 3.1080387, b_2 = 0.6848325e-4, a_3 = 1.2386515, b_3 = 0.5085177e-5, n_3 = 0.02927125, a_4 = 1.9630052, b_4 = 0.2013664e-4, n_4 = 0.08195949 }
 keywords = ["pressure altitude", "standard atmosphere", "altimetry", "hypsometric"]
+assumptions = [
+  { text = "Dry air as an ideal gas in a static atmosphere, as in equations 12 and 13, from which the addendum computes (2.1 and 2.7).", names = ["dry_air", "ideal_gas", "hydrostatic"], status = "stated-by-other", reference = "iso2533_1975" },
+  { text = "The temperature of each layer is a linear function of the geopotential altitude, constant from 11 to 20 km (2.6).", names = ["constant_lapse_rate"], status = "stated-by-other", reference = "iso2533_1975" },
+]
 
 [[formulations.iso2533_pressure_altitude.citations]]
 reference = "iso2533_add1_1985"
@@ -1204,7 +1264,10 @@ keywords = ["barometric formula", "standard atmosphere", "lapse rate"]
 reference = "iso2533_1975"
 equation = "12"
 notation = { beta = '\beta' }
-assumptions = [{ text = "A temperature linear in the geopotential altitude through the layer.", names = ["constant_lapse_rate"] }, { text = "Air a perfect gas free from moisture and dust (2.1).", names = ["ideal_gas", "dry_air"] }]
+assumptions = [
+  { text = "A temperature linear in the geopotential altitude through the layer.", names = ["constant_lapse_rate"] }, { text = "Air a perfect gas free from moisture and dust (2.1).", names = ["ideal_gas", "dry_air"] },
+  { text = "The equation of the static atmosphere (2.2, p. 2; 2.7, p. 4).", names = ["hydrostatic"] },
+]
 
 [formulations.iso2533_pressure_layer_isothermal]
 label = "Pressure in an isothermal layer, from the geopotential altitude (ISO 2533)"
@@ -1224,7 +1287,10 @@ keywords = ["barometric formula", "standard atmosphere"]
 [[formulations.iso2533_pressure_layer_isothermal.citations]]
 reference = "iso2533_1975"
 equation = "13"
-assumptions = [{ text = "A constant temperature through the layer.", names = ["isothermal_layer"] }, { text = "Air a perfect gas free from moisture and dust (2.1).", names = ["ideal_gas", "dry_air"] }]
+assumptions = [
+  { text = "A constant temperature through the layer.", names = ["isothermal_layer"] }, { text = "Air a perfect gas free from moisture and dust (2.1).", names = ["ideal_gas", "dry_air"] },
+  { text = "The equation of the static atmosphere (2.2, p. 2; 2.7, p. 4).", names = ["hydrostatic"] },
+]
 
 [formulations.iso2533_pressure]
 label = "Pressure of the ISO standard atmosphere, from the pressure altitude (ISO 2533, Addendum 1)"
@@ -1237,6 +1303,10 @@ inputs = [
 ]
 coefficients = { a_1 = 3.731444, b_1 = 0.841728e-4, e_1 = 5.255880, p_2 = 226.320, c_2 = 1.7345737, k_2 = 1.5768852e-4, a_3 = 1.2386515, b_3 = 0.5085177e-5, e_3 = 34.16321878, a_4 = 1.9630052, b_4 = 0.2013664e-4, e_4 = 12.20114957 }
 keywords = ["pressure altitude", "standard atmosphere", "hypsometric", "pressure profile"]
+assumptions = [
+  { text = "Dry air as an ideal gas in a static atmosphere, as in equations 12 and 13, from which the addendum computes (2.1 and 2.7).", names = ["dry_air", "ideal_gas", "hydrostatic"], status = "stated-by-other", reference = "iso2533_1975" },
+  { text = "The temperature of each layer is a linear function of the geopotential altitude, constant from 11 to 20 km (2.6).", names = ["constant_lapse_rate"], status = "stated-by-other", reference = "iso2533_1975" },
+]
 
 [[formulations.iso2533_pressure.citations]]
 reference = "iso2533_add1_1985"
@@ -1269,6 +1339,9 @@ keywords = ["acceleration of free fall", "gravity", "standard atmosphere"]
 reference = "iso2533_1975"
 equation = "7"
 units = { r = "M" }
+assumptions = [
+  { text = "The centrifugal acceleration is neglected, only Newton's gravitation law being used (2.3, p. 2).", names = ["inverse_square_gravity"] },
+]
 
 [formulations.iso2533_air_density]
 label = "Air density, from the pressure and the temperature (ISO 2533)"
@@ -1387,13 +1460,17 @@ notation = { lambda_a = '\lambda' }
 label = "Pressure altitude from the station pressure, in feet (NWS)"
 expression = "C * (1 - (P / P_0)**n)"
 fixed_units = true
-note = "The pressure in millibars (hPa), the pressure altitude in feet. The sheet states no domain."
+note = "The pressure in millibars (hPa), the pressure altitude in feet. The sheet states no domain. Computed by nomogram, it departs from the altitude in the U.S. Standard Atmosphere, 1976, by -2.3 m at 500 hPa, -4.7 m at 226.32 hPa (11 km), -14 m at 200 hPa and -389 m at 100 hPa."
 output = { identifier = "h", kind = "PressureAltitude", unit = "FT", description = "Pressure altitude" }
 inputs = [
   { identifier = "P", kind = "Pressure", unit = "HectoPA", description = "Station pressure" },
 ]
 coefficients = { C = 145366.45, P_0 = 1013.25, n = 0.190284 }
 keywords = ["pressure altitude", "altimetry", "aviation"]
+assumptions = [
+  { text = "The constant temperature gradient of the troposphere of a standard atmosphere, up to 11 km (226.32 hPa).", names = ["constant_lapse_rate"], status = "deduced" },
+  { text = "Dry air as an ideal gas in hydrostatic equilibrium: the exponent is close to R L / (g M), 0.19026 for the U.S. Standard Atmosphere, 1976.", names = ["dry_air", "ideal_gas", "hydrostatic"], status = "deduced" },
+]
 
 [[formulations.nws_pressure_altitude.citations]]
 reference = "nws_wxcalc_pressure_altitude"
@@ -1461,6 +1538,9 @@ reference = "ziv_alpert1994"
 equation = "8"
 notation = { p_1 = "p_d", p_2 = "p_u", T_1 = "T_d", T_2 = "T_u" }
 note = "Method (c), T = A + B ln p, which NMC uses to interpolate sigma-level analyses to pressure levels (Hoerling and Sanford 1993); the first-order expansion in ln p of the temperature linear in height (method d, after Shen et al. 1986). Radiosondes report significant levels between which the temperature is so (WMO Manual on Codes, 1988)."
+assumptions = [
+  "Approximates a constant lapse rate between the two levels (Table 1, methods c and d).",
+]
 
 [formulations.pressure_interpolation_temperature]
 label = "Temperature between two levels, linear in the pressure (FULL-POS, ECMWF option)"
@@ -1594,6 +1674,9 @@ inputs = [
 coefficients = { Gamma = 0.0065 }
 constants = ["R_d_ecmwf_ifs", "g_n_cgpm1901"]
 keywords = ["sea level pressure", "reduction", "FULL-POS", "ERA5"]
+assumptions = [
+  { text = "The air as an ideal gas, which the hydrostatic equation in R_d T / p supposes.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.fullpos_mean_sea_level_pressure.citations]]
 reference = "yessad2018_fullpos"
@@ -1608,6 +1691,10 @@ equation = "12"
 notation = { p_0 = '\mathrm{p}_{\mathrm{msl}}', p_s = '\mathrm{p}_{\mathrm{s}}', Phi_s = '\Phi_{\mathrm{s}}', T_s = 'T_*', g_n = "g" }
 units = { Gamma = "K-PER-M" }
 note = "Written with alpha = 0.0065 R_d / g, the approximation of equation 11 for small alpha."
+assumptions = [
+  { text = "A dry hydrostatic atmosphere below the surface, of uniform lapse rate (p. 8).", names = ["dry_air", "hydrostatic", "constant_lapse_rate"] },
+  "The expansion of the exact form for a small alpha = Gamma R_d / g (p. 9).",
+]
 
 # The exact forms these approximate, and the extrapolation under the
 # surface. In a dry hydrostatic atmosphere of constant lapse rate Gamma,
@@ -1630,6 +1717,9 @@ inputs = [
 coefficients = { Gamma = 0.0065 }
 constants = ["R_d_ecmwf_ifs", "g_n_cgpm1901"]
 keywords = ["sea level pressure", "reduction", "ECMWF"]
+assumptions = [
+  { text = "The air as an ideal gas, which the hydrostatic equation in R_d T / p supposes.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.ecmwf_mean_sea_level_pressure_exact.citations]]
 reference = "trenberth1993"
@@ -1653,12 +1743,19 @@ inputs = [
 coefficients = { Gamma = 0.0065 }
 constants = ["R_d_ecmwf_ifs", "g_n_cgpm1901"]
 keywords = ["extrapolation", "below ground", "temperature", "ECMWF", "ERA5"]
+assumptions = [
+  { text = "The air as an ideal gas, which the hydrostatic equation in R_d T / p supposes.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.ecmwf_temperature_below_ground.citations]]
 reference = "trenberth1993"
 equation = "16"
 notation = { T_s = 'T_*', p_s = '\mathrm{p}_{\mathrm{s}}', g_n = "g" }
 units = { Gamma = "K-PER-M" }
+assumptions = [
+  { text = "A dry hydrostatic atmosphere below the surface, of uniform lapse rate (p. 8).", names = ["dry_air", "hydrostatic", "constant_lapse_rate"] },
+  "The expansion of equation 9 (p. 13), for a small alpha = Gamma R_d / g (p. 9).",
+]
 
 [[formulations.ecmwf_temperature_below_ground.citations]]
 reference = "yessad2018_fullpos"
@@ -1681,6 +1778,9 @@ inputs = [
 coefficients = { Gamma = 0.0065 }
 constants = ["R_d_ecmwf_ifs", "g_n_cgpm1901"]
 keywords = ["extrapolation", "below ground", "temperature", "ECMWF"]
+assumptions = [
+  { text = "The air as an ideal gas, which the hydrostatic equation in R_d T / p supposes.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.ecmwf_temperature_below_ground_exact.citations]]
 reference = "trenberth1993"
@@ -1704,12 +1804,19 @@ inputs = [
 coefficients = { Gamma = 0.0065 }
 constants = ["R_d_ecmwf_ifs", "g_n_cgpm1901"]
 keywords = ["extrapolation", "below ground", "geopotential", "ECMWF", "ERA5"]
+assumptions = [
+  { text = "The air as an ideal gas, which the hydrostatic equation in R_d T / p supposes.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.ecmwf_geopotential_below_ground.citations]]
 reference = "trenberth1993"
 equation = "15"
 notation = { T_s = 'T_*', p_s = '\mathrm{p}_{\mathrm{s}}', Phi_s = '\Phi_{\mathrm{s}}', g_n = "g" }
 units = { Gamma = "K-PER-M" }
+assumptions = [
+  { text = "A dry hydrostatic atmosphere below the surface, of uniform lapse rate (p. 8).", names = ["dry_air", "hydrostatic", "constant_lapse_rate"] },
+  "The expansion of equation 10 (p. 11), for a small alpha = Gamma R_d / g (p. 9).",
+]
 
 [[formulations.ecmwf_geopotential_below_ground.citations]]
 reference = "yessad2018_fullpos"
@@ -1733,6 +1840,9 @@ inputs = [
 coefficients = { Gamma = 0.0065 }
 constants = ["R_d_ecmwf_ifs", "g_n_cgpm1901"]
 keywords = ["extrapolation", "below ground", "geopotential", "ECMWF"]
+assumptions = [
+  { text = "The air as an ideal gas, which the hydrostatic equation in R_d T / p supposes.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.ecmwf_geopotential_below_ground_exact.citations]]
 reference = "trenberth1993"
@@ -1775,6 +1885,9 @@ inputs = [
 ]
 coefficients = { r = 2e-6, C = 216.7 }
 keywords = ["reference atmosphere", "water vapour", "humidity profile"]
+assumptions = [
+  { text = "Water vapour as an ideal gas: C is close to 1e5 / R_v.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.itu_r_p835_water_vapour_density_upper.citations]]
 reference = "itu_r_p835_7"
@@ -2025,7 +2138,7 @@ assumptions = ["A constant stability factor between the two levels (Table 1)."]
 label = "Pressure of an isentropic level between two levels, the potential temperature linear in p^kappa (Ziv and Alpert)"
 expression = "((theta - theta_1) * (p_2 ** (R_d / c_pd) - p_1 ** (R_d / c_pd)) / (theta_2 - theta_1) + p_1 ** (R_d / c_pd)) ** (c_pd / R_d)"
 fixed_units = true
-note = "Method (b), whose users Ziv and Alpert name: Bleck (1973), Davis and Emanuel (1991). kappa = R_d / c_pd with the constants of Bechtold (2015): the source gives none."
+note = "Method (b), whose users Ziv and Alpert name: Bleck (1973), Davis and Emanuel (1991). kappa = R_d / c_pd with the constants of Bechtold (2015): the source gives none. Between two levels at the same temperature, the relation of Table 1 for this method does not keep the temperature constant: 280.7 K at 840 hPa for 280 K at 1000 and 700 hPa (computed by nomogram)."
 output = { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Pressure of the isentropic level" }
 inputs = [
   { identifier = "theta", kind = "PotentialTemperature", unit = "K", description = "Potential temperature of the isentropic level" },
@@ -2065,7 +2178,10 @@ reference = "ziv_alpert1994"
 equation = "12"
 notation = { p_2 = "p_u", theta = '\theta', T_1 = "T_d", T_2 = "T_u", Z_1 = "z_d", Z_2 = "z_u", R_d = "R", c_pd = "c_p" }
 note = "Equation 12 defines A = T p_0^kappa / p_u^(R Gamma/g), T being T_u, as equation 11 shows."
-assumptions = [{ text = "A constant lapse rate between the two levels (Table 1).", names = ["constant_lapse_rate"] }]
+assumptions = [
+  { text = "A constant lapse rate between the two levels (Table 1).", names = ["constant_lapse_rate"] },
+  { text = "The hydrostatic equation (p. 695).", names = ["hydrostatic"] },
+]
 
 [formulations.ziv_alpert1994_isentropic_pressure_temperature_exner]
 label = "Pressure of an isentropic level between two levels, the temperature linear in p^kappa (Ziv and Alpert)"

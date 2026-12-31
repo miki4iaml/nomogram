@@ -300,7 +300,8 @@ def test_the_ifs_states_constant_specific_heats_of_water_and_ice() -> None:
         ("ecmwf_ifs_latent_heat_vaporization", "liquid water"),
         ("ecmwf_ifs_latent_heat_sublimation", "ice"),
     ):
-        stated, deduced = CATALOG.formulations[key].assumptions
+        stated, deduced, ideal = CATALOG.formulations[key].assumptions
+        assert ideal.names == (CATALOG.assumptions["ideal_gas"],)
         assert stated.status is AssumptionStatus.STATED
         assert stated.reference == "ecmwf_ifs_cy49r1"
         assert f"specific heat of {phase} is taken as constant" in (stated.text or "")
@@ -362,7 +363,7 @@ def test_a_composition_holds_under_the_assumptions_of_its_parts() -> None:
     fusion = CATALOG.formulations["ecmwf_ifs_latent_heat_fusion"]
     assert not fusion.citations
     texts = [a.text or "" for a in fusion.assumptions]
-    assert len(texts) == len(set(texts)) == 3
+    assert len(texts) == len(set(texts)) == 4
     assert any("specific heat of ice" in t for t in texts)
     found = CATALOG.search(assumption="specific heat of ice").refs
     assert "formulations.ecmwf_ifs_latent_heat_fusion" in found
@@ -475,3 +476,36 @@ def test_the_glossary_names_assumptions_of_the_catalog() -> None:
     keys = re.findall(r"^\| [^|`]+\(`(\w+)`\) \|", table, re.MULTILINE)
     assert "ideal_gas" in keys
     assert set(keys) <= set(CATALOG.assumptions)
+
+
+def test_the_schmidt_appleman_criterion_is_told_from_the_thresholds_over_ice() -> None:
+    found = {
+        f.key
+        for f in CATALOG.search(assumption="water_saturation_criterion").formulations
+    }
+    assert {
+        "appleman1953_available_moisture",
+        "schumann1996_threshold_temperature_liquid",
+        "schumann2012_critical_relative_humidity",
+        "gierens2021_maximum_threshold_temperature_cubic",
+    } <= found
+    assert not {key for key in found if "ice" in key}
+
+
+def test_the_standard_atmosphere_states_dry_ideal_gas_in_equilibrium() -> None:
+    for key in ("ussa1976_pressure_layer_gradient", "itu_r_p835_pressure"):
+        names = {n.key for a in CATALOG.formulations[key].assumptions for n in a.names}
+        assert {"dry_air", "ideal_gas", "hydrostatic", "constant_lapse_rate"} <= names
+
+
+def test_the_expanded_forms_carry_the_assumptions_of_the_exact_ones() -> None:
+    for exact, expanded in (
+        ("ecmwf_mean_sea_level_pressure_exact", "fullpos_mean_sea_level_pressure"),
+        ("ecmwf_temperature_below_ground_exact", "ecmwf_temperature_below_ground"),
+        ("ecmwf_geopotential_below_ground_exact", "ecmwf_geopotential_below_ground"),
+    ):
+        names = [
+            {n.key for a in CATALOG.formulations[key].assumptions for n in a.names}
+            for key in (exact, expanded)
+        ]
+        assert names[0] <= names[1]

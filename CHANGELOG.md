@@ -152,6 +152,11 @@ and this project adheres to
   constant flux layer...). `search(assumption="ideal_gas")` finds the
   formulations under it, whatever the words of their sources; the legend
   gives them, and `stats` counts the formulations that declare some.
+- The assumptions of the formulas of water vapour, moist air, the
+  atmosphere, contrails, radio refractivity and sea water, read in their
+  sources: ideal gas, dry air, hydrostatic equilibrium... Three more are named:
+  isentropic transformation, gravity as the inverse square of the distance,
+  saturation over liquid water in the plume of an aircraft.
 
 ### Changed
 

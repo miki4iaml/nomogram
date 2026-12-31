@@ -262,9 +262,10 @@ the whole family.
 
 ## References
 
-The sources the formulations of this page cite, and those of the
-formulations, constants and temperature scales they use, followed through
-the links of the catalog (`Catalog.uses`) and written by the script:
+The sources the formulations of this page cite, those that state their
+assumptions, and those of the formulations, constants and temperature
+scales they use, followed through the links of the catalog
+(`Catalog.uses`) and written by the script:
 
 - Appleman, H. (1953). *The formation of exhaust condensation trails by jet aircraft*. Bulletin of the American Meteorological Society, 34(1), 14-20. <https://doi.org/10.1175/1520-0477-34.1.14>
 - Douglas, T. B. (1969). *Conversion of existing calorimetrically determined thermodynamic properties to the basis of the International Practical Temperature Scale of 1968*. Journal of Research of the National Bureau of Standards, Section A 73A(5), 451-470. <https://doi.org/10.6028/jres.073a.035>
@@ -272,6 +273,7 @@ the links of the catalog (`Catalog.uses`) and written by the script:
 - Gierens, K. (2021). *Theory of contrail formation for fuel cells*. Aerospace, 8, 164. <https://doi.org/10.3390/aerospace8060164>
 - Goff, J. A.; Gratch, S. (1946). *Low-pressure properties of water from -160 to 212 F*. Transactions of the American Society of Heating and Ventilating Engineers 52, 95-122.
 - International Telecommunication Union, Radiocommunication Sector (2024). *Recommendation ITU-R P.835-7: Reference standard atmospheres*. <https://www.itu.int/rec/R-REC-P.835/en>
+- NOAA, NASA, US Air Force (1976). *U.S. Standard Atmosphere, 1976*. NOAA-S/T 76-1562; NASA-TM-X-74335. <https://ntrs.nasa.gov/citations/19770009539>
 - Ponater, M.; Marquart, S.; Sausen, R. (2002). *Contrails in a comprehensive global climate model: Parameterization and radiative forcing results*. Journal of Geophysical Research: Atmospheres, 107(D13), 4164. <https://doi.org/10.1029/2001JD000429>
 - Preston-Thomas, H. (1990). *The International Temperature Scale of 1990 (ITS-90)*. Metrologia 27, 3-10. <https://doi.org/10.1088/0026-1394/27/1/002>
 - Schumann, U. (1996). *On conditions for contrail formation from aircraft exhausts*. Meteorologische Zeitschrift, N. F. 5, 4-23. <https://doi.org/10.1127/metz/5/1996/4>

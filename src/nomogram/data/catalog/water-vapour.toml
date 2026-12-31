@@ -714,7 +714,7 @@ inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Thermodynamic temperature" },
 ]
 assumptions = [
-  { text = "0 degC is taken as 273.16 K and the steam point as 373.16 K, a Kelvin temperature of before 1954; the triple point being 273.16 K since 1954, 0 degC is now 273.15 K.", status = "deduced" },
+  { text = "0 degC is taken as 273.16 K, a Kelvin temperature of before 1954; the triple point being 273.16 K since 1954, 0 degC is now 273.15 K.", status = "deduced" },
 ]
 
 [formulations.goff_gratch1946_ice.coefficients]
@@ -1030,7 +1030,11 @@ keywords = ["saturation", "Clausius-Clapeyron"]
 reference = "ambaum2020"
 equation = "13"
 notation = { e_s = "e", Delta_c = '\left(c_{\mathrm{pl}} - c_{\mathrm{pv}}\right)' }
-assumptions = [{ text = "Water vapour as an ideal gas, so that c_pv is constant, which is 'only approximately valid' from 0 to 100 degC (p. 4254).", names = ["ideal_gas", "constant_gas_specific_heat"] }, { text = "The finite volume of the liquid water is ignored (section 4, p. 4256).", names = ["negligible_condensate_volume"] }]
+assumptions = [
+  { text = "Water vapour as an ideal gas, so that c_pv is constant, which is 'only approximately valid' from 0 to 100 degC (p. 4254).", names = ["ideal_gas", "constant_gas_specific_heat"] },
+  { text = "The finite volume of the liquid water is ignored (section 4, p. 4256).", names = ["negligible_condensate_volume"] },
+  { text = "The heat capacity of the liquid is taken as constant (section 5, p. 4257).", names = ["constant_condensate_specific_heat"] },
+]
 units = { e_s0 = "PA", T_0 = "K", Delta_c = "J-PER-KiloGM-K", L_0 = "J-PER-KiloGM", R_v = "J-PER-KiloGM-K" }
 
 [[formulations.ambaum2020.citations.domains]]
@@ -1053,7 +1057,11 @@ keywords = ["saturation", "Clausius-Clapeyron"]
 reference = "ambaum2020"
 equation = "16"
 notation = { e_s = "e" }
-assumptions = ["The specific heats of liquid water and water vapour are taken as equal, so that the latent heat is constant (p. 4254)."]
+assumptions = [
+  "The specific heats of liquid water and water vapour are taken as equal, so that the latent heat is constant (p. 4254).",
+  { text = "Water vapour as an ideal gas (p. 4253), equation 13 being taken with c_pl = c_pv.", names = ["ideal_gas"] },
+  { text = "The finite volume of the liquid water is ignored (section 4, p. 4256).", names = ["negligible_condensate_volume"] },
+]
 units = { e_s0 = "PA", T_0 = "K", L_0 = "J-PER-KiloGM", R_v = "J-PER-KiloGM-K" }
 
 [formulations.ambaum2020_ice]
@@ -1078,7 +1086,11 @@ R_v = 461.52
 reference = "ambaum2020"
 equation = "17"
 notation = { e_i = 'e_{\mathrm{i}}', Delta_c = '\left(c_{\mathrm{pi}} - c_{\mathrm{pv}}\right)' }
-assumptions = [{ text = "The heat capacity of ice is taken as constant over the temperature range, 'quite a severe approximation' (p. 4256).", names = ["constant_condensate_specific_heat"] }, { text = "The finite volume of the ice is ignored (section 4, p. 4256).", names = ["negligible_condensate_volume"] }]
+assumptions = [
+  { text = "The heat capacity of ice is taken as constant over the temperature range, 'quite a severe approximation' (p. 4256).", names = ["constant_condensate_specific_heat"] },
+  { text = "The finite volume of the ice is ignored (section 4, p. 4256).", names = ["negligible_condensate_volume"] },
+  { text = "Water vapour as an ideal gas of constant specific heat: 'the whole derivation above remains valid' (p. 4256).", names = ["ideal_gas", "constant_gas_specific_heat"] },
+]
 units = { e_i0 = "PA", T_0 = "K", Delta_c = "J-PER-KiloGM-K", R_v = "J-PER-KiloGM-K" }
 
 # Vaisala (2013), its conversion formulas: a simplified base-10 form, one

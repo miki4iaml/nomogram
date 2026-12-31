@@ -323,7 +323,8 @@ notation = { r = 'e_{s}/e_{d}' }
 label = "Relative vapour pressure of sea water from chlorinity (Robinson 1954)"
 expression = "1 - (a * Cl + b * Cl ** 2)"
 fixed_units = true
-note = "Printed as the relative lowering, (p_0 - p)/p_0 = 0.0009206 Cl + 0.00000236 Cl^2, fitted to isopiestic measurements against NaCl solutions at 25 degC on three waters; no measurement at other temperatures."
+note = "Printed as the relative lowering, (p_0 - p)/p_0 = 0.0009206 Cl + 0.00000236 Cl^2, fitted to isopiestic measurements against NaCl solutions on three waters; no measurement at other temperatures."
+conditions = "At 25 degC, the temperature of the measurements."
 output = { identifier = "r", kind = "RelativeVapourPressureOfSeaWater", unit = "UNITLESS", description = "Vapour pressure of sea water relative to pure water at 25 degC" }
 inputs = [
   { identifier = "Cl", kind = "Chlorinity", unit = "PERMILLE", description = "Chlorinity" },
@@ -347,7 +348,7 @@ accuracy = "+/-0.2 % (Sharqawy et al.; Robinson gives no accuracy for this fit)"
 label = "Relative vapour pressure of sea water by Raoult's law (Sharqawy et al. 2010)"
 expression = "1 / (1 + a * S / (S_0 - S))"
 fixed_units = true
-note = "Printed as the inverse ratio, p_w/p_sw = 1 + 0.57357 S/(1000 - S). An ideal-solution estimate: at ocean salinity it lowers the vapour pressure about 9 % more than the measurement-based forms (0.9796 against about 0.9813 at S = 35). Sharqawy et al. write S in g/kg with no stated scale; the ITTC writes Absolute Salinity, a scale nomogram cannot convert: evaluate with scale='ignore'."
+note = "Printed as the inverse ratio, p_w/p_sw = 1 + 0.57357 S/(1000 - S). At ocean salinity, it lowers the vapour pressure about 9 % more than the measurement-based forms (0.9796 against about 0.9813 at S = 35). Sharqawy et al. write S in g/kg with no stated scale; the ITTC writes Absolute Salinity, a scale nomogram cannot convert: evaluate with scale='ignore'."
 output = { identifier = "r", kind = "RelativeVapourPressureOfSeaWater", unit = "UNITLESS", description = "Vapour pressure of sea water relative to pure water at the same temperature" }
 inputs = [
   { identifier = "S", kind = "SeaWaterSalinity", unit = "GM-PER-KiloGM", description = "Salinity" },
@@ -361,6 +362,9 @@ S_0 = { value = 1000.0, note = "One kilogram of sea water, in g/kg" }
 reference = "sharqawy2010"
 equation = "29"
 notation = { r = 'p_{v,sw}/p_{v,w}' }
+assumptions = [
+  "Sea water as an ideal solution: the interactions between the ions are ignored (section 7, p. 366).",
+]
 
 [[formulations.raoult_sharqawy2010.citations]]
 reference = "ittc2011"
@@ -450,6 +454,9 @@ inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Thermodynamic temperature" },
   { identifier = "S", kind = "SeaWaterSalinity", unit = "UNITLESS", description = "Practical Salinity" },
 ]
+assumptions = [
+  { text = "The relative lowering by the salt, 1 - exp(-d S), does not change with the temperature.", status = "deduced" },
+]
 
 [formulations.weiss_price1980_vapour_pressure.coefficients]
 a = 24.4543
@@ -521,7 +528,7 @@ notation = { m = '\Sigma m_{\mathrm{B}}' }
 label = "Osmotic coefficient of sea water at 25 degC (Millero 1974, in Dickson et al. 2007)"
 expression = "c_0 + c_1 * (m / 2) + c_2 * (m / 2) ** 2 + c_3 * (m / 2) ** 3 + c_4 * (m / 2) ** 4"
 fixed_units = true
-note = "At 25 degC: Dickson et al. state that it changes by about 1 % between 0 and 40 degC, and ignore it."
+note = "At 25 degC."
 output = { identifier = "phi", kind = "OsmoticCoefficient", unit = "UNITLESS", description = "Osmotic coefficient of sea water" }
 inputs = [
   { identifier = "m", kind = "MolalityOfSolute", unit = "MOL-PER-KiloGM", description = "Total molality of dissolved species" },
@@ -538,6 +545,9 @@ c_4 = -0.00221
 reference = "dickson2007"
 equation = "4"
 notation = { phi = '\phi', m = '\Sigma m_{\mathrm{B}}' }
+assumptions = [
+  "The change of the coefficient with the temperature, about 1 % between 0 and 40 degC, is ignored (section 3.2).",
+]
 
 [formulations.vapour_pressure_from_osmotic_coefficient]
 label = "Vapour pressure of sea water from its osmotic coefficient"
@@ -590,7 +600,7 @@ criterion = "Range of the osmotic coefficient, eq. 4: I = 0.3 - 0.8 mol kg-H2O-1
 label = "Saturation specific humidity at the sea surface, salinity effect (2 %)"
 expression = "a * q_sat"
 fixed_units = false
-note = "The sources call 0.98 a reasonable approximation for a salinity of 34 parts per thousand, citing Sverdrup et al. (1942), whose pages read give no such salinity: 'normal range of concentration' (p. 67), 'open ocean' (p. 115). The factor is applied to the specific humidity here, to the vapour pressure in the COARE code."
+note = "The sources cite Sverdrup et al. (1942) for the factor 0.98 and its salinity; the pages read there give no such salinity: 'normal range of concentration' (p. 67), 'open ocean' (p. 115). The factor is applied to the specific humidity here, to the vapour pressure in the COARE code."
 output = { identifier = "q_s", kind = "SaturationSpecificHumidityOverSeaWater", unit = "KiloGM-PER-KiloGM", description = "Saturation specific humidity at the sea surface" }
 inputs = [
   { identifier = "q_sat", kind = "SaturationSpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Saturation specific humidity over pure water at the surface temperature" },
@@ -601,17 +611,26 @@ coefficients = { a = 0.98 }
 reference = "ecmwf_ifs_cy49r1"
 equation = "8.197"
 notation = { q_sat = 'q_{\mathrm{sat}}(T_{\mathrm{sk}})' }
+assumptions = [
+  "A reasonable approximation for a salinity of 34 parts per thousand (section 8.11.3).",
+]
 
 [[formulations.sea_surface_saturation_specific_humidity.citations]]
 reference = "beljaars1998"
 equation = "25"
 notation = { q_sat = 'q_{\mathrm{sat}}(T_{s})' }
+assumptions = [
+  "A reasonable approximation for a salinity of 34 parts per thousand (section 3.3, p. 45).",
+]
 
 [[formulations.sea_surface_saturation_specific_humidity.citations]]
 reference = "fairall1996"
 equation = "3"
 notation = { q_sat = 'q_{\mathrm{sat}}(T_{s})' }
 note = "Called the interfacial water vapour mixing ratio, then the saturation specific humidity."
+assumptions = [
+  "A typical salinity of 34 parts per thousand (p. 3748).",
+]
 
 # --- Cross-checks -----------------------------------------------------
 

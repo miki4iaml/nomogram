@@ -58,6 +58,9 @@ inputs = [
 ]
 coefficients = { k = 0.0022768, c_phi = 0.00266, c_H = 2.8e-7 }
 keywords = ["GNSS", "GPS", "tropospheric delay", "Saastamoinen", "VLBI"]
+assumptions = [
+  { text = "The air above the antenna is in hydrostatic equilibrium: its mass per unit area is the pressure P divided by the mean gravity of the column.", names = ["hydrostatic"], status = "deduced" },
+]
 
 [[formulations.iers2010_zenith_hydrostatic_delay.citations]]
 reference = "iers_tn36"
@@ -166,7 +169,8 @@ criterion = "N within 0.02 percent of the value obtained from equation 2"
 label = "Reference profile of the radio refractive index (ITU-R P.453)"
 expression = "1 + N_0 * 1e-6 * exp(-z / h_0)"
 fixed_units = true
-note = "Global mean reference profile, for terrestrial paths only; N_0 and h_0 can be determined statistically for other climates. P.453 writes h without saying from where it is measured; N_0 being extrapolated to sea level, it is taken as an altitude."
+note = "Global mean reference profile; N_0 and h_0 can be determined statistically for other climates. P.453 writes h without saying from where it is measured; N_0 being extrapolated to sea level, it is taken as an altitude."
+conditions = "Terrestrial paths only (section 2.1)."
 output = { identifier = "n", kind = "RefractiveIndex", unit = "UNITLESS", description = "Radio refractive index" }
 inputs = [
   { identifier = "z", kind = "Altitude", unit = "KiloM", description = "Altitude" },
@@ -178,12 +182,16 @@ reference = "itu_r_p453_14"
 equation = "11"
 notation = { z = "h" }
 units = { h_0 = "KiloM" }
+assumptions = [
+  "The long-term mean of the refractive index decreases exponentially with height (section 2.1).",
+]
 
 [formulations.itu_r_p453_surface_refractivity]
 label = "Radio refractivity at the surface, reference profile (ITU-R P.453)"
 expression = "N_0 * exp(-z_s / h_0)"
 fixed_units = true
-note = "Global mean reference profile, for terrestrial paths only."
+note = "Global mean reference profile."
+conditions = "Terrestrial paths only (section 2.1)."
 output = { identifier = "N_s", kind = "RadioRefractivity", unit = "PPM", description = "Radio refractivity at the surface of the Earth" }
 inputs = [
   { identifier = "z_s", kind = "SurfaceAltitude", unit = "KiloM", description = "Height of the surface of the Earth above sea level" },
@@ -195,6 +203,9 @@ reference = "itu_r_p453_14"
 equation = "12"
 notation = { z_s = "h_s" }
 units = { h_0 = "KiloM" }
+assumptions = [
+  "The long-term mean of the refractive index decreases exponentially with height (section 2.1).",
+]
 
 [formulations.itu_r_p453_modified_refractivity]
 label = "Modified radio refractivity (ITU-R P.453)"

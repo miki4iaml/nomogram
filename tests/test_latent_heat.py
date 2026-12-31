@@ -106,7 +106,14 @@ def test_the_latent_heats_are_found_by_name_and_by_source() -> None:
     assert {VAPORIZATION.key, SUBLIMATION.key, AMBAUM.key, MELTING.key} <= found
     cited = CATALOG.search(source="ecmwf_ifs_cy49r1", equation="12.1").formulations
     assert [f.key for f in cited] == [VAPORIZATION.key]
-    ambaum = {f.key for f in CATALOG.search(source="ambaum2020").formulations}
+    # A source is also found by the assumptions it states of another's formula.
+    by_source = CATALOG.search(source="ambaum2020").formulations
+    assert "metpy171_saturation_vapour_pressure_ice" in {f.key for f in by_source}
+    ambaum = {
+        f.key
+        for f in by_source
+        if any(c.reference == "ambaum2020" for c in f.citations)
+    }
     assert ambaum == {
         AMBAUM.key,
         MELTING.key,
