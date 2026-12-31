@@ -22,7 +22,7 @@ year = 2001
 title = "River Engineering for Highway Encroachments: Highways in the River Environment, Hydraulic Design Series No. 6"
 container = "Federal Highway Administration, FHWA NHI 01-004"
 status = "verified"
-note = "Pages 2.20, 2.21, 2.39, 2.40, 2.42, 2.77 to 2.79, 3.30, 4.10, 4.11 and 4.38 read, the equations on the page images. Archived by its publisher, who names later documents in its place."
+note = "Pages 2.20, 2.21, 2.39, 2.40, 2.42, 2.77 to 2.79, 3.30, 4.10, 4.11, 4.38 and 4.39 read, the equations on the page images. Archived by its publisher, who names later documents in its place."
 
 [references.usbr2001_water_measurement_manual]
 authors = "U.S. Bureau of Reclamation"
@@ -58,7 +58,7 @@ title = "Evaluating Scour at Bridges, Hydraulic Engineering Circular No. 18, fif
 container = "Federal Highway Administration, FHWA-HIF-12-003"
 url = "https://www.fhwa.dot.gov/engineering/hydraulics/pubs/hif12003.pdf"
 status = "verified"
-note = "Pages 4.10, 6.26, C.5 and C.6 read on the page images."
+note = "Pages 4.10, 6.26 and C.5 to C.7 read on the page images."
 
 [references.kennedy1984]
 authors = "Kennedy, E. J."

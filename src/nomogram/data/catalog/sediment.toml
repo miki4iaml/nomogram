@@ -92,9 +92,15 @@ description = "Shields parameter from which the grains of a bed move."
 
 [kinds.GrainShieldsParameter]
 label = "Shields Parameter of the Grain Friction"
-specialization_of = "ShieldsParameter"
+specialization_of = "DimensionlessRatio"
 bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The flow pulls the bed downstream." }
-description = "Shields parameter from the part of the shear stress that the friction of the grains takes, without that of the shape of the bed."
+description = "Shields parameter from the part of the shear stress that the friction of the grains takes, without that of the shape of the bed. Not the Shields parameter of the whole stress."
+
+[kinds.BedDischargeFraction]
+label = "Part of the Discharge that Acts on the Bed"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the discharge." }
+description = "Discharge whose energy is spent on the bed, not on the banks, over the whole discharge; 1 for a wide river."
 
 [kinds.DimensionlessBedloadRate]
 label = "Dimensionless Bedload Rate"
@@ -222,7 +228,7 @@ label = "Shear stress that sets a grain in motion (Shields)"
 expression = "theta_c * (rho_s - rho) * g * D"
 constants = ["g_kilgore2024"]
 fixed_units = false
-note = "For grains without cohesion. The source takes 0.047 for sand, 0.03 for coarse beds up to 40 mm and 0.02 above, in a range of 0.01 to 0.25 (p. C.6)."
+note = "For grains without cohesion. HEC-18 gives as typical, for a Froude number below 0.8, 0.047 for sand, 0.03 for coarse beds up to 40 mm and 0.02 above, in a range of 0.01 to 0.25 (p. C.6)."
 output = { identifier = "tau_c", kind = "CriticalBedShearStress", unit = "PA", description = "Critical shear stress" }
 inputs = [
   { identifier = "theta_c", kind = "CriticalShieldsParameter", unit = "UNITLESS", description = "Critical Shields parameter" },
@@ -230,7 +236,7 @@ inputs = [
   { identifier = "rho", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the water" },
   { identifier = "D", kind = "Diameter", unit = "M", description = "Diameter of the grains" },
 ]
-keywords = ["Shields", "incipient motion", "scour", "riprap"]
+keywords = ["Shields", "Shields number", "Shields parameter", "incipient motion", "scour", "riprap"]
 
 [[formulations.shields1936_critical_shear_stress.domains]]
 at_least = { rho_s = "rho" }
@@ -239,8 +245,8 @@ criterion = "The grains sink."
 [[formulations.shields1936_critical_shear_stress.citations]]
 reference = "shields1936"
 equation = "5"
-note = "Page 13, with specific weights. The critical parameter follows the Reynolds number of the grain, u* D/nu: 0.1 over it up to about 2, a least value of about 0.03 near 10, and about 0.06 beyond 1000, an extrapolation that the source calls very uncertain (p. 14 to 16). A bed of uniform grains, less than 1/40 of the hydraulic radius (p. 17)."
-notation = { theta_c = 'f_{\alpha}', rho_s = '\rho_1', rho = '\rho', tau_c = '\tau_o', D = 'd' }
+note = "Page 13, with specific weights. The critical parameter follows the Reynolds number of the grain, u* D/nu: 0.1 over it up to about 2, a least value of about 0.03 near 10, and about 0.06 beyond 1000, an extrapolation that the source calls very uncertain (p. 14 to 16). A bed of uniform grains, or some mixtures taken by their mean diameter; grains less than 1/40 of the hydraulic radius (p. 17)."
+notation = { theta_c = 'f_{\alpha}', tau_c = '\tau_o', D = 'd' }
 
 [[formulations.shields1936_critical_shear_stress.citations]]
 reference = "arneson2012_hec18"
@@ -293,12 +299,13 @@ excluded = { S_s = "low" }
 [[formulations.scoured_depth_of_a_contracted_channel.citations]]
 reference = "arneson2012_hec18"
 equation = "C.8"
-note = "Page C.6."
+note = "Page C.6; the limits p. C.7, where the source calls it a first level of analysis."
 notation = { theta_c = 'K_s' }
 assumptions = [
   "The water upstream brings no grains of the bed, or carries them in suspension below its capacity.",
   "The width is held: only the depth changes.",
-  "The bed is homogeneous.",
+  "The bed is homogeneous (p. C.7).",
+  "The contraction is long; the depth is the mean one of the section, which a wide bridge, a bend or a large flow over the banks make uneven (p. C.7).",
 ]
 
 # --- Bedload ----------------------------------------------------------
@@ -307,7 +314,7 @@ assumptions = [
 label = "Shields parameter of a wide uniform flow"
 expression = "y * S / ((S_s - 1) * D)"
 fixed_units = false
-note = "The source takes 1.65 for S_s - 1."
+note = "The source takes 1.65 for S_s - 1 and the median diameter."
 output = { identifier = "theta", kind = "ShieldsParameter", unit = "UNITLESS", description = "Shields parameter" }
 inputs = [
   { identifier = "y", kind = "FlowDepth", unit = "M", description = "Depth" },
@@ -315,7 +322,7 @@ inputs = [
   { identifier = "S_s", kind = "SedimentSpecificGravity", unit = "UNITLESS", description = "Specific gravity of the grains" },
   { identifier = "D", kind = "Diameter", unit = "M", description = "Diameter of the grains" },
 ]
-keywords = ["Shields stress", "bedload", "mobility"]
+keywords = ["Shields stress", "Shields number", "Shields parameter", "bedload", "mobility"]
 
 [[formulations.shields_parameter_of_a_uniform_flow.domains]]
 bounds = { S_s = [1, inf] }
@@ -331,16 +338,35 @@ assumptions = [
   { text = "The flow is uniform.", names = ["steady_uniform_flow"] },
 ]
 
+[formulations.grain_shields_parameter]
+label = "Shields parameter of the friction of the grains (Meyer-Peter and Müller)"
+expression = "r_b * (D_90 ** (1 / 6) / (26 * n_b)) ** (3 / 2) * theta"
+fixed_units = true
+note = "The roughness of the grains is 26/D_90^(1/6) in the form of Strickler, that of the bed 1/n_b. The diameter in theta is the mean one."
+output = { identifier = "theta_g", kind = "GrainShieldsParameter", unit = "UNITLESS", description = "Shields parameter of the friction of the grains" }
+inputs = [
+  { identifier = "theta", kind = "ShieldsParameter", unit = "UNITLESS", description = "Shields parameter of the whole stress" },
+  { identifier = "r_b", kind = "BedDischargeFraction", unit = "UNITLESS", description = "Part of the discharge that acts on the bed" },
+  { identifier = "n_b", kind = "ManningRoughnessCoefficient", unit = "UNITLESS", description = "Roughness coefficient of the bed" },
+  { identifier = "D_90", kind = "Diameter", unit = "M", description = "Diameter than which 90 % of the mass is finer" },
+]
+keywords = ["skin friction", "form drag", "Meyer-Peter", "bedload"]
+
+[[formulations.grain_shields_parameter.citations]]
+reference = "richardson2001_hds6"
+equation = "4.14 and 4.18"
+note = "Pages 4.10 and 4.11, the left side of equation 4.14 over the submerged weight of the grains, for a hydraulically rough bed. In Meyer-Peter and Müller (1948), equations 25 and 26."
+
 [formulations.meyer_peter_muller1948_bedload_rate]
 label = "Bedload rate, Meyer-Peter and Müller"
 expression = "piecewise((0, theta <= 0.047), (8 * (theta - 0.047) ** 1.5, theta > 0.047))"
 fixed_units = false
-note = "8 is 0.25^(-3/2). The parameter counts the friction of the grains only, by the factor (Q_b/Q) (K_B/K_r)^(3/2) of the source, and the diameter is the effective mean one. Under the threshold, nothing moves."
+note = "8 is 0.25^(-3/2). The parameter counts the friction of the grains only, as grain_shields_parameter gives it, and the diameter is the effective mean one. Under the threshold, nothing moves."
 output = { identifier = "q_star", kind = "DimensionlessBedloadRate", unit = "UNITLESS", description = "Dimensionless bedload rate" }
 inputs = [
   { identifier = "theta", kind = "GrainShieldsParameter", unit = "UNITLESS", description = "Shields parameter of the friction of the grains" },
 ]
-keywords = ["Meyer-Peter", "MPM", "bedload", "sediment transport", "gravel"]
+keywords = ["Meyer-Peter", "MPM", "Shields", "bedload", "sediment transport", "gravel"]
 
 [[formulations.meyer_peter_muller1948_bedload_rate.citations]]
 reference = "meyer_peter_muller1948"
@@ -357,7 +383,7 @@ notation = { q_star = 'q^*' }
 label = "Bedload rate, Wong and Parker"
 expression = "piecewise((0, theta <= 0.0495), (3.97 * (theta - 0.0495) ** 1.5, theta > 0.0495))"
 fixed_units = false
-note = "A new fit to the data of Meyer-Peter and Müller, with the whole Shields parameter: at the same value, about half of what their equation gives, whose parameter is not the same. Under the threshold, nothing moves. Wong and Parker (2006) not read."
+note = "A new fit to the data of Meyer-Peter and Müller, with the whole Shields parameter: at the same value, about half of what their equation gives, whose parameter is not the same. Under the threshold, nothing moves. The source takes the median diameter, and says that from one river to another the coefficient and the threshold are usually fitted. Wong and Parker (2006) not read."
 output = { identifier = "q_star", kind = "DimensionlessBedloadRate", unit = "UNITLESS", description = "Dimensionless bedload rate" }
 inputs = [
   { identifier = "theta", kind = "ShieldsParameter", unit = "UNITLESS", description = "Shields parameter" },
@@ -375,7 +401,7 @@ label = "Bedload rate per unit width, from the dimensionless rate"
 expression = "q_star * D * sqrt((S_s - 1) * g * D)"
 constants = ["g_kilgore2024"]
 fixed_units = false
-note = "Times the density of the grains, the mass per time and width."
+note = "Times the density of the grains, the mass per time and width. The diameter is that of the equation of the rate: the mean one for Meyer-Peter and Müller, the median one for the source with Wong and Parker."
 output = { identifier = "q_b", kind = "VolumetricBedloadRate", unit = "M2-PER-SEC", description = "Volume of grains per time and width" }
 inputs = [
   { identifier = "q_star", kind = "DimensionlessBedloadRate", unit = "UNITLESS", description = "Dimensionless bedload rate" },
@@ -401,7 +427,7 @@ notation = { q_star = 'q^*', q_b = 'q_{bv}' }
 label = "Width of a river from its discharge (Leopold and Maddock)"
 expression = "a * Q ** b"
 fixed_units = true
-note = "The coefficient is that of a river, the source works in feet. At a station, below the bankfull stage, the exponent is 0.26 on average for 20 sections of the Great Plains and of the Southwest of the United States; 0.5 downstream, for a discharge of the same frequency. The three exponents add up to 1 and the product of the three coefficients is 1."
+note = "The coefficient is that of a river, the source works in feet. At a station, below the bankfull stage, the exponent is 0.26 on average for 20 sections of the Great Plains and of the Southwest of the United States, biased toward semiarid climates; 0.5 downstream, at the mean annual discharge. The three exponents add up to 1 and the product of the three coefficients is 1."
 output = { identifier = "w", kind = "RiverSurfaceWidth", unit = "M", description = "Width of the surface" }
 inputs = [
   { identifier = "a", kind = "HydraulicGeometryCoefficient", unit = "UNITLESS", description = "Coefficient, for meters and seconds" },
@@ -413,13 +439,13 @@ keywords = ["hydraulic geometry", "regime equations", "at-a-station", "downstrea
 [[formulations.leopold_maddock1953_river_width.citations]]
 reference = "leopold_maddock1953"
 equation = "1"
-note = "Page 8, at a station; p. 16, downstream."
+note = "Page 8, at a station, its means p. 9; p. 16, downstream."
 
 [formulations.leopold_maddock1953_river_depth]
 label = "Mean depth of a river from its discharge (Leopold and Maddock)"
 expression = "c * Q ** f"
 fixed_units = true
-note = "The coefficient is that of a river, the source works in feet. At a station, below the bankfull stage, the exponent is 0.40 on average for 20 sections of the Great Plains and of the Southwest of the United States; 0.4 downstream, for a discharge of the same frequency. The three exponents add up to 1 and the product of the three coefficients is 1."
+note = "The coefficient is that of a river, the source works in feet. At a station, below the bankfull stage, the exponent is 0.40 on average for 20 sections of the Great Plains and of the Southwest of the United States, biased toward semiarid climates; 0.4 downstream, at the mean annual discharge. The three exponents add up to 1 and the product of the three coefficients is 1."
 output = { identifier = "d", kind = "FlowDepth", unit = "M", description = "Mean depth" }
 inputs = [
   { identifier = "c", kind = "HydraulicGeometryCoefficient", unit = "UNITLESS", description = "Coefficient, for meters and seconds" },
@@ -431,13 +457,13 @@ keywords = ["hydraulic geometry", "regime equations", "at-a-station", "downstrea
 [[formulations.leopold_maddock1953_river_depth.citations]]
 reference = "leopold_maddock1953"
 equation = "2"
-note = "Page 8, at a station; p. 16, downstream."
+note = "Page 8, at a station, its means p. 9; p. 16, downstream."
 
 [formulations.leopold_maddock1953_river_velocity]
 label = "Mean velocity of a river from its discharge (Leopold and Maddock)"
 expression = "k * Q ** m"
 fixed_units = true
-note = "The coefficient is that of a river, the source works in feet. At a station, below the bankfull stage, the exponent is 0.34 on average for 20 sections of the Great Plains and of the Southwest of the United States; 0.1 downstream, for a discharge of the same frequency. The three exponents add up to 1 and the product of the three coefficients is 1."
+note = "The coefficient is that of a river, the source works in feet. At a station, below the bankfull stage, the exponent is 0.34 on average for 20 sections of the Great Plains and of the Southwest of the United States, biased toward semiarid climates; 0.1 downstream, at the mean annual discharge. The three exponents add up to 1 and the product of the three coefficients is 1."
 output = { identifier = "v", kind = "MeanFlowVelocity", unit = "M-PER-SEC", description = "Mean velocity" }
 inputs = [
   { identifier = "k", kind = "HydraulicGeometryCoefficient", unit = "UNITLESS", description = "Coefficient, for meters and seconds" },
@@ -449,7 +475,7 @@ keywords = ["hydraulic geometry", "regime equations", "at-a-station", "downstrea
 [[formulations.leopold_maddock1953_river_velocity.citations]]
 reference = "leopold_maddock1953"
 equation = "3"
-note = "Page 8, at a station; p. 16, downstream."
+note = "Page 8, at a station, its means p. 9; p. 16, downstream."
 
 # --- Soil loss --------------------------------------------------------
 
@@ -467,7 +493,7 @@ inputs = [
   { identifier = "C", kind = "CoverManagementFactor", unit = "UNITLESS", description = "Cover and management factor" },
   { identifier = "P", kind = "SupportPracticeFactor", unit = "UNITLESS", description = "Support practice factor" },
 ]
-keywords = ["USLE", "RUSLE", "soil erosion", "Wischmeier", "water erosion"]
+keywords = ["USLE", "RUSLE", "soil erosion", "Wischmeier", "water erosion", "rainfall erosivity", "soil erodibility", "R factor", "K factor"]
 
 [[formulations.universal_soil_loss_equation.citations]]
 reference = "usda2013_rusle2"
@@ -478,13 +504,13 @@ note = "Page 4."
 label = "Soil loss of the plot of reference in one storm"
 expression = "EI_30 * K"
 fixed_units = true
-note = "EI_30 and K must go together: with EI_30 in MJ mm/(ha h), K is in t ha h/(ha MJ mm). The soil erodibilities of the source are in the customary units of the United States: convert them. The source counts the storms of more than 12 mm. The plot is 22.1 m long, 9 % steep, bare and tilled up and down the slope."
+note = "EI_30 and K must go together: with EI_30 in MJ mm/(ha h), K is in t ha h/(ha MJ mm). The soil erodibilities of the source are in the customary units of the United States: convert them. For the erosivity, the source counts the storms of more than 12 mm and of a return period of at most 50 years (p. 45). The plot is 22.1 m long, 9 % steep, bare and tilled up and down the slope."
 output = { identifier = "a", kind = "StormSoilLoss", unit = "TONNE-PER-HA", description = "Soil loss" }
 inputs = [
   { identifier = "EI_30", kind = "StormRainfallErosivity", unit = "UNITLESS", description = "Erosivity of the storm, in MJ mm/(ha h)" },
   { identifier = "K", kind = "SoilErodibility", unit = "UNITLESS", description = "Soil erodibility, in t ha h/(ha MJ mm)" },
 ]
-keywords = ["USLE", "EI30", "soil erosion"]
+keywords = ["USLE", "EI30", "soil erosion", "rainfall erosivity", "soil erodibility"]
 
 [[formulations.storm_soil_loss_of_a_unit_plot.citations]]
 reference = "usda2013_rusle2"
@@ -496,7 +522,7 @@ notation = { a = 'a_{us}', EI_30 = 'EI_{30}' }
 label = "Slope steepness factor of the soil loss (RUSLE2)"
 expression = "piecewise((10.8 * p / sqrt(1 + p ** 2) + 0.03, p < 0.09), (16.8 * p / sqrt(1 + p ** 2) - 0.5, p >= 0.09))"
 fixed_units = false
-note = "For rills and the ground between them together. The two branches differ by 0.8 % at 9 %. Not for the thawing soils of winter, for which the source has another equation."
+note = "For rills and the ground between them together. The two branches differ by 0.8 % at 9 %. Not for the thawing soils of winter, for which the source has another equation, nor for a slope of 9 % or more shorter than 15 ft (4.6 m), where the factor tends to that between rills (p. 125)."
 output = { identifier = "S", kind = "SlopeSteepnessFactor", unit = "UNITLESS", description = "Slope steepness factor" }
 inputs = [
   { identifier = "p", kind = "HillslopeSteepness", unit = "UNITLESS", description = "Steepness, tangent of the angle" },
@@ -528,7 +554,7 @@ label = "Slope length exponent of the soil loss (RUSLE2)"
 expression = "c * p / sqrt(1 + p ** 2) / 0.0896 / (c * p / sqrt(1 + p ** 2) / 0.0896 + S_i(p=p))"
 calls = { S_i = "rusle2_interrill_slope_steepness_factor" }
 fixed_units = false
-note = "The slope length factor is (length/22.1 m)^m. The ratio c stands for the first three terms of equation 2.13: the soil, its past use and its cover."
+note = "The slope length factor is (length/22.1 m)^m, with a length of at least 15 ft (4.6 m) (p. 124). For the thawing soils of winter, the source takes 0.5 (p. 122). The ratio c stands for the first three terms of equation 2.13: the soil, its past use and its cover."
 output = { identifier = "m", kind = "SlopeLengthExponent", unit = "UNITLESS", description = "Exponent of the slope length" }
 inputs = [
   { identifier = "p", kind = "HillslopeSteepness", unit = "UNITLESS", description = "Steepness, tangent of the angle" },

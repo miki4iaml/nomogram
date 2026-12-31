@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 from nomogram.catalog import catalog
+from nomogram.comparison import feeds
 from nomogram.units import Q_
 
 CATALOG = catalog()
@@ -83,16 +84,23 @@ def test_bedload_starts_at_a_threshold(
 
 
 def test_bedload_of_the_example_of_hds6() -> None:
-    # HDS-6 (2001), p. 4.38: 137 t a day and a meter.
+    # HDS-6 (2001), p. 4.38 and 4.39: 137 t a day and a meter.
     mean, d90 = 0.00201, 0.0028
-    grain_part = 0.84 * ((1 / 0.014) / (26 / d90 ** (1 / 6))) ** 1.5
-    theta = grain_part * value(
+    whole = value(
         "shields_parameter_of_a_uniform_flow",
         "1",
         y=(2.99, "m"),
         S=(0.0005, "1"),
         S_s=(2.65, "1"),
         D=(mean, "m"),
+    )
+    theta = value(
+        "grain_shields_parameter",
+        "1",
+        theta=(whole, "1"),
+        r_b=(0.84, "1"),
+        n_b=(0.014, "1"),
+        D_90=(d90, "m"),
     )
     rate = value(
         "bedload_rate_per_unit_width",
@@ -176,6 +184,10 @@ def test_universal_soil_loss_equation() -> None:
     )
 
 
+def test_the_two_shields_parameters_are_not_interchangeable() -> None:
+    assert not feeds("GrainShieldsParameter", "ShieldsParameter")
+
+
 def test_grains_that_float_have_no_value() -> None:
     assert math.isnan(
         value(
@@ -199,6 +211,9 @@ def test_the_formulas_are_found_by_their_trade_names() -> None:
         ("Meyer-Peter", "meyer_peter_muller1948_bedload_rate"),
         ("scour", "scoured_depth_of_a_contracted_channel"),
         ("hydraulic geometry", "leopold_maddock1953_river_width"),
+        ("Shields number", "shields_parameter_of_a_uniform_flow"),
+        ("soil erodibility", "universal_soil_loss_equation"),
+        ("rainfall erosivity", "universal_soil_loss_equation"),
         ("USLE", "universal_soil_loss_equation"),
         ("soil erosion", "universal_soil_loss_equation"),
         ("LS factor", "rusle2_slope_steepness_factor"),
