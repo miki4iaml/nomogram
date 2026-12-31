@@ -1058,7 +1058,7 @@ reference = "ambaum2020"
 equation = "16"
 notation = { e_s = "e" }
 assumptions = [
-  "The specific heats of liquid water and water vapour are taken as equal, so that the latent heat is constant (p. 4254).",
+  { text = "The specific heats of liquid water and water vapour are taken as equal, so that the latent heat is constant (p. 4254).", names = ["constant_latent_heat"] },
   { text = "Water vapour as an ideal gas (p. 4253), equation 13 being taken with c_pl = c_pv.", names = ["ideal_gas"] },
   { text = "The finite volume of the liquid water is ignored (section 4, p. 4256).", names = ["negligible_condensate_volume"] },
 ]
@@ -1457,6 +1457,12 @@ category = "approximation"
 definition = "The specific heat of the condensed water, liquid or ice as the text says, does not depend on the temperature."
 sources = [{ reference = "ambaum2020", section = "equation 4, p. 4253, and p. 4256" }]
 criterion = "The specific heat of ice goes from about 2.1 to 1.8 kJ kg-1 K-1 between 0 and -40 degC (Ambaum 2020, p. 4256)."
+
+[assumptions.constant_latent_heat]
+label = "Constant latent heat"
+category = "approximation"
+definition = "The latent heat does not depend on the temperature."
+sources = [{ reference = "ambaum2020", section = "p. 4254" }]
 
 [assumptions.negligible_condensate_volume]
 label = "Volume of the condensate neglected"

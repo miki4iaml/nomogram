@@ -509,3 +509,28 @@ def test_the_expanded_forms_carry_the_assumptions_of_the_exact_ones() -> None:
             for key in (exact, expanded)
         ]
         assert names[0] <= names[1]
+
+
+def test_similarity_brings_its_three_conditions_only_where_a_source_states_them() -> (
+    None
+):
+    similar = {f.key for f in CATALOG.search(assumption="monin_obukhov").formulations}
+    assert {
+        "businger1971_keyps",
+        "ecmwf_ifs_gradient_function_momentum_unstable",
+        "fairall1978_gradient_function_momentum_stable",
+    } <= similar
+    for name in ("steady_state", "horizontally_homogeneous", "constant_flux_layer"):
+        found = {f.key for f in CATALOG.search(assumption=name).formulations}
+        assert similar < found
+    # Neither source states the three conditions of the similarity.
+    assert not {key for key in similar if key.startswith(("grachev", "cheng"))}
+
+
+def test_paulus_alone_has_a_constant_roughness_length() -> None:
+    found = {
+        f.key
+        for f in CATALOG.search(assumption="constant_roughness_length").formulations
+    }
+    assert found
+    assert all(key.startswith("paulus1989_") for key in found)

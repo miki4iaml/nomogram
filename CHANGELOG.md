@@ -157,6 +157,11 @@ and this project adheres to
   sources: ideal gas, dry air, hydrostatic equilibrium... Three more are named:
   isentropic transformation, gravity as the inverse square of the distance,
   saturation over liquid water in the plume of an aircraft.
+- The assumptions of the formulas of the boundary layer and of the
+  evaporation duct, read in their sources. Eight more are named: Monin-Obukhov
+  similarity with the steady state and the horizontal homogeneity it implies,
+  constant latent heat, specific heat of dry air, buoyancy flux of dry air,
+  air saturated at the surface, constant roughness length.
 
 ### Changed
 

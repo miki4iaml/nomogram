@@ -2171,7 +2171,7 @@ keywords = ["saturation", "Clausius-Clapeyron"]
 reference = "bechtold2015"
 equation = "53"
 notation = { e_s = "p_{vs}", p_vs0 = "p_{vs0}", L_v0 = "L_v", T_0 = "T_{00}" }
-assumptions = ["The latent heat of vaporisation is constant (section 10).", { text = "The specific volume of liquid water is neglected against that of water vapour, an ideal gas (equation 52).", names = ["negligible_condensate_volume", "ideal_gas"] }]
+assumptions = [{ text = "The latent heat of vaporisation is constant (section 10).", names = ["constant_latent_heat"] }, { text = "The specific volume of liquid water is neglected against that of water vapour, an ideal gas (equation 52).", names = ["negligible_condensate_volume", "ideal_gas"] }]
 units = { p_vs0 = "HectoPA" }
 
 [formulations.bechtold2015_magnus_water]
