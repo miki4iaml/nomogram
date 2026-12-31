@@ -242,6 +242,13 @@ and this project adheres to
   fresh snow (Crocus), the snow water equivalent from the density or from the
   depth (Hill et al. 2019), the snowmelt by the degree-day method and during
   rain (US Army Corps of Engineers). A named assumption, `melting_snowpack`.
+- Family `open-channel-flow`: the speed and the discharge of a river or a canal
+  (Manning, Chézy, Darcy and Weisbach) and the links between their friction
+  coefficients, the equation of Colebrook, the Froude number, the critical
+  depth and the least energy, the discharge over a weir, and the rating curve
+  of a gauging station. A system gives the velocity in a pipe or a channel from
+  its slope. Two named assumptions, `steady_uniform_flow` and
+  `rectangular_channel`.
 - The return period of the annual maximum and the one that counts every
   event are two kinds, with the relations of Chow (1953) between them.
   Neither is the duration of the rain.
