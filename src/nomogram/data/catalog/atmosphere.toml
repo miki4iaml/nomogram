@@ -26,7 +26,7 @@ title = "IERS Conventions (2010)"
 container = "IERS Technical Note 36, Verlag des Bundesamts für Kartographie und Geodäsie, Frankfurt am Main"
 url = "https://www.iers.org/IERS/EN/Publications/TechnicalNotes/tn36.html"
 status = "verified"
-note = "Read: sections 5.5.3 and 5.5.7 and chapter 9 in part."
+note = "Read: table 1.1, sections 5.5.3, 5.5.7, 5.7.2 (5.43) and 6.3.2, and chapter 9 in part."
 
 [references.cf_standard_names_95]
 authors = "CF Conventions"

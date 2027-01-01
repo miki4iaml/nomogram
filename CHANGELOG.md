@@ -260,6 +260,11 @@ and this project adheres to
   swell](docs/duct-sea-state.md): what the waves and the cool skin change to
   the height of the duct, by four laws of the roughness and three ways to
   the height.
+- Family `tides`: the mean longitudes of the Moon, of the Sun, of their
+  perigees and of the lunar node (IERS Conventions 2010), the argument of a
+  constituent from its Doodson multipliers, its height at a port, the nodal
+  corrections of M2, the equilibrium tide of the Moon and of the Sun, and
+  the tidal coefficient. Not for navigation.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - Family `snow`: the snow in the precipitation of a month, the probability
