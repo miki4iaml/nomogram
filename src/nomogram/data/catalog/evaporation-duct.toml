@@ -745,6 +745,7 @@ inputs = [
 ]
 coefficients = { kappa = 0.35 }
 keywords = ["wind profile", "Monin-Obukhov", "Fairall"]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = false, conditions = "a friction velocity constant with height and the speed of the surface at the roughness length, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.fairall1978_wind_profile.citations]]
 reference = "fairall1978_nps"
@@ -770,6 +771,7 @@ inputs = [
 ]
 coefficients = { alpha = 1.35, kappa = 0.35 }
 keywords = ["temperature profile", "potential temperature", "Monin-Obukhov", "Fairall"]
+special_case_of = [{ equation = "surface_layer_temperature_gradient", exact = false, conditions = "a scale constant with height and the temperature of the sea at the roughness length, a gradient function of 1/alpha in neutral conditions, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.fairall1978_potential_temperature_profile.citations]]
 reference = "fairall1978_nps"
@@ -820,6 +822,7 @@ inputs = [
 ]
 coefficients = { kappa = 0.35 }
 keywords = ["friction velocity", "bulk method", "Monin-Obukhov", "Fairall"]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = false, conditions = "a friction velocity constant with height and the speed of the surface at the roughness length, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.fairall1978_friction_velocity.citations]]
 reference = "fairall1978_nps"
@@ -845,6 +848,7 @@ inputs = [
 ]
 coefficients = { alpha = 1.35, kappa = 0.35 }
 keywords = ["temperature scale", "bulk method", "Monin-Obukhov", "Fairall"]
+special_case_of = [{ equation = "surface_layer_temperature_gradient", exact = false, conditions = "a scale constant with height and the temperature of the sea at the roughness length, a gradient function of 1/alpha in neutral conditions, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.fairall1978_potential_temperature_scale.citations]]
 reference = "fairall1978_nps"
@@ -982,6 +986,7 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["friction velocity", "bulk method", "Monin-Obukhov", "Frederickson", "NPS"]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = false, conditions = "a friction velocity constant with height and the speed of the surface at the roughness length, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.frederickson1994_friction_velocity.citations]]
 reference = "frederickson1994_nps"
@@ -1007,6 +1012,7 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["temperature scale", "bulk method", "Monin-Obukhov", "Frederickson", "NPS"]
+special_case_of = [{ equation = "surface_layer_temperature_gradient", exact = false, conditions = "a scale constant with height, the temperature taking the place of the potential temperature, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.frederickson1994_temperature_scale.citations]]
 reference = "frederickson1994_nps"

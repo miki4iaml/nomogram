@@ -269,6 +269,8 @@ inputs = [
 ]
 coefficients = { C_1 = 9.72659, C_2 = -2.2512e-5, C_3 = 2.279e-10, C_4 = -1.82e-15, g_e = 9.780318, k_1 = 5.2788e-3, k_2 = 2.36e-5, gamma = 2.184e-6, p_0 = { value = 1.0, unit = "DeciBAR", unit_basis = "added", note = "The pressure is in decibars" }, D_0 = { value = 1.0, unit = "J-PER-KiloGM", unit_basis = "added", note = "The polynomial is an energy per mass, in J/kg" } }
 keywords = ["pressure to depth conversion", "CTD"]
+special_case_of = [{ equation = "hydrostatic", exact = false, conditions = "a standard ocean at 0 degC and a salinity of 35, the integral of the specific volume being fitted by a polynomial" }]
+assumptions = [{ text = "The pressure of the sea is the weight of the water above.", names = ["hydrostatic"], status = "deduced" }]
 
 [[formulations.unesco1983_depth_from_pressure.citations]]
 reference = "unesco1983_tp44"

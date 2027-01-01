@@ -766,4 +766,5 @@ def _derived(
         matches=(),
         derivation=Derivation(source.key, method, None),
         noted_assumptions=source.assumptions,
+        special_case_of=source.special_case_of,
     )

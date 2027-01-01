@@ -146,11 +146,12 @@ All sections are optional; a key may be defined in one file only.
 |---|---|---|
 | `[catalog]` (one per file) | `name`, `format` | `label`, `requires`, `matches`, `keywords` |
 | `[references.<key>]` | `authors`, `title`, `status` (`verified`, `to-confirm`) | `year`, `container`, `doi`, `url`, `note`, `matches` |
-| `[formulations.<key>]` | `label`, `expression`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `nature`, `conditions`, `assumptions`, `root` (an implicit equation) |
-| `[formulations.<key>]`, composed | `label`, `composition` (`outer`, `inner`, optional `bind`) | `output`, `citations`, `note`, `matches`, `keywords` |
-| `[formulations.<key>]`, calling others | `label`, `expression`, `calls`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `conditions`, `assumptions`, `root` (an implicit equation) |
-| `[formulations.<key>]`, a derivative | `label`, `derivative` (`of`, `with_respect_to`, optional `order`), `output` | `citations`, `note`, `matches`, `keywords` |
-| `[assumptions.<key>]` | `label`, `category` (`regime`, `idealization`, `approximation`, `framework`), `definition`, `sources` (`reference`, optional `section`) | `implies`, `criterion`, `keywords`, `matches` |
+| `[formulations.<key>]` | `label`, `expression`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `nature`, `conditions`, `assumptions`, `root` (an implicit equation), `special_case_of` |
+| `[formulations.<key>]`, composed | `label`, `composition` (`outer`, `inner`, optional `bind`) | `output`, `citations`, `note`, `matches`, `keywords`, `special_case_of` |
+| `[formulations.<key>]`, calling others | `label`, `expression`, `calls`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `conditions`, `assumptions`, `root` (an implicit equation), `special_case_of` |
+| `[formulations.<key>]`, a derivative | `label`, `derivative` (`of`, `with_respect_to`, optional `order`), `output` | `citations`, `note`, `matches`, `keywords`, `special_case_of` |
+| `[assumptions.<key>]` | `label`, `category` (`regime`, `idealization`, `approximation`, `framework`), `definition`, `sources` (`reference`, optional `section`) | `implies`, `criterion`, `keywords`, `matches`, `equation` (the general equation it states) |
+| `[general_equations.<key>]` | `label`, `equation`, `variables` (`identifier`, `kind`, `description`), `citations` | `note`, `keywords`, `matches`, `special_case_of` |
 | `[constants.<key>]` | `identifier`, `value`, `unit`, `description`, `reference` | `nature`, `uncertainty`, `conditions`, `definition`, `constants`, `tolerance`, `note`, `matches` |
 | `[kinds.<Name>]` | `label`, `specialization_of` (a QUDT kind, or a kind of the catalog in any family loaded) | `description`, `matches`, `scale_type` (`ratio`, `interval`), `cf_standard_names` (from the frozen CF subset, with a canonical unit of the kind's dimension), `units` (units of the parent's dimension it takes besides the parent's), `bounds` (`{ low, high, unit, criterion }`, the values its definition admits; with `infinite = true`, an infinite end is a value too, as the Obukhov length of a neutral atmosphere, where an infinite result is otherwise NaN) |
 | `[notations.<key>]` | `label`, `symbols` (identifier to LaTeX) | `reference` |
@@ -901,6 +902,75 @@ keywords = ["constant temperature"]
   whose definition the text implies, and the strongest one if one
   implies another; failing that, the text alone. "Neglected here" does
   not imply "nil everywhere".
+
+### General equations
+
+A formula of the catalog often comes from a more general relation, written
+with derivatives: the hydrostatic equation, the Clausius-Clapeyron
+equation, the gradients of the surface layer, the transfer of radiation.
+Such a relation gives no value from inputs, so it is not a formulation. It
+is written once, in a section of its own, and the formulas refer to it:
+
+```toml
+[general_equations.beam_attenuation]
+label = "Attenuation of a beam"
+equation = "derivative(F, x) == -sigma * F"
+variables = [
+  { identifier = "F", kind = "Irradiance", description = "Flux of the beam through a unit area" },
+  { identifier = "x", kind = "Length", description = "Distance along the beam" },
+  { identifier = "sigma", kind = "AttenuationCoefficient", description = "Extinction coefficient of the medium" },
+]
+citations = [{ reference = "wmo2024", equation = "9.2" }]
+
+[formulations.exponential_light_fraction_at_depth]
+...
+special_case_of = [
+  { equation = "beam_attenuation", exact = true, conditions = "an attenuation coefficient constant with depth" },
+]
+```
+
+- `equation` is written as an implicit equation, `left == right`, with two
+  operators that exist only here: `derivative(f, x)` and
+  `partial_derivative(f, x)`, where `x` is a variable of the equation. They
+  stay as written: nothing is differentiated. Integrals are written as the
+  derivative they undo; a divergence or a curl would need vectors, and has
+  no operator.
+- **An equation without any of them is refused**: a relation between
+  quantities alone is a formulation, possibly implicit.
+- `variables` have a quantity kind and no unit. Both members, and every
+  sum, must have one dimension, checked from the kinds when the catalog is
+  loaded. A quantity on an interval scale, such as an altitude or a Celsius
+  temperature, may stand only inside a derivative.
+- `citations` take `reference`, `equation`, `notation`, `note` and
+  `assumptions`; an equation that gives no value has no domain nor
+  accuracy. One source at least, read.
+- A general equation is displayed (`latex`, `markdown`), searched and
+  linked. It is never evaluated, solved nor plotted.
+
+`special_case_of`, on a formulation or on another general equation, gives
+for each equation it comes from:
+
+- `conditions`: what it supposes beyond the equation;
+- `exact`: `true` when it follows exactly under these conditions, `false`
+  when it approximates what follows (a truncated series, rounded
+  coefficients, a term left out at a boundary);
+- `reference`: the source that derives the one from the other. Without it,
+  nomogram deduced the link.
+
+**Every link has its computation in the tests**
+(`tests/test_general_equations.py`): the formula is put back into the
+equation, with the derivatives SymPy gives, or compared with the exact
+solution when the link is approximate. A general equation enters when three
+formulas of the catalog come from it, in the lowest family that all of them
+load. A formulation made of others does not inherit the links of its parts.
+
+Coming from an equation is not supposing it: a formula may need a
+hydrostatic atmosphere without integrating the hydrostatic equation. A
+named assumption that states an equation gives its key (`equation =
+"hydrostatic"`), and two methods keep the two apart:
+`Catalog.special_cases_of("hydrostatic")` gives the formulations that come
+from it, `Catalog.formulations_supposing("hydrostatic")` those that suppose
+it.
 
 ### Formulations by branches
 

@@ -130,6 +130,7 @@ inputs = [
   { identifier = "k", kind = "ExtinctionInMagnitudes", unit = "UNITLESS", description = "Extinction coefficient, in magnitudes per air mass" },
   { identifier = "X", kind = "RelativeOpticalAirMass", unit = "UNITLESS", description = "Relative optical air mass towards the Moon" },
 ]
+special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "the optical depth of the slant path being that of the vertical multiplied by the relative air mass" }]
 
 [[formulations.krisciunas_schaefer1991_direct_illuminance.citations]]
 reference = "krisciunas_schaefer1991"

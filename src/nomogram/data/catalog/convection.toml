@@ -284,6 +284,7 @@ keywords = ["CAPE", "MUCAPE", "CIN", "CINH", "convective inhibition", "LFC", "le
 assumptions = [
   { text = "An ideal gas in hydrostatic equilibrium, which turns the height into the logarithm of the pressure; the difference of virtual temperature is taken constant in the layer.", names = ["hydrostatic", "ideal_gas"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "an ideal gas and a difference of virtual temperature constant in the layer: the work of the buoyancy g (T_vp - T_ve)/T_ve over the height" }]
 
 [[formulations.parcel_buoyancy_energy_of_layer.domains]]
 at_most = { p_t = "p_b" }
@@ -461,6 +462,7 @@ keywords = ["precipitable water", "water vapour column", "integrated water vapou
 assumptions = [
   { text = "Hydrostatic equilibrium under a constant gravity: a difference of pressure is a mass.", names = ["hydrostatic", "constant_gravity"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "a constant gravity and a content constant in the layer: the mass of air per unit area is the difference of pressure divided by g" }]
 
 [[formulations.precipitable_water_of_layer.domains]]
 at_most = { p_t = "p_b" }

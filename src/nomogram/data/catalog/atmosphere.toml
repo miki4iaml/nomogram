@@ -238,6 +238,24 @@ url = "https://pubs.usgs.gov/pp/0708/report.pdf"
 status = "verified"
 note = "Pages 11, 12, 15, 19 and 22 read on the page images."
 
+[general_equations.hydrostatic]
+label = "Hydrostatic equation"
+equation = "derivative(p, z) == -rho * g"
+variables = [
+  { identifier = "p", kind = "Pressure", description = "Pressure" },
+  { identifier = "z", kind = "Altitude", description = "Height, positive upwards" },
+  { identifier = "rho", kind = "Density", description = "Density of the fluid" },
+  { identifier = "g", kind = "AccelerationOfGravity", description = "Acceleration of gravity at the height z" },
+]
+note = "The pressure balances the weight of the fluid alone: no vertical acceleration. Written for the air by its source; the same equation holds for the sea and for the ice."
+keywords = ["hydrostatic balance", "static atmosphere", "barometric formula", "hypsometric equation"]
+
+[[general_equations.hydrostatic.citations]]
+reference = "ussa1976"
+equation = "4"
+note = "p. 6, written dP = -g rho dZ."
+notation = { p = 'P', z = 'Z', rho = '\rho' }
+
 [assumptions.steady_state]
 label = "Steady state"
 category = "regime"
@@ -255,7 +273,8 @@ keywords = ["neutral conditions", "logarithmic profile", "law of the wall"]
 [assumptions.hydrostatic]
 label = "Hydrostatic equilibrium"
 category = "approximation"
-definition = "The vertical gradient of the pressure balances the weight of the air: dp = -rho g dz."
+definition = "The vertical gradient of the pressure balances the weight of the air, without any vertical acceleration."
+equation = "hydrostatic"
 sources = [{ reference = "ussa1976", section = "p. 6, equation 4" }]
 keywords = ["hydrostatic balance", "hydrostatic equation"]
 
@@ -817,6 +836,7 @@ keywords = ["hypsometric equation", "thickness", "radiosonde"]
 assumptions = [
   { text = "Moist air as an ideal gas, through its virtual temperature.", names = ["ideal_gas"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "an ideal gas, T_v being the mean of the virtual temperature over the logarithm of the pressure" }]
 
 [[formulations.wmo_hypsometric_pressure.citations]]
 reference = "wmo2024"
@@ -841,6 +861,7 @@ keywords = ["hypsometric equation", "geopotential", "IFS"]
 assumptions = [
   { text = "Moist air as an ideal gas, through its virtual temperature.", names = ["ideal_gas"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "an ideal gas, T_v being the mean of the virtual temperature over the logarithm of the pressure" }]
 
 [[formulations.ecmwf_ifs_hypsometric_geopotential.citations]]
 reference = "ecmwf_ifs_cy49r1_part3"
@@ -903,6 +924,7 @@ inputs = [
 ]
 constants = ["g_n_cgpm1901", "M_0_ussa1976", "R_star_ussa1976"]
 keywords = ["barometric formula", "standard atmosphere", "lapse rate"]
+special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "an ideal gas whose temperature is linear in the geopotential height" }]
 
 [[formulations.ussa1976_pressure_layer_gradient.citations]]
 reference = "ussa1976"
@@ -928,6 +950,7 @@ inputs = [
 ]
 constants = ["g_n_cgpm1901", "M_0_ussa1976", "R_star_ussa1976"]
 keywords = ["barometric formula", "standard atmosphere", "isothermal"]
+special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "an ideal gas of constant temperature" }]
 
 [[formulations.ussa1976_pressure_layer_isothermal.citations]]
 reference = "ussa1976"
@@ -958,6 +981,7 @@ keywords = ["sea level pressure", "reduction", "station pressure"]
 assumptions = [
   { text = "The fictitious column is an ideal gas in hydrostatic equilibrium.", names = ["ideal_gas", "hydrostatic"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = false, conditions = "an ideal gas, the mean virtual temperature of the layer being that of its middle" }]
 
 [[formulations.wmo_sea_level_pressure.citations]]
 reference = "wmo2024"
@@ -983,6 +1007,7 @@ keywords = ["sea level pressure", "reduction", "station pressure"]
 assumptions = [
   { text = "The fictitious column is an ideal gas in hydrostatic equilibrium.", names = ["ideal_gas", "hydrostatic"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = false, conditions = "an ideal gas, the mean virtual temperature of the layer being that of its middle" }]
 
 [[formulations.wmo_sea_level_pressure_log10.citations]]
 reference = "wmo2024"
@@ -1219,6 +1244,7 @@ assumptions = [
   { text = "Dry air as an ideal gas in hydrostatic equilibrium (1.2.2, p. 6).", names = ["dry_air", "ideal_gas", "hydrostatic"], status = "stated-by-other", reference = "ussa1976" },
   { text = "Each layer has a constant gradient of temperature, zero in two of them.", names = ["constant_lapse_rate"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = false, conditions = "a dry ideal gas with the temperature profile of the standard atmosphere, the coefficients rounded" }]
 
 [[formulations.itu_r_p835_pressure.citations]]
 reference = "itu_r_p835_7"
@@ -1244,6 +1270,7 @@ assumptions = [
   { text = "Dry air as an ideal gas in a static atmosphere, as in equations 12 and 13, from which the addendum computes (2.1 and 2.7).", names = ["dry_air", "ideal_gas", "hydrostatic"], status = "stated-by-other", reference = "iso2533_1975" },
   { text = "The temperature of each layer is a linear function of the geopotential altitude, constant from 11 to 20 km (2.6).", names = ["constant_lapse_rate"], status = "stated-by-other", reference = "iso2533_1975" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = false, conditions = "a dry ideal gas with the temperature profile of the standard atmosphere, the coefficients rounded" }]
 
 [[formulations.iso2533_pressure_altitude.citations]]
 reference = "iso2533_add1_1985"
@@ -1320,6 +1347,7 @@ inputs = [
 ]
 constants = ["g_n_cgpm1901", "R_iso2533"]
 keywords = ["barometric formula", "standard atmosphere", "lapse rate"]
+special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "an ideal gas whose temperature is linear in the geopotential height" }]
 
 [[formulations.iso2533_pressure_layer_gradient.citations]]
 reference = "iso2533_1975"
@@ -1344,6 +1372,7 @@ inputs = [
 ]
 constants = ["g_n_cgpm1901", "R_iso2533"]
 keywords = ["barometric formula", "standard atmosphere"]
+special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "an ideal gas of constant temperature" }]
 
 [[formulations.iso2533_pressure_layer_isothermal.citations]]
 reference = "iso2533_1975"
@@ -1368,6 +1397,7 @@ assumptions = [
   { text = "Dry air as an ideal gas in a static atmosphere, as in equations 12 and 13, from which the addendum computes (2.1 and 2.7).", names = ["dry_air", "ideal_gas", "hydrostatic"], status = "stated-by-other", reference = "iso2533_1975" },
   { text = "The temperature of each layer is a linear function of the geopotential altitude, constant from 11 to 20 km (2.6).", names = ["constant_lapse_rate"], status = "stated-by-other", reference = "iso2533_1975" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = false, conditions = "a dry ideal gas with the temperature profile of the standard atmosphere, the coefficients rounded" }]
 
 [[formulations.iso2533_pressure.citations]]
 reference = "iso2533_add1_1985"
@@ -1435,6 +1465,8 @@ inputs = [
 ]
 constants = ["R_iso2533"]
 keywords = ["scale height", "standard atmosphere"]
+special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "an ideal gas: the scale height is -p / (dp/dz)" }]
+assumptions = [{ text = "The scale height of a hydrostatic atmosphere.", names = ["hydrostatic"], status = "deduced" }]
 
 [[formulations.iso2533_pressure_scale_height.citations]]
 reference = "iso2533_1975"
@@ -1535,6 +1567,7 @@ assumptions = [
   { text = "The constant temperature gradient of the troposphere of a standard atmosphere, up to 11 km (226.32 hPa).", names = ["constant_lapse_rate"], status = "deduced" },
   { text = "Dry air as an ideal gas in hydrostatic equilibrium: the exponent is close to R L / (g M), 0.19026 for the U.S. Standard Atmosphere, 1976.", names = ["dry_air", "ideal_gas", "hydrostatic"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = false, conditions = "a dry ideal gas whose temperature decreases linearly with height, as in the lowest layer of the standard atmosphere, the coefficients rounded" }]
 
 [[formulations.nws_pressure_altitude.citations]]
 reference = "nws_wxcalc_pressure_altitude"
@@ -1686,6 +1719,7 @@ keywords = ["vertical interpolation", "geopotential height", "logarithm of press
 assumptions = [
   { text = "Exact for an isothermal layer in hydrostatic equilibrium, where the hypsometric equation makes the height linear in ln p; approximate otherwise. With a lapse rate of 6.5 K/km from 288.15 K at 1000 hPa, the height is too low by at most about 5 m between 1000 and 850 hPa, and about 90 m between 1000 and 500 hPa (computed by nomogram).", names = ["isothermal_layer", "hydrostatic"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "an ideal gas of constant virtual temperature between the two levels" }]
 
 [[formulations.log_pressure_interpolation_geopotential_height.citations]]
 reference = "metpy171_interpolate"
@@ -1715,6 +1749,7 @@ keywords = ["surface temperature", "extrapolation", "FULL-POS", "ERA5"]
 assumptions = [
   { text = "Hydrostatic equilibrium and an ideal gas turn the ratio of the pressures into a height.", names = ["hydrostatic", "ideal_gas"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = false, conditions = "a dry ideal gas whose temperature is linear in the geopotential, the solution kept to the first order in p_s/p_L - 1" }]
 
 [[formulations.fullpos_surface_temperature.citations]]
 reference = "yessad2018_fullpos"
@@ -1747,6 +1782,7 @@ keywords = ["sea level pressure", "reduction", "FULL-POS", "ERA5"]
 assumptions = [
   { text = "The air as an ideal gas, which the hydrostatic equation in R_d T / p supposes.", names = ["ideal_gas"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = false, conditions = "a dry ideal gas whose temperature is linear in the geopotential, the solution then written as a truncated series" }]
 
 [[formulations.fullpos_mean_sea_level_pressure.citations]]
 reference = "yessad2018_fullpos"
@@ -1790,6 +1826,7 @@ keywords = ["sea level pressure", "reduction", "ECMWF"]
 assumptions = [
   { text = "The air as an ideal gas, which the hydrostatic equation in R_d T / p supposes.", names = ["ideal_gas"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "a dry ideal gas whose temperature is linear in the geopotential" }]
 
 [[formulations.ecmwf_mean_sea_level_pressure_exact.citations]]
 reference = "trenberth1993"
@@ -1816,6 +1853,7 @@ keywords = ["extrapolation", "below ground", "temperature", "ECMWF", "ERA5"]
 assumptions = [
   { text = "The air as an ideal gas, which the hydrostatic equation in R_d T / p supposes.", names = ["ideal_gas"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = false, conditions = "a dry ideal gas whose temperature is linear in the geopotential, the solution then written as a truncated series" }]
 
 [[formulations.ecmwf_temperature_below_ground.citations]]
 reference = "trenberth1993"
@@ -1851,6 +1889,7 @@ keywords = ["extrapolation", "below ground", "temperature", "ECMWF"]
 assumptions = [
   { text = "The air as an ideal gas, which the hydrostatic equation in R_d T / p supposes.", names = ["ideal_gas"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "a dry ideal gas whose temperature is linear in the geopotential" }]
 
 [[formulations.ecmwf_temperature_below_ground_exact.citations]]
 reference = "trenberth1993"
@@ -1877,6 +1916,7 @@ keywords = ["extrapolation", "below ground", "geopotential", "ECMWF", "ERA5"]
 assumptions = [
   { text = "The air as an ideal gas, which the hydrostatic equation in R_d T / p supposes.", names = ["ideal_gas"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = false, conditions = "a dry ideal gas whose temperature is linear in the geopotential, the solution then written as a truncated series" }]
 
 [[formulations.ecmwf_geopotential_below_ground.citations]]
 reference = "trenberth1993"
@@ -1913,6 +1953,7 @@ keywords = ["extrapolation", "below ground", "geopotential", "ECMWF"]
 assumptions = [
   { text = "The air as an ideal gas, which the hydrostatic equation in R_d T / p supposes.", names = ["ideal_gas"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "a dry ideal gas whose temperature is linear in the geopotential" }]
 
 [[formulations.ecmwf_geopotential_below_ground_exact.citations]]
 reference = "trenberth1993"

@@ -220,15 +220,6 @@ url = "https://arxiv.org/abs/1401.3125"
 status = "verified"
 note = "Read in the author's version on arXiv, whose pages are given: equation 39 (p. 13) and the standard enthalpies at 0 degC, equations 43 to 46 (p. 17), on the page images. First published online in 2014."
 
-[references.bechtold2015]
-authors = "Bechtold, P."
-year = 2015
-title = "Atmospheric Thermodynamics"
-container = "ECMWF Meteorological Training Course Lecture Series (June 2009, last update May 2015)"
-url = "https://www.ecmwf.int/en/elibrary/16954-atmospheric-thermodynamics"
-status = "verified"
-note = "ECMWF training lecture notes, without a DOI and not indexed by Crossref or OpenAlex (checked 2026-10-26): a secondary source, cited for what it states. CC BY 4.0 under the ECMWF terms of use, the document carrying no rights notice of its own. Read in full: equations 1 to 59 and Table 1 (pp. 1-15). Constants as printed: R_d = 287.06 and R_v = 461.52 J kg-1 K-1 and epsilon = 0.622 (p. 1), c_pd = 7/2 R_d = 1004.7 J kg-1 K-1 (p. 3), p0 = 1000 hPa (p. 5); c_pv = 1846.1 J kg-1 K-1 (p. 6), c_l = 4218 J kg-1 K-1, L_v(T00) = 2.5008e6 J kg-1 and T00 = 273.16 K (p. 7) are the values of the ECMWF IFS."
-
 [references.metpy171]
 authors = "MetPy developers"
 year = 2025
@@ -2201,6 +2192,7 @@ inputs = [
 coefficients = { p_vs0 = 6.112 }
 constants = ["L_v0_ecmwf_ifs", "R_v_bechtold2015", "T_0_ecmwf_ifs"]
 keywords = ["saturation", "Clausius-Clapeyron"]
+special_case_of = [{ equation = "clausius_clapeyron", exact = true, conditions = "the vapour an ideal gas, the volume of the liquid neglected, the latent heat constant", reference = "bechtold2015" }]
 
 [[formulations.bechtold2015_saturation_vapour_pressure_constant_latent_heat.citations]]
 reference = "bechtold2015"
@@ -2906,6 +2898,7 @@ keywords = ["saturation", "Clausius-Clapeyron"]
 assumptions = [
   { text = "Water vapour as an ideal gas, with constant heat capacities of the vapour and of the liquid (sections 2 and 5); the volume of the condensate is ignored (section 4).", names = ["ideal_gas", "constant_gas_specific_heat", "constant_condensate_specific_heat", "negligible_condensate_volume"], status = "stated-by-other", reference = "ambaum2020" },
 ]
+special_case_of = [{ equation = "clausius_clapeyron", exact = true, conditions = "the vapour an ideal gas, the volume of the liquid neglected, the latent heat linear in the temperature (constant specific heats)" }]
 
 [[formulations.metpy171_saturation_vapour_pressure.citations]]
 reference = "metpy171"
@@ -2928,6 +2921,7 @@ keywords = ["saturation", "Clausius-Clapeyron", "ice"]
 assumptions = [
   { text = "Water vapour as an ideal gas, with constant heat capacities of the vapour and of the ice (sections 2 and 3); the volume of the condensate is ignored (section 4).", names = ["ideal_gas", "constant_gas_specific_heat", "constant_condensate_specific_heat", "negligible_condensate_volume"], status = "stated-by-other", reference = "ambaum2020" },
 ]
+special_case_of = [{ equation = "clausius_clapeyron", exact = true, conditions = "the vapour an ideal gas, the volume of the ice neglected, the latent heat of sublimation linear in the temperature (constant specific heats)" }]
 
 [[formulations.metpy171_saturation_vapour_pressure_ice.citations]]
 reference = "metpy171"

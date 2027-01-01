@@ -5,6 +5,7 @@
 
 Every entry of a catalog (formulations, quantity kinds, references,
 constants, notations, trade terms, scales, relations, cross-checks,
+general equations, named assumptions, systems,
 families, units) is indexed once, the first time a search needs it, and
 the index is frozen. A search is a conjunction of terms and field
 filters:
@@ -46,6 +47,7 @@ from nomogram.semantics import SPECTRAL_BANDS
 
 if TYPE_CHECKING:
     from nomogram.catalog import Catalog
+    from nomogram.general import SpecialCase
     from nomogram.model import Assumption, Variable
     from nomogram.semantics import UnitDefinition
 
@@ -65,6 +67,7 @@ SECTIONS = (
     "kinds",
     "references",
     "assumptions",
+    "general_equations",
     "constants",
     "notations",
     "trade_terms",
@@ -82,7 +85,7 @@ FIELDS: Mapping[str, str] = {
     "key": "the key of the entry",
     "kind": (
         "the output kind of a formulation, a kind a system gives, or a "
-        "quantity kind itself; with "
+        "quantity kind itself, or that of a variable of a general equation; with "
         "specializations=True (default), kinds specializing it as well, and "
         "those QUDT organizes under it (organizedUnder)"
     ),
@@ -107,11 +110,17 @@ FIELDS: Mapping[str, str] = {
     "source": "a cited reference: key and authors",
     "equation": "the equation number of a citation, with source= in the same citation",
     "family": "the family the entry belongs to",
-    "keyword": "a keyword of a formulation, a family or a named assumption",
+    "keyword": (
+        "a keyword of a formulation, a family, a named assumption or a general equation"
+    ),
     "nature": "the nature of a formulation: definition or identity",
     "assumption": (
         "an assumption of a formulation, stated or noted: its text, or the key, "
         "label and keywords of its names and of those they imply"
+    ),
+    "general_equation": (
+        "the general equation an entry comes from, directly or through others: "
+        "its key, label and keywords"
     ),
     "provenance": (
         "where a formulation comes from: cited (a source gives it), derived "
@@ -379,6 +388,9 @@ def _formulation(
         f.nature.value if f.nature is not None else None,
         f.conditions,
         *(_assumption_text(a) for a in f.assumptions),
+        # Its keywords are for the field: a search for "scattering" is not
+        # one for every formula of the transfer of radiation.
+        *(c.equation.label for c in f.special_case_of),
     )
     inputs = tuple(_variable_words(catalog, f, v) for v in f.inputs)
     output = _variable_words(catalog, f, f.output)
@@ -432,6 +444,9 @@ def _formulation(
             "keyword": tuple(words(k) for k in f.keywords),
             "nature": (words(f.nature.value),) if f.nature is not None else (),
             "assumption": tuple(words(_assumption_text(a)) for a in f.assumptions),
+            "general_equation": tuple(
+                words(t) for t in _equation_texts(f.special_case_of)
+            ),
             "provenance": _provenance(f),
             "implicit": (words("true" if f.implicit else "false"),),
         },
@@ -448,6 +463,12 @@ def _assumption_text(assumption: Assumption) -> str:
         assumption.text,
         *(_join(n.key, n.label, *n.keywords) for n in names.values()),
     )
+
+
+def _equation_texts(cases: Iterable[SpecialCase]) -> list[str]:
+    """The general equations an entry comes from, each with its names."""
+    found = {e.key: e for c in cases for e in (c.equation, *c.equation.generalizations)}
+    return [_join(e.key, e.label, *e.keywords) for e in found.values()]
 
 
 def _provenance(formulation: Formulation) -> tuple[frozenset[str], ...]:
@@ -529,6 +550,52 @@ def _records(catalog: Catalog) -> list[_Record]:
                 ),
                 {"keyword": tuple(words(k) for k in a.keywords)},
                 citations=_sourced(catalog, *(s.reference for s in a.sources)),
+            )
+        )
+    for key, g in catalog.general_equations.items():
+        notations = {
+            "default": {v.identifier: v.identifier for v in g.variables},
+            **{c.notation.key: c.notation.symbols for c in g.citations if c.notation},
+        }
+        records.append(
+            _Record(
+                Entry("general_equations", key, g.label, g),
+                words(
+                    _join(
+                        key,
+                        g.label,
+                        g.note,
+                        *g.keywords,
+                        *(
+                            _join(v.description, _kind_text(catalog, v.kind))
+                            for v in g.variables
+                        ),
+                        *_equation_texts(g.special_case_of),
+                        _matches_text(g.matches),
+                    )
+                ),
+                {
+                    "keyword": tuple(words(k) for k in g.keywords),
+                    "general_equation": tuple(
+                        words(t) for t in _equation_texts(g.special_case_of)
+                    ),
+                },
+                kinds=tuple(v.kind for v in g.variables),
+                citations=tuple(
+                    (
+                        c.reference,
+                        words(
+                            _join(c.reference, catalog.references[c.reference].authors)
+                        ),
+                        c.equation,
+                    )
+                    for c in g.citations
+                ),
+                symbols=tuple(
+                    (name, _symbol_words(tex))
+                    for name, symbols in notations.items()
+                    for tex in symbols.values()
+                ),
             )
         )
     for key, k in catalog.constants.items():

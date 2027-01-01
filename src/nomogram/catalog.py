@@ -59,6 +59,12 @@ from nomogram.expression import (
     latex_commands,
     parse_expression,
 )
+from nomogram.general import (
+    EquationVariable,
+    GeneralEquation,
+    SpecialCase,
+    _check_dimensions,
+)
 from nomogram.model import (
     Assumption,
     AssumptionCategory,
@@ -140,6 +146,7 @@ _SECTIONS = (
     "kinds",
     "references",
     "assumptions",
+    "general_equations",
     "constants",
     "notations",
     "trade_terms",
@@ -238,7 +245,11 @@ class Catalog:
         units (of its variables, constants and declared coefficients; of
         a constant, of a scale), the formulations a composition, a
         relation, a cross-check or a system uses, the kinds a system
-        gives, the families a family requires.
+        gives, the general equations an entry comes from, the families a
+        family requires.
+    general_equations : mapping of str to GeneralEquation
+        Relations written with derivatives, which formulations come from,
+        by key.
     """
 
     kinds: Mapping[str, QuantityKind]
@@ -266,10 +277,53 @@ class Catalog:
     links: Mapping[str, tuple[str, ...]] = dataclasses.field(
         default_factory=lambda: MappingProxyType({})
     )
+    general_equations: Mapping[str, GeneralEquation] = dataclasses.field(
+        default_factory=lambda: MappingProxyType({})
+    )
 
     def formulations_of(self, kind: str) -> tuple[Formulation, ...]:
         """The alternative formulations computing a quantity kind."""
         return tuple(f for f in self.formulations.values() if f.output.kind == kind)
+
+    def special_cases_of(self, equation: str) -> tuple[Formulation, ...]:
+        """The formulations that come from a general equation, by its key.
+
+        Those whose ``special_case_of`` names it, or names an equation
+        that comes from it. Those that only suppose it are given by
+        :meth:`formulations_supposing`.
+        """
+        self._known_equation(equation)
+        return tuple(
+            f
+            for f in self.formulations.values()
+            if any(
+                equation in (e.key for e in (c.equation, *c.equation.generalizations))
+                for c in f.special_case_of
+            )
+        )
+
+    def formulations_supposing(self, equation: str) -> tuple[Formulation, ...]:
+        """The formulations that suppose a general equation, by its key.
+
+        Those one of whose named assumptions states the equation, whether
+        or not they come from it: a formula may hold in hydrostatic
+        equilibrium without integrating it.
+        """
+        self._known_equation(equation)
+        return tuple(
+            f
+            for f in self.formulations.values()
+            if any(
+                equation in (n.equation for n in (named, *named.implied))
+                for a in f.assumptions
+                for named in a.names
+            )
+        )
+
+    def _known_equation(self, key: str) -> None:
+        if key not in self.general_equations:
+            msg = f"no general equation {key!r}"
+            raise KeyError(msg)
 
     def systems_of(self, kind: str) -> tuple[System, ...]:
         """The systems giving a quantity kind among their variables."""
@@ -1081,6 +1135,7 @@ class _Builder:
         self.scales: dict[str, ConventionalScale] = {}
         self.notations: dict[str, Notation] = {}
         self.named: dict[str, NamedAssumption] = {}
+        self.equations: dict[str, GeneralEquation] = {}
 
     def reference(self, where: str, key: Any) -> str:
         if not isinstance(key, str) or key not in self.references:
@@ -1315,7 +1370,7 @@ class _Builder:
                 where,
                 tables[key],
                 ("label", "category", "definition", "sources"),
-                ("implies", "criterion", "keywords", "matches"),
+                ("implies", "criterion", "keywords", "matches", "equation"),
             )
             (label,) = _texts(f"{where}.label", [f["label"]])
             (definition,) = _texts(f"{where}.definition", [f["definition"]])
@@ -1335,6 +1390,9 @@ class _Builder:
                 )
             if f["criterion"] is not None:
                 _texts(f"{where}.criterion", [f["criterion"]])
+            if f["equation"] not in (None, *self.data["general_equations"]):
+                msg = f"{where}.equation: unknown general equation {f['equation']!r}"
+                raise CatalogError(msg)
             implies = _texts(f"{where}.implies", f["implies"])
             for name in implies:
                 if name not in tables:
@@ -1355,11 +1413,160 @@ class _Builder:
                 criterion=f["criterion"],
                 keywords=_keywords(f"{where}.keywords", f["keywords"]),
                 matches=_matches(where, f["matches"]),
+                equation=f["equation"],
             )
             return self.named[key]
 
         # In the order written, not that of the implications.
         self.named = {key: build(key, ()) for key in tables}
+
+    def special_cases(self, where: str, items: Any) -> tuple[SpecialCase, ...]:
+        """What an entry comes from: ``{ equation, exact, conditions }`` tables."""
+        if items is None:
+            return ()
+        if not isinstance(items, list) or not items:
+            msg = (
+                f"{where}: expected a list of {{ equation, exact, conditions }} tables"
+            )
+            raise CatalogError(msg)
+        found: dict[str, SpecialCase] = {}
+        for i, item in enumerate(items):
+            w = f"{where}[{i}]"
+            f = _fields(w, item, ("equation", "exact", "conditions"), ("reference",))
+            key = f["equation"]
+            if not isinstance(key, str) or key not in self.equations:
+                msg = f"{w}.equation: unknown general equation {key!r}"
+                raise CatalogError(msg)
+            if not isinstance(f["exact"], bool):
+                msg = f"{w}.exact: expected true or false"
+                raise CatalogError(msg)
+            (conditions,) = _texts(f"{w}.conditions", [f["conditions"]])
+            if key in found:
+                msg = f"{where}: {key} named twice"
+                raise CatalogError(msg)
+            found[key] = SpecialCase(
+                self.equations[key],
+                f["exact"],
+                conditions,
+                self.optional_reference(f"{w}.reference", f["reference"]),
+            )
+        for key in found:
+            for case in found.values():
+                if key in (e.key for e in case.equation.generalizations):
+                    msg = (
+                        f"{where}: {case.equation.key} already comes from {key}; "
+                        f"name {case.equation.key} alone"
+                    )
+                    raise CatalogError(msg)
+        return tuple(found.values())
+
+    def build_general_equations(self) -> None:
+        """The general equations, each after those it comes from."""
+        tables = self.data["general_equations"]
+
+        def sources(table: Any) -> list[str]:
+            items = table.get("special_case_of") if isinstance(table, dict) else None
+            names = [
+                item.get("equation")
+                for item in (items if isinstance(items, list) else ())
+                if isinstance(item, dict)
+            ]
+            return [name for name in names if isinstance(name, str)]
+
+        pending = dict(tables)
+        while pending:
+            ready = [
+                key
+                for key, table in pending.items()
+                if not set(sources(table)) & set(pending)
+            ]
+            if not ready:
+                msg = (
+                    "general_equations: special cases form a cycle: "
+                    f"{', '.join(sorted(pending))}"
+                )
+                raise CatalogError(msg)
+            for key in ready:
+                self.equations[key] = self.general_equation(key, pending.pop(key))
+        # In the order written, not that of the special cases.
+        self.equations = {key: self.equations[key] for key in tables}
+
+    def general_equation(self, key: str, table: Any) -> GeneralEquation:
+        """An equation with derivatives: read, homogeneous, with its sources."""
+        where = f"general_equations.{key}"
+        f = _fields(
+            where,
+            table,
+            ("label", "equation", "variables", "citations"),
+            ("note", "keywords", "matches", "special_case_of"),
+        )
+        (label,) = _texts(f"{where}.label", [f["label"]])
+        (equation,) = _texts(f"{where}.equation", [f["equation"]])
+        if f["note"] is not None:
+            _texts(f"{where}.note", [f["note"]])
+        if not isinstance(f["variables"], list):
+            msg = f"{where}.variables: expected a list of tables"
+            raise CatalogError(msg)
+        variables = []
+        for i, item in enumerate(f["variables"]):
+            w = f"{where}.variables[{i}]"
+            v = _fields(w, item, ("identifier", "kind", "description"))
+            _texts(w, [v["identifier"], v["description"]])
+            variables.append(
+                EquationVariable(
+                    v["identifier"],
+                    self.kind(f"{w}.kind", v["kind"]).name,
+                    v["description"],
+                )
+            )
+        names = [v.identifier for v in variables]
+        if len(set(names)) < len(names):
+            msg = f"{where}.variables: an identifier declared twice"
+            raise CatalogError(msg)
+        if not isinstance(f["citations"], list) or not f["citations"]:
+            msg = f"{where}.citations: a general equation cites at least one source"
+            raise CatalogError(msg)
+        for i, item in enumerate(f["citations"]):
+            # No domain, unit nor accuracy: it gives no value.
+            _fields(
+                f"{where}.citations[{i}]",
+                item,
+                ("reference",),
+                ("equation", "notation", "note", "assumptions"),
+            )
+        citations = self.citations(
+            f"{where}.citations", f["citations"], key, (), set(names), set()
+        )
+        built = GeneralEquation(
+            key=key,
+            label=label,
+            equation=equation,
+            variables=tuple(variables),
+            citations=citations,
+            note=f["note"],
+            keywords=_keywords(f"{where}.keywords", f["keywords"]),
+            matches=_matches(where, f["matches"]),
+            special_case_of=self.special_cases(
+                f"{where}.special_case_of", f["special_case_of"]
+            ),
+            family=self.owners.get(("general_equations", key)),
+        )
+        try:
+            used = {s.name for m in built.members for s in m.free_symbols}
+            unused = sorted(set(names) - used)
+            if unused:
+                msg = f"{where}: declared but not used: {', '.join(unused)}"
+                raise CatalogError(msg)
+            _check_dimensions(
+                built.members, {v.identifier: self.kinds[v.kind] for v in variables}
+            )
+        except ExpressionError as exc:
+            msg = f"{where}.equation: {exc}"
+            raise CatalogError(msg) from None
+        except DimensionError as exc:
+            msg = f"{where}: not dimensionally homogeneous: {exc}"
+            raise CatalogError(msg) from None
+        return built
 
     def build_constants(self) -> None:
         for key, table in self.data["constants"].items():
@@ -2359,6 +2566,7 @@ class _Builder:
                 "conditions",
                 "assumptions",
                 "root",
+                "special_case_of",
             ),
         )
         output = self.variable(f"{where}.output", f["output"])
@@ -2422,6 +2630,9 @@ class _Builder:
                 f"{where}.assumptions", f["assumptions"]
             ),
             root_crossing=_root_crossing(f"{where}.root", f["root"]),
+            special_case_of=self.special_cases(
+                f"{where}.special_case_of", f["special_case_of"]
+            ),
         )
         self.check(where, formulation)
         return formulation
@@ -2540,7 +2751,7 @@ class _Builder:
             where,
             table,
             ("label", "composition"),
-            ("output", "citations", "note", "matches", "keywords"),
+            ("output", "citations", "note", "matches", "keywords", "special_case_of"),
         )
         place = f"{where}.composition"
         c = _fields(place, f["composition"], ("outer", "inner"), ("bind",))
@@ -2837,6 +3048,9 @@ class _Builder:
             ),
             family=self.owners.get(("formulations", key)),
             keywords=_keywords(f"{where}.keywords", f["keywords"]),
+            special_case_of=self.special_cases(
+                f"{where}.special_case_of", f["special_case_of"]
+            ),
             parts=(
                 *(Part(p, i, MappingProxyType(renames[i])) for i, p in inner.items()),
                 Part(outer, None),
@@ -2865,6 +3079,7 @@ class _Builder:
                 "conditions",
                 "assumptions",
                 "root",
+                "special_case_of",
             ),
         )
         if f["conditions"] is not None and not isinstance(f["conditions"], str):
@@ -3092,6 +3307,9 @@ class _Builder:
                 f"{where}.assumptions", f["assumptions"]
             ),
             root_crossing=_root_crossing(f"{where}.root", f["root"]),
+            special_case_of=self.special_cases(
+                f"{where}.special_case_of", f["special_case_of"]
+            ),
         )
         _check_passed_units(where, formulation)
         self.check(where, formulation)
@@ -3291,7 +3509,7 @@ class _Builder:
             where,
             table,
             ("label", "branches", "output"),
-            ("citations", "note", "matches", "keywords"),
+            ("citations", "note", "matches", "keywords", "special_case_of"),
         )
         if not isinstance(f["branches"], list) or len(f["branches"]) < 2:
             msg = (
@@ -3434,6 +3652,9 @@ class _Builder:
             family=self.owners.get(("formulations", key)),
             keywords=_keywords(f"{where}.keywords", f["keywords"]),
             branches=tuple(Branch(p, c) for p, c in branches),
+            special_case_of=self.special_cases(
+                f"{where}.special_case_of", f["special_case_of"]
+            ),
         )
         self.check(where, formulation)
         return formulation
@@ -3459,7 +3680,7 @@ class _Builder:
             where,
             table,
             ("label", "derivative", "output"),
-            ("citations", "note", "matches", "keywords"),
+            ("citations", "note", "matches", "keywords", "special_case_of"),
         )
         place = f"{where}.derivative"
         d = _fields(place, f["derivative"], ("of", "with_respect_to"), ("order",))
@@ -3500,6 +3721,9 @@ class _Builder:
             matches=_matches(where, f["matches"]),
             family=self.owners.get(("formulations", key)),
             keywords=_keywords(f"{where}.keywords", f["keywords"]),
+            special_case_of=self.special_cases(
+                f"{where}.special_case_of", f["special_case_of"]
+            ),
         )
         self.check(where, formulation)
         return formulation
@@ -3921,6 +4145,7 @@ class _Builder:
         self.build_constants()
         self.build_scales()
         self.notations = self.build_notations()
+        self.build_general_equations()
         trade_terms = self.build_trade_terms()
         tables = self.data["formulations"]
         built = {
@@ -3995,6 +4220,7 @@ class _Builder:
             ),
             references=MappingProxyType(self.references),
             assumptions=MappingProxyType(self.named),
+            general_equations=MappingProxyType(self.equations),
             constants=MappingProxyType(self.constants),
             notations=MappingProxyType(self.notations),
             trade_terms=MappingProxyType(trade_terms),
@@ -4077,6 +4303,9 @@ def _references(section: str, table: Any) -> set[tuple[str, str]]:
         if isinstance(value, str):  # None when absent, a table for an inline notation
             found.add((target, value))
 
+    for case in table.get("special_case_of", ()):
+        add("general_equations", case["equation"])
+        add("references", case.get("reference"))
     if section == "formulations":
         for name in _used_formulations(table):
             add("formulations", name)
@@ -4101,7 +4330,18 @@ def _references(section: str, table: Any) -> set[tuple[str, str]]:
             add("notations", citation.get("notation"))
             for scale in citation.get("scales", {}).values():
                 add("scales", scale)
+    elif section == "general_equations":
+        for variable in table["variables"]:
+            add("kinds", variable["kind"])
+        for citation in table["citations"]:
+            add("references", citation["reference"])
+            add("notations", citation.get("notation"))
+            for assumption in citation.get("assumptions", ()):
+                if isinstance(assumption, dict):
+                    for name in assumption.get("names", ()):
+                        add("assumptions", name)
     elif section == "assumptions":
+        add("general_equations", table.get("equation"))
         for name in table.get("implies", ()):
             add("assumptions", name)
         for source in table["sources"]:
@@ -4230,9 +4470,9 @@ def load_catalog(sources: Iterable[Source]) -> Catalog:
     sources : iterable of str or path-like
         TOML texts, or paths to TOML files, with an optional ``[catalog]``
         header (name, format, requires...) and the sections ``kinds``,
-        ``references``, ``assumptions``, ``constants``, ``notations``,
-        ``trade_terms``, ``scales``, ``formulations``, ``relations``,
-        ``cross_checks`` and ``systems`` (all optional). A document with a header is a family: its entries
+        ``references``, ``assumptions``, ``general_equations``, ``constants``,
+        ``notations``, ``trade_terms``, ``scales``, ``formulations``,
+        ``relations``, ``cross_checks`` and ``systems`` (all optional). A document with a header is a family: its entries
         may refer only to its own entries and to those of the families it
         requires, and every family it requires must be used.
 
@@ -4554,6 +4794,12 @@ def _indicators(loaded: Catalog) -> list[tuple[str, str, int, int]]:
             "quantity kinds computed by several formulations",
             sum(n > 1 for n in computed.values()),
             len(computed),
+        ),
+        (
+            alternatives,
+            "formulations linked to the general equation they come from",
+            sum(bool(f.special_case_of) for f in formulations),
+            len(formulations),
         ),
         (
             stated,
