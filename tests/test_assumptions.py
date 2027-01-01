@@ -688,3 +688,56 @@ def test_the_place_of_a_formula_is_searched_by_its_name() -> None:
     ):
         found = CATALOG.search(assumption=place).formulations
         assert expected in {f.key for f in found}, place
+
+
+@pytest.mark.parametrize(
+    ("name", "expected", "left_out"),
+    [
+        (
+            "steady_state",
+            {
+                "monin_obukhov": "businger1971_keyps",
+                "ekman_layer": "stewart2008_ekman_surface_speed",
+                "steady_uniform_flow": "manning_discharge",
+                "fetch_limited_sea": "jonswap_spectrum",
+                "a groundwater": "thiem1906_confined_transmissivity",
+                "an ocean": "munk_deep_thermocline_temperature",
+                "an ice": "stefan_ice_thickness",
+                "a hillslope": "topmodel_mean_deficit",
+            },
+            {"theis1935_drawdown", "horton_infiltration_capacity"},
+        ),
+        (
+            "neutral_stratification",
+            {
+                "the sea bottom": "log_layer_bottom_drag_coefficient",
+                "a field": "fao56_wind_speed_at_2m",
+                "the sea surface": "coare36_neutral_drag_coefficient",
+            },
+            {"ecmwf_ifs_wind_speed_10m"},
+        ),
+        (
+            "kinematic_wave",
+            {
+                "a plane": "beven2020_time_to_equilibrium",
+                "a sheet flow": "nrcs2010_sheet_flow_travel_time",
+            },
+            {"manning_discharge"},
+        ),
+        (
+            "independent_events",
+            {
+                "floods": "england2018_exceedance_probability_over_years",
+                "rains": "chow1953_return_period_annual_from_partial",
+            },
+            {"chow1953_gumbel_intensity"},
+        ),
+    ],
+)
+def test_a_condition_shared_across_fields_finds_each_of_them(
+    name: str, expected: dict[str, str], left_out: set[str]
+) -> None:
+    found = {f.key for f in CATALOG.search(assumption=name).formulations}
+    assert set(expected.values()) <= found
+    assert left_out <= set(CATALOG.formulations)
+    assert not left_out & found

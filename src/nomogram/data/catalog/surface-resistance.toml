@@ -256,7 +256,7 @@ equation = "2.2"
 note = "Pages 24 and 25."
 notation = { z_0m = 'z_{\mathrm{om}}', z_0h = 'z_{\mathrm{oh}}', kappa = 'k' }
 assumptions = [
-  { text = "The air is neutral or nearly so: little heat exchanged, little buoyancy (p. 25)." },
+  { text = "The air is neutral or nearly so: little heat exchanged, little buoyancy (p. 25).", names = ["neutral_stratification"] },
 ]
 
 # --- Resistance of the leaves -----------------------------------------

@@ -223,6 +223,7 @@ label = "Ekman layer"
 category = "idealization"
 definition = "The Coriolis force balances the friction of a steady, horizontally uniform flow, with an eddy viscosity that does not change with the depth."
 sources = [{ reference = "stewart2008", section = "pp. 137 and 141" }]
+implies = ["steady_state"]
 criterion = "Far from the coasts, in water much deeper than 200 m, under a wind steady for longer than a pendulum day, about 24 h over the sine of the latitude. The source calls the constant eddy viscosity not a good assumption (Stewart 2008, p. 141)."
 keywords = ["Ekman balance", "Ekman spiral"]
 
@@ -582,7 +583,7 @@ equation = "9.26"
 note = "Page 144, as a mass transport, by component: here a volume, over the density, per unit of width; the source's Q (9.27) is over the whole width."
 notation = { tau = 'T' }
 assumptions = [
-  { text = "A steady flow, and no stress below the layer (pp. 143 and 144)." },
+  { text = "A steady flow, and no stress below the layer (pp. 143 and 144).", names = ["steady_state"] },
 ]
 
 # --- Heat and height --------------------------------------------------

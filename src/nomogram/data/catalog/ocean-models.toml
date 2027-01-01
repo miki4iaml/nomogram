@@ -357,6 +357,9 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["bottom friction", "logarithmic layer", "law of the wall", "roughness length"]
+assumptions = [
+  { text = "The speed follows the logarithm of the height, which no stratification disturbs near the bottom.", names = ["neutral_stratification"], status = "deduced" },
+]
 
 [[formulations.log_layer_bottom_drag_coefficient.domains]]
 bounds = { z_0 = [0, inf] }

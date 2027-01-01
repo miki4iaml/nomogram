@@ -87,15 +87,6 @@ doi = "10.1007/s10546-004-1425-4"
 status = "verified"
 note = "Read: Psi_m = -a ln(zeta + (1 + zeta^b)^(1/b)) with a = 6.1 and b = 2.5 fitted on the wind speed data up to zeta = 5 (21, p. 533), phi_m its derivative (22, p. 535); Psi_h and phi_h of the same forms with c = 5.3 and d = 1.1 fitted on the phi_h - 1 data up to zeta = 2 (23, 24, p. 536), where the text writes 'b = 1.1' twice for d, as the caption of figure 8 and the equations do not. Crossref spells the first author 'Chenge'. DOI checked with Crossref on 2026-11-07."
 
-[references.kramm2013]
-authors = "Kramm, G., Amaya, D. J., Foken, T. and Molders, N."
-year = 2013
-title = "Hans A. Panofsky's integral similarity function, at fifty"
-container = "Atmospheric and Climate Sciences, 3, 581-594"
-doi = "10.4236/acs.2013.34061"
-status = "verified"
-note = "Read (CC BY 4.0): the forms of Dyer and Hicks with gamma_2 = 16 (3.1) and of Carl et al. with gamma_3 = 15 for -10 < zeta < 0 (3.2); Paulson's integral functions (3.14, 3.15, p. 586) and that of KEYPS as a function of Phi_m (3.13); zeta from Ri for the stable forms of Webb, Ri < 0.2 (4.5), and of Businger et al. (1971), Ri < 0.2127 (4.12, p. 590). DOI checked with Crossref on 2026-11-07."
-
 [references.webb1970]
 authors = "Webb, E. K."
 year = 1970
@@ -340,13 +331,6 @@ label = "Constant flux layer"
 category = "approximation"
 definition = "The turbulent fluxes the formula uses do not change with height from the surface up to its level: they equal the surface fluxes."
 sources = [{ reference = "ecmwf_ifs_cy49r1", section = "section 3.2, p. 47" }]
-
-[assumptions.steady_state]
-label = "Steady state"
-category = "regime"
-definition = "The mean fields of the air, wind, temperature and humidity, do not change with time."
-sources = [{ reference = "kramm2013", section = "p. 582" }]
-keywords = ["stationary"]
 
 [assumptions.horizontally_homogeneous]
 label = "Horizontal homogeneity"
@@ -2582,6 +2566,9 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["drag coefficient", "neutral", "roughness length", "Beljaars"]
+assumptions = [
+  { text = "The logarithmic profiles alone, without a stability function.", names = ["neutral_stratification"], status = "deduced" },
+]
 
 [[formulations.beljaars1992_neutral_drag_coefficient.citations]]
 reference = "beljaars1992"
@@ -2601,6 +2588,9 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["transfer coefficient", "neutral", "roughness length", "Beljaars"]
+assumptions = [
+  { text = "The logarithmic profiles alone, without a stability function.", names = ["neutral_stratification"], status = "deduced" },
+]
 
 [[formulations.beljaars1992_neutral_transfer_coefficient_heat.citations]]
 reference = "beljaars1992"
@@ -2620,6 +2610,9 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["transfer coefficient", "neutral", "roughness length", "Beljaars"]
+assumptions = [
+  { text = "The logarithmic profiles alone, without a stability function.", names = ["neutral_stratification"], status = "deduced" },
+]
 
 [[formulations.beljaars1992_neutral_transfer_coefficient_humidity.citations]]
 reference = "beljaars1992"
@@ -2638,6 +2631,9 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["drag coefficient", "neutral", "roughness length", "COARE"]
+assumptions = [
+  { text = "The logarithmic profiles alone, without a stability function.", names = ["neutral_stratification"], status = "deduced" },
+]
 
 [[formulations.coare36_neutral_drag_coefficient.citations]]
 reference = "coare36"
@@ -2656,6 +2652,9 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["transfer coefficient", "neutral", "roughness length", "COARE"]
+assumptions = [
+  { text = "The logarithmic profiles alone, without a stability function.", names = ["neutral_stratification"], status = "deduced" },
+]
 
 [[formulations.coare36_neutral_transfer_coefficient_heat.citations]]
 reference = "coare36"
@@ -2674,6 +2673,9 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["transfer coefficient", "neutral", "roughness length", "COARE"]
+assumptions = [
+  { text = "The logarithmic profiles alone, without a stability function.", names = ["neutral_stratification"], status = "deduced" },
+]
 
 [[formulations.coare36_neutral_transfer_coefficient_humidity.citations]]
 reference = "coare36"

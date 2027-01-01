@@ -113,6 +113,7 @@ label = "Sea limited by the fetch"
 category = "regime"
 definition = "A steady wind has blown from the shore for long enough: the waves no longer change with time, and depend on the distance to the shore."
 sources = [{ reference = "wmo702_2018", section = "p. 21" }, { reference = "cem2015_wave_growth", section = "p. II-2-47" }]
+implies = ["steady_state"]
 criterion = "A duration of the wind longer than that of cem2015_duration_for_fetch_limited_sea."
 keywords = ["fetch-limited", "stationary growth"]
 

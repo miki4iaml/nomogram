@@ -324,7 +324,7 @@ equation = "3.50"
 note = "Page 94; also equation S5.20 of McMahon et al. (2013), p. S34."
 notation = { u_z = 'u_z' }
 assumptions = [
-  "The boundary layer is neutral or nearly neutral for some distance above the ground.",
+  { text = "The boundary layer is neutral or nearly neutral for some distance above the ground.", names = ["neutral_stratification"] },
   "The ground is covered with short grass.",
 ]
 
