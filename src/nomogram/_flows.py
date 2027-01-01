@@ -66,6 +66,10 @@ _NEXT = 3e-8
 _FARTHER = 1024
 _CLOSER = 0.1
 
+#: The most values differentiated at once. The slopes of every equation of a
+#: system are held together: 24 kB a value for the largest one of the catalog.
+_BLOCK = 10_000
+
 
 @dataclass(frozen=True)
 class Flow:
@@ -107,10 +111,97 @@ def flows(
     basis: Basis,
     scale: ScaleConversion,
     solution: Any = None,
+    outputs: tuple[str, ...] | None = None,
 ) -> dict[str, Flow]:
     """The outputs of a target with their slopes in some of its inputs and
     coefficients, by name; ``shape`` is that of its results, ``solution`` the
-    one of a system already solved for these values."""
+    one of a system already solved for these values, ``outputs`` those wanted
+    (all by default).
+
+    Long arrays are taken block after block, so that the memory needed does
+    not grow with them, but for the results."""
+    size = int(np.prod(shape, dtype=int))
+
+    def wanted(flows: dict[str, Flow]) -> dict[str, Flow]:
+        return {n: one for n, one in flows.items() if outputs is None or n in outputs}
+
+    options: dict[str, Any] = {"outside": outside, "basis": basis, "scale": scale}
+    if size <= _BLOCK:
+        return wanted(_flows(target, values, wrt, shape, solution, **options))
+
+    def taken(quantity: Any, rows: slice) -> Any:
+        magnitude = np.asarray(quantity.magnitude)
+        if magnitude.ndim:
+            magnitude = np.broadcast_to(magnitude, shape).reshape(-1)[rows]
+        return Q_(magnitude, quantity.units)
+
+    wrt = tuple(wrt)
+    found = []
+    for start in range(0, size, _BLOCK):
+        rows = slice(start, min(start + _BLOCK, size))
+        solved = None
+        if isinstance(target, System) and solution is not None:
+            solved = {name: taken(solution[name], rows) for name in target.outputs}
+        block = _flows(
+            target,
+            {name: taken(value, rows) for name, value in values.items()},
+            wrt,
+            (rows.stop - rows.start,),
+            solved,
+            **options,
+        )
+        # Copied out of the arrays of the whole system, which then go.
+        found.append(
+            {
+                name: replace(
+                    one, slopes={n: np.array(s) for n, s in one.slopes.items()}
+                )
+                for name, one in wanted(block).items()
+            }
+        )
+    return {name: _joined([one[name] for one in found], shape) for name in found[0]}
+
+
+def _joined(flows: list[Flow], shape: tuple[int, ...]) -> Flow:
+    """The blocks of one result, end to end."""
+
+    def joined(parts: list[Any]) -> Any:
+        return np.concatenate(
+            [
+                np.broadcast_to(part, one.value.shape)
+                for part, one in zip(parts, flows, strict=True)
+            ]
+        )
+
+    return Flow(
+        joined([one.value for one in flows]),
+        flows[0].unit,
+        {
+            name: joined([one.slopes.get(name, 0.0) for one in flows])
+            for name in dict.fromkeys(name for one in flows for name in one.slopes)
+        },
+        {
+            name: joined([one.kinks.get(name, np.False_) for one in flows])
+            for name in dict.fromkeys(name for one in flows for name in one.kinks)
+        },
+        tuple(
+            joined(list(parts)).reshape(shape)
+            for parts in zip(*(one.pieces for one in flows), strict=True)
+        ),
+        all(one.exact for one in flows),
+    )
+
+
+def _flows(
+    target: Evaluable | System,
+    values: Mapping[str, Any],
+    wrt: Iterable[str],
+    shape: tuple[int, ...],
+    solution: Any,
+    outside: Outside,
+    basis: Basis,
+    scale: ScaleConversion,
+) -> dict[str, Flow]:
     chain = _Chain(frozenset(wrt), shape, outside, basis, scale)
     given = {
         name: chain.leaf(value, {name} & chain.wrt) for name, value in values.items()

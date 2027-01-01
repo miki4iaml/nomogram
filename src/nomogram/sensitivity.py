@@ -887,6 +887,7 @@ class _Run:
             wrt,
             shape=np.shape(one.magnitude),
             solution=found,
+            outputs=self.outputs,
             outside=self.outside,
             **self.options,
         )
