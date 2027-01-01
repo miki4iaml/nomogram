@@ -224,8 +224,14 @@ and this project adheres to
   surface runoff of a grid box in the IFS CY50R1. A system gives the
   infiltration of a constant rain after ponding. Five named assumptions,
   among them `sharp_wetting_front` and `no_retention_hysteresis`.
+- Family `evapotranspiration`: the reference evapotranspiration of FAO-56 in
+  its revision of 2025, with a system that starts from the weather of a day;
+  that of a tall crop (ASCE 2005); the evaporation of open water (Penman 1948
+  and 1956); the formulas of Priestley and Taylor, Makkink, Turc, Hargreaves
+  and Samani, Thornthwaite and Hamon. Two named assumptions,
+  `well_watered_surface` and `no_advected_energy`.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
-  soil and the runoff.
+  soil, the runoff and the evapotranspiration.
 - The return period of the annual maximum and the one that counts every
   event are two kinds, with the relations of Chow (1953) between them.
   Neither is the duration of the rain.

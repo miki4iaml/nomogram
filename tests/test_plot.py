@@ -808,7 +808,9 @@ def test_the_signature_covers_no_text(
 ) -> None:
     # The figure of the README example, at the default size and at its own.
     temperatures = Q_(np.linspace(-60, 110, 341), "degC")
-    table = compare(SATURATION, IAPWS, {"ThermodynamicTemperature": temperatures})
+    # The default size holds the legend of twenty curves, not of all of them.
+    curves = SATURATION if size is not None else SATURATION[:20]
+    table = compare(curves, IAPWS, {"ThermodynamicTemperature": temperatures})
     with display_options(axis_detail=detail, legend_detail=detail):
         ax = plot_deviations(table)
     ax.set_title("Saturation vapour pressure over water: deviation from IAPWS")

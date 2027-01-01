@@ -79,6 +79,7 @@ def test_each_latent_heat_has_its_kind_under_specific_latent_heat() -> None:
     assert {VAPORIZATION.key, SUBLIMATION.key, AMBAUM.key, MELTING.key} <= found
     # Alternatives side by side, never a sublimation for a vaporization.
     assert CATALOG.formulations_of("SpecificLatentHeatOfVaporization") == (
+        CATALOG.formulations["fao56_latent_heat_of_vaporization"],
         VAPORIZATION,
         AMBAUM,
     )

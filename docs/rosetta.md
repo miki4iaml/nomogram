@@ -303,6 +303,10 @@ defines one, a sibling of the look-alikes
 | permeability, hydraulic conductivity | the conductivity, a speed, depends on the fluid; the intrinsic permeability, an area, on the medium only; the relative one is a ratio | soil physics, hydrogeology, petroleum | `HydraulicConductivity`, `HydraulicPermeability`, `RelativePermeabilityToWater` | m/s, m², 1 | Brooks and Corey 1964, p. v, for the permeabilities; IFS CY50R1, Part IV, p. 183, for the conductivity |
 | infiltration rate | the capacity, what the soil could take in, or what does infiltrate, the least of the capacity and of the rain | hydrology | `InfiltrationCapacity` for the first | mm/h | Rossman and Huber 2016, p. 89, eq. 4-2 |
 | b (of a soil) | exponent of the retention curve of Clapp and Hornberger, or shape of the infiltration capacity over a grid box, in the Arno and VIC schemes | land surface models | `ClappHornbergerExponent`, `InfiltrationCapacityShapeParameter` | 1 | IFS CY50R1, Part IV, eq. 8.88 and 8.93 |
+| potential evapotranspiration, potential evaporation | what a surface that lacks no water gives to the air; the surface differs between works: short grass, a taller crop, open water, or none said | hydrology, agrometeorology | `PotentialEvapotranspiration`, and below it `ReferenceEvapotranspiration`, `TallReferenceEvapotranspiration` and `OpenWaterEvaporation` | mm/d | McMahon et al. 2013; Pereira et al. 2025, p. 6, which advises against the term, for its several definitions |
+| reference evapotranspiration, ETo, ET₀ | that of a grass 0.12 m high; ETr is that of a crop 0.50 m high | agrometeorology, irrigation | `ReferenceEvapotranspiration`, `TallReferenceEvapotranspiration` | mm/d | Pereira et al. 2025, eq. 2.4; McMahon et al. 2013, eq. S5.19 |
+| aridity index | precipitation over potential evapotranspiration for the UNEP: small where it is dry; the inverse in the works after Budyko: large where it is dry | climatology, hydrology | `UnepAridityIndex` for the first | 1 | Pereira et al. 2025, box 2.4; McMahon et al. 2013, p. 1345 |
+| heat index | sum over the year of a power of the monthly temperatures; elsewhere, the temperature that the human body feels in a humid air | hydrology; weather services | `AnnualHeatIndex` for the first | 1 | McMahon et al. 2013, eq. S9.3 |
 | mean diameter (of raindrops) | weighted by the mass, D_m, or the diameter that halves the water, D₀; 9 % apart for an exponential distribution | cloud physics, radar | `RaindropMassWeightedMeanDiameter`, `RaindropMedianVolumeDiameter` | mm | Steiner et al. (2004), eq. 9 and 10 |
 | VIL, vertically integrated liquid | rain water of a column, from the reflectivity of a radar; not the liquid water path of a cloud, whose droplets such a radar does not see | radar meteorology | `VerticallyIntegratedLiquid` | kg/m² | Stumpf et al. (2004), eq. 1 |
 | phase angle | deviation of a scattered ray, 0 forward | scattering | `ScatteringAngle` | rad | Henyey and Greenstein (1941), p. 76 |
@@ -939,4 +943,10 @@ qualifier P9758 *symbol represents*).
   media*, Hydrology Papers 3, Colorado State University.
 - Rossman, L. A. and Huber, W. C. (2016), *Storm Water Management Model
   Reference Manual, Volume I: Hydrology (Revised)*, EPA/600/R-15/162A.
+- Pereira, L. S. et al. (2025), *Crop evapotranspiration: Guidelines for
+  computing crop water requirements*, FAO Irrigation and Drainage Paper 56
+  Rev. 1. <https://doi.org/10.4060/cd6621en>
+- McMahon, T. A. et al. (2013), *Estimating actual, potential, reference crop
+  and pan evaporation using standard meteorological data*, Hydrology and Earth
+  System Sciences, 17, 1331-1363. <https://doi.org/10.5194/hess-17-1331-2013>
 - ASTEE (2017), *Mémento technique 2017*.
