@@ -50,6 +50,7 @@ def test_bundled_families_are_layered() -> None:
         "runoff",
         "evapotranspiration",
         "snow",
+        "open-channel-flow",
         "hydrology",
     }
     assert families["core"].requires == ()
@@ -91,6 +92,7 @@ def test_bundled_families_are_layered() -> None:
     assert families["runoff"].requires == ("precipitation-frequency", "soil-water")
     assert families["evapotranspiration"].requires == ("surface-radiation",)
     assert families["snow"].requires == ("rain", "evapotranspiration")
+    assert families["open-channel-flow"].requires == ("runoff",)
     assert families["hydrology"].is_aggregate
     humidity = families["humidity"]
     assert isinstance(humidity, Family)
