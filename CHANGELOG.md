@@ -448,7 +448,8 @@ and this project adheres to
   constants that are properties of matter; those of the SI and the
   conventions stay fixed. The derivatives are exact, through compositions,
   numerical inverses and systems, and a remark says where an effect is far
-  from the derivative times the change. Guide: `docs/sensitivity.md`.
+  from the derivative times the change. Over a range (`over`), it gives the
+  lowest and the highest result and where they are. Guide: `docs/sensitivity.md`.
 
 ### Changed
 

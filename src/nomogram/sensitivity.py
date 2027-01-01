@@ -8,7 +8,7 @@ or a system, the values of its inputs, and by how much each may change. It
 computes the result again with each change, down and up, and gives the
 effects: differences of two results, without any approximation. It gives the
 derivatives too: what a very small change does, per unit, which needs no
-change to be chosen.
+change to be chosen; and, over ranges, the lowest and the highest results.
 
 The changes are the caller's: none is guessed, and without them nothing is
 ranked, since a ranking depends on them. A change is written in one of three
@@ -26,7 +26,8 @@ have no probability.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping
+import itertools
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from types import MappingProxyType
@@ -65,10 +66,11 @@ __all__ = [
     "Remark",
     "RemarkKind",
     "Sensitivity",
+    "Span",
     "sensitivity",
 ]
 
-Side = Literal["value", "minus", "plus", "both"]
+Side = Literal["value", "minus", "plus", "both", "range"]
 
 #: The logarithmic units a value may change in: a step of 1 is 1 dB.
 _LEVELS = frozenset({"decibel", "dBz"})
@@ -80,6 +82,9 @@ _NOISE = 1e-9
 #: The share of an effect beyond which it is said far from the derivative
 #: times the change.
 NOT_LINEAR_BEYOND = 0.1
+
+#: The most ranges whose ends are combined: 1024 results.
+_MOST_CORNERS = 10
 
 
 @dataclass(frozen=True)
@@ -179,9 +184,10 @@ class Remark:
     ----------
     kind : RemarkKind
         What it is.
-    side : {"value", "minus", "plus", "both"}
+    side : {"value", "minus", "plus", "both", "range"}
         What it is about: the result at the values given, the result after
-        the change down or up, or both effects together.
+        the change down or up, both effects together, or some result over a
+        range.
     where : bool or numpy.ndarray of bool
         For which values given.
     """
@@ -191,7 +197,11 @@ class Remark:
     where: Any
 
     def __str__(self) -> str:
-        mark = {"minus": " (-)", "plus": " (+)"}.get(self.side, "")
+        mark = {
+            "minus": " (-)",
+            "plus": " (+)",
+            "range": " (in a part of the range)",
+        }.get(self.side, "")
         count = ""
         if np.ndim(self.where):
             count = f", {int(np.sum(self.where))} of {np.size(self.where)}"
@@ -273,6 +283,41 @@ class Derivative:
 
 
 @dataclass(frozen=True)
+class Span:
+    """What a result becomes while one input crosses a range.
+
+    The others keep their values: another value of them, another span.
+
+    Attributes
+    ----------
+    name : str
+        What crosses its range; ``"all"`` for the combinations of the ends
+        of every range (:attr:`OutputEffects.corners`).
+    points : int
+        How many results were computed: a peak narrower than the gap between
+        two of them may be missed.
+    minimum, maximum : pint.Quantity
+        The lowest and the highest of these results, those without a value
+        left aside.
+    span : pint.Quantity
+        The second less the first, as a difference (``delta_degC``, ``dB``).
+    at_minimum, at_maximum : mapping of str to pint.Quantity
+        Where they were found.
+    remarks : tuple of Remark
+        What to know about some of these results.
+    """
+
+    name: str
+    points: int
+    minimum: Any
+    maximum: Any
+    span: Any
+    at_minimum: Mapping[str, Any]
+    at_maximum: Mapping[str, Any]
+    remarks: tuple[Remark, ...] = ()
+
+
+@dataclass(frozen=True)
 class OutputEffects:
     """The effects of every change on one output.
 
@@ -288,6 +333,12 @@ class OutputEffects:
         In the order asked for.
     remarks : tuple of Remark
         About the result at the values given.
+    spans : mapping of str to Span
+        By what crosses a range, in the order of ``over``.
+    corners : Span or None
+        The results for every combination of the ends of the ranges, when
+        there are two ranges or more, and no more than ten: what inputs do
+        together, which no span shows.
     """
 
     output: str
@@ -295,6 +346,8 @@ class OutputEffects:
     effects: Mapping[str, Effect]
     derivatives: Mapping[str, Derivative] = field(default_factory=dict)
     remarks: tuple[Remark, ...] = ()
+    spans: Mapping[str, Span] = field(default_factory=dict)
+    corners: Span | None = None
 
     def __getitem__(self, name: str) -> Effect:
         """The effect of what changed, or of a group, by name."""
@@ -302,12 +355,26 @@ class OutputEffects:
 
     def __str__(self) -> str:
         """The table of the effects; their medians for arrays."""
-        rows = [("", "change", "effect -", "effect +", "derivative", "remarks")]
-        for name in dict.fromkeys((*self.effects, *self.derivatives)):
+        rows: list[tuple[str, ...]] = [
+            (
+                "",
+                "change",
+                "effect -",
+                "effect +",
+                "derivative",
+                "minimum",
+                "maximum",
+                "span",
+                "remarks",
+            )
+        ]
+        for name in dict.fromkeys((*self.effects, *self.derivatives, *self.spans)):
             effect, slope = self.effects.get(name), self.derivatives.get(name)
+            span = self.spans.get(name)
             remarks = [
                 *(effect.remarks if effect else ()),
                 *(slope.remarks if slope else ()),
+                *(span.remarks if span else ()),
             ]
             changes = effect.changes.values() if effect else ()
             rows.append(
@@ -317,12 +384,18 @@ class OutputEffects:
                     _shown(effect.minus, "+") if effect else "",
                     _shown(effect.plus, "+") if effect else "",
                     _shown(slope.value) if slope else "",
+                    *_shown_span(span),
                     "; ".join(
                         str(remark)
                         for remark in remarks
                         if remark.side != "value"  # said once, in the title
                     ),
                 )
+            )
+        if self.corners:
+            said = "; ".join(str(remark) for remark in self.corners.remarks)
+            rows.append(
+                ("all, at the ends", *[""] * 4, *_shown_span(self.corners), said)
             )
         # A column no row fills says nothing.
         filled = [
@@ -335,6 +408,7 @@ class OutputEffects:
             np.size(e.minus.magnitude) for e in self.effects.values()
         }
         sizes |= {np.size(d.value.magnitude) for d in self.derivatives.values()}
+        sizes |= {np.size(s.span.magnitude) for s in self.spans.values()}
         if sizes != {1}:
             title += f" (medians of {max(sizes)} values)"
         title += "".join(f"; {remark}" for remark in self.remarks)
@@ -402,6 +476,11 @@ class Sensitivity:
         """The derivatives by name, when there is one output."""
         return self._only.derivatives
 
+    @property
+    def spans(self) -> Mapping[str, Span]:
+        """The spans by name, when there is one output."""
+        return self._only.spans
+
     def __str__(self) -> str:
         """One table by output, then what was held fixed."""
         parts = [self.key, *(str(output) for output in self.outputs.values())]
@@ -412,7 +491,7 @@ class Sensitivity:
         ):
             if names:
                 held.append(f"{len(names)} {what}{'s' if len(names) > 1 else ''}")
-        if held and any(one.effects for one in self.outputs.values()):
+        if held and any(one.effects or one.spans for one in self.outputs.values()):
             parts.append(f"Held fixed: {'; '.join(held)}.")
         parts.extend(self.notes)
         return "\n".join(parts)
@@ -424,6 +503,8 @@ def sensitivity(
     by: Mapping[str, Any] | None = None,
     *,
     together: Mapping[str, Iterable[str]] | None = None,
+    over: Mapping[str, Any] | None = None,
+    points: int = 33,
     wrt: Iterable[str] | str | None = None,
     output: str | Iterable[str] | None = None,
     outside: Outside = "nan",
@@ -459,11 +540,20 @@ def sensitivity(
     together : mapping of str to iterable of str, optional
         Groups of inputs that change at once, by name of the group, each by
         its own change of ``by``: an error common to two thermometers.
+    over : mapping of str to (pint.Quantity, pint.Quantity) or pint.Quantity, optional
+        The range each input crosses, the others keeping their values, by
+        the names of ``by``: its two ends, or an array of the values to
+        take, as for a range of several decades. No range is ever guessed,
+        not even from a validity domain. The lowest and highest results are
+        in :attr:`OutputEffects.spans`.
+    points : int, optional
+        How many evenly spaced values are taken between two ends; an odd
+        number takes the middle.
     wrt : str or iterable of str, optional
         What to take the derivatives in ("with respect to"), by the names of
         ``by``; ``"all"`` for every input, coefficient and constant that may
-        change. By default the names of ``by``, or without ``by`` the
-        inputs; ``()`` for none.
+        change. By default the names of ``by`` and ``over``, or without them
+        the inputs; ``()`` for none.
     output : str or iterable of str, optional
         For a system, the variables wanted; all those it gives by default.
     outside, basis, scale
@@ -482,7 +572,8 @@ def sensitivity(
     ValueError
         If ``by`` is empty or names what cannot change, or ``wrt`` does, a change
         does not suit the unit of its input, a group is not two inputs or
-        more of ``by``, or an output is unknown.
+        more of ``by``, a range does not rise or has fewer than two points,
+        or an output is unknown.
     OutOfDomainError
         With ``outside="raise"``, if a value lies outside a domain, before
         or after a change.
@@ -502,7 +593,8 @@ def sensitivity(
     run = _Run(target, output, outside, basis, scale)
     values = run.checked_values(at)
     changes = {} if by is None else run.checked_changes(by)
-    asked = run.checked_names(wrt, changes, by is None)
+    ranges = run.checked_ranges({} if over is None else over, values, points)
+    asked = run.checked_names(wrt, {**changes, **ranges}, by is None and over is None)
     groups = _checked_groups(target.key, together or {}, changes)
     named = {n: one for n, one in run.values_held.items() if n in changes}
     moved = {
@@ -542,7 +634,14 @@ def sensitivity(
                     for there in pieces
                 ],
             )
-    still = {n: one.item for n, one in run.held.items() if n not in changes}
+    spans = {
+        name: run.spans(name, values, {name: grid}) for name, grid in ranges.items()
+    }
+    corners: dict[str, Span] = {}
+    if 1 < len(ranges) <= _MOST_CORNERS:
+        corners = run.spans("all", values, _corners(ranges))
+    moving = {**changes, **ranges}
+    still = {n: one.item for n, one in run.held.items() if n not in moving}
     constants = {n for n, one in still.items() if isinstance(one, PhysicalConstant)}
     return Sensitivity(
         target.key,
@@ -555,12 +654,14 @@ def sensitivity(
                     MappingProxyType(effects[name]),
                     MappingProxyType(derivatives[name]),
                     base[name].remarks("value"),
+                    MappingProxyType({n: one[name] for n, one in spans.items()}),
+                    corners.get(name),
                 )
                 for name in run.outputs
             }
         ),
         (
-            *(n for n in run.inputs if n not in changes),
+            *(n for n in run.inputs if n not in moving),
             *dict.fromkeys(_fixed(target)),
         ),
         tuple(n for n in still if n not in constants),
@@ -664,6 +765,89 @@ class _Run:
                 if change.way == "added" and name in self.inputs:
                     _check_given(self.target.key, self._variable(name), change.amount)
         return changes
+
+    def checked_ranges(
+        self, over: Mapping[str, Any], values: Mapping[str, Any], points: int
+    ) -> dict[str, Any]:
+        """The values each input takes over its range, in the unit of its
+        value, along a first axis of their own."""
+        key = self.target.key
+        if over and (points < 2):
+            msg = f"{key}: a range takes 2 points or more, not {points!r}"
+            raise ValueError(msg)
+        depth = max((np.ndim(one.magnitude) for one in values.values()), default=0)
+        for given in over.values():
+            if not isinstance(given, pint.Quantity):
+                depth = max(depth, *(np.ndim(_unmasked(one)) for one in given))
+        found = {}
+        for name, given in over.items():
+            self._check_name(name)
+            listed = isinstance(given, pint.Quantity)
+            ends = [given] if listed else list(given)
+            if not all(isinstance(one, pint.Quantity) for one in ends) or (
+                not listed and len(ends) != 2
+            ):
+                msg = (
+                    f"{key}: the range of {name} is two quantities, its ends, or "
+                    f"an array of values, not {given!r}"
+                )
+                raise TypeError(msg)
+            unit = {**values, **self.values_held}[name].units
+            if self.options["scale"] == "ignore" and name in self.inputs:
+                for one in ends:
+                    _check_given(key, self._variable(name), one)
+            taken = [
+                np.asarray(convert(_unmasked(one), str(unit)).magnitude, dtype=float)
+                for one in ends
+            ]
+            if name in self.held and not listed and any(one.ndim for one in taken):
+                msg = f"{key}: {name} ranges between two numbers, not arrays"
+                raise ValueError(msg)
+            if listed:
+                (grid,) = taken
+                if grid.ndim != 1 or grid.size < 2:
+                    msg = f"{key}: the values of {name} are a list of two or more"
+                    raise ValueError(msg)
+                grid = grid.reshape(-1, *[1] * depth)
+            else:
+                low, high = taken
+                if not np.all(low < high):
+                    msg = f"{key}: the range of {name} goes from its lowest end to its highest"
+                    raise ValueError(msg)
+                share = np.linspace(0.0, 1.0, points).reshape(-1, *[1] * depth)
+                grid = low * (1 - share) + high * share
+            found[name] = Q_(grid, unit)
+        return found
+
+    def spans(
+        self, label: str, values: Mapping[str, Any], grids: Mapping[str, Any]
+    ) -> dict[str, Span]:
+        """The lowest and highest of the results along the first axis of the
+        values some inputs take together."""
+        size = len(next(iter(grids.values())).magnitude)
+        inputs = {**values, **{n: g for n, g in grids.items() if n in values}}
+        numbers = {
+            n: np.ravel(g.magnitude) for n, g in grids.items() if n not in values
+        }
+        if numbers:
+            # A coefficient takes one number at a time.
+            moved = {n: g for n, g in grids.items() if n in values}
+            rows = [
+                self.results(
+                    {
+                        **values,
+                        **{n: Q_(g.magnitude[k], g.units) for n, g in moved.items()},
+                    },
+                    {n: float(x[k]) for n, x in numbers.items()},
+                )
+                for k in range(size)
+            ]
+            results = {
+                name: _stacked([row[name] for row in rows]) for name in self.outputs
+            }
+        else:
+            results = self.results(inputs)
+        return {name: _span(label, size, one, grids) for name, one in results.items()}
 
     def checked_names(
         self, wrt: Iterable[str] | str | None, changes: Mapping[str, Any], alone: bool
@@ -802,6 +986,68 @@ class _Run:
         except InversionError:
             found = [several(one) for one in np.ravel(value.magnitude)]
             return np.reshape(found, np.shape(value.magnitude))
+
+
+def _stacked(results: list[_Result]) -> _Result:
+    """Several results as one, along a first axis."""
+    shape = np.broadcast_shapes(*(np.shape(r.value.magnitude) for r in results))
+
+    def stack(some: Iterable[Any]) -> Any:
+        return np.stack([np.broadcast_to(one, shape) for one in some])
+
+    first = results[0]
+    return _Result(
+        Q_(stack(r.value.magnitude for r in results), first.value.units),
+        {kind: stack(r.marks[kind] for r in results) for kind in first.marks},
+    )
+
+
+def _span(label: str, size: int, result: _Result, grids: Mapping[str, Any]) -> Span:
+    magnitude = np.asarray(result.value.magnitude, dtype=float)
+    unit = result.value.units
+    if magnitude.ndim == 0:  # an input nothing reads
+        magnitude = np.broadcast_to(magnitude, (size,))
+    missing = np.isnan(magnitude)
+    nothing = missing.all(axis=0)
+
+    def end(filled: float, where: Callable[..., Any]) -> tuple[Any, Mapping[str, Any]]:
+        index = where(np.where(missing, filled, magnitude), axis=0)[None]
+        value = np.take_along_axis(magnitude, index, axis=0)[0]
+        places = {}
+        for name, grid in grids.items():
+            along = np.broadcast_to(grid.magnitude, magnitude.shape)
+            place = np.take_along_axis(along, index, axis=0)[0]
+            place = np.where(nothing, np.nan, place)
+            places[name] = Q_(_scalar(place), grid.units)
+        return Q_(_scalar(value), unit), MappingProxyType(places)
+
+    minimum, at_minimum = end(np.inf, np.argmin)
+    maximum, at_maximum = end(-np.inf, np.argmax)
+    remarks = []
+    for kind, where in result.marks.items():
+        some = np.broadcast_to(where, magnitude.shape).any(axis=0)
+        if some.any():
+            remarks.append(Remark(kind, "range", _scalar(some)))
+    return Span(
+        label,
+        size,
+        minimum,
+        maximum,
+        _difference(maximum, minimum),
+        at_minimum,
+        at_maximum,
+        tuple(remarks),
+    )
+
+
+def _corners(ranges: Mapping[str, Any]) -> dict[str, Any]:
+    """Every combination of the ends of the ranges, along the first axis."""
+    picks = np.array(list(itertools.product((0, 1), repeat=len(ranges))))
+    found = {}
+    for (name, grid), pick in zip(ranges.items(), picks.T, strict=True):
+        ends = np.stack([grid.magnitude.min(axis=0), grid.magnitude.max(axis=0)])
+        found[name] = Q_(ends[pick], grid.units)
+    return found
 
 
 def _effect(
@@ -1127,6 +1373,12 @@ def _scalar(values: Any) -> Any:
 def _fixed_array(magnitude: Any) -> Any:
     """A number as it is, an array as a copy that cannot be modified."""
     return _scalar(magnitude) if np.ndim(magnitude) else magnitude
+
+
+def _shown_span(span: Span | None) -> tuple[str, str, str]:
+    if span is None:
+        return "", "", ""
+    return _shown(span.minimum), _shown(span.maximum), _shown(span.span)
 
 
 def _shown(value: Any, sign: str = "") -> str:

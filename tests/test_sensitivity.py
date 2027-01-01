@@ -684,7 +684,7 @@ def test_the_guide_gives_the_values_it_states(
 ) -> None:
     guide = Path(__file__).parents[1] / "docs" / "sensitivity.md"
     text = guide.read_text(encoding="utf-8")
-    first, slopes, third, second = re.findall(
+    first, slopes, wide, third, second = re.findall(
         r"```python\n(.*?)```", text, flags=re.DOTALL
     )
     names: dict[str, Any] = {}
@@ -698,6 +698,11 @@ def test_the_guide_gives_the_values_it_states(
         ]
         assert re.search(rf"\| {name} \|.*\| {re.escape(' | '.join(row))} \|", text)
     exec(compile(slopes, str(guide), "exec"), names)  # noqa: S102
+    exec(compile(wide, str(guide), "exec"), names)  # noqa: S102
+    output = names["wide"].outputs["rho_v"]
+    for name, one in {**output.spans, "all, at the ends": output.corners}.items():
+        cells = [f"{grams(v):.2f}" for v in (one.minimum, one.maximum, one.span)]
+        assert re.search(rf"\| {name} \|.*\| {re.escape(' | '.join(cells))} \|", text)
     by_t, by_rh = (names["slopes"].derivatives[n].value for n in ("T", "RH"))
     assert f"Here {by_t.to('g/m^3/K').magnitude:.3f} g/m³ per kelvin" in text
     assert f"{by_rh.to('g/m^3/percent').magnitude:.3f} g/m³ per point" in text

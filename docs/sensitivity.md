@@ -86,6 +86,40 @@ inputs depends on the changes chosen. A change is written in one of three ways.
 - The effect of both changes together is not the sum of the two effects: what
   it has more is their interaction.
 
+## Over a range
+
+"And if the temperature goes from 0 to 40 °C?" `over` takes the two ends of a
+range for each input, the others keeping their values:
+
+```python
+wide = sensitivity(
+    ha,
+    at=room,
+    over={
+        "T": (Q_(0, "degC"), Q_(40, "degC")),
+        "RH": (Q_(10, "percent"), Q_(100, "percent")),
+    },
+)
+wide.spans["T"].maximum
+```
+
+| Input | Range | Minimum (g/m³) | Maximum (g/m³) | Span (g/m³) |
+|---|---|---|---|---|
+| T | 0 to 40 °C | 2.42 | 25.49 | 23.06 |
+| RH | 10 to 100 % | 1.72 | 17.24 | 15.52 |
+| all, at the ends | | 0.48 | 50.98 | 50.49 |
+
+- The result is computed at 33 values (`points`), evenly spaced: a narrower
+  peak may be missed. For a range of several decades, give the values
+  themselves, as an array.
+- `at_minimum` and `at_maximum` say where: not always at an end.
+- A span depends on the values of the other inputs. The last row,
+  `outputs["rho_v"].corners`, combines the ends of every range, up to ten
+  ranges.
+- The ranges are yours too: most formulas declare no bounded domain for every
+  input, and nomogram invents none.
+- Values without a result are left aside, with a remark.
+
 ## Inputs that change together
 
 One error may move two inputs: two thermometers read by the same instrument,
