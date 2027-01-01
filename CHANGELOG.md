@@ -279,6 +279,10 @@ and this project adheres to
   from the slope of the sea or between two stations, the thermal wind, the
   heat content of a layer, the steric change of the global sea level, the
   speed of the internal waves and the radius of deformation.
+- In `ocean-dynamics`, the current the wind drives, by Ekman's theory, and
+  the volume it carries; in `ocean-waves`, the velocity of the water
+  under a wave, the part of its pressure a depth receives, and the Stokes
+  drift with the depth.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - Family `snow`: the snow in the precipitation of a month, the probability

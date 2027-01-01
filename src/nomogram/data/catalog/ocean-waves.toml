@@ -49,6 +49,16 @@ url = "https://www.ecmwf.int/en/elibrary/81737-ifs-documentation-cy50r1-part-7-e
 status = "verified"
 note = "CC BY 4.0. Page 93 read, energy flux; section 3.2 read (pp. 14-19): z_o = z_b / (1 - tau_w/tau_a)^(1/2) (3.9); z_b = alpha^ u_*^2/g until CY49R1 (3.11), alpha^ = 0.0095 before CY38R1 and 0.0060 from CY38R1 to CY46R1 (3.23, 3.24), a function of the wind at 10 m from CY47R1 (3.15, 3.25); the Charnock parameter alpha = alpha^ / (1 - tau_w/tau_a)^(1/2) (3.13), 'not constant'; for old wind sea its mean, 0.0165, agrees with the observations collected by Wu (1982). DOI checked with DataCite on 2026-11-07."
 
+[references.breivik2014]
+authors = "Breivik, O.; Janssen, P. A. E. M.; Bidlot, J.-R."
+year = 2014
+title = "Approximate Stokes drift profiles in deep water"
+container = "Journal of Physical Oceanography, 44, 2433-2445"
+doi = "10.1175/JPO-D-14-0020.1"
+url = "https://arxiv.org/abs/1406.5039"
+status = "verified"
+note = "Read in the preprint, whose pages are cited: pp. 2 to 4, the profiles; pp. 7 to 9, their limits and the transport."
+
 # --- Quantity kinds ---------------------------------------------------
 
 [kinds.SignificantWaveHeight]
@@ -74,7 +84,7 @@ cf_standard_names = [{ name = "sea_surface_wave_mean_height_of_highest_tenth", r
 
 [kinds.MostProbableMaximumWaveHeight]
 label = "Most Probable Maximum Wave Height"
-specialization_of = "Length"
+specialization_of = "IndividualWaveHeight"
 bounds = { low = 0, high = inf, unit = "M", criterion = "A height, never negative." }
 description = "Mode of the distribution of the height of the highest of a number of waves. Neither its mean nor its median, a few percent higher, nor the highest wave of one record."
 cf_standard_names = [{ name = "sea_surface_wave_maximum_height", relation = "close", verified = 2026-12-31 }]
@@ -130,6 +140,59 @@ label = "Sea State Steepness"
 specialization_of = "DimensionlessRatio"
 bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of lengths, never negative." }
 description = "Spectral significant wave height divided by the deep-water wavelength of the peak period. Other heights and periods give another quantity."
+
+[kinds.IndividualWaveHeight]
+label = "Height of one Wave"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A height, never negative." }
+description = "Vertical distance from the lowest point to the crest of one wave. Not a significant height, a statistic of many."
+
+[kinds.WavePhaseAngle]
+label = "Phase of a Wave"
+specialization_of = "PlaneAngle"
+description = "Phase of a wave at a place and a time, 2 pi (x/L - t/T): 0 under the crest, pi at its lowest point."
+
+[kinds.HorizontalOrbitalVelocity]
+label = "Horizontal Orbital Velocity of a Wave"
+specialization_of = "Velocity"
+description = "Horizontal velocity of the water a wave moves, at a place and a time, positive towards the direction the wave travels to. Not the speed of the wave."
+
+[kinds.VerticalOrbitalVelocity]
+label = "Vertical Orbital Velocity of a Wave"
+specialization_of = "Velocity"
+description = "Vertical velocity of the water a wave moves, at a place and a time, positive upward."
+
+[kinds.WavePressureResponseFactor]
+label = "Pressure Response Factor of a Wave"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of amplitudes." }
+description = "Variation of the pressure a wave causes at a depth over the one just below the surface: 1 at the surface."
+
+[kinds.MeanWavePeriodFromFirstMoment]
+label = "Mean Wave Period from the First Moment"
+specialization_of = "Period"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A duration, never negative." }
+description = "Moment of order 0 of the wave variance spectrum over its moment of order 1, Tm0,1: the inverse of the mean frequency. Never longer than the energy period; shorter than the peak period for a sea with a single peak."
+cf_standard_names = [{ name = "sea_surface_wave_mean_period_from_variance_spectral_density_first_frequency_moment", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.SurfaceStokesDriftSpeed]
+label = "Surface Stokes Drift Speed"
+specialization_of = "StokesDriftSpeed"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "A speed, never negative." }
+description = "Speed, at the surface, of the slow drift of the water the waves carry with them: the mean velocity of a particle less the mean velocity at a fixed point."
+
+[kinds.StokesDriftSpeed]
+label = "Stokes Drift Speed"
+specialization_of = "Speed"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "A speed, never negative." }
+description = "Speed, at the surface or at a depth, of the slow drift of the water the waves carry with them. Decreases fast with the depth."
+cf_standard_names = [{ name = "sea_surface_wave_stokes_drift_speed", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.StokesTransport]
+label = "Stokes Transport"
+specialization_of = "AreaPerTime"
+bounds = { low = 0, high = inf, unit = "M2-PER-SEC", criterion = "Counted in the direction of the drift." }
+description = "Integral of the Stokes drift over the depth: volume of water the waves carry, per unit of time and of crest length."
 
 # --- Named assumptions ------------------------------------------------
 
@@ -608,6 +671,178 @@ notation = { xi_p = '\xi', H_m0 = 'H', T_p = 'T' }
 assumptions = [
   { text = "The linear theory of simple waves of small amplitude (pp. 2-6).", names = ["linear_waves"] },
   { text = "Deep water: in practice, deeper than a quarter of the wavelength (p. 6).", names = ["deep_water"] },
+]
+
+# --- Water under the waves --------------------------------------------
+
+[formulations.linear_wave_horizontal_velocity]
+label = "Horizontal velocity of the water under a linear wave"
+expression = "H / 2 * g * T / L * (exp(-2 * pi * z / L) + exp(-2 * pi * (2 * d - z) / L)) / (1 + exp(-4 * pi * d / L)) * cos(theta)"
+fixed_units = false
+note = "The cosine is 1 under the crest, -1 under the lowest point. T and L are those of one wave: linear_wave_wavelength. The hyperbolic functions are written with exponentials."
+output = { identifier = "u", kind = "HorizontalOrbitalVelocity", unit = "M-PER-SEC", description = "Horizontal velocity of the water" }
+inputs = [
+  { identifier = "H", kind = "IndividualWaveHeight", unit = "M", description = "Height of the wave" },
+  { identifier = "T", kind = "Period", unit = "SEC", description = "Wave period" },
+  { identifier = "L", kind = "Wavelength", unit = "M", description = "Length of the wave at this depth" },
+  { identifier = "d", kind = "WaterDepth", unit = "M", description = "Depth of the water at rest" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth below the surface at rest, positive downward" },
+  { identifier = "theta", kind = "WavePhaseAngle", unit = "RAD", description = "Phase of the wave" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["orbital velocity", "Airy", "wave forces"]
+
+[[formulations.linear_wave_horizontal_velocity.domains]]
+bounds = { L = [0, inf], z = [0, inf] }
+at_most = { z = "d" }
+criterion = "The formula divides by the wavelength; z goes from the surface at rest to the bottom."
+excluded = { L = "low" }
+
+[[formulations.linear_wave_horizontal_velocity.citations]]
+reference = "cem2008_part2"
+equation = "II-1-22"
+note = "Page II-1-12, with the height z, negative below the surface, and hyperbolic cosines."
+assumptions = [
+  { text = "The linear theory: small amplitude, crests parallel and long, no current, a fixed horizontal bottom (p. II-1-5).", names = ["linear_waves"] },
+]
+
+[formulations.linear_wave_vertical_velocity]
+label = "Vertical velocity of the water under a linear wave"
+expression = "H / 2 * g * T / L * (exp(-2 * pi * z / L) - exp(-2 * pi * (2 * d - z) / L)) / (1 + exp(-4 * pi * d / L)) * sin(theta)"
+fixed_units = false
+note = "Zero at the bottom. T and L are those of one wave: linear_wave_wavelength. The hyperbolic functions are written with exponentials."
+output = { identifier = "w", kind = "VerticalOrbitalVelocity", unit = "M-PER-SEC", description = "Vertical velocity of the water" }
+inputs = [
+  { identifier = "H", kind = "IndividualWaveHeight", unit = "M", description = "Height of the wave" },
+  { identifier = "T", kind = "Period", unit = "SEC", description = "Wave period" },
+  { identifier = "L", kind = "Wavelength", unit = "M", description = "Length of the wave at this depth" },
+  { identifier = "d", kind = "WaterDepth", unit = "M", description = "Depth of the water at rest" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth below the surface at rest, positive downward" },
+  { identifier = "theta", kind = "WavePhaseAngle", unit = "RAD", description = "Phase of the wave" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["orbital velocity", "Airy", "wave forces"]
+
+[[formulations.linear_wave_vertical_velocity.domains]]
+bounds = { L = [0, inf], z = [0, inf] }
+at_most = { z = "d" }
+criterion = "The formula divides by the wavelength; z goes from the surface at rest to the bottom."
+excluded = { L = "low" }
+
+[[formulations.linear_wave_vertical_velocity.citations]]
+reference = "cem2008_part2"
+equation = "II-1-23"
+note = "Page II-1-12, with the height z, negative below the surface, and hyperbolic functions."
+assumptions = [
+  { text = "The linear theory: small amplitude, crests parallel and long, no current, a fixed horizontal bottom (p. II-1-5).", names = ["linear_waves"] },
+]
+
+[formulations.linear_wave_pressure_response]
+label = "Pressure of a linear wave at a depth over that at the surface"
+expression = "(exp(-2 * pi * z / L) + exp(-2 * pi * (2 * d - z) / L)) / (1 + exp(-4 * pi * d / L))"
+fixed_units = false
+note = "A pressure gauge on the bottom does not see the short waves. Under steep waves in shallow water the measures depart from the linear theory (p. II-1-22). The hyperbolic functions are written with exponentials."
+output = { identifier = "K_z", kind = "WavePressureResponseFactor", unit = "UNITLESS", description = "Pressure response factor" }
+inputs = [
+  { identifier = "L", kind = "Wavelength", unit = "M", description = "Length of the wave at this depth" },
+  { identifier = "d", kind = "WaterDepth", unit = "M", description = "Depth of the water at rest" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth below the surface at rest, positive downward" },
+]
+keywords = ["pressure gauge", "Airy", "wave pressure"]
+
+[[formulations.linear_wave_pressure_response.domains]]
+bounds = { L = [0, inf], z = [0, inf] }
+at_most = { z = "d" }
+criterion = "The formula divides by the wavelength; z goes from the surface at rest to the bottom."
+excluded = { L = "low" }
+
+[[formulations.linear_wave_pressure_response.citations]]
+reference = "cem2008_part2"
+equation = "II-1-43"
+note = "Page II-1-22, with the height z, negative below the surface, and hyperbolic cosines."
+assumptions = [
+  { text = "The linear theory: small amplitude, crests parallel and long, no current, a fixed horizontal bottom (p. II-1-5).", names = ["linear_waves"] },
+]
+
+[formulations.breivik2014_stokes_transport]
+label = "Stokes transport from the height and the mean period"
+expression = "2 * pi / 16 * H_m0 ** 2 / T_m01"
+fixed_units = false
+note = "As the waves spread over several directions, it is 17 % above the transport of the spectrum, on average, in the North Atlantic (p. 8)."
+output = { identifier = "V_s", kind = "StokesTransport", unit = "M2-PER-SEC", description = "Stokes transport" }
+inputs = [
+  { identifier = "H_m0", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant wave height" },
+  { identifier = "T_m01", kind = "MeanWavePeriodFromFirstMoment", unit = "SEC", description = "Mean wave period, from the first moment" },
+]
+keywords = ["Stokes drift", "Tm01", "Tm0,1", "first moment", "mean wave period"]
+
+[[formulations.breivik2014_stokes_transport.domains]]
+bounds = { T_m01 = [0, inf] }
+criterion = "The formula divides by the period."
+excluded = { T_m01 = "low" }
+
+[[formulations.breivik2014_stokes_transport.citations]]
+reference = "breivik2014"
+equation = "35"
+note = "Page 8 of the preprint, with the mean frequency, the inverse of Tm0,1."
+assumptions = [
+  { text = "Deep water.", names = ["deep_water"] },
+  { text = "All the waves travel in the same direction (p. 8)." },
+]
+
+[formulations.monochromatic_stokes_drift_profile]
+label = "Stokes drift at a depth, as under a single wave"
+expression = "v_0 * exp(-v_0 * z / V_s)"
+fixed_units = false
+note = "Under a real sea the drift falls faster near the surface and more slowly below: breivik2014_stokes_drift_profile. Neither profile holds in the upper half metre; they depart most when the swell and the wind sea travel in opposite directions. The drift at the surface includes that of the short waves, a third of it on average (pp. 7 and 9)."
+output = { identifier = "v", kind = "StokesDriftSpeed", unit = "M-PER-SEC", description = "Stokes drift at the depth" }
+inputs = [
+  { identifier = "v_0", kind = "SurfaceStokesDriftSpeed", unit = "M-PER-SEC", description = "Stokes drift at the surface" },
+  { identifier = "V_s", kind = "StokesTransport", unit = "M2-PER-SEC", description = "Stokes transport" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth below the surface at rest, positive downward" },
+]
+keywords = ["Langmuir", "drift of objects"]
+
+[[formulations.monochromatic_stokes_drift_profile.domains]]
+bounds = { V_s = [0, inf], z = [0, inf] }
+criterion = "The formula divides by the transport; z is counted downward from the surface."
+excluded = { V_s = "low" }
+
+[[formulations.monochromatic_stokes_drift_profile.citations]]
+reference = "breivik2014"
+equation = "7, 8"
+note = "Page 3 of the preprint, with the height z, negative below the surface, and the wave number k_m = v_0/(2 V_s)."
+assumptions = [
+  { text = "Deep water (p. 2).", names = ["deep_water"] },
+  { text = "A single wave that has the drift at the surface and the transport of the sea state (p. 3)." },
+]
+
+[formulations.breivik2014_stokes_drift_profile]
+label = "Stokes drift at a depth, for a sea of many waves (Breivik et al. 2014)"
+expression = "v_0 * exp(-2 * v_0 * z / (a * V_s)) / (1 + C * v_0 * z / (a * V_s))"
+fixed_units = false
+note = "Keeps the drift at the surface and the transport. C is the fit of the source to the spectrum of Phillips. Neither profile holds in the upper half metre; they depart most when the swell and the wind sea travel in opposite directions. The drift at the surface includes that of the short waves, a third of it on average (pp. 7 and 9)."
+output = { identifier = "v", kind = "StokesDriftSpeed", unit = "M-PER-SEC", description = "Stokes drift at the depth" }
+inputs = [
+  { identifier = "v_0", kind = "SurfaceStokesDriftSpeed", unit = "M-PER-SEC", description = "Stokes drift at the surface" },
+  { identifier = "V_s", kind = "StokesTransport", unit = "M2-PER-SEC", description = "Stokes transport" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth below the surface at rest, positive downward" },
+]
+coefficients = { a = 5.97, C = 8.0 }
+keywords = ["Langmuir", "drift of objects", "exponential integral profile"]
+
+[[formulations.breivik2014_stokes_drift_profile.domains]]
+bounds = { V_s = [0, inf], z = [0, inf] }
+criterion = "The formula divides by the transport; z is counted downward from the surface."
+excluded = { V_s = "low" }
+
+[[formulations.breivik2014_stokes_drift_profile.citations]]
+reference = "breivik2014"
+equation = "16, 19"
+note = "Page 4 of the preprint, with the height z, negative below the surface, and the wave number k_e = v_0/(5.97 V_s)."
+notation = { v = 'v_\mathrm{e}', V_s = 'V_\mathrm{s}' }
+assumptions = [
+  { text = "Deep water (p. 2).", names = ["deep_water"] },
 ]
 
 # --- Trade terms ------------------------------------------------------

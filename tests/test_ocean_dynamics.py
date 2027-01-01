@@ -120,6 +120,92 @@ def test_the_thermal_wind_agrees_with_the_slope_of_the_surface() -> None:
     ) == pytest.approx(-shear)
 
 
+def test_the_ekman_layer_of_the_source() -> None:
+    wind = Q_(10.0, "m/s")
+    depth = "ekman1905_layer_depth_from_wind"
+    # Table 9.3, rounded to 5 or 10 m.
+    for speed, latitude, stated in (
+        (5, 15, 75),
+        (10, 15, 150),
+        (20, 15, 300),
+        (5, 45, 45),
+        (10, 45, 90),
+        (20, 45, 180),
+    ):
+        assert value(
+            depth, "m", U_10=Q_(speed, "m/s"), phi=Q_(latitude, "deg")
+        ) == pytest.approx(stated, rel=0.02)
+    # The speed at the surface at 15 degrees, 2.5 % of the wind, and the same
+    # one in the southern hemisphere.
+    surface = "ekman1905_surface_speed_from_wind"
+    assert value(surface, "m/s", U_10=wind, phi=Q_(15, "deg")) == pytest.approx(
+        0.25, abs=3e-3
+    )
+    assert value(surface, "m/s", U_10=wind, phi=Q_(-45, "deg")) == pytest.approx(
+        value(surface, "m/s", U_10=wind, phi=Q_(45, "deg"))
+    )
+    # The constant 7.6 from the other equations and the values of page 139.
+    f, stress, rho = coriolis(45), 1.25 * 2.6e-3 * 100, Q_(1027.0, "kg/m**3")
+    speed = value(surface, "m/s", U_10=wind, phi=Q_(45, "deg"))
+    viscosity = (stress / 1027 / speed) ** 2 / f.magnitude
+    assert value(
+        "stewart2008_ekman_surface_speed",
+        "m/s",
+        tau=Q_(stress, "Pa"),
+        rho=rho,
+        f=f,
+        A_z=Q_(viscosity, "m**2/s"),
+    ) == pytest.approx(speed)
+    assert value(
+        "stewart2008_ekman_layer_depth", "m", A_z=Q_(viscosity, "m**2/s"), f=f
+    ) == pytest.approx(value(depth, "m", U_10=wind, phi=Q_(45, "deg")), rel=3e-3)
+
+
+def test_the_drifting_buoys_give_half_of_the_speed() -> None:
+    wind = {"U_10": Q_(10.0, "m/s"), "phi": Q_(30.0, "deg")}
+    speed = value("ralph_niiler2000_surface_speed_from_wind", "m/s", **wind)
+    assert speed == pytest.approx(0.0068 * 10 / np.sqrt(0.5))
+    theory = value("ekman1905_surface_speed_from_wind", "m/s", **wind)
+    assert speed / theory == pytest.approx(0.5, abs=0.04)
+    depth = value("ralph_niiler2000_layer_depth_from_wind", "m", **wind)
+    assert depth == pytest.approx(7.12 * 10 / np.sqrt(0.5))
+
+
+def test_the_ekman_layer_lies_below_the_surface() -> None:
+    domain = F["stewart2008_ekman_current_across_wind"].domains[0]
+    assert set(domain.bounds) == {"D_E", "z"}
+
+
+@pytest.mark.parametrize("latitude", [35.0, -35.0])
+def test_the_ekman_spiral_carries_the_transport(latitude: float) -> None:
+    f, rho = coriolis(latitude), Q_(1027.0, "kg/m**3")
+    stress, viscosity = Q_(0.1, "Pa"), Q_(0.05, "m**2/s")
+    speed = F["stewart2008_ekman_surface_speed"].evaluate(
+        tau=stress, rho=rho, f=f, A_z=viscosity
+    )
+    layer = F["stewart2008_ekman_layer_depth"].evaluate(A_z=viscosity, f=f)
+    depths = np.linspace(0, 6 * layer.magnitude, 20001)
+    across, along = (
+        value(
+            f"stewart2008_ekman_current_{part}_wind",
+            "m/s",
+            V_0=speed,
+            D_E=layer,
+            z=Q_(depths, "m"),
+        )
+        for part in ("across", "along")
+    )
+    # 45 degrees from the wind at the surface, opposite at the depth D_E.
+    assert across[0] == pytest.approx(along[0])
+    opposite = value(
+        "stewart2008_ekman_current_across_wind", "m/s", V_0=speed, D_E=layer, z=layer
+    )
+    assert opposite == pytest.approx(-np.exp(-np.pi) * across[0])
+    transport = value("stewart2008_ekman_transport", "m**2/s", tau=stress, rho=rho, f=f)
+    assert np.trapezoid(across, depths) == pytest.approx(transport, rel=1e-4)
+    assert np.trapezoid(along, depths) == pytest.approx(0, abs=1e-4 * transport)
+
+
 def test_the_heat_of_a_layer() -> None:
     layer = {"rho": Q_(1026.0, "kg/m**3"), "dz": Q_(700.0, "m")}
     conservative = "griffies2016_heat_content_from_conservative_temperature"
@@ -205,6 +291,8 @@ def test_the_kinds_are_kept_apart() -> None:
         "thermosteric",
         "deformation radius",
         "Coriolis force",
+        "Ekman spiral",
+        "upwelling",
     ],
 )
 def test_the_ocean_dynamics_is_found(word: str) -> None:

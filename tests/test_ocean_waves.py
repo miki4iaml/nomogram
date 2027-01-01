@@ -105,6 +105,74 @@ def test_eckart_is_at_most_five_percent_above() -> None:
     assert (depth / exact)[above.argmax()] == pytest.approx(0.15, abs=0.01)
 
 
+def test_the_water_under_a_wave_of_the_coastal_engineering_manual() -> None:
+    # Example II-1-2 (pp. II-1-15 and II-1-16): u = 0.99 m/s, w = 1.11 m/s.
+    wave: dict[str, tuple[Any, str]] = {
+        "H": (5.5, "m"),
+        "T": (8.0, "s"),
+        "L": (81.7, "m"),
+        "d": (15.0, "m"),
+        "theta": (60.0, "deg"),
+        "g": G,
+    }
+    along, upward = "linear_wave_horizontal_velocity", "linear_wave_vertical_velocity"
+    at = (5.0, "m")
+    assert value(along, "m/s", z=at, **wave) == pytest.approx(0.99, abs=5e-3)
+    assert value(upward, "m/s", z=at, **wave) == pytest.approx(1.11, abs=5e-3)
+    assert value(upward, "m/s", z=(15.0, "m"), **wave) == pytest.approx(0, abs=1e-12)
+    # Example II-1-4 (p. II-1-24): 0.8949, by cosh(...) = 1.1178.
+    response = "linear_wave_pressure_response"
+    assert value(
+        response, "", L=(156.8, "m"), d=(12.0, "m"), z=(11.4, "m")
+    ) == pytest.approx(0.8949, abs=2e-4)
+    # No overflow of the exponentials in the deep sea.
+    deep = value(response, "", L=(10.0, "m"), d=(5000.0, "m"), z=(5.0, "m"))
+    assert deep == pytest.approx(math.exp(-math.pi))
+
+
+def test_the_depth_under_a_wave_goes_from_the_surface_to_the_bottom() -> None:
+    for name in (
+        "linear_wave_horizontal_velocity",
+        "linear_wave_vertical_velocity",
+        "linear_wave_pressure_response",
+    ):
+        domain = F[name].domains[0]
+        assert domain.at_most == {"z": "d"}
+        assert domain.bounds["z"][0] == 0
+
+
+def test_the_stokes_drift_keeps_its_transport() -> None:
+    transport = value(
+        "breivik2014_stokes_transport", "m**2/s", H_m0=(3.0, "m"), T_m01=(7.0, "s")
+    )
+    assert transport == pytest.approx(2 * math.pi / 16 * 9 / 7)
+    depths = np.concatenate([[0], np.geomspace(1e-4, 400, 40001)])
+    single, sea = (
+        value(
+            name, "m/s", v_0=(0.15, "m/s"), V_s=(transport, "m**2/s"), z=(depths, "m")
+        )
+        for name in (
+            "monochromatic_stokes_drift_profile",
+            "breivik2014_stokes_drift_profile",
+        )
+    )
+    assert single[0] == sea[0] == pytest.approx(0.15)
+    assert np.trapezoid(single, depths) == pytest.approx(transport, rel=1e-4)
+    # The constant 5.97 is rounded from 8/1.34.
+    assert np.trapezoid(sea, depths) == pytest.approx(transport, rel=2e-3)
+    # Faster near the surface, slower below.
+    assert np.interp(1.0, depths, sea) < np.interp(1.0, depths, single)
+    assert np.interp(20.0, depths, sea) > np.interp(20.0, depths, single)
+
+
+@pytest.mark.parametrize(
+    "word", ["Tm01", "Stokes drift", "orbital velocity", "pressure gauge"]
+)
+def test_the_water_under_the_waves_is_found(word: str) -> None:
+    found = CATALOG.search(word).formulations
+    assert F[found[0].key].family == "ocean-waves"
+
+
 @pytest.mark.parametrize("depth", [1.0, 20.0, 500.0])
 def test_the_group_speed_is_the_slope_of_the_dispersion_relation(depth: float) -> None:
     k, step = 2 * math.pi / 80, 1e-6

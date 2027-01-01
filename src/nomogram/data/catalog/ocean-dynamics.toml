@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 #
 # Motion, heat and height of the sea at large scale: geostrophic currents,
-# thermal wind, heat content, steric height, radius of deformation.
+# thermal wind, drift by the wind, heat content, steric height, radius of
+# deformation.
 # Hand-written, validated when loaded by nomogram.catalog. Entries whose
 # details were not checked against the source carry status = "to-confirm".
 
@@ -10,7 +11,7 @@
 name = "ocean-dynamics"
 label = "Ocean dynamics"
 format = 2
-requires = ["sea-water-state", "ocean-waves", "geodesy"]
+requires = ["sea-water-state", "ocean-waves", "boundary-layer", "geodesy"]
 keywords = ["oceanography", "ocean currents", "sea level"]
 
 # --- References -------------------------------------------------------
@@ -21,7 +22,7 @@ year = 2008
 title = "Introduction to Physical Oceanography"
 container = "Texas A&M University, Department of Oceanography"
 status = "verified"
-note = "Read: p. 108, rotation of the Earth; pp. 151 to 170, geostrophic currents, with the example of two stations across the Gulf Stream."
+note = "Read: p. 108, rotation of the Earth; pp. 135 to 144, the Ekman layer; pp. 151 to 170, geostrophic currents, with the example of two stations across the Gulf Stream."
 
 [references.griffies2016]
 authors = "Griffies, S. M. and others"
@@ -170,6 +171,41 @@ specialization_of = "Length"
 bounds = { low = 0, high = inf, unit = "M", criterion = "A length, never negative." }
 description = "Horizontal scale from which the rotation of the Earth counts as much as the stratification, for a baroclinic mode: tens of kilometres at mid-latitudes, for the first one. Not the external radius, that of the depth-mean flow, far larger."
 
+[kinds.VerticalEddyViscosity]
+label = "Vertical Eddy Viscosity"
+specialization_of = "AreaPerTime"
+bounds = { low = 0, high = inf, unit = "M2-PER-SEC", criterion = "A turbulence mixes down the gradient." }
+description = "Rate at which turbulence mixes the momentum vertically: the stress over the density and the vertical shear. A property of the flow, not of the fluid, unlike the kinematic viscosity."
+cf_standard_names = [{ name = "ocean_vertical_momentum_diffusivity", relation = "narrow", verified = 2027-01-01 }]
+
+[kinds.EkmanLayerDepth]
+label = "Depth of the Ekman Layer"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth, never negative." }
+description = "Depth at which the current the wind drives is opposite to the one at the surface, where its speed is exp(-pi), 4 %, of it. Not the depth of the mixed layer."
+
+[kinds.EkmanSurfaceCurrentSpeed]
+label = "Speed of the Ekman Current at the Surface"
+specialization_of = "Speed"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "A speed, never negative." }
+description = "Speed of the current the wind drives at the surface, without the waves, the tide and the geostrophic current."
+
+[kinds.EkmanCurrentAcrossWind]
+label = "Ekman Current across the Wind"
+specialization_of = "Velocity"
+description = "Component of the current the wind drives that is perpendicular to the wind, positive to the right of the direction the wind blows to in the northern hemisphere, to its left in the southern one."
+
+[kinds.EkmanCurrentAlongWind]
+label = "Ekman Current along the Wind"
+specialization_of = "Velocity"
+description = "Component of the current the wind drives along the wind, positive towards the direction it blows to."
+
+[kinds.EkmanVolumeTransport]
+label = "Ekman Volume Transport"
+specialization_of = "AreaPerTime"
+bounds = { low = 0, high = inf, unit = "M2-PER-SEC", criterion = "Counted towards the side the Earth's rotation deflects to." }
+description = "Volume of water the Ekman layer carries, per unit of time and of width, perpendicular to the wind: to its right in the northern hemisphere, to its left in the southern one. The mass transport is this times the density."
+
 # --- Named assumptions ------------------------------------------------
 
 [assumptions.geostrophic_balance]
@@ -179,6 +215,14 @@ definition = "The Coriolis force balances the horizontal gradient of the pressur
 sources = [{ reference = "stewart2008", section = "pp. 151 to 153" }, { reference = "teos10_manual", section = "3.12, p. 34" }]
 criterion = "More than about 2 degrees from the equator (Stewart 2008, p. 170), away from the layers of friction, over more than about 50 km and a few days (pp. 152 and 170)."
 keywords = ["geostrophy", "geostrophic current", "geostrophic wind"]
+
+[assumptions.ekman_layer]
+label = "Ekman layer"
+category = "idealization"
+definition = "The Coriolis force balances the friction of a steady, horizontally uniform flow, with an eddy viscosity that does not change with the depth."
+sources = [{ reference = "stewart2008", section = "pp. 137 and 141" }]
+criterion = "Far from the coasts, in water much deeper than 200 m, under a wind steady for longer than a pendulum day, about 24 h over the sine of the latitude. The source calls the constant eddy viscosity not a good assumption (Stewart 2008, p. 141)."
+keywords = ["Ekman balance", "Ekman spiral"]
 
 # --- Geostrophy -------------------------------------------------------
 
@@ -329,6 +373,214 @@ note = "Page 34, a vector equation; here its northward component, the gradient b
 notation = { dv_dz = '\partial v/\partial z' }
 assumptions = [
   { text = "Geostrophic balance, and a hydrostatic pressure (p. 34).", names = ["geostrophic_balance"] },
+]
+
+# --- Drift by the wind --------------------------------------------------
+
+[formulations.stewart2008_ekman_surface_speed]
+label = "Speed of the Ekman current at the surface, from the stress of the wind"
+expression = "tau / (rho * sqrt(max(f, -f) * A_z))"
+fixed_units = false
+note = "At 45 degrees from the wind, to its right in the northern hemisphere. The source writes f, for the northern hemisphere; here its absolute value. Without limit as the latitude tends to the equator, where there is no value."
+output = { identifier = "V_0", kind = "EkmanSurfaceCurrentSpeed", unit = "M-PER-SEC", description = "Speed of the Ekman current at the surface" }
+inputs = [
+  { identifier = "tau", kind = "MagnitudeOfSurfaceDownwardStress", unit = "PA", description = "Stress of the wind on the sea" },
+  { identifier = "rho", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of the sea water" },
+  { identifier = "f", kind = "CoriolisParameter", unit = "PER-SEC", description = "Coriolis parameter" },
+  { identifier = "A_z", kind = "VerticalEddyViscosity", unit = "M2-PER-SEC", description = "Vertical eddy viscosity" },
+]
+keywords = ["Ekman spiral", "wind-driven current"]
+
+[[formulations.stewart2008_ekman_surface_speed.citations]]
+reference = "stewart2008"
+equation = "9.10"
+note = "Page 137."
+notation = { tau = 'T', rho = '\rho_\mathrm{w}' }
+assumptions = [
+  { text = "A steady wind, no coast, deep water, a homogeneous density and an eddy viscosity that does not change with the depth (pp. 137 and 141).", names = ["ekman_layer"] },
+]
+
+[formulations.stewart2008_ekman_layer_depth]
+label = "Depth of the Ekman layer, from the eddy viscosity"
+expression = "pi * sqrt(2 * A_z / max(f, -f))"
+fixed_units = false
+note = "An arbitrary limit: the current decreases exponentially. The source writes f, for the northern hemisphere; here its absolute value. Without limit as the latitude tends to the equator, where there is no value."
+output = { identifier = "D_E", kind = "EkmanLayerDepth", unit = "M", description = "Depth of the Ekman layer" }
+inputs = [
+  { identifier = "A_z", kind = "VerticalEddyViscosity", unit = "M2-PER-SEC", description = "Vertical eddy viscosity" },
+  { identifier = "f", kind = "CoriolisParameter", unit = "PER-SEC", description = "Coriolis parameter" },
+]
+keywords = ["Ekman spiral", "Ekman depth"]
+
+[[formulations.stewart2008_ekman_layer_depth.citations]]
+reference = "stewart2008"
+equation = "9.15"
+note = "Page 139."
+assumptions = [
+  { text = "A steady wind, no coast, deep water, a homogeneous density and an eddy viscosity that does not change with the depth (pp. 137 and 141).", names = ["ekman_layer"] },
+]
+
+[formulations.stewart2008_ekman_current_across_wind]
+label = "Ekman current across the wind at a depth"
+expression = "V_0 * exp(-pi * z / D_E) * cos(pi / 4 - pi * z / D_E)"
+fixed_units = false
+note = "Positive to the right of the wind in the northern hemisphere, to its left in the southern one. The two components draw the Ekman spiral."
+output = { identifier = "u", kind = "EkmanCurrentAcrossWind", unit = "M-PER-SEC", description = "Current across the wind" }
+inputs = [
+  { identifier = "V_0", kind = "EkmanSurfaceCurrentSpeed", unit = "M-PER-SEC", description = "Speed of the Ekman current at the surface" },
+  { identifier = "D_E", kind = "EkmanLayerDepth", unit = "M", description = "Depth of the Ekman layer" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth below the surface, positive downward" },
+]
+keywords = ["Ekman spiral", "wind-driven current"]
+
+[[formulations.stewart2008_ekman_current_across_wind.domains]]
+bounds = { D_E = [0, inf], z = [0, inf] }
+criterion = "The formula divides by the depth of the layer; z is counted downward from the surface."
+excluded = { D_E = "low" }
+
+[[formulations.stewart2008_ekman_current_across_wind.citations]]
+reference = "stewart2008"
+equation = "9.9a"
+note = "Page 137, with the height z, negative in the sea, and a = pi/D_E (9.15); the wind blows to the north."
+assumptions = [
+  { text = "A steady wind, no coast, deep water, a homogeneous density and an eddy viscosity that does not change with the depth (pp. 137 and 141).", names = ["ekman_layer"] },
+]
+
+[formulations.stewart2008_ekman_current_along_wind]
+label = "Ekman current along the wind at a depth"
+expression = "V_0 * exp(-pi * z / D_E) * sin(pi / 4 - pi * z / D_E)"
+fixed_units = false
+note = "Positive towards the direction the wind blows to. The two components draw the Ekman spiral."
+output = { identifier = "v", kind = "EkmanCurrentAlongWind", unit = "M-PER-SEC", description = "Current along the wind" }
+inputs = [
+  { identifier = "V_0", kind = "EkmanSurfaceCurrentSpeed", unit = "M-PER-SEC", description = "Speed of the Ekman current at the surface" },
+  { identifier = "D_E", kind = "EkmanLayerDepth", unit = "M", description = "Depth of the Ekman layer" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth below the surface, positive downward" },
+]
+keywords = ["Ekman spiral", "wind-driven current"]
+
+[[formulations.stewart2008_ekman_current_along_wind.domains]]
+bounds = { D_E = [0, inf], z = [0, inf] }
+criterion = "The formula divides by the depth of the layer; z is counted downward from the surface."
+excluded = { D_E = "low" }
+
+[[formulations.stewart2008_ekman_current_along_wind.citations]]
+reference = "stewart2008"
+equation = "9.9b"
+note = "Page 137, with the height z, negative in the sea, and a = pi/D_E (9.15); the wind blows to the north."
+assumptions = [
+  { text = "A steady wind, no coast, deep water, a homogeneous density and an eddy viscosity that does not change with the depth (pp. 137 and 141).", names = ["ekman_layer"] },
+]
+
+[formulations.ekman1905_surface_speed_from_wind]
+label = "Speed of the Ekman current at the surface, from the wind (Ekman 1905)"
+expression = "a * U_10 / sqrt(max(sin(phi), -sin(phi)))"
+fixed_units = false
+note = "Drifting buoys give about half of it: ralph_niiler2000_surface_speed_from_wind."
+output = { identifier = "V_0", kind = "EkmanSurfaceCurrentSpeed", unit = "M-PER-SEC", description = "Speed of the Ekman current at the surface" }
+inputs = [
+  { identifier = "U_10", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 10 m above the sea" },
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude" },
+]
+coefficients = { a = 0.0127 }
+keywords = ["wind-driven current", "surface drift"]
+
+[[formulations.ekman1905_surface_speed_from_wind.citations]]
+reference = "stewart2008"
+equation = "9.14"
+note = "Page 139, after Ekman (1905), not read. The coefficient comes from observations (p. 138)."
+notation = { phi = '\varphi' }
+assumptions = [
+  { text = "A steady wind, no coast, deep water, a homogeneous density and an eddy viscosity that does not change with the depth (pp. 137 and 141).", names = ["ekman_layer"] },
+  { text = "At a latitude of 10 degrees or more, north or south (p. 139)." },
+]
+
+[formulations.ekman1905_layer_depth_from_wind]
+label = "Depth of the Ekman layer, from the wind (Ekman 1905)"
+expression = "b * U_10 / sqrt(max(sin(phi), -sin(phi)))"
+fixed_units = true
+output = { identifier = "D_E", kind = "EkmanLayerDepth", unit = "M", description = "Depth of the Ekman layer" }
+inputs = [
+  { identifier = "U_10", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 10 m above the sea" },
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude" },
+]
+coefficients = { b = 7.6 }
+keywords = ["Ekman depth"]
+
+[[formulations.ekman1905_layer_depth_from_wind.citations]]
+reference = "stewart2008"
+equation = "9.16"
+note = "Page 139, with 1027 and 1.25 kg/m3 for the sea and the air, and a drag coefficient of 2.6e-3."
+notation = { phi = '\varphi' }
+assumptions = [
+  { text = "A steady wind, no coast, deep water, a homogeneous density and an eddy viscosity that does not change with the depth (pp. 137 and 141).", names = ["ekman_layer"] },
+  { text = "At a latitude of 10 degrees or more, north or south (p. 139)." },
+]
+
+[formulations.ralph_niiler2000_surface_speed_from_wind]
+label = "Speed of the Ekman current at the surface, from the wind (Ralph and Niiler 2000)"
+expression = "a * U_10 / sqrt(max(sin(phi), -sin(phi)))"
+fixed_units = false
+note = "From 1503 drifting buoys anchored to the water at 15 m, in the Pacific, 1987 to 1994."
+output = { identifier = "V_0", kind = "EkmanSurfaceCurrentSpeed", unit = "M-PER-SEC", description = "Speed of the Ekman current at the surface" }
+inputs = [
+  { identifier = "U_10", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 10 m above the sea" },
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude" },
+]
+coefficients = { a = 0.0068 }
+keywords = ["wind-driven current", "surface drift", "drifters"]
+
+[[formulations.ralph_niiler2000_surface_speed_from_wind.citations]]
+reference = "stewart2008"
+equation = "9.21"
+note = "Page 142, after Ralph and Niiler (2000), not read. In SI units."
+notation = { phi = '\varphi' }
+assumptions = [
+  { text = "A flow averaged over many inertial periods (p. 142)." },
+]
+
+[formulations.ralph_niiler2000_layer_depth_from_wind]
+label = "Depth of the Ekman layer, from the wind (Ralph and Niiler 2000)"
+expression = "b * U_10 / sqrt(max(sin(phi), -sin(phi)))"
+fixed_units = true
+note = "From 1503 drifting buoys anchored to the water at 15 m, in the Pacific, 1987 to 1994."
+output = { identifier = "D_E", kind = "EkmanLayerDepth", unit = "M", description = "Depth of the Ekman layer" }
+inputs = [
+  { identifier = "U_10", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 10 m above the sea" },
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude" },
+]
+coefficients = { b = 7.12 }
+keywords = ["Ekman depth", "drifters"]
+
+[[formulations.ralph_niiler2000_layer_depth_from_wind.citations]]
+reference = "stewart2008"
+equation = "9.20"
+note = "Page 142, after Ralph and Niiler (2000), not read. In SI units."
+notation = { phi = '\varphi' }
+assumptions = [
+  { text = "A flow averaged over many inertial periods (p. 142)." },
+]
+
+[formulations.stewart2008_ekman_transport]
+label = "Volume the Ekman layer carries across the wind"
+expression = "tau / (rho * max(f, -f))"
+fixed_units = false
+note = "Whatever the eddy viscosity. Along a coast it draws the deep water up or pushes the surface water down. The source writes f, for the northern hemisphere; here its absolute value. Without limit as the latitude tends to the equator, where there is no value."
+output = { identifier = "Q", kind = "EkmanVolumeTransport", unit = "M2-PER-SEC", description = "Transport per unit of width, across the wind" }
+inputs = [
+  { identifier = "tau", kind = "MagnitudeOfSurfaceDownwardStress", unit = "PA", description = "Stress of the wind on the sea" },
+  { identifier = "rho", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of the sea water" },
+  { identifier = "f", kind = "CoriolisParameter", unit = "PER-SEC", description = "Coriolis parameter" },
+]
+keywords = ["upwelling", "Ekman mass transport"]
+
+[[formulations.stewart2008_ekman_transport.citations]]
+reference = "stewart2008"
+equation = "9.26"
+note = "Page 144, as a mass transport, by component: here a volume, over the density, per unit of width; the source's Q (9.27) is over the whole width."
+notation = { tau = 'T' }
+assumptions = [
+  { text = "A steady flow, and no stress below the layer (pp. 143 and 144)." },
 ]
 
 # --- Heat and height --------------------------------------------------
