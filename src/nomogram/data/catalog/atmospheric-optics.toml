@@ -195,7 +195,7 @@ inputs = [
   { identifier = "m", kind = "RelativeOpticalAirMass", unit = "UNITLESS", description = "Relative optical air mass" },
   { identifier = "tau", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth along the vertical" },
 ]
-special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "the optical depth of the slant path being that of the vertical multiplied by the relative air mass" }]
+special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "the optical depth of the slant path being that of the vertical multiplied by the relative air mass, one wavelength, or a coefficient that does not vary over the band" }]
 
 [[formulations.beer_lambert_transmittance.citations]]
 reference = "wmo2024"
@@ -218,7 +218,7 @@ inputs = [
 assumptions = [
   { text = "The atmosphere is plane-parallel: the air mass is 1/mu_0.", names = ["plane_parallel"], status = "deduced" },
 ]
-special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "a path through plane layers, longer than the vertical by 1/mu_0" }]
+special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "a path through plane layers, longer than the vertical by 1/mu_0, one wavelength, or a coefficient that does not vary over the band" }]
 
 [[formulations.direct_transmittance_of_layer.domains]]
 bounds = { mu_0 = [0.0, 1.0] }
@@ -250,7 +250,7 @@ assumptions = [
   { text = "The layer is in hydrostatic equilibrium and the gravity constant: its mass per unit area is the difference of pressure divided by g.", names = ["hydrostatic", "constant_gravity"], status = "deduced" },
   { text = "The mixing ratio is uniform in the layer.", status = "deduced" },
 ]
-special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "a constant gravity and a content constant in the layer: the mass of air per unit area is the difference of pressure divided by g" }]
+special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "a constant gravity and a content constant in the layer: the mass of air per unit area is the difference of pressure divided by g, of constant mass extinction coefficient" }]
 
 [[formulations.aerosol_optical_depth_of_layer.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
@@ -571,7 +571,7 @@ inputs = [
   { identifier = "W", kind = "CloudLiquidWaterPath", unit = "GM-PER-M2", description = "Liquid water path of the cloud, from its top" },
 ]
 coefficients = { a = 0.158 }
-special_case_of = [{ equation = "radiative_transfer", exact = false, conditions = "an isothermal cloud that does not scatter, one mass absorption coefficient fitted for the whole thermal spectrum" }]
+special_case_of = [{ equation = "radiative_transfer", exact = false, conditions = "an isothermal cloud that does not scatter, one mass absorption coefficient fitted for the whole thermal spectrum, the radiation of all directions taken as one beam" }]
 
 [[formulations.stephens1978_cloud_emissivity_downward.citations]]
 reference = "stephens1978"
@@ -592,7 +592,7 @@ inputs = [
   { identifier = "W", kind = "CloudLiquidWaterPath", unit = "GM-PER-M2", description = "Liquid water path of the cloud, from its base" },
 ]
 coefficients = { a = 0.130 }
-special_case_of = [{ equation = "radiative_transfer", exact = false, conditions = "an isothermal cloud that does not scatter, one mass absorption coefficient fitted for the whole thermal spectrum" }]
+special_case_of = [{ equation = "radiative_transfer", exact = false, conditions = "an isothermal cloud that does not scatter, one mass absorption coefficient fitted for the whole thermal spectrum, the radiation of all directions taken as one beam" }]
 
 [[formulations.stephens1978_cloud_emissivity_upward.citations]]
 reference = "stephens1978"

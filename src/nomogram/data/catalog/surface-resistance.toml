@@ -241,8 +241,8 @@ inputs = [
 coefficients = { kappa = 0.41 }
 keywords = ["logarithmic profile", "neutral", "ra", "Penman-Monteith"]
 special_case_of = [
-  { equation = "surface_layer_wind_gradient", exact = true, conditions = "neutral conditions (phi_M = 1), no wind at the roughness length, the height counted from the displacement height" },
-  { equation = "surface_layer_temperature_gradient", exact = true, conditions = "neutral conditions (phi_H = 1), the temperature of the surface at the roughness length for heat, the height counted from the displacement height" },
+  { equation = "surface_layer_wind_gradient", exact = true, conditions = "neutral conditions (phi_M = 1), a friction velocity constant with height, no wind at the roughness length, the height counted from the displacement height" },
+  { equation = "surface_layer_temperature_gradient", exact = true, conditions = "neutral conditions (phi_H = 1), scales constant with height, the temperature of the surface at the roughness length for heat, the height counted from the displacement height" },
 ]
 
 [[formulations.fao56_aerodynamic_resistance.domains]]

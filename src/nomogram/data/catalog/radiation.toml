@@ -166,7 +166,7 @@ variables = [
 ]
 note = "Proportional to the flux, it holds as well for a luminous flux, an illuminance or a radiance. With a constant coefficient, it gives the exponential law of Bouguer, Lambert and Beer; along a path of variable coefficient, the exponential of its integral, the optical depth."
 keywords = ["Beer-Lambert law", "Bouguer-Lambert law", "extinction", "transmittance", "exponential law"]
-special_case_of = [{ equation = "radiative_transfer", exact = true, conditions = "no radiation added along the beam (J = 0), the optical depth being sigma x counted along the beam (mu = 1)" }]
+special_case_of = [{ equation = "radiative_transfer", exact = true, conditions = "no radiation added along the beam (J = 0), the optical depth being sigma x counted along the beam (mu = 1), one wavelength, or a coefficient that does not vary over the band" }]
 
 [[general_equations.beam_attenuation.citations]]
 reference = "wmo2024"

@@ -262,7 +262,7 @@ inputs = [
 ]
 coefficients = { epsilon = { value = 0.05, note = "Transmission factor of the definition, and contrast threshold." } }
 keywords = ["MOR", "Koschmieder", "fog"]
-special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "a constant coefficient: the distance at which the flux falls to the fraction epsilon" }]
+special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "a constant coefficient: the distance at which the flux falls to the fraction epsilon, one wavelength, or a coefficient that does not vary over the band" }]
 
 [[formulations.wmo2024_meteorological_optical_range.citations]]
 reference = "wmo2024"
@@ -290,7 +290,7 @@ inputs = [
 ]
 coefficients = { epsilon = { value = 0.05, note = "Transmission factor of the definition, and contrast threshold." } }
 keywords = ["MOR", "transmissometer", "runway visual range"]
-special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "a coefficient constant over the baseline of the instrument and the optical range" }]
+special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "a coefficient constant over the baseline of the instrument and the optical range, one wavelength, or a coefficient that does not vary over the band" }]
 
 [[formulations.wmo2024_meteorological_optical_range_transmissometer.citations]]
 reference = "wmo2024"
@@ -354,7 +354,7 @@ inputs = [
   { identifier = "x", kind = "ObservationDistance", unit = "M", description = "Distance" },
 ]
 keywords = ["contrast", "Koschmieder"]
-special_case_of = [{ equation = "radiative_transfer", exact = true, conditions = "a horizontal path of constant extinction and constant source function, the object seen against the sky at the horizon" }]
+special_case_of = [{ equation = "radiative_transfer", exact = true, conditions = "a horizontal path of constant extinction and constant source function, the object seen against the sky at the horizon, one wavelength, or a coefficient that does not vary over the band" }]
 
 [[formulations.koschmieder1924_apparent_contrast.citations]]
 reference = "wmo2024"
@@ -407,7 +407,7 @@ inputs = [
   { identifier = "x", kind = "ObservationDistance", unit = "M", description = "Distance" },
 ]
 keywords = ["contrast", "runway marking", "Duntley"]
-special_case_of = [{ equation = "radiative_transfer", exact = true, conditions = "a horizontal path of constant extinction and constant source function, the object seen against the ground" }]
+special_case_of = [{ equation = "radiative_transfer", exact = true, conditions = "a horizontal path of constant extinction and constant source function, the object seen against the ground, one wavelength, or a coefficient that does not vary over the band" }]
 
 [[formulations.douglas1977_apparent_contrast_ground.citations]]
 reference = "douglas1977"
@@ -457,7 +457,7 @@ inputs = [
   { identifier = "sigma", kind = "AttenuationCoefficient", unit = "PER-M", description = "Extinction coefficient of the air" },
 ]
 keywords = ["Allard", "point source"]
-special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "a constant coefficient, and a point source whose light spreads as the inverse square of the distance" }]
+special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "a constant coefficient, and a point source whose light spreads as the inverse square of the distance, one wavelength, or a coefficient that does not vary over the band" }]
 
 [[formulations.allard1876_illuminance.citations]]
 reference = "wmo2024"
@@ -481,7 +481,7 @@ inputs = [
   { identifier = "E_t", kind = "IlluminanceThreshold", unit = "LUX", description = "Illuminance threshold of the eye: at night, 1e-6 lx in twilight, 10^-6.7 lx under the Moon, 10^-7.5 lx in complete darkness (WMO-No. 8)" },
 ]
 keywords = ["Allard", "night", "lamp"]
-special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "a constant coefficient, and a point source whose light spreads as the inverse square of the distance" }]
+special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "a constant coefficient, and a point source whose light spreads as the inverse square of the distance, one wavelength, or a coefficient that does not vary over the band" }]
 
 [[formulations.allard1876_visual_range_of_light.citations]]
 reference = "wmo2024"

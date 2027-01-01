@@ -6,8 +6,9 @@
 Every link of the bundled catalog is checked here: the formula is put back
 into the equation, under the conditions the link states, with the
 derivatives SymPy computes. What must vanish is evaluated with 30 digits
-at values drawn for each symbol, rather than simplified. An approximate
-link is compared with the exact solution.
+at values drawn for each symbol, rather than simplified. For an
+approximate link, this covers what the formula keeps; what it leaves out
+is measured apart, against the exact solution.
 """
 
 import dataclasses
@@ -596,6 +597,22 @@ def test_the_formula_solves_the_equation(equation: str, key: str) -> None:
         assert size(residual, seed=1) < 1e-12
 
 
+def test_the_formulas_call_the_profile_function_of_their_equation() -> None:
+    """``formula`` replaces any function: here, which ones they are."""
+    expected = {
+        "surface_layer_wind_gradient": {"psi_u", "Psi_M"},
+        "surface_layer_temperature_gradient": {"psi_t"},
+    }
+    for equation, keys in CHECKS.items():
+        called = {
+            call.func.__name__
+            for key in keys
+            if " == " not in CATALOG.formulations[key].expression
+            for call in CATALOG.formulations[key].written_expression.atoms(AppliedUndef)
+        }
+        assert called == expected.get(equation, set())
+
+
 def test_a_wrong_solution_is_seen() -> None:
     wrong = decay(formula("beer_lambert_transmittance"), "m", 1.01 * s("tau"), 1)
     assert size(wrong[0]) > 1e-3
@@ -604,6 +621,36 @@ def test_a_wrong_solution_is_seen() -> None:
 
 
 # --- Approximate links: against the exact solution -------------------------
+
+
+@pytest.mark.parametrize(
+    ("z_0", "length", "height", "error"),
+    [(1e-4, 20.0, 10.0, 1.8e-6), (0.03, 10.0, 2.0, 2.9e-3)],
+)
+def test_what_the_profiles_leave_out_at_the_roughness_length(
+    z_0: float, length: float, height: float, error: float
+) -> None:
+    """The gradient (1 + 5 z/L)/z integrated from z_0, over the sea and grass."""
+    exact = math.log(height / z_0) + 5 * (height - z_0) / length
+    for key, scale, psi, start in (
+        ("businger1985_wind_profile", "u_s", "Psi_M", "z_0M"),
+        ("businger1985_potential_temperature_profile", "T_s", "Psi_H", "z_0M"),
+    ):
+        values = {"z": height, start: z_0, scale: 1, "k": 1}
+        found = float(formula(key, **values, **{psi: -5 * height / length}))
+        assert found / exact - 1 == pytest.approx(error, rel=0.05), key
+
+
+def test_what_one_beam_leaves_out_of_the_emissivity_of_a_cloud() -> None:
+    """Over all directions, it is 1 - 2 E_3(tau), not an exponential."""
+    with mpmath.workdps(20):
+        depths = [0.01, 0.1, 0.3, 1.0, 3.0, 10.0]
+        exact = [float(1 - 2 * mpmath.expint(3, t)) for t in depths]
+    # One beam of the usual slant, 1.66 times the vertical.
+    smith = formula("smith_shi1992_cloud_emissivity", k_abs=1.66)
+    beams = [float(smith.subs(s("W"), t)) for t in depths]
+    errors = [abs(a - b) for a, b in zip(beams, exact, strict=True)]
+    assert 0.01 < max(errors) < 0.03
 
 
 def order(approximate: Any, exact: Any, x: Any) -> int:
@@ -638,28 +685,43 @@ def test_truncated_solutions() -> None:
     assert order(first, (1 + x) ** a, x) == 2
 
 
+#: The standard atmosphere: base of each layer, in m, and its gradient, in K/km.
+LAYERS = ((0, -6.5), (11, 0), (20, 1), (32, 2.8), (47, 0), (51, -2.8), (71, -2))
+
+
 def column(height: float, base: float = 288.15, p_0: float = 1013.25) -> float:
-    """Pressure of a dry column, in hPa: 6.5 K/km up to 11 km, then isothermal."""
-    gas, g = 287.05287, 9.80665
-    low = min(height, 11000.0)
-    top = base - 0.0065 * low
-    p = p_0 * (top / base) ** (g / (gas * 0.0065))
-    return float(p * math.exp(-g * (height - low) / (gas * top)))
+    """Pressure of a dry column, in hPa, layer by layer."""
+    p, t = p_0, base
+    tops = [1000.0 * b for b, _ in LAYERS[1:]] + [math.inf]
+    for (bottom, rate), top in zip(LAYERS, tops, strict=True):
+        thick = min(height, top) - 1000.0 * bottom
+        if thick <= 0:
+            break
+        after = t + rate / 1000 * thick
+        mean = t if rate == 0 else (after - t) / math.log(after / t)
+        p *= math.exp(-9.80665 * thick / (287.05287 * mean))
+        t = after
+    return p
 
 
 def value(key: str, unit: str, **inputs: Any) -> float:
     return float(CATALOG.formulations[key].evaluate(**inputs).to(unit).magnitude)
 
 
-@pytest.mark.parametrize("height", [0.0, 500.0, 3000.0, 9000.0, 15000.0])
+@pytest.mark.parametrize(
+    "height",
+    [0.0, 500.0, 3000.0, 9000.0, 15000.0, 25000.0, 40000.0, 49000.0, 60000.0, 80000.0],
+)
 def test_rounded_solutions(height: float) -> None:
     p = column(height)
-    assert value("iso2533_pressure", "hPa", H_p=Q_(height, "m")) == pytest.approx(
-        p, rel=1e-4
-    )
     assert value(
         "itu_r_p835_pressure", "hPa", H=Q_(height / 1000, "km")
     ) == pytest.approx(p, rel=2e-4)
+    if height > 47000:  # beyond the layers of ISO 2533
+        return
+    assert value("iso2533_pressure", "hPa", H_p=Q_(height, "m")) == pytest.approx(
+        p, rel=1e-4
+    )
     assert value("iso2533_pressure_altitude", "m", p=Q_(p, "hPa")) == pytest.approx(
         height, abs=2.0
     )
@@ -685,6 +747,27 @@ def test_mean_temperature_of_the_fictitious_column() -> None:
             e_s=Q_(0.0, "hPa"),
         )
         assert found / 900.0 == pytest.approx(exact, rel=1e-4)
+
+
+@pytest.mark.parametrize("e_s", [10.0, 30.0])
+def test_humidity_of_the_fictitious_column(e_s: float) -> None:
+    """Against the column integrated with a constant mixing ratio."""
+    p_s, t_s, steps = 900.0, 281.65, 2000
+    ratio = 0.622 * e_s / (p_s - e_s)
+    virtual = (1 + ratio / 0.622) / (1 + ratio)
+    z = (np.arange(steps) + 0.5) * 1000.0 / steps
+    weight = np.sum(1000.0 / steps / ((t_s + 0.0065 * z) * virtual))
+    exact = p_s * math.exp(9.80665 / 287.05 * weight)
+    for key in ("wmo_sea_level_pressure", "wmo_sea_level_pressure_log10"):
+        found = value(
+            key,
+            "hPa",
+            p_s=Q_(p_s, "hPa"),
+            H_p=Q_(1000.0, "m"),
+            T_s=Q_(t_s, "K"),
+            e_s=Q_(e_s, "hPa"),
+        )
+        assert found == pytest.approx(exact, rel=1e-4)
 
 
 def test_depth_integrates_the_density_of_the_standard_ocean() -> None:
@@ -925,8 +1008,12 @@ EQUATION = '"q == -k * derivative(T, x)"'
         (EQUATION, '"q == -k * derivative(x**2, x)"', "has a value"),
         (EQUATION, '"q == -k / derivative(T, x)"', "not dimensionally homogeneous"),
         (EQUATION, '"q + k == -k * derivative(T, x)"', "not dimensionally"),
-        (EQUATION, '"q == -k * derivative(T + x, x)"', "only inside a derivative"),
-        (EQUATION, '"q*T == -k * T * derivative(T, x)"', "only inside a derivative"),
+        (EQUATION, '"q == -k * derivative(T + x, x)"', "only alone, as the function"),
+        (EQUATION, '"q*T == -k * T * derivative(T, x)"', "only alone, as the function"),
+        (EQUATION, '"q == -k * derivative(*T, x)"', "takes two arguments"),
+        (EQUATION, f'"q == {"-" * 1500}k * derivative(T, x)"', "general_equations.fourier"),
+        ('"src", equation = "1" }', '"src", equation = 1 }', "equation: expected a text"),
+        ('"src", equation = "1" }', '"src", notation = 3 }', "expected a notation key"),
         (EQUATION, '"q*0 == derivative(T, x)"', "declared but not used: k"),
         (EQUATION, '"q == -k * derivative(T, x) == k"', "one =="),
         ('identifier = "k", kind = "ThermalConductivity", d', 'identifier = "derivative", kind = "ThermalConductivity", d', "reserved name"),
@@ -951,6 +1038,19 @@ def test_invalid_equations_are_refused(old: str, new: str, message: str) -> None
         load_catalog([VALID.replace(old, new)])
 
 
+def test_a_cycle_names_its_members_only() -> None:
+    case = 'special_case_of = [{ equation = "%s", exact = true, conditions = "No." }]'
+    cycle = VALID.replace(
+        'citations = [{ reference = "src", equation = "1" }]',
+        case % "special" + '\ncitations = [{ reference = "src", equation = "1" }]',
+    )
+    start = VALID.index("[general_equations.special]")
+    third = VALID[start : VALID.index("[formulations.f]")]
+    third = third.replace("equations.special", "equations.further")
+    with pytest.raises(CatalogError, match="form a cycle: fourier, special$"):
+        load_catalog([cycle + third])
+
+
 def test_an_assumption_names_a_known_equation() -> None:
     named = """
 [assumptions.a]
@@ -962,6 +1062,15 @@ equation = "fourier"
 """
     loaded = load_catalog([VALID + named])
     assert loaded.assumptions["a"].equation == "fourier"
+    # An assumption that states a case of an equation supposes the equation.
+    formula = VALID.replace(
+        'citations = [{ reference = "src", equation = "3" }]',
+        'citations = [{ reference = "src", equation = "3" }]\n'
+        'assumptions = [{ names = ["a"], status = "deduced" }]',
+    )
+    loaded = load_catalog([formula + named.replace('"fourier"', '"special"')])
+    for key in ("fourier", "special"):
+        assert [f.key for f in loaded.formulations_supposing(key)] == ["f"]
     with pytest.raises(CatalogError, match=r"assumptions.a.equation: unknown general"):
         load_catalog([VALID + named.replace('"fourier"', '"none"')])
 

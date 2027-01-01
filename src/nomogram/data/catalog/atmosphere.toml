@@ -273,7 +273,7 @@ keywords = ["neutral conditions", "logarithmic profile", "law of the wall"]
 [assumptions.hydrostatic]
 label = "Hydrostatic equilibrium"
 category = "approximation"
-definition = "The vertical gradient of the pressure balances the weight of the air, without any vertical acceleration."
+definition = "The vertical gradient of the pressure balances the weight of the fluid, air or water, without any vertical acceleration."
 equation = "hydrostatic"
 sources = [{ reference = "ussa1976", section = "p. 6, equation 4" }]
 keywords = ["hydrostatic balance", "hydrostatic equation"]
@@ -981,7 +981,7 @@ keywords = ["sea level pressure", "reduction", "station pressure"]
 assumptions = [
   { text = "The fictitious column is an ideal gas in hydrostatic equilibrium.", names = ["ideal_gas", "hydrostatic"], status = "deduced" },
 ]
-special_case_of = [{ equation = "hydrostatic", exact = false, conditions = "an ideal gas, the mean virtual temperature of the layer being that of its middle" }]
+special_case_of = [{ equation = "hydrostatic", exact = false, conditions = "an ideal gas, the mean virtual temperature of the layer being that of its middle, with an assumed gradient of 0.0065 K/gpm and a fitted term for the humidity" }]
 
 [[formulations.wmo_sea_level_pressure.citations]]
 reference = "wmo2024"
@@ -1007,7 +1007,7 @@ keywords = ["sea level pressure", "reduction", "station pressure"]
 assumptions = [
   { text = "The fictitious column is an ideal gas in hydrostatic equilibrium.", names = ["ideal_gas", "hydrostatic"], status = "deduced" },
 ]
-special_case_of = [{ equation = "hydrostatic", exact = false, conditions = "an ideal gas, the mean virtual temperature of the layer being that of its middle" }]
+special_case_of = [{ equation = "hydrostatic", exact = false, conditions = "an ideal gas, the mean virtual temperature of the layer being that of its middle, with an assumed gradient of 0.0065 K/gpm and a fitted term for the humidity, the coefficient K_p being rounded" }]
 
 [[formulations.wmo_sea_level_pressure_log10.citations]]
 reference = "wmo2024"

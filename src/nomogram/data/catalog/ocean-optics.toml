@@ -160,7 +160,7 @@ inputs = [
   { identifier = "xi_1", kind = "LightPenetrationDepth", unit = "M", description = "Penetration depth of the rest" },
 ]
 keywords = ["solar penetration", "shortwave", "Jerlov water type", "ocean model", "warm layer"]
-special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "two bands of the solar spectrum, each with its own constant coefficient" }]
+special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "two bands of the solar spectrum, each with its own constant coefficient, the diffuse light treated as a beam" }]
 
 [[formulations.paulson_simpson1977_solar_fraction.domains]]
 bounds = { z = [0, inf], xi_0 = [0, inf], xi_1 = [0, inf] }
@@ -189,7 +189,7 @@ inputs = [
 ]
 coefficients = { a_1 = 0.28, b_1 = 71.5, a_2 = 0.27, b_2 = 2.8, a_3 = 0.45, b_3 = 0.06 }
 keywords = ["solar penetration", "shortwave", "warm layer", "IFS"]
-special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "three bands of the solar spectrum, each with its own constant coefficient" }]
+special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "three bands of the solar spectrum, each with its own constant coefficient, the diffuse light treated as a beam" }]
 
 [[formulations.ecmwf_ifs_solar_fraction_in_sea.domains]]
 bounds = { z = [0, inf] }
@@ -256,7 +256,7 @@ inputs = [
   { identifier = "z", kind = "Depth", unit = "M", description = "Depth, positive downward" },
 ]
 keywords = ["Beer-Lambert", "PAR", "benthic irradiance"]
-special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "an attenuation coefficient constant with depth, the diffuse light treated as a beam" }]
+special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "an attenuation coefficient constant with depth, the diffuse light treated as a beam, one wavelength, or a coefficient that does not vary over the band" }]
 
 [[formulations.exponential_light_fraction_at_depth.domains]]
 bounds = { z = [0, inf] }
@@ -280,7 +280,7 @@ inputs = [
 ]
 coefficients = { f = 0.01 }
 keywords = ["euphotic zone", "PAR", "phytoplankton"]
-special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "an attenuation coefficient constant with depth, the diffuse light treated as a beam" }]
+special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "an attenuation coefficient constant with depth, the diffuse light treated as a beam, one wavelength, or a coefficient that does not vary over the band" }]
 
 [[formulations.euphotic_depth_from_attenuation.domains]]
 bounds = { K_PAR = [0, inf] }

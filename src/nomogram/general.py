@@ -123,12 +123,17 @@ def _members(source: str, names: Iterable[str]) -> tuple[Any, Any]:
     if reserved:
         msg = f"invalid or reserved name: {reserved[0]!r}"
         raise ExpressionError(msg)
-    members = _split_equation(source)
-    if members is None:
+    try:
+        members = _split_equation(source)
+        read = None if members is None else [_read(m, known) for m in members]
+    except RecursionError:
+        msg = "an equation nested too deep to be read"
+        raise ExpressionError(msg) from None
+    if read is None:
         msg = "expected an equation, left == right, "
         msg += f"in valid syntax and at most {MAX_SOURCE_LENGTH} characters"
         raise ExpressionError(msg)
-    left, right = (_read(m, known) for m in members)
+    left, right = read
     if not (left.atoms(_Differential) or right.atoms(_Differential)):
         msg = (
             f"an equation without {' or '.join(f'{n}()' for n in _NODES)} is a "
@@ -148,7 +153,8 @@ def _read(source: str, names: frozenset[str]) -> Any:
                 self.generic_visit(node)
                 return node
             operator = node.func.id
-            if node.keywords or len(node.args) != 2:
+            starred = any(isinstance(a, ast.Starred) for a in node.args)
+            if node.keywords or starred or len(node.args) != 2:
                 msg = f"{operator}() takes two arguments, a function and a variable"
                 raise ExpressionError(msg)
             function, variable = node.args
@@ -229,7 +235,8 @@ def _check_dimensions(
             if kind is not None and kind.scale_type is not ScaleType.RATIO:
                 msg = (
                     f"{symbol.name}: {kind.name} is on {kind.scale_type.value} scale, "
-                    "which a general equation takes only inside a derivative"
+                    "which a general equation takes only alone, as the function or "
+                    "the variable of a derivative"
                 )
                 raise ExpressionError(msg)
 

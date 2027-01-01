@@ -161,8 +161,9 @@ c.search(general_equation="radiative_transfer") - c.search(
 c.search(assumption="hydrostatic")
 ```
 
-`c.special_cases_of(key)` and `c.formulations_supposing(key)` give the same
-two sets of formulations. A selection's `formulations` never holds a
+`c.special_cases_of(key)` gives the first set. `c.formulations_supposing(key)`
+gives the formulations whose assumptions carry the name; the search also
+finds those whose text alone says it. A selection's `formulations` never holds a
 general equation, which has no value
 ([catalog.md](catalog.md#general-equations)).
 

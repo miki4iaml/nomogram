@@ -307,16 +307,23 @@ class Catalog:
 
         Those one of whose named assumptions states the equation, whether
         or not they come from it: a formula may hold in hydrostatic
-        equilibrium without integrating it.
+        equilibrium without integrating it. An assumption that states a
+        special case of the equation counts too.
         """
         self._known_equation(equation)
+        states = {
+            key
+            for key, e in self.general_equations.items()
+            if equation in (key, *(g.key for g in e.generalizations))
+        }
         return tuple(
             f
             for f in self.formulations.values()
             if any(
-                equation in (n.equation for n in (named, *named.implied))
+                n.equation in states
                 for a in f.assumptions
                 for named in a.names
+                for n in (named, *named.implied)
             )
         )
 
@@ -1481,6 +1488,12 @@ class _Builder:
                 if not set(sources(table)) & set(pending)
             ]
             if not ready:
+                # Without those that only come from the cycle.
+                while unused := set(pending) - {
+                    s for table in pending.values() for s in sources(table)
+                }:
+                    for key in unused:
+                        del pending[key]
                 msg = (
                     "general_equations: special cases form a cycle: "
                     f"{', '.join(sorted(pending))}"
@@ -2397,7 +2410,11 @@ class _Builder:
                 ),
             )
             reference = self.reference(f"{w}.reference", f["reference"])
-            equation = None if f["equation"] is None else str(f["equation"])
+            for name in ("equation", "note"):
+                if f[name] is not None and not isinstance(f[name], str):
+                    msg = f"{w}.{name}: expected a text"
+                    raise CatalogError(msg)
+            equation = f["equation"]
             if (reference, equation) in seen:
                 msg = f"{w}: {reference} cited twice for the same equation"
                 raise CatalogError(msg)
@@ -2536,6 +2553,9 @@ class _Builder:
                 msg = f"{where}: unknown notation {value!r}"
                 raise CatalogError(msg)
             return self.notations[value]
+        if not isinstance(value, dict):
+            msg = f"{where}: expected a notation key or a table of symbols"
+            raise CatalogError(msg)
         unknown = sorted(set(value) - names)
         if unknown:
             msg = f"{where}: not identifiers of the formulation: {', '.join(unknown)}"

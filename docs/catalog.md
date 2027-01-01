@@ -940,7 +940,8 @@ special_case_of = [
 - `variables` have a quantity kind and no unit. Both members, and every
   sum, must have one dimension, checked from the kinds when the catalog is
   loaded. A quantity on an interval scale, such as an altitude or a Celsius
-  temperature, may stand only inside a derivative.
+  temperature, may stand only alone, as the function or the variable of a
+  derivative.
 - `citations` take `reference`, `equation`, `notation`, `note` and
   `assumptions`; an equation that gives no value has no domain nor
   accuracy. One source at least, read.
@@ -959,8 +960,9 @@ for each equation it comes from:
 
 **Every link has its computation in the tests**
 (`tests/test_general_equations.py`): the formula is put back into the
-equation, with the derivatives SymPy gives, or compared with the exact
-solution when the link is approximate. A general equation enters when three
+equation, with the derivatives SymPy gives. For an approximate link, this
+check covers what the formula keeps, and another one measures what it leaves
+out, against the exact solution. A general equation enters when three
 formulas of the catalog come from it, in the lowest family that all of them
 load. A formulation made of others does not inherit the links of its parts.
 

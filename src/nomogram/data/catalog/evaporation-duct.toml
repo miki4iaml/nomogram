@@ -1012,7 +1012,7 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["temperature scale", "bulk method", "Monin-Obukhov", "Frederickson", "NPS"]
-special_case_of = [{ equation = "surface_layer_temperature_gradient", exact = false, conditions = "a scale constant with height, the temperature taking the place of the potential temperature, the profile function being left out at the roughness length, far below the Obukhov length" }]
+special_case_of = [{ equation = "surface_layer_temperature_gradient", exact = false, conditions = "a scale constant with height and the temperature of the surface at the roughness length for heat, the temperature taking the place of the potential temperature, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.frederickson1994_temperature_scale.citations]]
 reference = "frederickson1994_nps"
