@@ -1105,6 +1105,80 @@ def test_sounding_guide_gives_the_values_it_states(
     assert capsys.readouterr().out.count("\n") == len(found)
 
 
+def test_the_cin_stops_at_the_free_convection(column: Any) -> None:
+    p = np.array([1000.0, 900.0, 800.0, 500.0, 200.0, 100.0])
+    layers = np.array([5.0, -40.0, 300.0, 900.0, -5000.0])
+    assert column.sorted_by_sign(p, layers, 850.0) == (1200.0, -40.0)
+    # No buoyant layer above the condensation level: no free convection.
+    cape, cin = column.sorted_by_sign(p, -np.abs(layers), 850.0)
+    assert cape == 0
+    assert np.isnan(cin)
+
+
+DIAGRAMS = ROOT / "docs" / "examples" / "thermodynamic_diagrams.py"
+DIAGRAMS_GUIDE = ROOT / "docs" / "thermodynamic-diagrams.md"
+
+
+@pytest.fixture(scope="module")
+def diagrams() -> Any:
+    pytest.importorskip("matplotlib")
+    spec = importlib.util.spec_from_file_location("thermodynamic_diagrams", DIAGRAMS)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_diagrams_guide_gives_the_values_it_states(
+    diagrams: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = code_lines(DIAGRAMS.read_text(encoding="utf-8"))
+    for block in python_blocks(DIAGRAMS_GUIDE):
+        for line in code_lines(block):
+            assert any(line in candidate for candidate in script), line
+    text = DIAGRAMS_GUIDE.read_text(encoding="utf-8")
+    found = diagrams.compute()
+    for name, ratios in found["areas"].items():
+        row = next(r for r in text.splitlines() if r.startswith(f"| {name[:8]}"))
+        assert row.endswith("| {:.2f}, {:.2f}, {:.2f}, {:.2f} |".format(*ratios))
+    here, model = found["sounding"], found["model"]
+    for label, key, digits in (
+        ("Condensation level, hPa", "lcl", 0),
+        ("Free convection, hPa", "lfc", 0),
+        ("Equilibrium level, hPa", "el", 0),
+        ("CAPE, J/kg", "cape", 0),
+        ("CIN, J/kg", "cin", 0),
+        ("Precipitable water, kg/m²", "water", 1),
+    ):
+        row = f"| {label} | {here[key]:.{digits}f} | {model[key]:.{digits}f} |"
+        assert row in text
+    assert here["profile"][0].size == 53
+    assert model["profile"][0].size == 23
+    sounded, modelled = found["march"].values()
+    for steps, label in ((16, "16 steps between two levels"), (4, "4 steps")):
+        row = f"| Lapse rate, {label} | {sounded[steps]:.0f} | {modelled[steps]:.0f} |"
+        assert row in text
+    assert f"| Lapse rate, 1 step | {sounded[1]:.0f} | {modelled[1]:.0f} |" in text
+    assert round(100 * (sounded[1] / here["cape"] - 1)) == 9
+    assert round(100 * (modelled[1] / model["cape"] - 1)) == 16
+    assert modelled[16] / model["cape"] == pytest.approx(1.014, abs=5e-4)
+    # MetPy 1.7.1: surface_based_cape_cin, el and precipitable_water.
+    for ours, cape, top, water in (
+        (here, 2666.6, 190.0, 41.39),
+        (model, 2802.9, 190.3, 39.23),
+    ):
+        assert ours["cape"] == pytest.approx(cape, rel=0.015)
+        assert ours["el"] == pytest.approx(top, abs=1)
+        assert ours["water"] == pytest.approx(water, rel=0.01)
+    # IGRA 2.2 publishes the pressure of the condensation level: 852.75 hPa.
+    assert here["lcl"] == pytest.approx(852.75, abs=0.3)
+    monkeypatch.setattr(diagrams, "compute", lambda: found)
+    diagrams.main(str(tmp_path))
+    for figure in ("thermodynamic-diagrams.png", "thermodynamic-diagrams-model.png"):
+        assert (tmp_path / figure).read_bytes().startswith(b"\x89PNG")
+
+
 DUCTS = ROOT / "docs" / "examples" / "sound_ducts.py"
 DUCTS_GUIDE = ROOT / "docs" / "sound-ducts.md"
 

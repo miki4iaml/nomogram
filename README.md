@@ -149,6 +149,7 @@ references. The guides:
 | [A clear day of a radiation station](docs/radiation-day.md) | the Sun, the sky and the balance computed, against measurements |
 | [Contrails](docs/contrails.md) | when an aircraft's exhaust saturates the air: Schumann's thresholds, Appleman's criterion of 1953 |
 | [From a sounding to a column](docs/sounding-column.md) | the water, CAPE and CIN of a sounding, summed over its layers |
+| [Thermodynamic diagrams](docs/thermodynamic-diagrams.md) | one sounding on an emagram, a skewed emagram, a tephigram and a Stüve diagram, against a model |
 | [Sound ducts of the sea](docs/sound-ducts.md) | from a measured profile to what traps the sound: cutoff, rays, convergence zone |
 | [A rain of ten years](docs/extreme-rainfall.md) | intensity, duration and return period by the relations of several countries |
 | [The variables of the ECMWF](docs/ecmwf-variables.md) | which quantity a variable of ERA5 is, its sign, its duration |

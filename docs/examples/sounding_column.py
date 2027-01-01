@@ -88,6 +88,21 @@ def energies(p: Any, up: Any, around: Any) -> Any:
     )
 
 
+def sorted_by_sign(p: Any, layers: Any, p_lcl: float) -> tuple[float, float]:
+    """CAPE and CIN: the layers on both sides of the free convection.
+
+    The free convection begins with the first buoyant layer that reaches above
+    the condensation level. Above the equilibrium level, the parcel is heavier
+    again: these layers belong to neither sum. Without free convection, the
+    CAPE is 0 and the CIN, which has no upper limit, is NaN.
+    """
+    free = np.flatnonzero((layers > 0) & (p[1:] < p_lcl))
+    if free.size == 0:
+        return 0.0, float("nan")
+    below, above = layers[: free[0]], layers[free[0] :]
+    return float(above[above > 0].sum()), float(below[below < 0].sum())
+
+
 def water(p: Any, r: Any) -> float:
     """Precipitable water of the column, in kg/m2."""
     q = value("specific_humidity_from_mixing_ratio", "", r=Q_(r, ""))
@@ -106,12 +121,12 @@ def column(p: Any, t: Any, t_d: Any, *, cutting: bool = True) -> dict[str, float
     r = mixing_ratio(t_d, p)
     risen, r_parcel, p_lcl = parcel(t[0], t_d[0], p[0], p)
     profile = (p, virtual(risen, r_parcel), virtual(t, r))
-    layers = energies(*(cut(*profile) if cutting else profile))
-    cape = float(layers[layers > 0].sum())
+    levels = cut(*profile) if cutting else profile
+    cape, cin = sorted_by_sign(levels[0], energies(*levels), p_lcl)
     return {
         "p_lcl": p_lcl,
         "cape": cape,
-        "cin": float(layers[layers < 0].sum()),
+        "cin": cin,
         "water": water(p, r),
         "w_max": float(value("maximum_updraught_speed", "m/s", E=Q_(cape, "J/kg"))),
     }
@@ -138,9 +153,9 @@ def cape_from_theta_e(p: Any, t: Any, t_d: Any) -> float:
         p=Q_(p, "hPa"),
     )
     t_v = virtual(t, r)
-    layers = energies(*cut(p, t_v * up / around, t_v))
-    above = np.cumsum(layers < 0) >= np.sum(layers < 0)
-    return float(layers[above & (layers > 0)].sum())
+    levels = cut(p, t_v * up / around, t_v)
+    p_lcl = parcel(t[0], t_d[0], p[0], p)[2]
+    return sorted_by_sign(levels[0], energies(*levels), p_lcl)[0]
 
 
 def sampled(p: Any, levels: Any, y: Any) -> Any:

@@ -152,6 +152,7 @@ Chaque formulation garde ses unités, son domaine de validité, son
 | [A clear day of a radiation station](docs/radiation-day.md) | le Soleil, le ciel et le bilan calculés, face aux mesures |
 | [Contrails](docs/contrails.md) | quand l'échappement d'un avion sature l'air : les seuils de Schumann, le critère d'Appleman de 1953 |
 | [From a sounding to a column](docs/sounding-column.md) | l'eau, la CAPE et la CIN d'un radiosondage, sommées sur ses couches |
+| [Thermodynamic diagrams](docs/thermodynamic-diagrams.md) | un radiosondage sur l'émagramme, l'émagramme oblique, le téphigramme et le Stüve, face à un modèle |
 | [Sound ducts of the sea](docs/sound-ducts.md) | d'un profil mesuré à ce qui piège le son : coupure, rayons, zone de convergence |
 | [A rain of ten years](docs/extreme-rainfall.md) | intensité, durée et période de retour, par les relations de plusieurs pays |
 | [The variables of the ECMWF](docs/ecmwf-variables.md) | quelle grandeur est une variable d'ERA5, son signe, sa durée |
