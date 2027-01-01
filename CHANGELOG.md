@@ -249,6 +249,12 @@ and this project adheres to
   of a gauging station. A system gives the velocity in a pipe or a channel from
   its slope. Two named assumptions, `steady_uniform_flow` and
   `rectangular_channel`.
+- Family `groundwater`: the flow through an aquifer (Darcy), its transmissivity
+  and storage coefficient, the hydraulic conductivity from the permeability or
+  from the grains (Kozeny and Carman), and the wells: pumping tests at steady
+  state (Dupuit and Thiem, with the correction of Jacob), the drawdown in time (Theis, Cooper and Jacob), the
+  well function (Kumbhakar and Singh 2024). Two named assumptions,
+  `uniform_aquifer` and `fully_penetrating_well`.
 - The return period of the annual maximum and the one that counts every
   event are two kinds, with the relations of Chow (1953) between them.
   Neither is the duration of the rain.

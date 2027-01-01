@@ -342,11 +342,11 @@ specialization_of = "Length"
 bounds = { low = 0, high = inf, unit = "M", criterion = "A length." }
 description = "Length of the porous plug through which a reservoir empties, along the flow."
 
-[kinds.SoilTransmissivity]
-label = "Transmissivity of a Soil or of an Aquifer"
+[kinds.Transmissivity]
+label = "Transmissivity of an Aquifer or of a Soil"
 specialization_of = "AreaPerTime"
 bounds = { low = 0, high = inf, unit = "M2-PER-SEC", criterion = "A conductivity times a thickness." }
-description = "Hydraulic conductivity summed over the saturated thickness."
+description = "Hydraulic conductivity summed over the saturated thickness: discharge per width of ground over the hydraulic gradient. Not the transmissivity of the air for light."
 
 [kinds.GroundwaterRechargeRate]
 label = "Groundwater Recharge Rate"
@@ -1413,7 +1413,7 @@ fixed_units = true
 output = { identifier = "D_m", kind = "CatchmentMeanStorageDeficit", unit = "M", description = "Mean storage deficit" }
 inputs = [
   { identifier = "m", kind = "TransmissivityDecayDeficit", unit = "M", description = "Deficit that divides the transmissivity by e" },
-  { identifier = "T_0", kind = "SoilTransmissivity", unit = "M2-PER-SEC", description = "Transmissivity of the saturated soil" },
+  { identifier = "T_0", kind = "Transmissivity", unit = "M2-PER-SEC", description = "Transmissivity of the saturated soil" },
   { identifier = "r", kind = "GroundwaterRechargeRate", unit = "M-PER-SEC", description = "Recharge, or baseflow over the area of the catchment" },
   { identifier = "lam_m", kind = "CatchmentMeanTopographicIndex", unit = "UNITLESS", description = "Mean topographic index" },
 ]
