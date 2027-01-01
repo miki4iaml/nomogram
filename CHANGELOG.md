@@ -272,6 +272,9 @@ and this project adheres to
 - Family `wind-sea`: the spectra of Pierson and Moskowitz (1964) and of
   JONSWAP, the growth of the waves with the fetch and the duration of the
   wind, the energy flux of a sea and the height above which a wave breaks.
+- Family `hydrography`: the reduction of a sounding to the datum, and the
+  uncertainties of depths and positions, those of a survey and those the
+  standard S-44 of the IHO accepts.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - Family `snow`: the snow in the precipitation of a month, the probability
