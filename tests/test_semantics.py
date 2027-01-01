@@ -315,8 +315,9 @@ def test_links_of_qudt_to_the_si_and_to_wikidata() -> None:
     # thrust of the criterion of contrail formation; then those of the
     # black body (the hertz, its frequency...) and of the light of the Moon
     # (the lux, the steradian...), of the mass concentration, and of the
-    # power (the watt...), and of the angular velocity of the tides.
-    assert sum(m.target.startswith(si) for m in links) == 48
+    # power (the watt...), of the angular velocity of the tides, and of the
+    # acceleration.
+    assert sum(m.target.startswith(si) for m in links) == 49
     # The per mille's own item since QUDT 3.5.4, no longer the percent's.
     assert [m.target for m in CATALOG.units["PERMILLE"].matches] == [
         "http://www.wikidata.org/entity/Q181011"
