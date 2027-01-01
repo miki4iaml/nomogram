@@ -693,6 +693,7 @@ def test_the_flux_kinds_are_linked_to_cf() -> None:
     assert sensible == {
         "ecmwf_ifs_sensible_heat_flux",
         "large_yeager2004_sensible_heat_flux",
+        "coare36_sensible_heat_flux",
     }
 
 

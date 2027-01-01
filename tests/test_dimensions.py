@@ -59,6 +59,8 @@ NEEDED = {
     # The same for a temperature and a mass per area.
     ("dilley_obrien1998_clear_sky", "T_0"),
     ("dilley_obrien1998_clear_sky", "w_0"),
+    # The ratio of the molar masses, a pure number, divided by it.
+    ("coare36_surface_humidity_of_cool_skin", "R_a"),
     # Three numbers of a homogeneous quotient.
     ("pickering2002_air_mass", "b"),
     # Temperatures appear in ratios only: one must be declared.

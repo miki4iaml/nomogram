@@ -32,8 +32,8 @@ the Obukhov length COARE gives runs from -326 m to -4.5 m, for winds of
 2.3 to 12.4 m/s.
 
 The skin temperature and the humidity at the sea surface are the ones
-COARE computes, with its warm layer and its cool skin, which the catalog
-does not hold.
+COARE computes, with its warm layer and its cool skin: they are inputs
+here.
 
 ## The surface layer, a system of equations
 

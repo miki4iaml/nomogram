@@ -67,6 +67,7 @@ quantity marked "downward" is positive downward, in the file and in nomogram.
 | 27 | `cvl` | part of the grid box under low vegetation | `(0 - 1)` | fixed | none | `VegetationAreaFraction` |
 | 28 | `cvh` | part of the grid box under high vegetation | `(0 - 1)` | fixed | none | `VegetationAreaFraction` |
 | 34 | `sst` | temperature of the sea surface | `K` | instant | none | `ThermodynamicTemperature` |
+| 235 | `skt` | temperature of the skin of the surface | `K` | instant | none | `ThermodynamicTemperature` |
 | 31 | `ci` | sea ice area fraction | `(0 - 1)` | instant | none | `SeaIceAreaFraction` |
 | 148 | `chnk` | Charnock coefficient | `Numeric` | instant | none | `CharnockCoefficient` |
 | 140229 | `swh` | significant height, wind sea and swell | `m` | instant | none | `SpectralSignificantWaveHeight` |
@@ -105,6 +106,10 @@ solar = Q_(3.6e6, "J/m**2") / Q_(1, "hour")  # ssrd of an hour: 1000 W/m2
   of the waves, H1/3, about 5 % lower.
 - `mwp` is a mean period: a formula that takes the period at the peak, `pp1d`,
   does not take it.
+- Over the sea, `skt` is a `SeaSurfaceSkinTemperature`: the scheme of the IFS
+  counts the cooling of the skin, which is not to be subtracted again; Kang et
+  al. (2024, p. 8562) find little of it in ERA5. In ERA5, `sst` is the
+  temperature of the water below the layer the sun warms.
 - The names `stl1` and `sst` hold temperatures of the soil and of the water,
   not the radiative temperature of the land (`LandSurfaceTemperature`).
 

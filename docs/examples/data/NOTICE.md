@@ -31,6 +31,18 @@ dominant waves, m/s) and `sigH` (significant wave height, m). Changes: the
 rows and columns were selected, the values rounded to ten significant
 digits, and `T_skin` added in the same way.
 
+`coare36_cool_skin_test.csv` holds ten rows of the same data, with the
+outputs without waves, less `tsnk`, `Qs`, `zo` and `gust`, and those of
+the cool skin. Further inputs: `lw_dn`
+(downwelling longwave flux, W/m²) and `Ss` (salinity); further outputs:
+`hsb`, `hlb` (sensible and latent heat fluxes, W/m², positive upward),
+`lw_net`, `sw_net` (net longwave and shortwave fluxes, W/m², positive
+downward), `Le` (latent heat of vaporization, J/kg), `rhoa` (density of the
+air, kg/m³), `dT_skinx` (cooling of the skin, K) and `dz_skin` (its
+thickness, m). Changes: the rows and columns were selected, the values
+rounded to ten significant digits, and `T_sub` added, the temperature below
+the skin, `tsg + dT_warm_to_skin` (°C).
+
 ```text
 MIT License
 
