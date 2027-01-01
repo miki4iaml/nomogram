@@ -153,6 +153,14 @@ and this project adheres to
   the intensity of ships' lights (33 CFR 84.14); the attenuation of optical
   links by fog, haze and rain (ITU-R P.1814-1). The units cd and nautical
   mile.
+- Family `visibility`, continued: the visibility factor of a grey object
+  against the sky and of a mark on the ground, its apparent contrast, and
+  the errors of the visual ranges that a transmissometer gives (Douglas and
+  Booker 1977); the effective intensity of a flashing light (Blondel and
+  Rey); the attenuation of optical links by wet and dry snow (ITU-R
+  F.2106-1); the extinction by haze from its particles (IMPROVE, original
+  equation) and the deciview index (40 CFR 51.301). The units Mm-1, m2/g
+  and m3/kg, and the QUDT kind of the specific volume.
 - The units and the QUDT kinds of hydrology: the year (365.25 days), the
   depths of water per day, year or hour, areas and discharges, the
   L/(s ha) of the drainage of rain, the tonne per hectare; links to the CF

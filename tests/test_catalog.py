@@ -572,6 +572,17 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
         # Products of factors: one pure number must be said to be one.
         ("priestley_taylor1972_potential_evapotranspiration", "alpha_PT"): "stated",
         ("makkink_potential_evapotranspiration", "c_1"): "stated",
+        # The haze: extinctions per mass, and the one of the clear air.
+        ("improve_extinction_original", "a_AS"): "stated",
+        ("improve_extinction_original", "a_AN"): "stated",
+        ("improve_extinction_original", "a_OM"): "stated",
+        ("improve_extinction_original", "a_EC"): "stated",
+        ("improve_extinction_original", "a_FS"): "stated",
+        ("improve_extinction_original", "a_CM"): "stated",
+        ("improve_extinction_original", "b_Ray"): "stated",
+        ("us_cfr_deciview_index", "b_0"): "stated",
+        # Seconds, which the source does not write.
+        ("blondel1911_effective_intensity", "a"): "added",
         # The density of the water, a number of the source.
         ("snow_water_equivalent", "rho_w"): "stated",
         # One number of a ratio says the unit of the others.

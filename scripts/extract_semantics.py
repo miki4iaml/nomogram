@@ -389,6 +389,18 @@ KINDS: dict[str, KindSpec] = {
             _NEVER_NEGATIVE.format(what="mass per volume"),
         ),
     ),
+    # The reciprocal of the density, which the hydrostatic and the
+    # Clausius-Clapeyron equations are written with.
+    "SpecificVolume": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "M3-PER-KiloGM",
+            _NEVER_NEGATIVE.format(what="volume per mass"),
+        ),
+    ),
     # The mass of a constituent per volume of the mixture, under which QUDT
     # puts the one of water vapour: the water content of a cloud. It takes
     # g/m3 and ug/m3 from Density, which it specializes.
@@ -1217,6 +1229,17 @@ LOCAL_UNITS: dict[str, LocalUnit] = {
         pint="1/hPa",
         kinds=("InversePressure",),
     ),
+    # The extinction of light by haze, whose regulations and algorithms are
+    # written for it (40 CFR 51.301). QUDT 3.5.5 has PER-M and PER-KiloM.
+    "PER-MegaM": LocalUnit(
+        label="Reciprocal Megametre",
+        symbol="Mm⁻¹",
+        dimension_vector="A0E0L-1I0M0H0T0D0",
+        multiplier=1e-6,
+        ucum="Mm-1",
+        pint="1/Mm",
+        kinds=("InverseLength", "AttenuationCoefficient"),
+    ),
     # The power of waves per metre of crest (WMO-No. 702, 1998, p. 13: J in
     # kW/m). QUDT 3.5.5 has W-PER-M.
     "KiloW-PER-M": LocalUnit(
@@ -1339,6 +1362,8 @@ UNITS: dict[str, str] = {
     "MegaJ-PER-M2-DAY": "MJ/(m^2*day)",
     # Optics: mass extinction coefficients and phase functions.
     "M2-PER-KiloGM": "m^2/kg",
+    "M2-PER-GM": "m^2/g",
+    "M3-PER-KiloGM": "m^3/kg",
     "PER-SR": "1/sr",
     # The light of the Moon: illuminances and luminances, in the units of
     # Krisciunas and Schaefer (1991) too, and the irradiance of a band.
