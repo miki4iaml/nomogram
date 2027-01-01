@@ -41,6 +41,31 @@ holds for large changes, for an equation solved numerically and for a
 definition by pieces. `found["T"].plus` is a quantity, and
 `found["T"].relative_plus` its ratio to the result.
 
+## The derivative
+
+Without `by`, the answer is the derivative at the values given, the
+*sensitivity coefficient* of the GUM:
+
+```python
+slopes = sensitivity(ha, at=room)
+slopes.derivatives["T"].value
+```
+
+Here 0.504 g/m³ per kelvin, and 0.172 g/m³ per point of relative humidity.
+
+- SymPy derives each formula, and the chain rule goes through compositions,
+  numerical inverses and systems: no step to choose. `exact` is false only for
+  an object nomogram did not build, derived by differences.
+- `wrt` chooses what to derive by: names of inputs and coefficients, or
+  `"all"`. By default, what `by` names, or every input.
+- `relative` is the change of the result, in %, for 1 % of the input: 1 for a
+  proportion. It is `None` where the zero of a scale is arbitrary.
+- With `by`, each effect also has `linear_minus` and `linear_plus`, the
+  derivative times the change. Where the effect is more than 10 % away from it,
+  a remark says so: the derivative alone would mislead.
+- At the junction of two pieces there may be two derivatives, and where two
+  solutions meet, none: the value is NaN, with a remark.
+
 ## The changes are yours
 
 nomogram guesses no change, and ranks nothing without one: the order of the
@@ -138,6 +163,10 @@ change is never reduced in silence.
 | `NOT_CONVERGED` | the solver of a system stopped before the solution |
 | `INFINITE` | the result is infinite, as the Obukhov length of neutral air: its inverse varies smoothly |
 | `SEVERAL_SOLUTIONS` | a numerical inverse has others: the effect may be a jump from one to another |
+| `OTHER_PIECE` | the change crosses into another piece of a definition by pieces |
+| `NOT_LINEAR` | the effect is more than 10 % away from the derivative times the change |
+| `TWO_SLOPES` | two derivatives, one on each side of the junction of two pieces |
+| `NO_DERIVATIVE` | no finite derivative, as where two solutions meet |
 | `SAME_SIDE` | both changes move the result the same way, as on each side of a hump, or of north for a direction |
 
 Inputs and changes may be arrays: each remark then says where it holds, and the

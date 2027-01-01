@@ -318,7 +318,11 @@ HALF = {"RH": Q_(0.5, "")}
 def test_the_two_sides_of_a_hump_are_remarked() -> None:
     by = {"RH": Q_(5, "percent")}
     found = sensitivity(Given(lambda x: 1 - (x - 0.5) ** 2), HALF, by)
-    assert kinds(found["RH"]) == {(RemarkKind.SAME_SIDE, "both")}
+    assert kinds(found["RH"]) == {
+        (RemarkKind.SAME_SIDE, "both"),
+        (RemarkKind.NOT_LINEAR, "minus"),
+        (RemarkKind.NOT_LINEAR, "plus"),
+    }
     assert found.coefficients == found.constants == ()
     # A rounding error has a sign too.
     flat = sensitivity(Given(lambda x: 1 + 1e-15 * (x != 0.5)), HALF, by)
@@ -680,7 +684,9 @@ def test_the_guide_gives_the_values_it_states(
 ) -> None:
     guide = Path(__file__).parents[1] / "docs" / "sensitivity.md"
     text = guide.read_text(encoding="utf-8")
-    first, third, second = re.findall(r"```python\n(.*?)```", text, flags=re.DOTALL)
+    first, slopes, third, second = re.findall(
+        r"```python\n(.*?)```", text, flags=re.DOTALL
+    )
     names: dict[str, Any] = {}
     exec(compile(first, str(guide), "exec"), names)  # noqa: S102
     assert capsys.readouterr().out.startswith("mass_concentration_ideal_gas[")
@@ -691,6 +697,10 @@ def test_the_guide_gives_the_values_it_states(
             f"{grams(e):+.3f}".replace("-", "−") for e in (effect.minus, effect.plus)
         ]
         assert re.search(rf"\| {name} \|.*\| {re.escape(' | '.join(row))} \|", text)
+    exec(compile(slopes, str(guide), "exec"), names)  # noqa: S102
+    by_t, by_rh = (names["slopes"].derivatives[n].value for n in ("T", "RH"))
+    assert f"Here {by_t.to('g/m^3/K').magnitude:.3f} g/m³ per kelvin" in text
+    assert f"{by_rh.to('g/m^3/percent').magnitude:.3f} g/m³ per point" in text
     with pytest.warns(ConvergenceWarning, match="not solved"):
         exec(compile(second, str(guide), "exec"), names)  # noqa: S102
     lower = -names["effect"].minus.to("K").magnitude

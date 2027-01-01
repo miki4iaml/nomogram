@@ -6,7 +6,9 @@
 :func:`sensitivity` takes a formulation, a composition, a numerical inverse
 or a system, the values of its inputs, and by how much each may change. It
 computes the result again with each change, down and up, and gives the
-effects: differences of two results, without any approximation.
+effects: differences of two results, without any approximation. It gives the
+derivatives too: what a very small change does, per unit, which needs no
+change to be chosen.
 
 The changes are the caller's: none is guessed, and without them nothing is
 ranked, since a ranking depends on them. A change is written in one of three
@@ -34,6 +36,7 @@ import numpy as np
 import pint
 
 from nomogram._coefficients import Held, changed, held
+from nomogram._flows import Flow, flows
 from nomogram.comparison import (
     TEMPERATURE_POINTS,
     Composition,
@@ -54,7 +57,9 @@ from nomogram.systems import NOT_CONVERGED, SINGULAR, System
 from nomogram.units import Q_, convert, is_offset_unit
 
 __all__ = [
+    "NOT_LINEAR_BEYOND",
     "Change",
+    "Derivative",
     "Effect",
     "OutputEffects",
     "Remark",
@@ -71,6 +76,10 @@ _LEVELS = frozenset({"decibel", "dBz"})
 #: Below this share of the results, two effects are rounding, and their signs
 #: say nothing.
 _NOISE = 1e-9
+
+#: The share of an effect beyond which it is said far from the derivative
+#: times the change.
+NOT_LINEAR_BEYOND = 0.1
 
 
 @dataclass(frozen=True)
@@ -156,6 +165,10 @@ class RemarkKind(Enum):
     INFINITE = "infinite result"
     SEVERAL_SOLUTIONS = "several solutions, one of them given"
     SAME_SIDE = "both changes move the result the same way"
+    OTHER_PIECE = "another piece of the formula"
+    NOT_LINEAR = "far from the derivative times the change"
+    TWO_SLOPES = "two derivatives, at the junction of two pieces"
+    NO_DERIVATIVE = "no finite derivative"
 
 
 @dataclass(frozen=True)
@@ -209,6 +222,9 @@ class Effect:
         Celsius, decibels).
     remarks : tuple of Remark
         What to know about them, and about the result at the values given.
+    linear_minus, linear_plus : pint.Quantity or None
+        What the derivatives times the changes give, added over a group;
+        ``None`` when a derivative was not asked for.
     """
 
     name: str
@@ -218,6 +234,41 @@ class Effect:
     plus: Any
     relative_minus: Any
     relative_plus: Any
+    remarks: tuple[Remark, ...] = ()
+    linear_minus: Any = None
+    linear_plus: Any = None
+
+
+@dataclass(frozen=True)
+class Derivative:
+    """The derivative of an output in an input, a coefficient or a constant.
+
+    The sensitivity coefficient of the GUM (JCGM 100:2008, 5.1.3): the
+    change of the result for a very small change, per unit of it.
+
+    Attributes
+    ----------
+    name : str
+        What it is taken in.
+    value : pint.Quantity
+        In the unit of the output per unit of the value given, both as
+        differences (``delta_degC``, ``dB``); per unit of the coefficient as
+        published where its unit is not declared. NaN where there is none.
+    relative : float, numpy.ndarray or None
+        The relative change of the result for a small relative change, x / f
+        times the derivative: 2 where the result goes as the square.
+        ``None`` where either zero is arbitrary.
+    exact : bool
+        Whether it comes from the derivatives of the formulas; finite
+        differences otherwise, for an object of someone else's.
+    remarks : tuple of Remark
+        Where it has no value, or two.
+    """
+
+    name: str
+    value: Any
+    relative: Any
+    exact: bool = True
     remarks: tuple[Remark, ...] = ()
 
 
@@ -233,6 +284,8 @@ class OutputEffects:
         The result at the values given.
     effects : mapping of str to Effect
         In the order given, then by group.
+    derivatives : mapping of str to Derivative
+        In the order asked for.
     remarks : tuple of Remark
         About the result at the values given.
     """
@@ -240,6 +293,7 @@ class OutputEffects:
     output: str
     value: Any
     effects: Mapping[str, Effect]
+    derivatives: Mapping[str, Derivative] = field(default_factory=dict)
     remarks: tuple[Remark, ...] = ()
 
     def __getitem__(self, name: str) -> Effect:
@@ -248,26 +302,39 @@ class OutputEffects:
 
     def __str__(self) -> str:
         """The table of the effects; their medians for arrays."""
-        rows = [("", "change", "effect -", "effect +", "remarks")]
-        for effect in self.effects.values():
+        rows = [("", "change", "effect -", "effect +", "derivative", "remarks")]
+        for name in dict.fromkeys((*self.effects, *self.derivatives)):
+            effect, slope = self.effects.get(name), self.derivatives.get(name)
+            remarks = [
+                *(effect.remarks if effect else ()),
+                *(slope.remarks if slope else ()),
+            ]
+            changes = effect.changes.values() if effect else ()
             rows.append(
                 (
-                    effect.name,
-                    "; ".join(str(change) for change in effect.changes.values()),
-                    _shown(effect.minus, "+"),
-                    _shown(effect.plus, "+"),
+                    name,
+                    "; ".join(str(change) for change in changes),
+                    _shown(effect.minus, "+") if effect else "",
+                    _shown(effect.plus, "+") if effect else "",
+                    _shown(slope.value) if slope else "",
                     "; ".join(
                         str(remark)
-                        for remark in effect.remarks
+                        for remark in remarks
                         if remark.side != "value"  # said once, in the title
                     ),
                 )
             )
-        widths = [max(map(len, column)) for column in zip(*rows, strict=True)]
+        # A column no row fills says nothing.
+        filled = [
+            k for k, column in enumerate(zip(*rows, strict=True)) if any(column[1:])
+        ]
+        shown = [[row[k] for k in filled] for row in rows]
+        widths = [max(map(len, column)) for column in zip(*shown, strict=True)]
         title = f"{self.output} = {_shown(self.value)}"
         sizes = {np.size(self.value.magnitude)} | {
             np.size(e.minus.magnitude) for e in self.effects.values()
         }
+        sizes |= {np.size(d.value.magnitude) for d in self.derivatives.values()}
         if sizes != {1}:
             title += f" (medians of {max(sizes)} values)"
         title += "".join(f"; {remark}" for remark in self.remarks)
@@ -275,7 +342,7 @@ class OutputEffects:
             "  ".join(
                 cell.ljust(width) for cell, width in zip(row, widths, strict=True)
             ).rstrip()
-            for row in rows
+            for row in shown
         ]
         return "\n".join([title, *lines])
 
@@ -330,6 +397,11 @@ class Sensitivity:
         """The effect of what changed, or of a group, when there is one output."""
         return self._only[name]
 
+    @property
+    def derivatives(self) -> Mapping[str, Derivative]:
+        """The derivatives by name, when there is one output."""
+        return self._only.derivatives
+
     def __str__(self) -> str:
         """One table by output, then what was held fixed."""
         parts = [self.key, *(str(output) for output in self.outputs.values())]
@@ -340,7 +412,7 @@ class Sensitivity:
         ):
             if names:
                 held.append(f"{len(names)} {what}{'s' if len(names) > 1 else ''}")
-        if held:
+        if held and any(one.effects for one in self.outputs.values()):
             parts.append(f"Held fixed: {'; '.join(held)}.")
         parts.extend(self.notes)
         return "\n".join(parts)
@@ -349,9 +421,10 @@ class Sensitivity:
 def sensitivity(
     target: Evaluable | System,
     at: Mapping[str, Any],
-    by: Mapping[str, Any],
+    by: Mapping[str, Any] | None = None,
     *,
     together: Mapping[str, Iterable[str]] | None = None,
+    wrt: Iterable[str] | str | None = None,
     output: str | Iterable[str] | None = None,
     outside: Outside = "nan",
     basis: Basis = "all",
@@ -370,7 +443,7 @@ def sensitivity(
         :class:`~nomogram.comparison.Evaluable`.
     at : mapping of str to pint.Quantity
         The value of every input, by identifier.
-    by : mapping of str to pint.Quantity or Change
+    by : mapping of str to pint.Quantity or Change, optional
         By how much each input changes; an input left out stays fixed. A
         quantity is added in the unit of the value: ``Q_(5, "percent")``
         takes 50 % to 55 %. For a proportion of the value or a factor, see
@@ -386,6 +459,11 @@ def sensitivity(
     together : mapping of str to iterable of str, optional
         Groups of inputs that change at once, by name of the group, each by
         its own change of ``by``: an error common to two thermometers.
+    wrt : str or iterable of str, optional
+        What to take the derivatives in ("with respect to"), by the names of
+        ``by``; ``"all"`` for every input, coefficient and constant that may
+        change. By default the names of ``by``, or without ``by`` the
+        inputs; ``()`` for none.
     output : str or iterable of str, optional
         For a system, the variables wanted; all those it gives by default.
     outside, basis, scale
@@ -395,14 +473,14 @@ def sensitivity(
     Returns
     -------
     Sensitivity
-        The effects by output and by input.
+        The effects and the derivatives, by output, then by name.
 
     Raises
     ------
     TypeError
         If an input is missing or unexpected, or a value is not a quantity.
     ValueError
-        If ``by`` is empty or names something else than an input, a change
+        If ``by`` is empty or names what cannot change, or ``wrt`` does, a change
         does not suit the unit of its input, a group is not two inputs or
         more of ``by``, or an output is unknown.
     OutOfDomainError
@@ -423,30 +501,46 @@ def sensitivity(
     """
     run = _Run(target, output, outside, basis, scale)
     values = run.checked_values(at)
-    changes = run.checked_changes(by)
+    changes = {} if by is None else run.checked_changes(by)
+    asked = run.checked_names(wrt, changes, by is None)
     groups = _checked_groups(target.key, together or {}, changes)
-    named = {n: held_.value for n, held_ in run.held.items() if n in changes}
+    named = {n: one for n, one in run.values_held.items() if n in changes}
     moved = {
         name: _ends(target.key, name, {**values, **named}[name], change)
         for name, change in changes.items()
     }
     base = run.results(values)
+    slopes = run.flows(values, asked)
+    derivatives = {
+        name: {
+            one: _derivative(
+                one, {**values, **run.values_held}[one], base[name], slopes[name]
+            )
+            for one in asked
+        }
+        for name in run.outputs
+    }
     effects: dict[str, dict[str, Effect]] = {name: {} for name in run.outputs}
     for label, names in {**{n: (n,) for n in changes}, **groups}.items():
-        after = [
-            run.results(
-                {**values, **{n: moved[n][side] for n in names if n in values}},
-                {n: moved[n][side].magnitude for n in names if n in named},
-            )
-            for side in (0, 1)
-        ]
+        after, pieces = [], []
+        for side in (0, 1):
+            there = {**values, **{n: moved[n][side] for n in names if n in values}}
+            others = {n: moved[n][side].magnitude for n in names if n in named}
+            after.append(run.results(there, others))
+            pieces.append(run.flows(there, (), others))
         for name in run.outputs:
             effects[name][label] = _effect(
                 label,
+                {n: {**values, **named}[n] for n in names},
                 MappingProxyType({n: changes[n] for n in names}),
                 MappingProxyType({n: moved[n] for n in names}),
                 base[name],
                 (after[0][name], after[1][name]),
+                {n: derivatives[name].get(n) for n in names},
+                [
+                    _other_piece(slopes[name].pieces, there[name].pieces)
+                    for there in pieces
+                ],
             )
     still = {n: one.item for n, one in run.held.items() if n not in changes}
     constants = {n for n, one in still.items() if isinstance(one, PhysicalConstant)}
@@ -459,6 +553,7 @@ def sensitivity(
                     name,
                     base[name].value,
                     MappingProxyType(effects[name]),
+                    MappingProxyType(derivatives[name]),
                     base[name].remarks("value"),
                 )
                 for name in run.outputs
@@ -524,6 +619,8 @@ class _Run:
             raise ValueError(msg)
         self.outputs = tuple(dict.fromkeys(wanted))
         self.held: dict[str, Held] = held(target)
+        self.values_held = {name: one.value for name, one in self.held.items()}
+        self.solution: Any = None
 
     def checked_values(self, at: Mapping[str, Any]) -> dict[str, Any]:
         """The values, without masks, in nomogram's registry."""
@@ -568,6 +665,39 @@ class _Run:
                     _check_given(self.target.key, self._variable(name), change.amount)
         return changes
 
+    def checked_names(
+        self, wrt: Iterable[str] | str | None, changes: Mapping[str, Any], alone: bool
+    ) -> tuple[str, ...]:
+        """What to take the derivatives in."""
+        free = [name for name, one in self.held.items() if not one.refused]
+        if wrt is None:
+            wrt = self.inputs if alone else changes
+        elif wrt == "all":
+            wrt = (*self.inputs, *free)
+        names = (wrt,) if isinstance(wrt, str) else tuple(dict.fromkeys(wrt))
+        for name in names:
+            self._check_name(name)
+        return names
+
+    def flows(
+        self,
+        values: Mapping[str, Any],
+        wrt: tuple[str, ...],
+        others: Mapping[str, float] | None = None,
+    ) -> dict[str, Flow]:
+        """The slopes, and the pieces used, at the result just evaluated."""
+        found = self.solution
+        one = next(iter(found.values.values())) if hasattr(found, "values") else found
+        return flows(
+            changed(self.target, others or {}),
+            values,
+            wrt,
+            shape=np.shape(one.magnitude),
+            solution=found,
+            outside=self.outside,
+            **self.options,
+        )
+
     def _check_name(self, name: str) -> None:
         """Refuse what is neither an input nor a coefficient that may change."""
         if name in self.inputs:
@@ -606,6 +736,7 @@ class _Run:
             return target.evaluate(outside=outside, **self.options, **values)
 
         found = evaluate(self.outside)
+        self.solution = found
         given = {name: self._taken(found, name) for name in self.outputs}
         kept = self.outside in ("warn", "ignore")
         # With the values left out, and without: what tells them from those
@@ -675,10 +806,13 @@ class _Run:
 
 def _effect(
     label: str,
+    start: Mapping[str, Any],
     changes: Mapping[str, Change],
     applied: Mapping[str, tuple[Any, Any]],
     base: _Result,
     after: tuple[_Result, _Result],
+    derivatives: Mapping[str, Derivative | None],
+    other_piece: list[Any],
 ) -> Effect:
     minus, plus = (_difference(result.value, base.value) for result in after)
     remarks = [
@@ -695,14 +829,98 @@ def _effect(
     same &= np.isfinite(low) & np.isfinite(high)
     if np.any(same):
         remarks.append(Remark(RemarkKind.SAME_SIDE, "both", _scalar(same)))
+    linear = _linear(start, applied, derivatives, minus.units)
+    sides: tuple[Side, Side] = ("minus", "plus")
+    for side, effect, other, line in zip(
+        sides, (low, high), other_piece, linear, strict=True
+    ):
+        crossed = np.asarray(other) & np.isfinite(effect)
+        if np.any(crossed):
+            remarks.append(Remark(RemarkKind.OTHER_PIECE, side, _scalar(crossed)))
+        if line is not None:
+            far = _far(effect, np.asarray(line.magnitude), size)
+            if np.any(far):
+                remarks.append(Remark(RemarkKind.NOT_LINEAR, side, _scalar(far)))
     relative: list[Any] = [None, None]
     if not is_offset_unit(base.value.units):
         value = np.asarray(base.value.magnitude, dtype=float)
         with np.errstate(invalid="ignore", divide="ignore"):
             relative = [_scalar(effect / value) for effect in (low, high)]
     return Effect(
-        label, changes, applied, minus, plus, relative[0], relative[1], tuple(remarks)
+        label,
+        changes,
+        applied,
+        minus,
+        plus,
+        relative[0],
+        relative[1],
+        tuple(remarks),
+        *linear,
     )
+
+
+def _far(effect: Any, line: Any, size: Any) -> Any:
+    """Where an effect is far from linear, both being more than rounding."""
+    with np.errstate(invalid="ignore"):
+        largest = np.maximum(np.abs(effect), np.abs(line))
+        far = np.abs(effect - line) > NOT_LINEAR_BEYOND * largest
+        return far & (largest > _NOISE * size)
+
+
+def _linear(
+    start: Mapping[str, Any],
+    applied: Mapping[str, tuple[Any, Any]],
+    derivatives: Mapping[str, Derivative | None],
+    unit: Any,
+) -> tuple[Any, Any]:
+    """What the derivatives foresee for the changes made, down and up."""
+    totals: list[Any] = [0.0, 0.0]
+    for name, one in derivatives.items():
+        if one is None:
+            return None, None
+        for side in (0, 1):
+            moved = applied[name][side].magnitude - start[name].magnitude
+            totals[side] = totals[side] + one.value.magnitude * moved
+    low, high = (Q_(_scalar(np.asarray(total)), unit) for total in totals)
+    return low, high
+
+
+def _other_piece(before: tuple[Any, ...], after: tuple[Any, ...]) -> Any:
+    """Where a piecewise definition has changed of piece."""
+    found: Any = np.False_
+    for one, other in zip(before, after, strict=True):
+        found = found | (one != other)
+    return found
+
+
+def _derivative(name: str, value: Any, result: _Result, flow: Flow) -> Derivative:
+    magnitude = np.asarray(result.value.magnitude, dtype=float)
+    shape = magnitude.shape
+    valued = np.isfinite(magnitude)
+    slope = np.broadcast_to(
+        np.asarray(flow.slopes.get(name, 0.0), dtype=float), (magnitude.size,)
+    ).reshape(shape)
+    bent = np.broadcast_to(flow.kinks.get(name, np.False_), (magnitude.size,)).reshape(
+        shape
+    )
+    bent = bent & valued
+    slope = np.where(valued & ~bent, slope, np.nan)
+    none = valued & ~bent & ~np.isfinite(slope)
+    slope = np.where(none, np.nan, slope)
+    relative = None
+    if not is_offset_unit(result.value.units) and not is_offset_unit(value.units):
+        with np.errstate(all="ignore"):
+            relative = _scalar(slope * np.asarray(value.magnitude) / magnitude)
+    per = f"({_difference_unit(result.value.units)}) / ({_difference_unit(value.units) or 1})"
+    remarks = tuple(
+        Remark(kind, "both", _scalar(where))
+        for kind, where in (
+            (RemarkKind.TWO_SLOPES, bent),
+            (RemarkKind.NO_DERIVATIVE, none),
+        )
+        if np.any(where)
+    )
+    return Derivative(name, Q_(_scalar(slope), per), relative, flow.exact, remarks)
 
 
 def _difference(after: Any, before: Any) -> Any:

@@ -71,11 +71,10 @@ source takes a value beyond a domain).
 
 from __future__ import annotations
 
-import math
 import warnings
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import InitVar, dataclass, field
-from functools import cached_property, lru_cache
+from functools import cached_property
 from functools import partial as partial_function
 from types import MappingProxyType
 from typing import Any, Literal
@@ -83,6 +82,14 @@ from typing import Any, Literal
 import numpy as np
 import sympy
 
+from nomogram._gradients import (
+    _back,
+    _held_out,
+    _link,
+    arguments_of,
+    explicit_partials,
+    member_partials,
+)
 from nomogram.expression import compile_numeric, parse_expression
 from nomogram.model import (
     Basis,
@@ -97,7 +104,6 @@ from nomogram.model import (
     _check_options,
     _flag_beyond,
     _on_scale,
-    _to_reference,
     _unmasked,
 )
 from nomogram.semantics import semantic_catalog
@@ -925,29 +931,15 @@ class _Run:
     def _arguments(
         self, formulation: Formulation, taken: Mapping[str, Any]
     ) -> list[Any]:
-        arguments = [taken[v.identifier] for v in formulation.inputs]
-        arguments += [c.value for c in formulation.coefficients]
-        arguments += [k.value for k in formulation.constants]
-        return arguments
+        return arguments_of(formulation, taken)
 
     def _partials(
         self, formulation: Formulation, taken: Mapping[str, Any], size: int
     ) -> dict[str, Any]:
         """The partial derivatives of an explicit formulation, in its units."""
         identifiers = tuple(v.identifier for v in formulation.inputs)
-        functions = _derivatives(
-            formulation.sympy_expression, formulation.names, identifiers
-        )
-        arguments = self._arguments(formulation, taken)
-        with np.errstate(all="ignore"):
-            return {
-                identifier: np.broadcast_to(
-                    np.asarray(function(*arguments), dtype=float)
-                    * formulation.output_factor,
-                    (size,),
-                )
-                for identifier, function in zip(identifiers, functions, strict=True)
-            }
+        found = explicit_partials(formulation, identifiers, taken)
+        return {name: np.broadcast_to(one, (size,)) for name, one in found.items()}
 
     def _root_partials(
         self, formulation: Formulation, y: Any, taken: Mapping[str, Any], size: int
@@ -963,19 +955,11 @@ class _Run:
     ) -> tuple[Any, dict[str, Any]]:
         """The derivatives of the residual h of an implicit formulation, in
         its output and in each input, in its units."""
-        left, right = formulation.equation_members
-        residual = left - formulation._member_factor * right
-        output = formulation.output.identifier
-        names = (output, *formulation.names)
         identifiers = tuple(v.identifier for v in formulation.inputs)
-        functions = _derivatives(residual, names, (output, *identifiers))
-        arguments = [y, *self._arguments(formulation, taken)]
-        with np.errstate(all="ignore"):
-            values = [
-                np.broadcast_to(np.asarray(f(*arguments), dtype=float), (size,))
-                for f in functions
-            ]
-        return values[0], dict(zip(identifiers, values[1:], strict=True))
+        h_y, h_x = member_partials(formulation, identifiers, y, taken)
+        return np.broadcast_to(h_y, (size,)), {
+            name: np.broadcast_to(one, (size,)) for name, one in h_x.items()
+        }
 
     def state(
         self, x: Any, rows: Any, jacobian: bool, relative_bounds: bool = True
@@ -1451,23 +1435,6 @@ def _relative(residual: Any, terms: Any) -> Any:
     return np.where((terms == 0) & (residual == 0), 0.0, relative)
 
 
-def _held_out(slope: Any, value: Any, read: Callable[[], Any]) -> Any:
-    """``slope * value``, 0 where an inactive piece leaves the variable
-    aside (``read`` tells where it is read): it has no effect on the
-    Jacobian, whatever its own derivative. A slope of 0 of a variable read
-    is no such sign: that of r**2 at r = 0, with r = sqrt(x), takes an
-    infinite derivative."""
-    with np.errstate(all="ignore"):
-        product = np.asarray(slope * value)
-        lost = (slope == 0) & np.isnan(product)
-        if lost.any():
-            used = np.asarray(read())
-            if product.ndim > used.ndim > 0:
-                used = used[:, None]
-            product = np.where(lost & ~used, 0.0, product)
-    return product
-
-
 def _held(magnitude: Any, slope: Any, held: Any) -> Any:
     """The size of a value taken, at least that of the value held before
     its conversion: a value in degC converted from about 273 K is rounded at
@@ -1487,83 +1454,7 @@ def _condition(matrix: Any) -> Any:
         return np.linalg.cond(scaled)
 
 
-def _slope(function: Callable[[Any], Any], value: Any, converted: Any) -> Any:
-    """The slope of a conversion: a central difference, one-sided where the
-    other side leaves the bounds of the conversion."""
-    step = 1e-6 * np.maximum(np.abs(value), 1.0)
-    above, below = function(value + step), function(value - step)
-    central = (above - below) / (2.0 * step)
-    forward = (above - converted) / step
-    backward = (converted - below) / step
-    return np.where(
-        np.isfinite(central), central, np.where(np.isfinite(forward), forward, backward)
-    )
-
-
-def _link(
-    source: Variable, target: Variable, scale: ScaleConversion
-) -> Callable[[Any], Any]:
-    """From a value held in the unit of ``source``, on the reference scale,
-    to the value ``target`` takes, in its unit and on its scale, with the
-    slope of the conversion."""
-    unit = semantic_catalog().units[source.unit].pint
-
-    def convert_to(value: Any) -> Any:
-        return _on_scale(target, Q_(value, unit), scale)[0]
-
-    def on_scale(value: Any) -> Any:
-        converted = convert_to(value)
-        return converted, _slope(convert_to, value, converted)
-
-    if scale != "convert" or target.scale is None or target.scale.is_reference:
-        # A unit conversion is affine, except to or from a logarithmic unit
-        # (dBZ), whose slope depends on the value.
-        one, two, three = (convert_to(np.array(v)) for v in (1.0, 2.0, 3.0))
-        slope = float(two - one)
-        if not math.isclose(float(three - two), slope, rel_tol=1e-6):
-            return on_scale
-
-        def affine(value: Any) -> Any:
-            converted = convert_to(value)
-            return converted, np.full(np.shape(converted), slope)
-
-        return affine
-
-    return on_scale
-
-
 def _joins(formulation: Formulation) -> bool:
     """Whether an equation joins the unknowns of Newton's method through its
     residual: an implicit one, unless it gives the root of a crossing."""
     return formulation.implicit and formulation.root_crossing is None
-
-
-def _back(output: Variable, scale: ScaleConversion) -> Callable[[Any], Any]:
-    """From a result on the scale of a formulation to the reference scale,
-    with the slope of the conversion."""
-    if scale != "convert" or output.scale is None or output.scale.is_reference:
-        return lambda value: (value, np.ones(np.shape(value)))
-
-    def convert_back(value: Any) -> Any:
-        return _to_reference(output, value, scale)[0]
-
-    def to_reference(value: Any) -> Any:
-        converted = convert_back(value)
-        return converted, _slope(convert_back, value, converted)
-
-    return to_reference
-
-
-@lru_cache(maxsize=1024)
-def _derivatives(
-    expression: Any, names: tuple[str, ...], identifiers: tuple[str, ...]
-) -> tuple[Callable[..., Any], ...]:
-    """The partial derivatives of an expression, compiled, one per identifier."""
-    import sympy
-
-    return tuple(
-        compile_numeric(
-            sympy.diff(expression, sympy.Symbol(identifier, real=True)), names
-        )
-        for identifier in identifiers
-    )
