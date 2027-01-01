@@ -51,7 +51,13 @@ def parcel(t: float, t_d: float, p_0: float, p: Any) -> tuple[Any, Any, float]:
     p_lcl = F["ecmwf_ifs_lcl_pressure"].evaluate(
         T_LCL=level, theta=start, p_0=Q_(p_0, "hPa")
     )
-    dry = (t + 273.15) * (p / p_0) ** 0.2854 - 273.15
+    dry = value(
+        "temperature_of_rising_unsaturated_parcel",
+        "degC",
+        T_0=start,
+        p_0=Q_(p_0, "hPa"),
+        p=Q_(p, "hPa"),
+    )
     risen = value(
         "temperature_of_rising_saturated_parcel",
         "degC",

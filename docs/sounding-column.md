@@ -48,8 +48,8 @@ level, 959 hPa: dry to its condensation level, 915 hPa, then saturated.
 level = F["bolton1980_lcl_temperature_dew_point"].evaluate(T=start, T_d=dew)
 ```
 
-Above, `temperature_of_rising_saturated_parcel` gives its temperature at each
-pressure. Other works lift the mean of the lowest 50 or 100 hPa, or the most
+Below, `temperature_of_rising_unsaturated_parcel` gives its temperature at each
+pressure; above, `temperature_of_rising_saturated_parcel`. Other works lift the mean of the lowest 50 or 100 hPa, or the most
 unstable parcel: compare only values of the same parcel.
 
 ## CAPE and CIN
@@ -74,8 +74,8 @@ a hundred times larger.
 |---|---|---|---|
 | 600 levels, interpolated | 2445 | -43.4 | 26.4 |
 | the 30 levels of the sounding | 2440 | -42.8 | 26.5 |
-| 8 levels: both ends, 925, 850, 700, 500, 400 and 300 hPa | 2362 | -29.4 | 30.2 |
-| the same, not cut at the changes of sign | 2351 | -20.4 | 30.2 |
+| 8 levels: both ends, 925, 850, 700, 500, 400 and 300 hPa | 2362 | -29.5 | 30.2 |
+| the same, not cut at the changes of sign | 2351 | -20.5 | 30.2 |
 
 - **The CAPE stands a coarse profile**, 3 % less here with 8 levels.
 - **The CIN does not**: it lives in a thin layer. With 8 levels, a third of it

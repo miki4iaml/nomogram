@@ -236,6 +236,32 @@ equation = "4.16a"
 note = "Page 93; its example, 25 degC and 8 degC, gives 2.13 km."
 notation = { z_LCL = 'z_\mathrm{LCL}', T_d = 'T_d' }
 
+[formulations.temperature_of_rising_unsaturated_parcel]
+label = "Temperature of an unsaturated parcel that rises or sinks from a level (after Bechtold 2015)"
+expression = "T_0 * (p / p_0) ** (R_d / c_pd)"
+fixed_units = false
+note = "The dry adiabat through a level, used below the condensation level; temperature_of_rising_saturated_parcel goes on above it. The same potential temperature at both levels, solved for the temperature by nomogram."
+output = { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the parcel at the pressure p" }
+inputs = [
+  { identifier = "T_0", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the parcel at the level it leaves" },
+  { identifier = "p_0", kind = "Pressure", unit = "HectoPA", description = "Pressure of the level it leaves" },
+  { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Pressure the parcel reaches" },
+]
+constants = ["R_d_bechtold2015", "c_pd_bechtold2015"]
+keywords = ["parcel", "dry adiabat", "dry ascent", "Poisson equation", "thermodynamic diagram", "potential temperature"]
+assumptions = [
+  { text = "The water vapour is left out of the exponent, which is that of dry air.", names = ["dry_air_specific_heat", "constant_gas_specific_heat"], status = "deduced" },
+]
+
+[[formulations.temperature_of_rising_unsaturated_parcel.citations]]
+reference = "bechtold2015"
+equation = "28"
+note = "Written at two levels: the reference pressure of the potential temperature cancels."
+assumptions = [
+  { text = "An isentropic transformation without phase change (section 8.1).", names = ["isentropic", "no_phase_change"] },
+  { text = "Dry air as an ideal gas (equation 4).", names = ["ideal_gas"] },
+]
+
 [formulations.temperature_of_rising_saturated_parcel]
 label = "Temperature of a saturated parcel that rises from its condensation level (after Bolton 1980)"
 expression = "theta(T=T, p=p) == theta(T=T_L, p=p_L)"

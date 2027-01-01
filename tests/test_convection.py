@@ -223,6 +223,24 @@ def test_the_pseudoadiabat_goes_both_ways(t: float) -> None:
     assert below.to("degC").magnitude == pytest.approx(t, abs=1e-8)
 
 
+def test_an_unsaturated_parcel_keeps_its_potential_temperature() -> None:
+    parcel = F["temperature_of_rising_unsaturated_parcel"]
+    p = Q_([1000.0, 850.0, 500.0], "hPa")
+    risen = parcel.evaluate(T_0=Q_(293.15, "K"), p_0=Q_(950, "hPa"), p=p)
+    theta = F["bechtold2015_potential_temperature"]
+    start = theta.evaluate(T=Q_(293.15, "K"), p=Q_(950, "hPa")).magnitude
+    assert theta.evaluate(T=risen, p=p).magnitude == pytest.approx(start, rel=1e-12)
+    # It is at the temperature of the condensation level at its pressure.
+    level = F["bolton1980_lcl_temperature_dew_point"].evaluate(
+        T=Q_(293.15, "K"), T_d=Q_(283.15, "K")
+    )
+    p_lcl = F["ecmwf_ifs_lcl_pressure"].evaluate(
+        T_LCL=level, theta=Q_(293.15, "K"), p_0=Q_(950, "hPa")
+    )
+    there = parcel.evaluate(T_0=Q_(293.15, "K"), p_0=Q_(950, "hPa"), p=p_lcl)
+    assert there.magnitude == pytest.approx(level.magnitude, abs=2e-4)
+
+
 # --- The wind ---------------------------------------------------------------
 
 

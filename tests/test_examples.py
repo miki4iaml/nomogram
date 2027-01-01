@@ -1081,8 +1081,8 @@ def test_sounding_guide_gives_the_values_it_states(
         "fine": (2445, -43.4, 26.4),
         "sounding": (2440, -42.8, 26.5),
         "sounding, not cut": (2440, -42.3, 26.5),
-        "standard": (2362, -29.4, 30.2),
-        "standard, not cut": (2351, -20.4, 30.2),
+        "standard": (2362, -29.5, 30.2),
+        "standard, not cut": (2351, -20.5, 30.2),
     }
     text = COLUMN_GUIDE.read_text(encoding="utf-8")
     for name in ("fine", "sounding", "standard", "standard, not cut"):
