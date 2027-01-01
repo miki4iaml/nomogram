@@ -24,7 +24,7 @@ title = "NEMO Ocean Engine Reference Manual, version 5.0.1"
 container = "Zenodo"
 doi = "10.5281/zenodo.19206664"
 status = "verified"
-note = "CC BY 4.0. Read on the page images: p. 78, the simplified equation of state; p. 150, the mixing from the Richardson number; pp. 165 to 167, the friction on the bottom."
+note = "CC BY 4.0. Read on the page images: p. 72, the penetration of the sunlight; p. 78, the simplified equation of state; p. 150, the mixing from the Richardson number; pp. 165 to 167, the friction on the bottom."
 
 [references.roquet2015_simplified]
 authors = "Roquet, F.; Madec, G.; Brodeau, L.; Nycander, J."

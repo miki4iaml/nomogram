@@ -290,6 +290,9 @@ and this project adheres to
   gradient and its critical depth, the curvature of a sound ray, the
   cutoff of the sound ducts, the deep thermocline, the deepening by
   convection, and the mixing and the dissipation of the turbulence.
+- Family `ocean-optics`: the part of the sunlight that reaches a depth of
+  the sea, its attenuation from the chlorophyll or from the absorption
+  and the backscattering, the euphotic depth and the Secchi depth.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - Family `snow`: the snow in the precipitation of a month, the probability

@@ -1,0 +1,335 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Light in the sea: the part of the sunlight that reaches a depth, its
+# attenuation from the chlorophyll or the colour of the water, and the
+# transparency. Hand-written, validated when loaded by nomogram.catalog.
+# Entries whose details were not checked against the source carry
+# status = "to-confirm".
+
+[catalog]
+name = "ocean-optics"
+label = "Ocean optics"
+format = 2
+requires = ["ocean-models"]
+keywords = ["oceanography", "optics", "ocean colour", "light"]
+
+# --- References -------------------------------------------------------
+
+[references.giddings2021]
+authors = "Giddings, J.; Heywood, K. J.; Matthews, A. J.; Joshi, M. M.; Webber, B. G. M.; Sanchez-Franks, A.; King, B. A.; Vinayachandran, P. N."
+year = 2021
+title = "Spatial and temporal variability of solar penetration depths in the Bay of Bengal and its impact on sea surface temperature (SST) during the summer monsoon"
+container = "Ocean Science, 17, 871-890"
+doi = "10.5194/os-17-871-2021"
+status = "verified"
+note = "CC BY 4.0. Read on the page images: pp. 875 and 876, the two exponentials of Paulson and Simpson (1977), not read, and their numbers."
+
+[references.gattuso2020]
+authors = "Gattuso, J.-P.; Gentili, B.; Antoine, D.; Doxaran, D."
+year = 2020
+title = "Global distribution of photosynthetically available radiation on the seafloor"
+container = "Earth System Science Data, 12, 1697-1709"
+doi = "10.5194/essd-12-1697-2020"
+status = "verified"
+note = "CC BY 4.0. Read on the page images: pp. 1699 and 1700, the attenuation of the light, after Morel et al. (2007), not read."
+
+[references.cao2024]
+authors = "Cao, S.; Xiao, F.; Chen, M.; Wang, Z.; Luo, J.; Du, Y."
+year = 2024
+title = "Inversion and analysis of transparency changes in the eastern coastal waters of China from 2003 to 2023 by an improved QAA-based method"
+container = "Frontiers in Marine Science, 11, 1503177"
+doi = "10.3389/fmars.2024.1503177"
+status = "verified"
+note = "CC BY. Read on the page images: p. 4, the attenuation and the Secchi depth of Lee et al. (2015), not read."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.LightFractionAtDepth]
+label = "Part of the Light that Reaches a Depth"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of a whole, from 0 to 1." }
+description = "Downward irradiance at a depth over that just below the surface of the sea, in a given band of wavelengths."
+
+[kinds.SolarFractionAtDepth]
+label = "Part of the Sunlight that Reaches a Depth"
+specialization_of = "LightFractionAtDepth"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of a whole, from 0 to 1." }
+description = "Downward solar irradiance at a depth, all wavelengths together, over that just below the surface of the sea."
+
+[kinds.FastAbsorbedSolarFraction]
+label = "Part of the Sunlight Absorbed near the Surface"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of a whole, from 0 to 1." }
+description = "Part R of the sunlight given to the first of two exponentials, the one absorbed within about a metre. Called red light, although the two parts are not a physical division of the spectrum."
+
+[kinds.LightPenetrationDepth]
+label = "Penetration Depth of the Light"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A length, never negative." }
+description = "Depth over which a part of the light falls by a factor e: the inverse of a diffuse attenuation coefficient."
+
+[kinds.ChlorophyllConcentrationInSeaWater]
+label = "Concentration of Chlorophyll in Sea Water"
+specialization_of = "MassConcentration"
+bounds = { low = 0, high = inf, unit = "MilliGM-PER-M3", criterion = "A mass per volume, never negative." }
+description = "Mass of chlorophyll a per volume of sea water, a measure of the phytoplankton."
+cf_standard_names = [{ name = "mass_concentration_of_chlorophyll_in_sea_water", relation = "broad", verified = 2027-01-01 }]
+
+[kinds.DiffuseAttenuationCoefficientOfSeaWater]
+label = "Diffuse Attenuation Coefficient of Sea Water"
+specialization_of = "InverseLength"
+bounds = { low = 0, high = inf, unit = "PER-M", criterion = "The water takes light away, never negative." }
+description = "Rate K_d at which the downward irradiance decreases with the depth, relative to its value: that of the light from the whole sky, which the scattering partly leaves going down. Not the attenuation coefficient of a beam, which is larger."
+
+[kinds.DiffuseAttenuationCoefficientAt490Nanometres]
+label = "Diffuse Attenuation Coefficient of Sea Water at 490 nm"
+specialization_of = "DiffuseAttenuationCoefficientOfSeaWater"
+bounds = { low = 0, high = inf, unit = "PER-M", criterion = "The water takes light away, never negative." }
+description = "Diffuse attenuation coefficient at the wavelength of 490 nm, a product of the satellites that see the colour of the sea."
+
+[kinds.DiffuseAttenuationCoefficientOfPAR]
+label = "Diffuse Attenuation Coefficient of the Photosynthetically Available Radiation"
+specialization_of = "DiffuseAttenuationCoefficientOfSeaWater"
+bounds = { low = 0, high = inf, unit = "PER-M", criterion = "The water takes light away, never negative." }
+description = "Diffuse attenuation coefficient of the light from 400 to 700 nm, a mean from the surface down to the euphotic depth."
+
+[kinds.SmallestVisibleDiffuseAttenuationCoefficient]
+label = "Smallest Diffuse Attenuation Coefficient in the Visible"
+specialization_of = "DiffuseAttenuationCoefficientOfSeaWater"
+bounds = { low = 0, high = inf, unit = "PER-M", criterion = "The water takes light away, never negative." }
+description = "Diffuse attenuation coefficient at the wavelength, from 410 to 670 nm, where the water is the most transparent."
+
+[kinds.EuphoticDepth]
+label = "Euphotic Depth"
+specialization_of = "Depth"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth, never negative." }
+description = "Depth where the photosynthetically available radiation is 1 % of that just below the surface: below it, plants barely find light to grow."
+
+[kinds.SecchiDepth]
+label = "Secchi Depth"
+specialization_of = "Depth"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth, never negative." }
+description = "Depth at which a disk, white or patterned, lowered into the water is no longer seen from the surface: the transparency of the water."
+cf_standard_names = [{ name = "secchi_depth_of_sea_water", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.RemoteSensingReflectance]
+label = "Remote Sensing Reflectance"
+specialization_of = "DimensionlessRatio"
+units = ["PER-SR"]
+bounds = { low = 0, high = inf, unit = "PER-SR", criterion = "A part of the light, never negative." }
+description = "Radiance that leaves the water upward over the downward irradiance, just above the surface: the colour of the sea, without the light the surface reflects."
+
+[kinds.AbsorptionCoefficientOfSeaWater]
+label = "Absorption Coefficient of Sea Water"
+specialization_of = "InverseLength"
+bounds = { low = 0, high = inf, unit = "PER-M", criterion = "The water takes light away, never negative." }
+description = "Part of the light of a beam absorbed per length of its path, by the water and by all it holds."
+
+[kinds.BackscatteringCoefficientOfSeaWater]
+label = "Backscattering Coefficient of Sea Water"
+specialization_of = "InverseLength"
+bounds = { low = 0, high = inf, unit = "PER-M", criterion = "The water takes light away, never negative." }
+description = "Part of the light of a beam scattered backward per length of its path, by the water and by the particles it holds."
+
+[kinds.BackscatteringCoefficientOfPureSeaWater]
+label = "Backscattering Coefficient of Pure Sea Water"
+specialization_of = "InverseLength"
+bounds = { low = 0, high = inf, unit = "PER-M", criterion = "The water takes light away, never negative." }
+description = "Part of the light of a beam scattered backward per length of its path, by the water and its salt alone, without particles."
+
+# --- Sunlight at a depth ----------------------------------------------
+
+[formulations.paulson_simpson1977_solar_fraction]
+label = "Part of the sunlight that reaches a depth, two exponentials (Paulson and Simpson 1977)"
+expression = "R * exp(-z / xi_0) + (1 - R) * exp(-z / xi_1)"
+fixed_units = false
+note = "For three of the five classes of water of Jerlov, as R, xi_0, xi_1: type I, the clearest below 2 m, 0.58, 0.35 m, 23 m; type IB, 0.67, 1 m, 17 m; type III, 0.78, 1.4 m, 7.9 m. What is absorbed between two depths warms the water between them. The chlorophyll changes xi_1, which a class of water fixes."
+output = { identifier = "T", kind = "SolarFractionAtDepth", unit = "UNITLESS", description = "Part of the sunlight that reaches the depth" }
+inputs = [
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth, positive downward" },
+  { identifier = "R", kind = "FastAbsorbedSolarFraction", unit = "UNITLESS", description = "Part absorbed near the surface" },
+  { identifier = "xi_0", kind = "LightPenetrationDepth", unit = "M", description = "Penetration depth of that part" },
+  { identifier = "xi_1", kind = "LightPenetrationDepth", unit = "M", description = "Penetration depth of the rest" },
+]
+keywords = ["solar penetration", "shortwave", "Jerlov water type", "ocean model", "warm layer"]
+
+[[formulations.paulson_simpson1977_solar_fraction.domains]]
+bounds = { z = [0, inf], xi_0 = [0, inf], xi_1 = [0, inf] }
+criterion = "Counted downward from the surface; the formula divides by the penetration depths."
+excluded = { xi_0 = "low", xi_1 = "low" }
+
+[[formulations.paulson_simpson1977_solar_fraction.citations]]
+reference = "giddings2021"
+equation = "1"
+note = "Page 875, as the irradiance over that of the second part just below the surface, with an offset of the instrument; here over the whole."
+notation = { xi_0 = 'h_1', xi_1 = 'h_2' }
+
+[[formulations.paulson_simpson1977_solar_fraction.citations]]
+reference = "nemo2026"
+note = "Section 6.4.2, page 72, as an irradiance. The default is the water of type I. The manual calls this form very crude, and says that it does not reproduce a full model of the spectrum very well."
+notation = { xi_0 = '\xi_0', xi_1 = '\xi_1' }
+
+[formulations.ecmwf_ifs_solar_fraction_in_sea]
+label = "Part of the sunlight that reaches a depth, three exponentials (IFS)"
+expression = "a_1 * exp(-b_1 * z) + a_2 * exp(-b_2 * z) + a_3 * exp(-b_3 * z)"
+fixed_units = true
+note = "In the warm layer of the ECMWF model, where the depth is 3 m: the same for all waters. In the first decimetres it lets less light through than the two exponentials: 0.65 at 0.1 m, where type I of Jerlov gives 0.85."
+output = { identifier = "T", kind = "SolarFractionAtDepth", unit = "UNITLESS", description = "Part of the sunlight that reaches the depth" }
+inputs = [
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth, positive downward" },
+]
+coefficients = { a_1 = 0.28, b_1 = 71.5, a_2 = 0.27, b_2 = 2.8, a_3 = 0.45, b_3 = 0.06 }
+keywords = ["solar penetration", "shortwave", "warm layer", "IFS"]
+
+[[formulations.ecmwf_ifs_solar_fraction_in_sea.domains]]
+bounds = { z = [0, inf] }
+criterion = "Counted downward from the surface."
+
+[[formulations.ecmwf_ifs_solar_fraction_in_sea.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.197"
+note = "Pages 211 and 212, as the sunlight at a depth d over the net one at the surface."
+notation = { z = 'd' }
+
+# --- Attenuation ------------------------------------------------------
+
+[formulations.gattuso2020_attenuation_at_490_nm]
+label = "Diffuse attenuation at 490 nm from the chlorophyll (Gattuso et al. 2020)"
+expression = "K_w + a * C**b"
+fixed_units = true
+note = "The first number is the value without chlorophyll."
+output = { identifier = "K_490", kind = "DiffuseAttenuationCoefficientAt490Nanometres", unit = "PER-M", description = "Diffuse attenuation coefficient at 490 nm" }
+inputs = [
+  { identifier = "C", kind = "ChlorophyllConcentrationInSeaWater", unit = "MilliGM-PER-M3", description = "Concentration of chlorophyll" },
+]
+coefficients = { K_w = 0.0166, a = 0.08349, b = 0.63303 }
+keywords = ["ocean colour", "chlorophyll", "case 1 waters", "Kd490", "K_d"]
+
+[[formulations.gattuso2020_attenuation_at_490_nm.citations]]
+reference = "gattuso2020"
+equation = "4"
+note = "Page 1699, after Morel et al. (2007), not read."
+notation = { K_490 = 'K_\mathrm{d}(490)', C = 'C_\mathrm{sat}' }
+assumptions = [{ text = "Case 1 waters, of the open ocean: the phytoplankton and what comes from it set the colour of the water, not the sediment nor the rivers." }]
+
+[formulations.gattuso2020_par_attenuation]
+label = "Diffuse attenuation of the photosynthetically available radiation (Gattuso et al. 2020)"
+expression = "a + b * K_490 - c / K_490"
+fixed_units = true
+note = "A mean from the surface down to the euphotic depth: near the surface the attenuation is larger, as the red light goes first. Too small in the clearest waters: it falls to 0.008 1/m without chlorophyll, which would put the euphotic depth at 570 m, and to 0.029 1/m at 0.01 mg/m3, for 166 m."
+output = { identifier = "K_PAR", kind = "DiffuseAttenuationCoefficientOfPAR", unit = "PER-M", description = "Diffuse attenuation coefficient of the photosynthetically available radiation" }
+inputs = [
+  { identifier = "K_490", kind = "DiffuseAttenuationCoefficientAt490Nanometres", unit = "PER-M", description = "Diffuse attenuation coefficient at 490 nm" },
+]
+coefficients = { a = 0.0665, b = 0.874, c = 0.00121 }
+keywords = ["ocean colour", "PAR", "case 1 waters"]
+
+[[formulations.gattuso2020_par_attenuation.domains]]
+bounds = { K_490 = [0.0166, inf] }
+criterion = "At least the value without chlorophyll, in equation 4 of the source."
+
+[[formulations.gattuso2020_par_attenuation.citations]]
+reference = "gattuso2020"
+equation = "5"
+note = "Page 1699, after Morel et al. (2007), not read."
+notation = { K_PAR = 'K_\mathrm{PAR}', K_490 = 'K_\mathrm{d}(490)' }
+assumptions = [{ text = "Case 1 waters, of the open ocean: the phytoplankton and what comes from it set the colour of the water, not the sediment nor the rivers." }]
+
+[formulations.exponential_light_fraction_at_depth]
+label = "Part of the light that reaches a depth, from its attenuation"
+expression = "exp(-K_d * z)"
+fixed_units = false
+note = "Exact for one wavelength. The attenuation of a wide band decreases with the depth: with its mean down to the euphotic depth, as in the source, the formula gives too much light above that depth, and too little below."
+output = { identifier = "T", kind = "LightFractionAtDepth", unit = "UNITLESS", description = "Part of the light that reaches the depth" }
+inputs = [
+  { identifier = "K_d", kind = "DiffuseAttenuationCoefficientOfSeaWater", unit = "PER-M", description = "Diffuse attenuation coefficient" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth, positive downward" },
+]
+keywords = ["Beer-Lambert", "PAR", "benthic irradiance"]
+
+[[formulations.exponential_light_fraction_at_depth.domains]]
+bounds = { z = [0, inf] }
+criterion = "Counted downward from the surface."
+
+[[formulations.exponential_light_fraction_at_depth.citations]]
+reference = "gattuso2020"
+equation = "2, 6"
+note = "Pages 1699 and 1700: for one wavelength, and for the photosynthetically available radiation at the bottom."
+notation = { K_d = 'K_\mathrm{d}' }
+assumptions = [{ text = "The attenuation is the same at all depths, or is its mean from the surface down to the depth." }]
+
+[formulations.euphotic_depth_from_attenuation]
+label = "Euphotic depth from the attenuation"
+expression = "-ln(f) / K_PAR"
+fixed_units = false
+note = "The attenuation is its mean down to this depth."
+output = { identifier = "z_eu", kind = "EuphoticDepth", unit = "M", description = "Euphotic depth" }
+inputs = [
+  { identifier = "K_PAR", kind = "DiffuseAttenuationCoefficientOfPAR", unit = "PER-M", description = "Diffuse attenuation coefficient of the photosynthetically available radiation" },
+]
+coefficients = { f = 0.01 }
+keywords = ["euphotic zone", "PAR", "phytoplankton"]
+
+[[formulations.euphotic_depth_from_attenuation.domains]]
+bounds = { K_PAR = [0, inf] }
+criterion = "The formula divides by the attenuation."
+excluded = { K_PAR = "low" }
+
+[[formulations.euphotic_depth_from_attenuation.citations]]
+reference = "gattuso2020"
+note = "Page 1699, in words: the depth where the radiation is 1 % of its value just beneath the surface."
+notation = { K_PAR = 'K_\mathrm{PAR}' }
+
+# --- Transparency -----------------------------------------------------
+
+[formulations.lee2015_diffuse_attenuation]
+label = "Diffuse attenuation from the absorption and the backscattering (Lee et al. 2015)"
+expression = "(1 + m_0 * theta_s) * a + (1 - gamma * b_bw / b_b) * m_1 * (1 - m_2 * exp(-m_3 * a)) * b_b"
+fixed_units = true
+note = "All the coefficients are those of one wavelength, the same."
+output = { identifier = "K_d", kind = "DiffuseAttenuationCoefficientOfSeaWater", unit = "PER-M", description = "Diffuse attenuation coefficient" }
+inputs = [
+  { identifier = "theta_s", kind = "ZenithAngle", unit = "DEG", description = "Zenith angle of the sun" },
+  { identifier = "a", kind = "AbsorptionCoefficientOfSeaWater", unit = "PER-M", description = "Absorption coefficient" },
+  { identifier = "b_b", kind = "BackscatteringCoefficientOfSeaWater", unit = "PER-M", description = "Backscattering coefficient" },
+  { identifier = "b_bw", kind = "BackscatteringCoefficientOfPureSeaWater", unit = "PER-M", description = "Backscattering coefficient of pure sea water" },
+]
+coefficients = { m_0 = 0.005, gamma = 0.265, m_1 = 4.26, m_2 = 0.52, m_3 = 10.8 }
+keywords = ["ocean colour", "inherent optical properties", "QAA", "K_d"]
+
+[[formulations.lee2015_diffuse_attenuation.domains]]
+bounds = { theta_s = [0, 90], b_b = [0, inf] }
+at_most = { b_bw = "b_b" }
+criterion = "A sun above the horizon; the formula divides by the backscattering, of which that of pure sea water is a part."
+excluded = { b_b = "low" }
+
+[[formulations.lee2015_diffuse_attenuation.citations]]
+reference = "cao2024"
+equation = "1"
+note = "Page 4, after Lee et al. (2015), not read."
+notation = { K_d = 'K_\mathrm{d}', theta_s = '\theta_\mathrm{s}', b_b = 'b_\mathrm{b}', b_bw = 'b_\mathrm{bw}' }
+
+[formulations.lee2015_secchi_depth]
+label = "Secchi depth from the colour of the sea (Lee et al. 2015)"
+expression = "ln((r_d - R_rs) / c_t) / (n * K_min)"
+fixed_units = true
+note = "The eye sees the disk by its contrast with the water, where the water is the most transparent: the coefficient to give is the smallest K_d over the visible bands."
+output = { identifier = "z_sd", kind = "SecchiDepth", unit = "M", description = "Secchi depth" }
+inputs = [
+  { identifier = "K_min", kind = "SmallestVisibleDiffuseAttenuationCoefficient", unit = "PER-M", description = "Smallest diffuse attenuation coefficient" },
+  { identifier = "R_rs", kind = "RemoteSensingReflectance", unit = "PER-SR", description = "Remote sensing reflectance at the same wavelength" },
+]
+coefficients = { r_d = 0.14, c_t = 0.013, n = 2.5 }
+keywords = ["transparency", "water clarity", "Secchi disk", "ocean colour", "remote sensing reflectance"]
+
+[[formulations.lee2015_secchi_depth.domains]]
+bounds = { K_min = [0, inf], R_rs = [0, 0.127] }
+criterion = "The formula divides by the attenuation; at 0.127 1/sr the contrast of the disk is down to the threshold of the eye, 0.013 1/sr, and the depth is zero."
+excluded = { K_min = "low" }
+
+[[formulations.lee2015_secchi_depth.citations]]
+reference = "cao2024"
+equation = "2"
+note = "Page 4, after Lee et al. (2015), not read. The source takes the absolute value of the difference, which is positive here, and the smallest coefficient of seven bands, from 412 to 667 nm."
+notation = { z_sd = 'Z_\mathrm{sd}', K_min = '\mathrm{Min}(K_\mathrm{d})', R_rs = 'R_\mathrm{rs}^\mathrm{PC}' }
