@@ -64,6 +64,22 @@ doi = "10.5194/hess-22-4725-2018"
 status = "verified"
 note = "Page 4726 read."
 
+[references.faa1970_airport_drainage]
+authors = "Federal Aviation Administration"
+year = 1970
+title = "Airport drainage, Advisory Circular 150/5320-5B"
+container = "U.S. Department of Transportation"
+status = "verified"
+note = "Pages 11 and 12 read, figure 7 on the page image."
+
+[references.certu2003]
+authors = "CERTU"
+year = 2003
+title = "La ville et son assainissement"
+url = "https://bdd.pseau.org/outils/biblio/resume.php?d=11570"
+status = "verified"
+note = "Pages 303 to 311 read, in French, the equations of pages 303 and 308 on the page images."
+
 [references.kerloch_maelstaf]
 authors = "Kerloc'h, B.; Maelstaf, D."
 title = "Le dimensionnement des réseaux d'assainissement des agglomérations"
@@ -765,7 +781,7 @@ keywords = ["Caquot", "INT 77", "urban", "France", "sewer"]
 
 [[formulations.caquot_time_of_concentration.citations]]
 reference = "kerloch_maelstaf"
-note = "Section 4.3, p. 53, with exponents c = -0.41, d = 0.507 and f = -0.287; the last line of the page rounds the last two to 0.51 and -0.29."
+note = "Section 4.3, p. 53, with exponents c = -0.41, d = 0.507 and f = -0.287; the last line of the page rounds the last two to 0.51 and -0.29. CERTU (2003), p. 308, prints the same exponents."
 notation = { Q = 'Q_p' }
 assumptions = [
   { text = "The catchment is like the urban pilot catchments studied by the university of Montpellier, in France, which give the values (p. 52).", names = ["regional_fit"] },
@@ -810,6 +826,30 @@ notation = { N = 'n', L = 'L_O', S = 'S_O' }
 [[formulations.kilgore2024_kerby_overland_flow_time.citations.domains]]
 bounds = { L = [0, 100] }
 criterion = "'The flow path length must also be limited to ±100 m' (p. 1941)."
+
+[formulations.faa1970_surface_flow_time]
+label = "Travel time of a flow over land, Federal Aviation Administration"
+expression = "c * (c_0 - C) * sqrt(D) / S ** (1 / 3)"
+fixed_units = true
+note = "Made for the drainage of airports. The source calls this time the inlet time; at the upper end of a drainage line, it is the time of concentration. Where the path crosses several surfaces, the times over each of them add up."
+output = { identifier = "T", kind = "SheetFlowTravelTime", unit = "MIN", description = "Travel time of the flow over land" }
+inputs = [
+  { identifier = "C", kind = "RunoffCoefficient", unit = "UNITLESS", description = "Runoff coefficient" },
+  { identifier = "D", kind = "SheetFlowLength", unit = "FT", description = "Length of the flow over land" },
+  { identifier = "S", kind = "SheetFlowSlope", unit = "PERCENT", description = "Slope of the ground" },
+]
+coefficients = { c = 1.8, c_0 = 1.1 }
+keywords = ["FAA", "airport", "overland flow", "inlet time", "tc"]
+
+[[formulations.faa1970_surface_flow_time.citations]]
+reference = "faa1970_airport_drainage"
+note = "Figure 7, p. 11, with an 'approximately equal' sign, and p. 12. To use beyond 800 ft; below, the figure gives curves, drawn for slopes of 0.5 to 2.5 % and runoff coefficients from 0 to 0.95."
+
+[[formulations.faa1970_surface_flow_time.citations]]
+reference = "certu2003"
+equation = "8"
+note = "Page 303, with 3.26 for meters, and no limit of length."
+notation = { T = 't_s', D = 'L', S = 'I' }
 
 [formulations.giandotti_time_of_concentration]
 label = "Time of concentration (Giandotti 1934)"

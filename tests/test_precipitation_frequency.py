@@ -242,6 +242,7 @@ def test_the_relations_of_kothyari() -> None:
     at = {"T": 10, "t": 1, "P_24": 100}
     expected = {"india": 8.31, "northern_india": 8.0, "central_india": 7.7}
     expected |= {"eastern_india": 9.1, "southern_india": 7.1}
+    expected |= {"western_india": 8.3}
     for region, factor in expected.items():
         assert value(f"kothyari1990_intensity_{region}", **at) == pytest.approx(
             factor * 10**0.2 * 100**0.33
@@ -256,6 +257,20 @@ def test_the_nomograph_of_ram_babu() -> None:
     name = "ram_babu2006_intensity_southern_india"
     assert value(name, "cm/hour", T=10, t=24) == pytest.approx(0.3884, abs=2e-4)
     assert value(name, "cm/hour", T=100, t=0.1) == pytest.approx(21.10, abs=5e-3)
+
+
+def test_the_zones_of_ram_babu_in_1979() -> None:
+    # Table 1 of Goel and Sarkar (2007), ten years, worked out separately.
+    for zone, hours, expected in (
+        ("central", 1, 6.47006),
+        ("central", 24, 0.508754),
+        ("eastern", 1, 6.62588),
+        ("eastern", 24, 0.567043),
+    ):
+        name = f"ram_babu1979_intensity_{zone}_india"
+        assert value(name, "cm/hour", T=10, t=hours) == pytest.approx(
+            expected, rel=1e-5
+        )
 
 
 @pytest.mark.parametrize(

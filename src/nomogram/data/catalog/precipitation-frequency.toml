@@ -86,6 +86,14 @@ container = "14th International Soil Conservation Organization Conference, Marra
 status = "verified"
 note = "Pages 2 to 4 read."
 
+[references.goel_sarkar2007]
+authors = "Goel, N. K.; Sarkar, S."
+year = 2007
+title = "Regional rainfall intensity-duration-frequency relationships"
+container = "Training course on design flood analyses for hydropower projects, module 3, Indian Institute of Technology Roorkee"
+status = "verified"
+note = "Pages 50 to 53 read, the equations and the tables on the page images. It reports the work of Ram Babu et al. (1979) and of Kothyari and Garde (1992)."
+
 [references.hernebring2019]
 authors = "Hernebring, C.; Dahlström, B.; Kjellström, E."
 year = 2019
@@ -828,7 +836,7 @@ assumptions = [
 [[formulations.kothyari1990_intensity_northern_india.citations]]
 reference = "kothyari1990"
 equation = "3"
-note = "Page 485; C in figure 1, p. 484, zone 'Northern'. Most of the points within 18 %. The value of the western zone, hard to read in the copy, is not entered."
+note = "Page 485; C in figure 1, p. 484, zone 'Northern'. Most of the points within 18 %."
 notation = { P_24 = 'P_{24}' }
 
 [[formulations.kothyari1990_intensity_northern_india.citations.domains]]
@@ -855,7 +863,7 @@ assumptions = [
 [[formulations.kothyari1990_intensity_central_india.citations]]
 reference = "kothyari1990"
 equation = "3"
-note = "Page 485; C in figure 1, p. 484, zone 'Central'. Most of the points within 18 %. The value of the western zone, hard to read in the copy, is not entered."
+note = "Page 485; C in figure 1, p. 484, zone 'Central'. Most of the points within 18 %."
 notation = { P_24 = 'P_{24}' }
 
 [[formulations.kothyari1990_intensity_central_india.citations.domains]]
@@ -882,7 +890,7 @@ assumptions = [
 [[formulations.kothyari1990_intensity_eastern_india.citations]]
 reference = "kothyari1990"
 equation = "3"
-note = "Page 485; C in figure 1, p. 484, zone 'Eastern'. Most of the points within 18 %. The value of the western zone, hard to read in the copy, is not entered."
+note = "Page 485; C in figure 1, p. 484, zone 'Eastern'. Most of the points within 18 %."
 notation = { P_24 = 'P_{24}' }
 
 [[formulations.kothyari1990_intensity_eastern_india.citations.domains]]
@@ -909,12 +917,45 @@ assumptions = [
 [[formulations.kothyari1990_intensity_southern_india.citations]]
 reference = "kothyari1990"
 equation = "3"
-note = "Page 485; C in figure 1, p. 484, zone 'Southern'. Most of the points within 18 %. The value of the western zone, hard to read in the copy, is not entered."
+note = "Page 485; C in figure 1, p. 484, zone 'Southern'. Most of the points within 18 %."
 notation = { P_24 = 'P_{24}' }
 
 [[formulations.kothyari1990_intensity_southern_india.citations.domains]]
 bounds = { t = [1, 24], T = [2, 100], P_24 = [50, 165] }
 criterion = "Range of the data (p. 484)."
+
+[formulations.kothyari1990_intensity_western_india]
+label = "Rainfall intensity in western India (Kothyari et al. 1990)"
+expression = "C * T ** 0.20 * P_24 ** 0.33 / t ** 0.71"
+fixed_units = true
+output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "MilliM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration" },
+  { identifier = "P_24", kind = "MaximumRainfallDepth", unit = "MilliM", description = "24-hour rainfall of return period 2 years, whatever T" },
+]
+coefficients = { C = 8.3 }
+keywords = ["IDF", "intensity-duration-frequency", "India"]
+assumptions = [
+  { text = "The rain falls in western India: C is fitted to the stations of this zone of figure 1.", names = ["regional_fit"], status = "deduced" },
+  { text = "The return period is that of the annual maximum: the axis of the Gumbel plot of figure 2 sets 2 years against a probability of 0.5; the storms selected last 3 hours or more (p. 483).", status = "deduced" },
+]
+
+[[formulations.kothyari1990_intensity_western_india.citations]]
+reference = "kothyari1990"
+equation = "3"
+note = "Page 485; C in figure 1, p. 484, zone 'Western'. Most of the points within 18 %. The value is hard to read in the copy: it is taken from the next source."
+notation = { P_24 = 'P_{24}' }
+
+[[formulations.kothyari1990_intensity_western_india.citations.domains]]
+bounds = { t = [1, 24], T = [2, 100], P_24 = [50, 165] }
+criterion = "Range of the data (p. 484)."
+
+[[formulations.kothyari1990_intensity_western_india.citations]]
+reference = "goel_sarkar2007"
+equation = "14"
+note = "Page 52; C in table 2, p. 53, after Kothyari and Garde (1992), not read, whose other values are those of 1990. For the authors, the relations of the Indian regions rest on limited data of very few stations (p. 53)."
+notation = { P_24 = 'R_{24}^{2}' }
 
 [formulations.ram_babu2006_intensity_northern_india]
 label = "Rainfall intensity in northern India (Ram Babu et al. 2006)"
@@ -975,6 +1016,50 @@ assumptions = [
 [[formulations.ram_babu2006_intensity_southern_india.citations]]
 reference = "ram_babu2006"
 note = "Table 1, p. 3; 20 to 30 % between the equation of a station and that of its zone (p. 4)."
+
+[formulations.ram_babu1979_intensity_central_india]
+label = "Rainfall intensity in central India (Ram Babu et al. 1979)"
+expression = "K * T ** a / (t + b) ** d"
+fixed_units = true
+note = "The source does not say whether the return period counts the annual maxima or all the events. The table of 2006 of the same author prints one equation for the central and the eastern zones; this one, older, tells them apart. Ram Babu et al. (1979) not read."
+output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "CentiM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration" },
+]
+coefficients = { K = 7.4645, a = 0.1712, b = 0.75, d = 0.9599 }
+keywords = ["IDF", "intensity-duration-frequency", "India"]
+assumptions = [
+  { text = "The rain falls in central India: the table lists 9 stations of this zone.", names = ["regional_fit"], status = "deduced" },
+]
+
+[[formulations.ram_babu1979_intensity_central_india.citations]]
+reference = "goel_sarkar2007"
+equation = "11"
+note = "Page 50; the coefficients in table 1, p. 51, which also gives the northern, western and southern zones, not entered. For the authors, the relations of the Indian regions rest on limited data of very few stations (p. 53)."
+notation = { d = 'n' }
+
+[formulations.ram_babu1979_intensity_eastern_india]
+label = "Rainfall intensity in eastern India (Ram Babu et al. 1979)"
+expression = "K * T ** a / (t + b) ** d"
+fixed_units = true
+note = "The source does not say whether the return period counts the annual maxima or all the events. The table of 2006 of the same author prints one equation for the central and the eastern zones; this one, older, tells them apart. Ram Babu et al. (1979) not read."
+output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "CentiM-PER-HR", description = "Mean intensity over the duration" }
+inputs = [
+  { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
+  { identifier = "t", kind = "RainfallDuration", unit = "HR", description = "Duration" },
+]
+coefficients = { K = 6.933, a = 0.1353, b = 0.5, d = 0.8801 }
+keywords = ["IDF", "intensity-duration-frequency", "India"]
+assumptions = [
+  { text = "The rain falls in eastern India: the table lists 10 stations of this zone.", names = ["regional_fit"], status = "deduced" },
+]
+
+[[formulations.ram_babu1979_intensity_eastern_india.citations]]
+reference = "goel_sarkar2007"
+equation = "11"
+note = "Page 50; the coefficients in table 1, p. 51, which also gives the northern, western and southern zones, not entered. For the authors, the relations of the Indian regions rest on limited data of very few stations (p. 53)."
+notation = { d = 'n' }
 
 [formulations.dahlstrom2010_intensity_sweden]
 label = "Rainfall intensity in Sweden (Dahlström 2010)"

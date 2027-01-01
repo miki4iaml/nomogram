@@ -478,6 +478,16 @@ def test_the_relation_of_kerby_in_its_two_forms() -> None:
     assert minutes == pytest.approx(other, rel=0.01)
 
 
+def test_the_travel_time_of_the_faa() -> None:
+    """The dashed example of figure 7 reads about 15 minutes."""
+    name = "faa1970_surface_flow_time"
+    example = value(name, "minute", C=(0.7, ""), D=(400, "ft"), S=(1, "percent"))
+    assert example == pytest.approx(15, abs=1)
+    # CERTU (2003), equation 8, prints 3.26 for meters.
+    meters = value(name, "minute", C=(0.5, ""), D=(300, "m"), S=(2, "percent"))
+    assert meters == pytest.approx(3.26 * 0.6 * 300**0.5 / 2 ** (1 / 3), rel=1e-3)
+
+
 def test_the_relation_of_passini() -> None:
     """The cube root of 8 km2 times 8 km is 4 km."""
     hours = value(
@@ -720,7 +730,7 @@ def test_look_alike_times_and_slopes_do_not_feed_each_other() -> None:
 def test_the_family_is_found_under_hydrology() -> None:
     assert "runoff" in CATALOG.families["hydrology"].requires
     assert CATALOG.families["hydrology"].is_aggregate
-    assert len(FAMILY.formulations) == 47
+    assert len(FAMILY.formulations) == 48
     found = {f.key for f in CATALOG.formulations_of("PeakDischarge")}
     assert {
         "rational_method_peak_discharge",
