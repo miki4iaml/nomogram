@@ -572,6 +572,8 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
         # Products of factors: one pure number must be said to be one.
         ("priestley_taylor1972_potential_evapotranspiration", "alpha_PT"): "stated",
         ("makkink_potential_evapotranspiration", "c_1"): "stated",
+        # The density of the water, a number of the source.
+        ("snow_water_equivalent", "rho_w"): "stated",
         # The year of a series of annual maxima.
         ("calvani_perona2026_return_period", "Delta"): "added",
         ("norma_5_2_ic_mean_rainfall_intensity", "t_d"): "added",

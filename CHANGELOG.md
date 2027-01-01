@@ -237,6 +237,11 @@ and this project adheres to
   `no_change_in_stored_water`.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
+- Family `snow`: the snow in the precipitation of a month, the probability
+  that the precipitation is snow (Jennings and Molotch 2019), the density of the
+  fresh snow (Crocus), the snow water equivalent from the density or from the
+  depth (Hill et al. 2019), the snowmelt by the degree-day method and during
+  rain (US Army Corps of Engineers). A named assumption, `melting_snowpack`.
 - The return period of the annual maximum and the one that counts every
   event are two kinds, with the relations of Chow (1953) between them.
   Neither is the duration of the rain.
