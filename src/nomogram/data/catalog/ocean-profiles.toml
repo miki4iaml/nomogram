@@ -59,7 +59,7 @@ status = "verified"
 note = "Read in the version published ahead of print: p. 9.7, the method of Osborn (1980), not read."
 
 [references.cvmix2012]
-authors = "Griffies, S. M. and others"
+authors = "Griffies, S.; Adcroft, A.; Hallberg, R.; Bryan, F.; Danabasoglu, G.; Large, W.; Levy, M.; Jacobsen, D.; Jones, P.; Peterson, M.; Ringler, T."
 year = 2012
 title = "Community Ocean Vertical Mixing (CVMix) Parameterizations"
 container = "Draft of 14 August 2012"

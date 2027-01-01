@@ -18,7 +18,7 @@ keywords = ["oceanography", "ocean model", "NEMO", "parameterization"]
 # --- References -------------------------------------------------------
 
 [references.nemo2026]
-authors = "Madec, G. and the NEMO System Team"
+authors = "Madec, G.; NEMO System Team"
 year = 2026
 title = "NEMO Ocean Engine Reference Manual, version 5.0.1"
 container = "Zenodo"

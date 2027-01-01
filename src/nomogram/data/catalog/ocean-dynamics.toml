@@ -25,7 +25,7 @@ status = "verified"
 note = "Read: p. 108, rotation of the Earth; pp. 123 to 125, the vertical mixing and the thermocline; pp. 135 to 144, the Ekman layer; pp. 151 to 170, geostrophic currents, with the example of two stations across the Gulf Stream."
 
 [references.griffies2016]
-authors = "Griffies, S. M. and others"
+authors = "Griffies, S. M.; Danabasoglu, G.; Durack, P. J.; Adcroft, A. J.; Balaji, V.; Böning, C. W.; Chassignet, E. P.; Curchitser, E.; Deshayes, J.; Drange, H.; Fox-Kemper, B.; Gleckler, P. J.; Gregory, J. M.; Haak, H.; Hallberg, R. W.; Heimbach, P.; Hewitt, H. T.; Holland, D. M.; Ilyina, T.; Jungclaus, J. H.; Komuro, Y.; Krasting, J. P.; Large, W. G.; Marsland, S. J.; Masina, S.; McDougall, T. J.; Nurser, A. J. G.; Orr, J. C.; Pirani, A.; Qiao, F.; Stouffer, R. J.; Taylor, K. E.; Treguier, A. M.; Tsujino, H.; Uotila, P.; Valdivieso, M.; Wang, Q.; Winton, M.; Yeager, S. G."
 year = 2016
 title = "OMIP contribution to CMIP6: experimental and diagnostic protocol for the physical component of the Ocean Model Intercomparison Project"
 container = "Geoscientific Model Development, 9, 3231-3296"
