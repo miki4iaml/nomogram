@@ -5,6 +5,7 @@
 
 import dataclasses
 import datetime
+import math
 
 import pytest
 
@@ -234,6 +235,34 @@ def test_units_of_hydrology(
     assert quantity.to(target).magnitude == pytest.approx(expected, rel=1e-12)
 
 
+@pytest.mark.parametrize(
+    ("value", "unit", "expected", "target"),
+    [
+        (1.0, "KiloW-PER-M", 1000.0, "W/m"),
+        (1.0, "M2-PER-HZ", 1.0, "m^2*s"),
+        (360.0, "DEG-PER-HR", 2 * math.pi / 3600, "radian/s"),
+        (1.0, "RAD-PER-M", 1.0, "1/m"),
+        (1.0, "DeciBAR", 1e4, "Pa"),
+        (1.0, "BAR", 1e5, "Pa"),
+        (1.0, "KiloHZ", 1000.0, "Hz"),
+        (1.0, "M3-PER-SEC2", 1.0, "m^3/s^2"),
+        (1.0, "GigaJ-PER-M2", 1e9, "J/m^2"),
+        (1.0, "MegaJ-PER-M2", 1e6, "J/m^2"),
+        (1.0, "W-PER-KiloGM", 1.0, "m^2/s^3"),
+        (1.0, "KiloN-PER-M", 1000.0, "N/m"),
+        (1.0, "K-DAY", 86400.0, "K*s"),
+        (1.0, "MilliGM-PER-M3", 1e-6, "kg/m^3"),
+    ],
+)
+def test_units_of_the_sea(
+    value: float, unit: str, expected: float, target: str
+) -> None:
+    from nomogram.units import ureg
+
+    quantity = value * ureg.Unit(CATALOG.units[unit].pint)
+    assert quantity.to(target).magnitude == pytest.approx(expected, rel=1e-12)
+
+
 def test_a_depth_of_water_per_time_is_a_volumetric_flux() -> None:
     units = CATALOG.quantity_kinds["VolumetricFlux"].applicable_units
     assert {"MilliM-PER-HR", "MilliM-PER-DAY", "IN-PER-HR", "L-PER-SEC-HA"} <= set(
@@ -286,8 +315,8 @@ def test_links_of_qudt_to_the_si_and_to_wikidata() -> None:
     # thrust of the criterion of contrail formation; then those of the
     # black body (the hertz, its frequency...) and of the light of the Moon
     # (the lux, the steradian...), of the mass concentration, and of the
-    # power (the watt...).
-    assert sum(m.target.startswith(si) for m in links) == 47
+    # power (the watt...), and of the angular velocity of the tides.
+    assert sum(m.target.startswith(si) for m in links) == 48
     # The per mille's own item since QUDT 3.5.4, no longer the percent's.
     assert [m.target for m in CATALOG.units["PERMILLE"].matches] == [
         "http://www.wikidata.org/entity/Q181011"

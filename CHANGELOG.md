@@ -158,6 +158,12 @@ and this project adheres to
   L/(s ha) of the drainage of rain, the tonne per hectare; links to the CF
   standard names of the water of the soil, the snow, the runoff and the
   evaporation. The month is left out: its length varies.
+- The units and the QUDT kinds of the sea: the period, the wavenumber and
+  the spectrum of waves (m2/Hz), their power per metre of crest (kW/m), the
+  speed of a tide (degrees per hour), the bar and the decibar, the heat
+  content (J/m2), the dissipation of turbulence (W/kg), the strength of ice
+  (N/m) and its degree-days (K d); links to the CF standard names of the
+  waves, the tides, sea water and sea ice.
 - Logarithmic units: a reflectivity factor is taken and written in dBZ as
   well as in mm6/m3, a differential reflectivity in dB as well as a ratio;
   attenuations are in dB/km. `ureg` knows `dBZ`, defined as in MetPy.
