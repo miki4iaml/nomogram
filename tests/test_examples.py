@@ -1163,6 +1163,11 @@ def test_diagrams_guide_gives_the_values_it_states(
     assert round(100 * (sounded[1] / here["cape"] - 1)) == 9
     assert round(100 * (modelled[1] / model["cape"] - 1)) == 16
     assert modelled[16] / model["cape"] == pytest.approx(1.014, abs=5e-4)
+    wind = found["winds"]
+    assert f"| {wind['0-6 km']:.1f} |" in text
+    assert f"| {wind['total']:.1f} |" in text
+    assert f"| {wind['shear']:.1f} |" in text
+    assert f"| {wind['brn']:.0f} |" in text
     # MetPy 1.7.1: surface_based_cape_cin, el and precipitable_water.
     for ours, cape, top, water in (
         (here, 2666.6, 190.0, 41.39),
@@ -1175,8 +1180,12 @@ def test_diagrams_guide_gives_the_values_it_states(
     assert here["lcl"] == pytest.approx(852.75, abs=0.3)
     monkeypatch.setattr(diagrams, "compute", lambda: found)
     diagrams.main(str(tmp_path))
-    for figure in ("thermodynamic-diagrams.png", "thermodynamic-diagrams-model.png"):
-        assert (tmp_path / figure).read_bytes().startswith(b"\x89PNG")
+    for figure in (
+        "thermodynamic-diagrams",
+        "thermodynamic-diagrams-model",
+        "hodograph",
+    ):
+        assert (tmp_path / f"{figure}.png").read_bytes().startswith(b"\x89PNG")
 
 
 DUCTS = ROOT / "docs" / "examples" / "sound_ducts.py"

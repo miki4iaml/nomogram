@@ -370,7 +370,13 @@ and this project adheres to
   CIN of a sounding, summed over its layers.
 - A guide, `docs/thermodynamic-diagrams.md`: a radiosonde sounding and the
   profile of a model on four diagrams (emagram, skewed emagram, tephigram,
-  Stüve), and what the step of the saturated ascent changes in the CAPE.
+  Stüve), what the step of the saturated ascent changes in the CAPE, and the
+  hodograph.
+- In `convection`, the temperature on a pseudoadiabat at a pressure, the
+  difference of two winds that forecasters call shear, the bulk Richardson
+  number of a thunderstorm and its shear term, and a kind for the convective
+  inhibition.
+- In `atmosphere`, the components of the wind from its speed and direction.
 - Family `ocean-acoustics`: the speed of sound from the depth (Coppens 1981,
   Medwin 1975); the angle of a ray, its distance through a layer and its skip
   distance; the limiting ray, the transition range and the number of modes of

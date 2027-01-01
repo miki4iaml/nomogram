@@ -322,6 +322,24 @@ keywords = ["gravity independent of height"]
 # of metres. A kind specializes another only where its values can feed
 # every input of the other; look-alikes are siblings (docs/catalog.md).
 
+[kinds.EastwardWind]
+label = "Eastward Wind"
+specialization_of = "Velocity"
+description = "Component of the horizontal wind toward the east, positive when the wind blows eastward, that is from the west."
+cf_standard_names = [{ name = "eastward_wind", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.NorthwardWind]
+label = "Northward Wind"
+specialization_of = "Velocity"
+description = "Component of the horizontal wind toward the north, positive when the wind blows northward, that is from the south."
+cf_standard_names = [{ name = "northward_wind", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.WindFromDirection]
+label = "Direction the Wind Blows From"
+specialization_of = "PlaneAngle"
+description = "Angle from the north, clockwise, of the direction the wind comes from: 90 degrees for a wind from the east, 270 degrees for one from the west."
+cf_standard_names = [{ name = "wind_from_direction", relation = "exact", verified = 2027-01-01 }]
+
 [kinds.SurfaceAltitude]
 label = "Surface Altitude"
 specialization_of = "Altitude"
@@ -1603,6 +1621,40 @@ reference = "metpy171_interpolate"
 
 [[formulations.log_pressure_interpolation_wind.citations]]
 reference = "earthkit_meteo121"
+
+[formulations.eastward_wind_from_direction]
+label = "Eastward wind from the speed and the direction"
+expression = "-M * sin(alpha)"
+fixed_units = false
+output = { identifier = "u", kind = "EastwardWind", unit = "M-PER-SEC", description = "Eastward wind" }
+inputs = [
+  { identifier = "M", kind = "Speed", unit = "M-PER-SEC", description = "Speed of the wind" },
+  { identifier = "alpha", kind = "WindFromDirection", unit = "RAD", description = "Direction the wind blows from, clockwise from the north" },
+]
+keywords = ["wind components", "wind direction", "zonal wind", "meridional wind", "u and v", "hodograph"]
+
+[[formulations.eastward_wind_from_direction.citations]]
+reference = "stull2017"
+equation = "1.3"
+note = "Page 3."
+notation = { u = 'U', M = 'M', alpha = '\alpha' }
+
+[formulations.northward_wind_from_direction]
+label = "Northward wind from the speed and the direction"
+expression = "-M * cos(alpha)"
+fixed_units = false
+output = { identifier = "v", kind = "NorthwardWind", unit = "M-PER-SEC", description = "Northward wind" }
+inputs = [
+  { identifier = "M", kind = "Speed", unit = "M-PER-SEC", description = "Speed of the wind" },
+  { identifier = "alpha", kind = "WindFromDirection", unit = "RAD", description = "Direction the wind blows from, clockwise from the north" },
+]
+keywords = ["wind components", "wind direction", "zonal wind", "meridional wind", "u and v", "hodograph"]
+
+[[formulations.northward_wind_from_direction.citations]]
+reference = "stull2017"
+equation = "1.4"
+note = "Page 3."
+notation = { v = 'V', M = 'M', alpha = '\alpha' }
 
 [formulations.log_pressure_interpolation_temperature]
 label = "Temperature between two levels, linear in the logarithm of the pressure"

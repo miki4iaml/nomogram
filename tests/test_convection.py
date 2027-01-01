@@ -201,6 +201,61 @@ def test_the_parcel_high_in_the_stratosphere() -> None:
     assert found == pytest.approx(103.78, abs=0.01)
 
 
+@pytest.mark.parametrize("t", [-40.0, 0.0, 20.0, 38.0])
+def test_the_pseudoadiabat_goes_both_ways(t: float) -> None:
+    theta = value(
+        "bolton1980_saturated_equivalent_potential_temperature",
+        "K",
+        T=(t, "degC"),
+        p=(900, "hPa"),
+    )
+    line = F["temperature_on_pseudoadiabat"]
+    p = Q_([1100.0, 900.0, 500.0, 200.0, 50.0], "hPa")
+    found = line.evaluate(theta_E=Q_(theta, "K"), p=p).to("K").magnitude
+    assert found[1] == pytest.approx(t + 273.15, abs=1e-8)
+    above = F["temperature_of_rising_saturated_parcel"].evaluate(
+        T_L=Q_(t + 273.15, "K"), p_L=Q_(900, "hPa"), p=p[2:]
+    )
+    assert found[2:] == pytest.approx(above.to("K").magnitude, abs=1e-8)
+    below = F["temperature_of_rising_saturated_parcel"].evaluate(
+        T_L=Q_(found[0], "K"), p_L=p[0], p=p[1]
+    )
+    assert below.to("degC").magnitude == pytest.approx(t, abs=1e-8)
+
+
+# --- The wind ---------------------------------------------------------------
+
+
+def test_the_shear_of_the_hodograph_of_stull() -> None:
+    # Stull (2017), p. 515: heights 0 to 6 km, direction and speed.
+    alpha = Q_([0.0, 130.0, 150.0, 170.0, 190.0, 220.0, 240.0], "degree")
+    speed = Q_([0.0, 5.0, 10.0, 13.0, 15.0, 20.0, 30.0], "m/s")
+    u = F["eastward_wind_from_direction"].evaluate(M=speed, alpha=alpha)
+    v = F["northward_wind_from_direction"].evaluate(M=speed, alpha=alpha)
+    printed = [0.0, -3.8, -5.0, -2.3, 2.6, 12.9, 26.0]
+    assert u.to("m/s").magnitude == pytest.approx(printed, abs=0.051)
+    printed = [0.0, 3.2, 8.7, 12.8, 14.8, 15.3, 15.0]
+    assert v.to("m/s").magnitude == pytest.approx(printed, abs=0.051)
+    layers = F["wind_vector_difference"].evaluate(
+        u_1=u[:-1], v_1=v[:-1], u_2=u[1:], v_2=v[1:]
+    )
+    layers = layers.to("m/s").magnitude
+    assert layers == pytest.approx([5.0, 5.6, 5.0, 5.2, 10.3, 13.1], abs=0.1)
+    assert layers.sum() == pytest.approx(44.2, abs=0.1)
+
+
+def test_the_bulk_richardson_number_of_a_thunderstorm() -> None:
+    # Stull (2017), p. 521: 3000 J/kg and 18 m/s.
+    shear = value("bulk_richardson_number_shear", "m^2/s^2", dM=(18, "m/s"))
+    assert shear == pytest.approx(162)
+    energy = (3000, "J/kg")
+    found = value("thunderstorm_bulk_richardson_number", "", E=energy, dM=(18, "m/s"))
+    assert found == pytest.approx(18.5, abs=0.05)
+    assert found == pytest.approx(3000 / shear)
+    calm = F["thunderstorm_bulk_richardson_number"]
+    assert math.isnan(calm.evaluate(E=Q_(*energy), dM=Q_(0, "m/s")).magnitude)
+
+
 # --- A sounding ------------------------------------------------------------
 
 T = {850: 17.0, 700: 7.0, 500: -14.9}
@@ -408,6 +463,8 @@ def test_look_alikes_do_not_feed_one_another() -> None:
         ("PseudoEquivalentPotentialTemperature", "EquivalentPotentialTemperature"),
         ("ShowalterIndex", "LiftedIndex"),
         ("EntrainmentVelocity", "ConvectiveVelocityScale"),
+        ("ThunderstormBulkRichardsonNumber", "BulkRichardsonNumber"),
+        ("ConvectiveInhibition", "ConvectiveAvailablePotentialEnergy"),
     ):
         assert not feeds(one, other)
         assert not feeds(other, one)
@@ -428,6 +485,11 @@ def test_look_alikes_do_not_feed_one_another() -> None:
         ("theta-w", "formulations.bolton1980_wet_bulb_potential_temperature"),
         ("IWV", "formulations.precipitable_water_of_layer"),
         ("severe weather", "formulations.k_index"),
+        ("bulk shear", "formulations.wind_vector_difference"),
+        ("hodograph", "formulations.eastward_wind_from_direction"),
+        ("BRN", "formulations.thunderstorm_bulk_richardson_number"),
+        ("skew-T", "formulations.temperature_on_pseudoadiabat"),
+        ("convective inhibition", "kinds.ConvectiveInhibition"),
     ],
 )
 def test_the_words_of_the_trade_find_the_entries(query: str, key: str) -> None:

@@ -4,7 +4,7 @@
 """Four thermodynamic diagrams, a sounding and the profile of a model.
 
 ``docs/thermodynamic-diagrams.md`` shows lines of this script and states the
-values of ``compute`` (a test checks them); ``main`` only draws the two
+values of ``compute`` (a test checks them); ``main`` only draws the three
 figures besides.
 
 Run from the repository (extra ``viz`` installed)::
@@ -105,10 +105,11 @@ def families(p: Any) -> dict[str, list[Any]]:
     ]
     saturated = [
         value(
-            "temperature_of_rising_saturated_parcel",
+            "temperature_on_pseudoadiabat",
             "degC",
-            T_L=Q_(start + 273.15, "K"),
-            p_L=Q_(p[0], "hPa"),
+            theta_E=F["bolton1980_saturated_equivalent_potential_temperature"].evaluate(
+                T=Q_(start + 273.15, "K"), p=Q_(1000, "hPa")
+            ),
             p=grid,
         )
         for start in range(-20, 41, 10)
@@ -190,6 +191,64 @@ def ascent(name: str, steps: int | None = None) -> dict[str, Any]:
     }
 
 
+def winds() -> dict[str, Any]:
+    """The wind of the sounding, and its shear in the lowest 6 km."""
+    table = np.genfromtxt(DATA / SOUNDING, delimiter=",", names=True)
+    p, t, t_d = read(SOUNDING)
+    t_v = sounding.virtual(t, sounding.mixing_ratio(t_d, p))
+    thick = value(
+        "ecmwf_ifs_hypsometric_geopotential",
+        "m^2/s^2",
+        Phi_1=Q_(0, "m^2/s^2"),
+        T_v=Q_((t_v[:-1] + t_v[1:]) / 2, "K"),
+        p_1=Q_(p[:-1], "hPa"),
+        p_2=Q_(p[1:], "hPa"),
+    )
+    z = np.append(0, np.cumsum(thick)) / 9.80665
+
+    def at(height: Any) -> tuple[Any, Any]:
+        return tuple(np.interp(height, z, table[name]) for name in "uv")
+
+    def mean(top: float) -> tuple[float, float]:
+        """Mean wind from the ground to a height."""
+        levels = np.linspace(0, top, 601)
+        return tuple(  # type: ignore[return-value]
+            float(np.trapezoid(w, levels) / top) for w in at(levels)
+        )
+
+    def difference(low: Any, high: Any) -> Any:
+        return value(
+            "wind_vector_difference",
+            "m/s",
+            u_1=Q_(low[0], "m/s"),
+            v_1=Q_(low[1], "m/s"),
+            u_2=Q_(high[0], "m/s"),
+            v_2=Q_(high[1], "m/s"),
+        )
+
+    low, high = mean(500), mean(6000)
+    shear = float(difference(low, high))
+    km = at(np.arange(0, 6001, 1000.0))
+    return {
+        "z": z,
+        "u": table["u"],
+        "v": table["v"],
+        "low": low,
+        "high": high,
+        "shear": shear,
+        "0-6 km": float(difference(at(0), at(6000))),
+        "total": float(np.sum(difference([w[:-1] for w in km], [w[1:] for w in km]))),
+        "brn": float(
+            value(
+                "thunderstorm_bulk_richardson_number",
+                "",
+                E=Q_(ascent(SOUNDING)["cape"], "J/kg"),
+                dM=Q_(shear, "m/s"),
+            )
+        ),
+    }
+
+
 SOUNDING = "trappes_2026-06-20.csv"
 MODEL = "arpege_trappes_2026-06-20.csv"
 
@@ -200,6 +259,7 @@ def compute() -> dict[str, Any]:
         "areas": {name: energy_per_area(d) for name, d in DIAGRAMS.items()},
         "sounding": ascent(SOUNDING),
         "model": ascent(MODEL),
+        "winds": winds(),
         "march": {
             name: {steps: ascent(name, steps)["cape"] for steps in (1, 4, 16)}
             for name in (SOUNDING, MODEL)
@@ -294,8 +354,35 @@ def _finish(figure: Any, axes: Any, output: Path) -> None:
     plt.close(figure)
 
 
+def _hodograph(found: Any, output: Path) -> None:
+    figure, axes = plt.subplots(figsize=(6.4, 6))
+    angle = np.linspace(0, 2 * np.pi, 200)
+    for speed in (5, 10, 15):
+        x, y = speed * np.cos(angle), speed * np.sin(angle)
+        axes.plot(x, y, color="0.8", linewidth=0.8, zorder=0)
+    z = np.append(found["z"][found["z"] < 6000], 6000)
+    u, v = (np.interp(z, found["z"], found[w]) for w in "uv")
+    axes.plot(u, v, color="C0", label="wind, 0 to 6 km")
+    for height in range(7):
+        u, v = (np.interp(1000 * height, found["z"], found[w]) for w in "uv")
+        axes.plot(u, v, "o", color="C0", markersize=5)
+        axes.annotate(f"{height} km", (u, v), xytext=(5, 4), textcoords="offset points")
+    axes.annotate(
+        "", found["high"], found["low"], arrowprops={"arrowstyle": "->", "color": "C3"}
+    )
+    axes.plot([], [], color="C3", label="from the mean of 0-500 m to that of 0-6 km")
+    axes.set(xlim=(-2, 15), ylim=(-2, 15), aspect="equal")
+    axes.set_xlabel("eastward wind / (m/s)")
+    axes.set_ylabel("northward wind / (m/s)")
+    axes.legend(fontsize="small", loc="lower right")
+    figure.tight_layout()
+    nomo.plot.sign(figure, axes=axes)
+    figure.savefig(output, dpi=90, metadata={"Software": None})
+    plt.close(figure)
+
+
 def main(directory: str) -> None:
-    """Write the two figures in ``directory``."""
+    """Write the three figures in ``directory``."""
     results = compute()
     p = np.geomspace(1050, 130, 70)
     curves = families(p)
@@ -317,6 +404,7 @@ def main(directory: str) -> None:
     figure.subplots_adjust(0.06, 0.14, 0.98, 0.93)
     nomo.plot.sign(figure)
     _finish(figure, axes, Path(directory) / "thermodynamic-diagrams-model.png")
+    _hodograph(results["winds"], Path(directory) / "hodograph.png")
 
 
 if __name__ == "__main__":

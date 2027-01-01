@@ -1785,6 +1785,7 @@ LOCAL_KIND_CF_NAMES: tuple[str, ...] = (
     "atmosphere_stability_total_totals_index",
     "atmosphere_stability_showalter_index",
     "temperature_difference_between_ambient_air_and_air_lifted_adiabatically",
+    "wind_from_direction",
     # The absorption of sound in the sea.
     "sea_water_ph_reported_on_total_scale",
 )
