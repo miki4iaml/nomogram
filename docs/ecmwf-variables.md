@@ -75,6 +75,7 @@ quantity marked "downward" is positive downward, in the file and in nomogram.
 | 140237 | `shts` | significant height of the whole swell | `m` | instant | none | `SpectralSignificantWaveHeight` |
 | 140231 | `pp1d` | period at the peak of the spectrum | `s` | instant | none | `PeakWavePeriod` |
 | 140232 | `mwp` | mean period, of the energy | `s` | instant | none | `WaveEnergyPeriod` |
+| 140220 | `mp1` | mean period, from the first moment | `s` | instant | none | `MeanWavePeriodFromFirstMoment` |
 | 140112 | `wefxm` | energy flux of the waves, per length of crest | `W m**-1` | instant | none | `WaveEnergyFlux` |
 | 140219 | `wmb` | depth of the sea in the wave model | `m` | fixed | none | `WaterDepth` |
 | 140245 | `wind` | neutral wind at 10 m, as the waves take it | `m s**-1` | instant | none | `EquivalentNeutralWindSpeed` |

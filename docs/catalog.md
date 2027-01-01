@@ -97,9 +97,9 @@ scales, notation conventions), **pure** families holding one domain
 `atmospheric-optics`, `moonlight`, `sky-radiation`, `multispectral`,
 `land-surface-temperature`, `clouds`, `rain`, `visibility`,
 `precipitation-frequency`, `ocean-waves`, `wind-sea`,
-`sea-surface-temperature`, `tides`, `hydrography`), and **aggregates**
-holding no entry, only `requires` (`humidity`). An entry belongs to the
-family of its file:
+`sea-surface-temperature`, `tides`, `hydrography`, `ocean-dynamics`,
+`ocean-models`, `ocean-profiles`, `ocean-optics`, `ocean-numerics`,
+`sea-ice`), and **aggregates** holding no entry, only `requires` (`humidity`). An entry belongs to the family of its file:
 nothing is written in the entry itself. `catalog()` loads every family;
 `catalog("water-vapour")` loads one family with the families it requires.
 

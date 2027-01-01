@@ -275,6 +275,31 @@ and this project adheres to
 - Family `hydrography`: the reduction of a sounding to the datum, and the
   uncertainties of depths and positions, those of a survey and those the
   standard S-44 of the IHO accepts.
+- Family `ocean-dynamics`: the Coriolis parameter, the geostrophic currents
+  from the slope of the sea or between two stations, the thermal wind, the
+  heat content of a layer, the steric change of the global sea level, the
+  speed of the internal waves and the radius of deformation.
+- In `ocean-dynamics`, the current the wind drives, by Ekman's theory, and
+  the volume it carries; in `ocean-waves`, the velocity of the water
+  under a wave, the part of its pressure a depth receives, and the Stokes
+  drift with the depth.
+- Family `ocean-models`: simplified equations of state of sea water, the
+  vertical mixing from the Richardson number, the friction on the bottom
+  and the effect of the current on the stress of the wind.
+- Family `ocean-profiles`: the speed of sound in the profile of Munk, its
+  gradient and its critical depth, the curvature of a sound ray, the
+  cutoff of the sound ducts, the deep thermocline, the deepening by
+  convection, and the mixing and the dissipation of the turbulence.
+- Family `ocean-optics`: the part of the sunlight that reaches a depth of
+  the sea, its attenuation from the chlorophyll or from the absorption
+  and the backscattering, the euphotic depth and the Secchi depth.
+- Family `ocean-numerics`: the vertical coordinates of the models of the
+  ocean (z*, ROMS, ORCA2) and their stretching, the viscosity of
+  Smagorinsky and the limits of stability; and the linear friction on
+  the bottom, in `ocean-models`.
+- Family `sea-ice`: the thickness of the ice from the freezing degree
+  days, its conductivity, its strength, its albedo with and without
+  snow, and the level of the sea without its weight.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - Family `snow`: the snow in the precipitation of a month, the probability
