@@ -1,10 +1,11 @@
 # Reading the variables of the ECMWF
 
-A file of ERA5 or ERA5-Land names a variable in its own way: a number, a short
-name, a unit, a rule of accumulation. This page says which quantity kind of
-nomogram each one is, and what to do with its value before a formula takes it.
-nomogram reads no file: it says what the numbers mean. The table grows with
-the catalog; only the variables whose kind exists are in it.
+A file of ERA5, of ERA5-Land or of the open data of the ECMWF names a variable
+in its own way: a number, a short name, a unit, a rule of accumulation. This
+page says which quantity kind of nomogram each one is, and what to do with its
+value before a formula takes it. nomogram reads no file: it says what the
+numbers mean. The table grows with the catalog; only the variables whose kind
+exists are in it.
 
 ## What identifies a variable
 
@@ -29,6 +30,7 @@ The unit is the same, not the time over which the value builds up:
 | ERA5, hourly | the hour that ends at the time of the value | divide by 3600 s |
 | ERA5, ensemble | 3 hours | divide by 10 800 s |
 | ERA5-Land, hourly | the hours since 00 UTC; it starts again at 01 UTC | subtract the value of the hour before, except at 01 UTC, then divide by 3600 s |
+| open data, forecasts of the IFS | the time since the start of the forecast | subtract the value of an earlier step, then divide by the time between the two |
 | ERA5 and ERA5-Land, monthly means | one day, on average | divide by 86 400 s |
 
 An accumulated flux divided by its duration is a **mean** over it, not the
@@ -64,6 +66,17 @@ quantity marked "downward" is positive downward, in the file and in nomogram.
 | 32 | `asn` | albedo of the snow | `(0 - 1)` | instant | none | `SurfaceAlbedo` |
 | 238 | `tsn` | temperature of the snow layer | `K` | instant | none | `ThermodynamicTemperature` |
 | 139 | `stl1` | temperature of the soil, 0 to 7 cm | `K` | instant | none | `ThermodynamicTemperature` |
+| 39 to 42 | `swvl1` to `swvl4` | water in the soil, four layers | `m**3 m**-3` | instant | none | `SoilWaterContent` |
+| 260360 | `sot` | temperature of the soil, by layer (open data) | `K` | instant | none | `ThermodynamicTemperature` |
+| 260199 | `vsw` | water in the soil, by layer (open data) | `m**3 m**-3` | instant | none | `SoilWaterContent` |
+| 8 | `sro` | surface runoff | `m` | accumulated | none | `SurfaceRunoffDepth` |
+| 240024 | `dis24` | discharge of a river (GloFAS) | `m**3 s**-1` | mean | none | `Discharge` |
+| 144 | `sf` | snowfall, as water | `m` | accumulated | none | `SnowfallDepth` |
+| 141 | `sd` | snow on the ground, as water | `m` | instant | none | `SnowWaterEquivalent` |
+| 228141 | `sd` | snow on the ground, as water (GloFAS) | `kg m**-2` | instant | ÷ density | `SnowWaterEquivalent` |
+| 33 | `rsn` | density of the snow | `kg m**-3` | instant | none | `SnowDensity` |
+| 66 | `lai_lv` | leaf area index, low vegetation | `m**2 m**-2` | instant | none | `LeafAreaIndex` |
+| 67 | `lai_hv` | leaf area index, high vegetation | `m**2 m**-2` | instant | none | `LeafAreaIndex` |
 | 27 | `cvl` | part of the grid box under low vegetation | `(0 - 1)` | fixed | none | `VegetationAreaFraction` |
 | 28 | `cvh` | part of the grid box under high vegetation | `(0 - 1)` | fixed | none | `VegetationAreaFraction` |
 | 34 | `sst` | temperature of the sea surface | `K` | instant | none | `ThermodynamicTemperature` |
@@ -103,6 +116,14 @@ solar = Q_(3.6e6, "J/m**2") / Q_(1, "hour")  # ssrd of an hour: 1000 W/m2
   value of a time step of the model: not the largest mean intensity over a
   duration that [intensity-duration-frequency relations](extreme-rainfall.md)
   give.
+- The evaporation (`e`, 182) is positive downward, so negative when the surface
+  evaporates, and the potential evaporation (`pev`, 228251) has not the same
+  definition in all the data: neither is in the table.
+- `sd` is the water that the snow holds, not its depth; 10 m and more marks a
+  glacier.
+- The open data number the variables of the soil in another way: one number for
+  the four layers, which the level tells apart, where ERA5 has one number per
+  layer.
 - The precipitation of a grid box is a mean over its area, not that of a rain
   gauge.
 - `swh` is the height from the spectrum, Hm0, not the mean of the highest third
@@ -122,3 +143,6 @@ solar = Q_(3.6e6, "J/m**2") / Q_(1, "hour")  # ssrd of an hour: 1000 W/m2
   on 31 December 2026, for the numbers, names and units.
 - ecCodes 2.50.0, for the CF standard names written in the files.
 - ERA5 and ERA5-Land data documentation of the ECMWF, for the accumulations.
+- A file of the open data of the ECMWF (IFS, 0.25°, forecast of 24 hours from
+  31 December 2026), read with ecCodes, for its numbers, units and
+  accumulations.

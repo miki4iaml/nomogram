@@ -329,6 +329,13 @@ and this project adheres to
   not, its coefficients for the climate, the water that a soil holds for the
   roots and for the evaporation, the reduction of both when it dries (FAO-56
   Rev. 1), and the rain that saturates a canopy (Gash).
+- Family `surface-resistance`: the resistances of the air, of a canopy and of
+  a bare soil to the evaporation (FAO-56 Rev. 1, IFS CY50R1, ISBA, Sellers
+  1992, dry layer of Martí et al. 2026), the effect of the light, the soil
+  water, the dryness and the temperature of the air on the stomata, the water
+  that the leaves hold, the evaporation through the resistances, the
+  Penman-Monteith equation, the psychrometric constant and the hourly
+  reference evapotranspiration.
 - Family `sediment`: the shear stress that moves the grains of a river bed
   (Shields) and the scour of a contracted channel, the bedload (Meyer-Peter and
   Müller, Wong and Parker), the width, depth and velocity of a river from its

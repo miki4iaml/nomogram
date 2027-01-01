@@ -23,7 +23,7 @@ title = "Crop evapotranspiration: Guidelines for computing crop water requiremen
 container = "FAO Irrigation and Drainage Paper 56 Rev. 1, FAO, Rome"
 doi = "10.4060/cd6621en"
 status = "verified"
-note = "Pages 6, 28 to 30, 40, 41, 65, 66, 70, 71, 92, 94, 97, 98, 105, 107, 108, 111, 117, 118, 138, 163, 187, 190, 191, 195, 215, 231 to 234, 236, 237, 239, 255 to 257, 264, 265 and 267 read, the equations on the page images. The revision of FAO-56 (Allen et al. 1998), under CC BY 4.0."
+note = "Pages 6, 23 to 31, 40, 41, 65, 66, 70 to 72, 92, 94, 97, 98, 105, 107, 108, 111, 117, 118, 122 to 124, 138, 163, 187, 190, 191, 195, 215, 231 to 234, 236, 237, 239, 255 to 257, 264, 265 and 267 read, the equations on the page images. The revision of FAO-56 (Allen et al. 1998), under CC BY 4.0."
 
 [references.priestley_taylor1972]
 authors = "Priestley, C. H. B.; Taylor, R. J."

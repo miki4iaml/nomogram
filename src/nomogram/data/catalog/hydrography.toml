@@ -11,7 +11,7 @@ name = "hydrography"
 label = "Hydrography"
 format = 2
 requires = []
-keywords = ["hydrographic survey", "bathymetry", "sounding", "IHO"]
+keywords = ["hydrographic survey", "bathymetry", "sounding", "IHO", "hydrographie"]
 
 # --- References -------------------------------------------------------
 

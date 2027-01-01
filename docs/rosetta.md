@@ -320,6 +320,12 @@ defines one, a sibling of the look-alikes
 | drawdown | fall of the water level that a well makes, at a distance and a time; corrected, that of a confined aquifer of the same transmissivity | hydrogeology | `Drawdown`, `CorrectedDrawdown` | m | Lohman 1972, p. 12 |
 | porosity | all the pores, or only those through which the water flows, the effective porosity | hydrogeology, soil physics | `EffectivePorosity` for the second | 1 | Urumović and Urumović Sr. 2016 |
 | crop coefficient, Kc | evapotranspiration of a crop over that of short grass; made for a tall reference (alfalfa), it is smaller; the basal coefficient, Kcb, counts mainly the transpiration, with the little evaporation of a soil whose surface is dry | agrometeorology, irrigation | `CropCoefficient`, `BasalCropCoefficient` | 1 | Pereira et al. 2025, eq. 5.1 and 7.1 |
+| psychrometric constant, γ | specific heat of the air times the pressure, over the latent heat of vaporization and the ratio of the molar masses, c_p P/(ε λ): a property of the air, proportional to its pressure | agrometeorology, hydrology | `PsychrometricConstant` | kPa/K | FAO-56 Rev. 1 (2025), eq. 3.3, p. 65; WMO-No. 8 (2024), Volume I, p. 384, has the term, with values from the temperature alone |
+| psychrometric constant | c_p/L_v, without the pressure: the water that evaporates into a mass of air cooled by 1 K, at constant pressure and without heat from outside | meteorology | none | (g/kg)/K | AMS Glossary of Meteorology |
+| psychrometric constant, psychrometer constant | coefficient of a psychrometer, which depends on the instrument and its ventilation, or its product with the pressure; the WMO prefers psychrometer coefficient | instruments | `PsychrometerCoefficient` without the pressure | K⁻¹ | WMO-No. 8 (2024), Volume I, p. 167; FAO-56 Rev. 1 (2025), eq. 3.12, p. 72 |
+| resistance (to evaporation) | difference of concentration of the vapour over its flux; not the electrical one. That of the air and that of the surface, in series, add up | agrometeorology, land surface models | `AerodynamicResistance`, `SurfaceResistance` | s/m | FAO-56 Rev. 1 (2025), pp. 23 to 26 |
+| surface resistance, r_s; canopy resistance, r_c | the first counts the leaves and the soil together, per area of ground; the second the leaves alone; the stomatal resistance is that of a leaf, per area of leaf | agrometeorology, land surface models | `SurfaceResistance`, `CanopyResistance`, `StomatalResistance`; `SoilSurfaceResistance` for a soil without plants | s/m | FAO-56 Rev. 1 (2025), eq. 2.3, p. 26 |
+| stress function (Jarvis): f, F | factor of the resistance, 1 or more, or of the conductance, from 0 to 1, one over the other; nomogram takes the second | land surface models | `CanopyConductanceFactor` | 1 | IFS CY50R1, Part IV, p. 166; Noilhan and Planton 1989, p. 544 |
 | available water, soil water reserve | between field capacity and wilting point over the depth of the roots (total), or the part that a crop takes without stress (readily available); the French RU and RFU | agronomy | `TotalAvailableSoilWater`, `ReadilyAvailableSoilWater` | mm | Pereira et al. 2025, eq. 8.3 and 8.4; RU and RFU, common usage |
 | depletion | of the root zone, a depth of water missing; the depletion fraction is a part of the available water; the management allowed depletion also counts the management and the costs | irrigation | `RootZoneDepletion`, `DepletionFraction` | mm; 1 | Pereira et al. 2025, eq. 8.4 and 8.6 |
 | Shields parameter, Shields number, θ, τ* | shear stress on a bed over the submerged weight of the grains; with the whole stress, or with the part that the friction of the grains takes | river engineering | `ShieldsParameter`, `GrainShieldsParameter` for the second, `CriticalShieldsParameter` at the start of the motion | 1 | HEC-18 (2012), eq. 4.6; Meyer-Peter and Müller 1948, eq. 26 |
@@ -1005,6 +1011,9 @@ qualifier P9758 *symbol represents*).
 - Nash, J. E. (1957), *The form of the instantaneous unit hydrograph*, IAHS
   Publication 45, 114-121.
 - Tarboton, D. G. (2003), *Rainfall-Runoff Processes*, Utah State University.
+- Noilhan, J. and Planton, S. (1989), *A simple parameterization of land
+  surface processes for meteorological models*, Monthly Weather Review 117,
+  536-549.
 - Brooks, R. H. and Corey, A. T. (1964), *Hydraulic properties of porous
   media*, Hydrology Papers 3, Colorado State University.
 - Rossman, L. A. and Huber, W. C. (2016), *Storm Water Management Model
