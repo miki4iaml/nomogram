@@ -152,3 +152,36 @@ and made freely available by the International Argo Program and the national
 programs that contribute to it (<https://argo.ucsd.edu>,
 <https://www.ocean-ops.org>). The Argo Program is part of the Global Ocean
 Observing System.
+
+## Sounding of Trappes, 20 June 2026
+
+`trappes_2026-06-20.csv` holds the 53 levels from the ground to 120.6 hPa of
+the sounding of Trappes (France, station FRM00007145), 20 June 2026, 12 UTC,
+from the derived parameters of IGRA 2.2, file
+`derived-por/FRM00007145-drvd.txt.zip`, retrieved on 2027-01-01.
+
+Columns: `p`, the pressure (hPa); `T`, the temperature (K); `e`, the vapour
+pressure (hPa); `u` and `v`, the eastward and northward wind (m/s). Changes:
+the levels and the columns were selected, and the units changed.
+
+To cite them: Durre, I., Yin, X., Vose, R. S., Applequist, S., Arnfield, J.,
+Korzeniewski, B., and Hundermark, B. (2016), Integrated Global Radiosonde
+Archive (IGRA), Version 2, NOAA National Centers for Environmental
+Information, <https://doi.org/10.7289/V5X63K0Q>. NOAA gives these data
+without any warranty.
+
+## Profile of ARPEGE, 20 June 2026
+
+`arpege_trappes_2026-06-20.csv` holds the profile of the model ARPEGE Europe
+of Météo-France at 48.80° N, 2.00° E, 20 June 2026, 12 UTC, from the
+historical forecasts of Open-Meteo (<https://open-meteo.com>), retrieved on
+2027-01-01.
+
+Columns: `p`, the pressure (hPa); `T`, the temperature (°C); `RH`, the
+relative humidity (%). The first row is the pressure at the ground, with the
+temperature and the humidity at 2 m. Changes: the columns were selected, and
+the level 1000 hPa, at the height of the ground, removed.
+
+Licence: Creative Commons Attribution 4.0 International
+(<https://creativecommons.org/licenses/by/4.0/>), weather data by
+Open-Meteo.com, from the open data of Météo-France.

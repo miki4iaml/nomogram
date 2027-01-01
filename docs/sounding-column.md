@@ -14,8 +14,8 @@ computes the precipitable water (CY50R1, Part I, equation 3.12).
 | Quantity | Formula of a layer | Sum |
 |---|---|---|
 | Precipitable water | `precipitable_water_of_layer` | all the layers |
-| CAPE | `parcel_buoyancy_energy_of_layer` | the positive layers |
-| CIN | the same | the negative layers below the free convection |
+| CAPE | `parcel_buoyancy_energy_of_layer` | the positive layers above the level of free convection |
+| CIN | the same | the negative layers below this level |
 | Thickness | `ecmwf_ifs_hypsometric_geopotential` | all the layers |
 
 ## The water
@@ -56,12 +56,19 @@ unstable parcel: compare only values of the same parcel.
 
 Where the parcel becomes lighter than the air around it, the sign changes
 inside a layer. The script first adds these levels, then sorts the layers by
-their sign:
+their sign, on both sides of the free convection:
 
 ```python
-layers = energies(*(cut(*profile) if cutting else profile))
-cape = float(layers[layers > 0].sum())
+levels = cut(*profile) if cutting else profile
+free = np.flatnonzero((layers > 0) & (p[1:] < p_lcl))
+below, above = layers[: free[0]], layers[free[0] :]
+return float(above[above > 0].sum()), float(below[below < 0].sum())
 ```
+
+The negative layers above the equilibrium level, where the parcel is heavier
+than the air again, belong to neither sum. This sounding stops below that
+level; on one that reaches the stratosphere, counting them would make the CIN
+a hundred times larger.
 
 | Levels | CAPE, J/kg | CIN, J/kg | Water, kg/m² |
 |---|---|---|---|
@@ -95,6 +102,9 @@ updraughts stay well below.
   buoyancy; positive in the IFS (equation 6.75).
 - **The virtual temperature** counts the vapour. Without it, the energy is
   another one.
+
+The same sums on a whole sounding, and its diagrams:
+[Thermodynamic diagrams](thermodynamic-diagrams.md).
 
 The whole computation is in
 [examples/sounding_column.py](examples/sounding_column.py).

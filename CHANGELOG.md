@@ -368,6 +368,9 @@ and this project adheres to
   entrainment at the top of the mixed layer.
 - A guide, `docs/sounding-column.md`: the precipitable water, the CAPE and the
   CIN of a sounding, summed over its layers.
+- A guide, `docs/thermodynamic-diagrams.md`: a radiosonde sounding and the
+  profile of a model on four diagrams (emagram, skewed emagram, tephigram,
+  Stüve), and what the step of the saturated ascent changes in the CAPE.
 - Family `ocean-acoustics`: the speed of sound from the depth (Coppens 1981,
   Medwin 1975); the angle of a ray, its distance through a layer and its skip
   distance; the limiting ray, the transition range and the number of modes of
