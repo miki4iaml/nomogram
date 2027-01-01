@@ -144,7 +144,7 @@ Chaque formulation garde ses unités, son domaine de validité, son
 | [Displaying formulas](docs/display.md) | notebooks, Markdown, graphiques |
 | [Graphs of kinds and systems](docs/graphs.md) | l'arbre des genres et les équations d'un système, avec leurs sources et le pilote d'une boucle, en JSON au format que protee dessine |
 | **Études de cas** | |
-| [Sea water](docs/sea-water.md) | échelles de salinité, abaissement de 2 % de la pression de vapeur |
+| [Sea water](docs/sea-water.md) | échelles de salinité, abaissement de 2 % de la pression de vapeur, masse volumique, célérité du son, stratification |
 | [Humidity aloft](docs/humidity-aloft.md) | la formule d'un fabricant de radiosondes face à celles de ses utilisateurs, le long d'un profil |
 | [The evaporation duct](docs/evaporation-duct.md) | des mesures d'un navire à la hauteur du conduit, de quatre manières |
 | [The duct and the sea state](docs/duct-sea-state.md) | le même air au-dessus d'une mer jeune, d'une mer formée et d'une houle |

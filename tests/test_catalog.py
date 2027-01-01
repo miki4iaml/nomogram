@@ -772,6 +772,12 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
         ("equilibrium_tide_of_sun", "GM_S"): "stated",
         ("equilibrium_tide_of_sun", "GM_E"): "stated",
         ("iho2017_m2_nodal_phase", "u_1"): "added",
+        # The gravity of the UNESCO algorithm, with its units; its polynomial
+        # of the pressure in decibars, which gives joules per kilogram.
+        ("unesco1983_depth_from_pressure", "g_e"): "stated",
+        ("unesco1983_depth_from_pressure", "gamma"): "stated",
+        ("unesco1983_depth_from_pressure", "p_0"): "added",
+        ("unesco1983_depth_from_pressure", "D_0"): "added",
         ("coare36_surface_humidity_of_cool_skin", "R_a"): "added",
         ("coare36_temperature_at_height", "c_pa"): "added",
         # The specific heat and the latent heat of Large and Yeager (2004),

@@ -141,7 +141,7 @@ references. The guides:
 | [Displaying formulas](docs/display.md) | notebooks, Markdown, plots |
 | [Graphs of kinds and systems](docs/graphs.md) | the tree of kinds and the equations of a system, with their sources and the driver of a loop, as JSON in the format protee draws |
 | **Case studies** | |
-| [Sea water](docs/sea-water.md) | salinity scales, the 2 % lowering of vapour pressure |
+| [Sea water](docs/sea-water.md) | salinity scales, the 2 % lowering of vapour pressure, density, speed of sound, stratification |
 | [Humidity aloft](docs/humidity-aloft.md) | a radiosonde's formula against its users', along a profile |
 | [The evaporation duct](docs/evaporation-duct.md) | from a ship's measurements to the duct height, four ways |
 | [The duct and the sea state](docs/duct-sea-state.md) | the same air over a young sea, a developed sea and a swell |

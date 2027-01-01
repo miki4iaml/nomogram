@@ -265,6 +265,10 @@ and this project adheres to
   constituent from its Doodson multipliers, its height at a port, the nodal
   corrections of M2, the equilibrium tide of the Moon and of the Sun, and
   the tidal coefficient. Not for navigation.
+- Family `sea-water-state`: the density of sea water under pressure (EOS-80),
+  its freezing temperature, the speed of sound (Chen and Millero 1977), the
+  change of temperature with the pressure, the depth from the pressure, and the
+  square of the buoyancy frequency between two levels (TEOS-10).
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - Family `snow`: the snow in the precipitation of a month, the probability

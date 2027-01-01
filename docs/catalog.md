@@ -92,7 +92,8 @@ keywords = ["humidity", "psychrometrics"]
 Families are layered: a **core** without dependency (conventional
 scales, notation conventions), **pure** families holding one domain
 (`water-vapour`, `moist-air`, `atmosphere`, `radio`, `sea-water`,
-`boundary-layer`, `evaporation-duct`, `contrail`, `radiation`,
+`sea-water-state`, `boundary-layer`, `evaporation-duct`, `contrail`,
+`radiation`,
 `geodesy`, `sun-moon-geometry`, `surface-radiation`, `atmospheric-optics`,
 `moonlight`, `sky-radiation`, `multispectral`,
 `land-surface-temperature`, `clouds`, `rain`, `visibility`,

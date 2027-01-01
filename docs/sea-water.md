@@ -1,10 +1,11 @@
-# Sea water: salinity scales and vapour pressure
+# Sea water: salinity scales, vapour pressure and density
 
 The `sea-water` family holds the salinity and the chlorinity of sea water,
 their conventional scales, the vapour pressure of sea water, and the
 salinity effect on the surface humidity of flux algorithms. This page
 shows how to use them, and what the 2 % lowering of the vapour pressure
-means at the sea surface.
+means at the sea surface. Its last section presents the family
+`sea-water-state`: density, sound, depth and stratification.
 
 ## Salinity on conventional scales
 
@@ -148,3 +149,48 @@ give no estimate of the effect on duct height. Babin, Young and Carton
 (1997, pp. 200-201) used the correction in two of their evaporation duct
 models over the sea off Wallops Island, not over the relatively fresh
 water of the tidal Potomac; the Paulus-Jeske model has none.
+
+## Density, sound, depth and stratification
+
+The `sea-water-state` family holds the algorithms UNESCO published in 1983
+(Fofonoff and Millard), among them the equation of state EOS-80. TEOS-10
+replaced EOS-80 in 2010; much data of before rests on it. Its formulas are
+written for the Practical Salinity and the temperatures of 1968: nomogram
+converts to them from the Reference Salinity and the temperatures of today,
+which it takes. A Practical Salinity is converted first:
+
+```python
+c.scales["pss78"].to_reference(35.0)          # 0.03516504, in kg/kg
+```
+
+The pressure is the **sea pressure**, 0 at the surface: a kind of its own,
+`SeaPressure`, which does not replace an absolute pressure. The temperature is
+that of the place: models often give a potential temperature instead, which
+makes the sound 1.9 m/s too slow at 5000 dbar.
+
+```python
+s, t, p = Q_(35.16504, "g/kg"), Q_(4.0, "degC"), Q_(2000, "dbar")
+f = c.formulations
+f["eos80_sea_water_density"].evaluate(S=s, t=t, p=p)           # 1036.90 kg/m3
+f["chen_millero1977_speed_of_sound"].evaluate(S=s, t=t, p=p)   # 1499.8 m/s
+f["unesco1983_depth_from_pressure"].evaluate(p=p, phi=Q_(45, "deg"))   # 1974.3 m
+f["millero_leung1976_freezing_temperature"].evaluate(S=s, p=Q_(0, "dbar"))  # -1.92 degC
+```
+
+**Stratification.** Most of the increase of the density with depth comes
+from the pressure, and says nothing of the stability. Both parcels are first
+brought to the mean of their pressures, where their densities are compared:
+
+```python
+g = Q_(9.81, "m/s**2")
+move = f["bryden1973_sea_water_potential_temperature"]
+rho = f["eos80_sea_water_density"]
+upper, lower, mean = Q_(1000, "dbar"), Q_(1100, "dbar"), Q_(1050, "dbar")
+t_up = move.evaluate(S=s, t=Q_(5.0, "degC"), p=upper, p_r=mean)
+t_low = move.evaluate(S=s, t=Q_(4.8, "degC"), p=lower, p_r=mean)
+rho_u = rho.evaluate(S=s, t=t_up, p=mean)
+rho_l = rho.evaluate(S=s, t=t_low, p=mean)
+n2 = f["teos10_square_of_buoyancy_frequency"]
+n2.evaluate(g=g, rho_l=rho_l, rho_u=rho_u, dP=lower - upper)
+# 2.8e-6 s-2; the densities of the place would give 4.6e-5 s-2
+```

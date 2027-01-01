@@ -58,6 +58,7 @@ def test_bundled_families_are_layered() -> None:
         "ocean-waves",
         "sea-surface-temperature",
         "tides",
+        "sea-water-state",
     }
     assert families["core"].requires == ()
     assert families["water-vapour"].requires == ("core",)
@@ -70,6 +71,7 @@ def test_bundled_families_are_layered() -> None:
         "ocean-waves",
     )
     assert families["ocean-waves"].requires == ()
+    assert families["sea-water-state"].requires == ("sea-water", "atmosphere")
     assert families["sea-surface-temperature"].requires == (
         "boundary-layer",
         "surface-radiation",
