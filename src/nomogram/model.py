@@ -62,6 +62,7 @@ from nomogram.units import Q_, convert
 if TYPE_CHECKING:
     from nomogram.dimensions import CoefficientUnit
     from nomogram.display import Rendering
+    from nomogram.general import SpecialCase
     from nomogram.semantics import QuantityKind
 
 __all__ = [
@@ -1699,6 +1700,9 @@ class NamedAssumption:
         Other names it goes by.
     matches : tuple of ExternalMatch
         Links to external vocabularies.
+    equation : str or None
+        Key of the general equation it states
+        (:attr:`nomogram.catalog.Catalog.general_equations`), if it is one.
     """
 
     key: str
@@ -1710,6 +1714,7 @@ class NamedAssumption:
     criterion: str | None = None
     keywords: tuple[str, ...] = ()
     matches: tuple[ExternalMatch, ...] = ()
+    equation: str | None = None
 
     @property
     def implied(self) -> tuple[NamedAssumption, ...]:
@@ -1943,6 +1948,11 @@ class Formulation:
         root only where it has exactly one, a double root counting once. For
         an implicit equation, any other value raises a ``ValueError`` at
         evaluation.
+    special_case_of : tuple of SpecialCase
+        The general equations (:mod:`nomogram.general`) it comes from, each
+        with its conditions; for a formulation nomogram inverted or
+        integrated, those of its source. A formulation made of others does
+        not take those of its parts.
     """
 
     key: str
@@ -1968,6 +1978,7 @@ class Formulation:
     conditions: str | None = None
     noted_assumptions: tuple[Assumption, ...] = ()
     root_crossing: Crossing | None = None
+    special_case_of: tuple[SpecialCase, ...] = ()
 
     @property
     def references(self) -> tuple[str, ...]:

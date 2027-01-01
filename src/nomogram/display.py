@@ -46,7 +46,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import cached_property
-from typing import Any, ClassVar, Literal
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 import sympy
 
@@ -64,6 +64,9 @@ from nomogram.model import (
     _origin,
 )
 from nomogram.semantics import semantic_catalog
+
+if TYPE_CHECKING:
+    from nomogram.general import SpecialCase
 
 __all__ = [
     "DisplayOptions",
@@ -305,6 +308,16 @@ _NATURES: Mapping[FormulationNature, str] = {
 }
 
 
+def _special_cases(cases: Iterable[SpecialCase]) -> list[str]:
+    """The general equations an entry comes from, as the legend lists them."""
+    lines = []
+    for case in cases:
+        how = "" if case.exact else "approximately, "
+        source = _ASSUMED[case.status].format(case.reference)
+        lines.append(f"- {case.equation.label}: {how}{case.conditions} ({source})")
+    return ["", "Special case of:", "", *lines] if lines else []
+
+
 def _identifier(name: str, symbols: Mapping[str, str], options: DisplayOptions) -> str:
     return _tex(sympy.Symbol(name, real=True), symbols, options)
 
@@ -492,6 +505,7 @@ class Rendering:
                 f"- {_assumed(a)} ({_ASSUMED[a.status].format(a.reference)})"
                 for a in formulation.assumptions
             ]
+        lines += _special_cases(formulation.special_case_of)
         if formulation.derived:
             lines += ["", "Derived by nomogram: no source prints this formulation."]
         derivation = formulation.derivation

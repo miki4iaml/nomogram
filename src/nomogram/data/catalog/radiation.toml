@@ -15,6 +15,17 @@ keywords = ["radiation", "black body", "thermal infrared", "microwave radiometry
 
 # --- Quantity kinds ---------------------------------------------------
 
+[kinds.OpticalDepth]
+label = "Optical Depth"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The integral of an extinction, never negative in a passive medium." }
+description = "Integral of the extinction coefficient, by absorption and scattering together, along the vertical through a layer or the whole atmosphere: a vertical beam is reduced by exp(-tau). A function of the wavelength; also called optical thickness."
+cf_standard_names = [
+  { name = "atmosphere_optical_thickness_due_to_ambient_aerosol_particles", relation = "narrow", verified = 2026-12-29 },
+  { name = "optical_thickness_of_atmosphere_layer_due_to_ambient_aerosol_particles", relation = "narrow", verified = 2026-12-29 },
+  { name = "atmosphere_optical_thickness_due_to_cloud", relation = "narrow", verified = 2026-12-29 },
+]
+
 [kinds.BrightnessTemperature]
 label = "Brightness Temperature"
 specialization_of = "Temperature"
@@ -117,6 +128,51 @@ status = "verified"
 note = "Read, pp. 6-7: the two definitions of the brightness temperature, the 'equivalent black-body definition', the inverse of the Planck law, 'most commonly used', and the 'power definition' (equation 6), which the report takes."
 
 # --- Named assumptions ------------------------------------------------
+
+[references.afgl1985_ch18]
+authors = "Fenn, R. W.; Clough, S. A.; Gallery, W. O.; Good, R. E.; Kneizys, F. X.; Mill, J. D.; Rothman, L. S.; Shettle, E. P.; Volz, F. E."
+year = 1985
+title = "Optical and infrared properties of the atmosphere"
+container = "Handbook of Geophysics and the Space Environment, Air Force Geophysics Laboratory, chapter 18"
+url = "https://www.ngdc.noaa.gov/stp/space-weather/online-publications/miscellaneous/afrl_publications/handbook_1985/Chptr18.pdf"
+status = "verified"
+note = "Read on the page images: the radiative transfer equation 18.63 and its source term 18.64 (p. 18-53)."
+
+[general_equations.radiative_transfer]
+label = "Radiative transfer equation"
+equation = "mu * derivative(I, t) == -I + J"
+variables = [
+  { identifier = "mu", kind = "DimensionlessRatio", description = "Cosine of the angle between the direction of the radiation and that in which the optical depth grows" },
+  { identifier = "I", kind = "SpectralRadiance", description = "Spectral radiance in the direction considered" },
+  { identifier = "t", kind = "OpticalDepth", description = "Optical depth, along the vertical" },
+  { identifier = "J", kind = "SpectralRadiance", description = "Source function: what the medium emits and scatters into the direction" },
+]
+note = "For a medium in plane layers, at one wavelength. The first term on the right is the radiation the beam loses by absorption and scattering; the source function depends on the radiance in every direction as soon as the medium scatters, and is the Planck radiance of its temperature when it does not."
+keywords = ["Schwarzschild equation", "source function", "absorption", "emission", "scattering"]
+
+[[general_equations.radiative_transfer.citations]]
+reference = "afgl1985_ch18"
+equation = "18.63"
+note = "p. 18-53, for the diffuse radiance; the optical depth grows towards the ground."
+notation = { mu = '\mu', I = 'I_\nu', t = 't_\nu', J = 'J_\nu' }
+
+[general_equations.beam_attenuation]
+label = "Attenuation of a beam"
+equation = "derivative(F, x) == -sigma * F"
+variables = [
+  { identifier = "F", kind = "Irradiance", description = "Flux of the beam through a unit area" },
+  { identifier = "x", kind = "Length", description = "Distance along the beam" },
+  { identifier = "sigma", kind = "AttenuationCoefficient", description = "Extinction coefficient of the medium" },
+]
+note = "Proportional to the flux, it holds as well for a luminous flux, an illuminance or a radiance. With a constant coefficient, it gives the exponential law of Bouguer, Lambert and Beer; along a path of variable coefficient, the exponential of its integral, the optical depth."
+keywords = ["Beer-Lambert law", "Bouguer-Lambert law", "extinction", "transmittance", "exponential law"]
+special_case_of = [{ equation = "radiative_transfer", exact = true, conditions = "no radiation added along the beam (J = 0), the optical depth being sigma x counted along the beam (mu = 1), one wavelength, or a coefficient that does not vary over the band" }]
+
+[[general_equations.beam_attenuation.citations]]
+reference = "wmo2024"
+equation = "9.2"
+note = "p. 356, written sigma = -(dF/F) (1/dx) for the luminous flux."
+notation = { sigma = '\sigma' }
 
 [assumptions.blackbody]
 label = "Black body"

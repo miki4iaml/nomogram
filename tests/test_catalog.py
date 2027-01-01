@@ -1454,6 +1454,7 @@ def test_stats_counts_the_indicators_of_the_design_goals() -> None:
     assert lines[1:] == [
         "1. Alternatives side by side",
         "  quantity kinds computed by several formulations: 1 of 2",
+        "  formulations linked to the general equation they come from: 0 of 3",
         "2. Validity, scale and sources stated, never invented",
         "  formulations with a validity domain: 1 of 3",
         (

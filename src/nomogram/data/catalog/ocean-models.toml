@@ -360,6 +360,7 @@ keywords = ["bottom friction", "logarithmic layer", "law of the wall", "roughnes
 assumptions = [
   { text = "The speed follows the logarithm of the height, which no stratification disturbs near the bottom.", names = ["neutral_stratification"], status = "deduced" },
 ]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = true, conditions = "neutral conditions (phi_M = 1), a friction velocity constant with height, no wind at the roughness length" }]
 
 [[formulations.log_layer_bottom_drag_coefficient.domains]]
 bounds = { z_0 = [0, inf] }

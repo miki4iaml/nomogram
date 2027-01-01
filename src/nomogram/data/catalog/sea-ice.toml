@@ -305,6 +305,8 @@ inputs = [
   { identifier = "rho", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of the water at the surface" },
 ]
 keywords = ["inverse barometer", "dynamic sea level", "ice loading"]
+special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "a sea of constant density, whose additional level has the weight of the ice" }]
+assumptions = [{ text = "The water weighs what the ice does, in hydrostatic equilibrium.", names = ["hydrostatic"], status = "deduced" }]
 
 [[formulations.effective_sea_level_under_ice.domains]]
 bounds = { g = [0, inf], rho = [0, inf] }

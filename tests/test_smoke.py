@@ -18,6 +18,7 @@ SUBMODULES = [
     "dimensions",
     "display",
     "expression",
+    "general",
     "graph",
     "inversion",
     "model",

@@ -415,6 +415,17 @@ and this project adheres to
   scales of images described in STAC. Links to the CF standard names
   `sensor_zenith_angle`, `sensor_azimuth_angle`, `barometric_altitude` and
   `visibility_in_air`.
+- General equations ([the guide](docs/catalog.md#general-equations)): the
+  relations written with derivatives that formulas come from, in a section
+  of their own (`general_equations`, `nomogram.general`), displayed and
+  searched, never evaluated. Six to begin with: hydrostatic,
+  Clausius-Clapeyron, the gradients of wind and of potential temperature in
+  the surface layer, radiative transfer, attenuation of a beam. Seventy-three
+  formulations say which one they come from, under which conditions and
+  whether exactly (`special_case_of`), each link checked by a computation.
+  `Catalog.special_cases_of` and `Catalog.formulations_supposing` tell the
+  formulas that come from an equation from those that suppose it; the
+  search field `general_equation` finds the former.
 
 ### Changed
 

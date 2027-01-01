@@ -345,7 +345,7 @@ equation = "3.12.3"
 note = "Page 34, a vector equation; here its eastward component, the gradient being a difference over a distance."
 notation = { du_dz = '\partial u/\partial z' }
 assumptions = [
-  { text = "Geostrophic balance, and a hydrostatic pressure (p. 34).", names = ["geostrophic_balance"] },
+  { text = "Geostrophic balance, and a hydrostatic pressure (p. 34).", names = ["geostrophic_balance", "hydrostatic"] },
 ]
 
 [formulations.teos10_thermal_wind_northward]
@@ -375,7 +375,7 @@ equation = "3.12.3"
 note = "Page 34, a vector equation; here its northward component, the gradient being a difference over a distance."
 notation = { dv_dz = '\partial v/\partial z' }
 assumptions = [
-  { text = "Geostrophic balance, and a hydrostatic pressure (p. 34).", names = ["geostrophic_balance"] },
+  { text = "Geostrophic balance, and a hydrostatic pressure (p. 34).", names = ["geostrophic_balance", "hydrostatic"] },
 ]
 
 # --- Drift by the wind --------------------------------------------------

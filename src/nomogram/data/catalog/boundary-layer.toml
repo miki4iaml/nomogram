@@ -326,6 +326,44 @@ container = "Beitrage zur Physik der freien Atmosphare, 12, 171-181"
 status = "to-confirm"
 note = "Cited by the IFS (CY49R1, Part IV, 3.9.6) for the liminal contrast of 0.02 of its visibility, equation 3.117; not read."
 
+[general_equations.surface_layer_wind_gradient]
+label = "Gradient of the wind in the surface layer"
+equation = "k * z / u_s * partial_derivative(U, z) == phi_M"
+variables = [
+  { identifier = "k", kind = "DimensionlessRatio", description = "von Karman constant" },
+  { identifier = "z", kind = "Height", description = "Height above the surface, or above the displacement height" },
+  { identifier = "u_s", kind = "FrictionVelocity", description = "Friction velocity" },
+  { identifier = "U", kind = "Speed", description = "Mean wind speed" },
+  { identifier = "phi_M", kind = "GradientFunctionForMomentum", description = "Gradient function for momentum, a function of z/L alone" },
+]
+note = "Integrated from the roughness length, where the wind is zero, it gives the logarithmic profile and its profile function psi_M; in neutral conditions, phi_M = 1. Each gradient function of the catalog is one choice of phi_M."
+keywords = ["Monin-Obukhov similarity", "logarithmic profile", "flux-gradient relationship", "wind profile", "log law"]
+
+[[general_equations.surface_layer_wind_gradient.citations]]
+reference = "beljaars1992"
+equation = "27"
+note = "p. 13."
+notation = { k = '\kappa', u_s = 'u_*', phi_M = '\phi_M' }
+
+[general_equations.surface_layer_temperature_gradient]
+label = "Gradient of the potential temperature in the surface layer"
+equation = "k * z / theta_s * partial_derivative(theta, z) == phi_H"
+variables = [
+  { identifier = "k", kind = "DimensionlessRatio", description = "von Karman constant" },
+  { identifier = "z", kind = "Height", description = "Height above the surface, or above the displacement height" },
+  { identifier = "theta_s", kind = "SurfaceLayerProfileScaleOfPotentialTemperature", description = "Scale of potential temperature" },
+  { identifier = "theta", kind = "PotentialTemperature", description = "Mean potential temperature" },
+  { identifier = "phi_H", kind = "GradientFunctionForHeat", description = "Gradient function for heat, a function of z/L alone" },
+]
+note = "Integrated from the roughness length for heat, where the potential temperature is that of the surface, it gives the logarithmic profile and its profile function psi_H. Sources differ on the value of phi_H in neutral conditions: 1, or the inverse of a ratio of diffusivities. The humidity follows the same equation with its own scale."
+keywords = ["Monin-Obukhov similarity", "logarithmic profile", "flux-gradient relationship", "temperature profile"]
+
+[[general_equations.surface_layer_temperature_gradient.citations]]
+reference = "beljaars1992"
+equation = "29"
+note = "p. 13."
+notation = { k = '\kappa', theta_s = '\theta_*', theta = '\theta', phi_H = '\phi_H' }
+
 [assumptions.constant_flux_layer]
 label = "Constant flux layer"
 category = "approximation"
@@ -2569,6 +2607,7 @@ keywords = ["drag coefficient", "neutral", "roughness length", "Beljaars"]
 assumptions = [
   { text = "The logarithmic profiles alone, without a stability function.", names = ["neutral_stratification"], status = "deduced" },
 ]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = true, conditions = "neutral conditions (phi_M = 1), a friction velocity constant with height, no wind at the roughness length" }]
 
 [[formulations.beljaars1992_neutral_drag_coefficient.citations]]
 reference = "beljaars1992"
@@ -2634,6 +2673,7 @@ keywords = ["drag coefficient", "neutral", "roughness length", "COARE"]
 assumptions = [
   { text = "The logarithmic profiles alone, without a stability function.", names = ["neutral_stratification"], status = "deduced" },
 ]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = true, conditions = "neutral conditions (phi_M = 1), a friction velocity constant with height, no wind at the roughness length" }]
 
 [[formulations.coare36_neutral_drag_coefficient.citations]]
 reference = "coare36"
@@ -2654,6 +2694,10 @@ coefficients = { k = 0.4 }
 keywords = ["transfer coefficient", "neutral", "roughness length", "COARE"]
 assumptions = [
   { text = "The logarithmic profiles alone, without a stability function.", names = ["neutral_stratification"], status = "deduced" },
+]
+special_case_of = [
+  { equation = "surface_layer_wind_gradient", exact = true, conditions = "neutral conditions (phi_M = 1), a friction velocity constant with height, no wind at the roughness length" },
+  { equation = "surface_layer_temperature_gradient", exact = true, conditions = "neutral conditions (phi_H = 1), scales constant with height, the temperature of the surface at the roughness length for heat" },
 ]
 
 [[formulations.coare36_neutral_transfer_coefficient_heat.citations]]
@@ -2880,6 +2924,7 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["friction velocity", "Monin-Obukhov", "gustiness", "COARE"]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = false, conditions = "a friction velocity constant with height and no wind at the roughness length, the speed S including the gusts, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.coare36_friction_velocity.citations]]
 reference = "coare36"
@@ -2903,6 +2948,7 @@ inputs = [
 ]
 coefficients = { k = 0.4, c_pa = { value = 1004.67, unit = "J-PER-KiloGM-K", unit_basis = "added", note = "The specific heat of air, in J/(kg K), its unit not written in the code." } }
 keywords = ["temperature scale", "Monin-Obukhov", "COARE"]
+special_case_of = [{ equation = "surface_layer_temperature_gradient", exact = false, conditions = "a scale constant with height and the temperature of the surface at the roughness length for heat, the potential temperature being taken as T + g z / c_pa, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.coare36_temperature_scale.citations]]
 reference = "coare36"
@@ -2978,6 +3024,7 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["wind speed", "reference height", "10 m", "Monin-Obukhov", "COARE"]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = true, conditions = "a friction velocity constant with height, reduced from the speed with gusts to the mean wind by U/S" }]
 
 [[formulations.coare36_wind_speed_at_height.citations]]
 reference = "coare36"
@@ -2998,6 +3045,7 @@ inputs = [
 ]
 coefficients = { k = 0.4, z_10 = 10 }
 keywords = ["equivalent neutral wind", "10 m", "Charnock", "COARE"]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = true, conditions = "neutral conditions (phi_M = 1), a friction velocity constant with height, no wind at the roughness length, for the same friction velocity, reduced from the speed with gusts to the mean wind by U/S" }]
 
 [[formulations.coare36_equivalent_neutral_wind_10m.citations]]
 reference = "coare36"
@@ -3022,6 +3070,7 @@ inputs = [
 ]
 coefficients = { k = 0.4, c_pa = { value = 1004.67, unit = "J-PER-KiloGM-K", unit_basis = "added", note = "The specific heat of air, in J/(kg K), its unit not written in the code." } }
 keywords = ["temperature", "reference height", "10 m", "Monin-Obukhov", "COARE"]
+special_case_of = [{ equation = "surface_layer_temperature_gradient", exact = false, conditions = "a scale constant with height, the potential temperature being taken as T + g z / c_pa" }]
 
 [[formulations.coare36_temperature_at_height.citations]]
 reference = "coare36"
@@ -3176,6 +3225,7 @@ inputs = [
 ]
 coefficients = { kappa = 0.4, z_10 = 10 }
 keywords = ["equivalent neutral wind", "10 m", "NCAR", "CORE"]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = false, conditions = "a friction velocity constant with height, equal to sqrt(C_DN) U_10N, and no wind at the same roughness length, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.large_yeager2004_neutral_wind_10m.citations]]
 reference = "large_yeager2004"
@@ -3418,6 +3468,7 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["wind profile", "Monin-Obukhov", "Businger"]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = false, conditions = "a friction velocity constant with height and no wind at the roughness length, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.businger1985_wind_profile.citations]]
 reference = "businger1985"
@@ -3442,6 +3493,7 @@ keywords = ["temperature profile", "potential temperature", "Monin-Obukhov", "Bu
 assumptions = [
   { text = "The roughness length for temperature is that for the wind, and the turbulent Prandtl number is 1 in neutral conditions.", status = "deduced" },
 ]
+special_case_of = [{ equation = "surface_layer_temperature_gradient", exact = false, conditions = "a scale constant with height and the temperature of the surface at the roughness length for momentum, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.businger1985_potential_temperature_profile.citations]]
 reference = "businger1985"

@@ -223,6 +223,7 @@ assumptions = [
   { text = "The surface reflects the radiation of the sky equally in every direction.", names = ["lambertian_reflection"], status = "deduced" },
   { text = "The atmosphere is free of clouds and in thermodynamic equilibrium (section 2.1).", names = ["clear_sky"], status = "stated-by-other", reference = "du2015" },
 ]
+special_case_of = [{ equation = "radiative_transfer", exact = true, conditions = "one wavelength, air that does not scatter, and a surface that reflects equally in every direction" }]
 
 [[formulations.cristobal2018_sensor_radiance.citations]]
 reference = "cristobal2018"
@@ -255,6 +256,7 @@ assumptions = [
   { text = "The sky is clear.", names = ["clear_sky"], status = "deduced" },
   { text = "The spectral quantities are those of the band, integrated over the response of the sensor.", status = "deduced" },
 ]
+special_case_of = [{ equation = "radiative_transfer", exact = false, conditions = "air that does not scatter, a surface that reflects equally in every direction, the radiances being those of a band" }]
 
 [[formulations.sekertekin2020_lst_radiative_transfer.citations]]
 reference = "sekertekin_bonafoni2020"

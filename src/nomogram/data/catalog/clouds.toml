@@ -1292,6 +1292,7 @@ inputs = [
   { identifier = "W", kind = "CloudLiquidWaterPath", unit = "KiloGM-PER-M2", description = "Condensed water path of the cloud" },
 ]
 keywords = ["cloud", "emissivity", "longwave", "IFS"]
+special_case_of = [{ equation = "radiative_transfer", exact = false, conditions = "an isothermal cloud that does not scatter, one mass absorption coefficient for the whole thermal spectrum, the radiation of all directions taken as one beam" }]
 
 [[formulations.smith_shi1992_cloud_emissivity.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
@@ -1600,6 +1601,7 @@ inputs = [
   { identifier = "R_clr", kind = "SpectralRadiance", unit = "W-PER-M2-MicroM-SR", description = "Radiance at the top of the atmosphere without cloud" },
 ]
 keywords = ["satellite", "infrared", "cirrus", "contrail", "brightness temperature", "split window"]
+special_case_of = [{ equation = "radiative_transfer", exact = true, conditions = "an isothermal cloud that does not scatter, thin enough for the air within it to be neglected, one wavelength, or a coefficient that does not vary over the band" }]
 
 [[formulations.acha_cloudy_radiance.citations]]
 reference = "noaa_acha_atbd2020"
@@ -1638,6 +1640,7 @@ inputs = [
   { identifier = "beta", kind = "CloudChannelOpticalDepthRatio", unit = "UNITLESS", description = "Optical depth in channel 2 over that in channel 1" },
 ]
 keywords = ["satellite", "infrared", "cirrus", "split window"]
+special_case_of = [{ equation = "radiative_transfer", exact = true, conditions = "an isothermal cloud that does not scatter, one wavelength, or a coefficient that does not vary over the band: its emissivity is 1 - exp(-tau/mu)" }]
 
 [[formulations.acha_emissivity_second_channel.citations]]
 reference = "noaa_acha_atbd2020"
@@ -1697,6 +1700,7 @@ keywords = ["satellite", "infrared", "cirrus"]
 assumptions = [
   { text = "The cloud does not scatter: its emissivity comes from the absorption alone.", names = ["no_scattering"], status = "deduced" },
 ]
+special_case_of = [{ equation = "radiative_transfer", exact = true, conditions = "an isothermal cloud that does not scatter, one wavelength, or a coefficient that does not vary over the band: its emissivity is 1 - exp(-tau/mu)" }]
 
 [[formulations.acha_infrared_optical_depth.citations]]
 reference = "noaa_acha_atbd2020"

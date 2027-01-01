@@ -1301,6 +1301,7 @@ def _symbolic(
         matches=(),
         derivation=Derivation(formulation.key, "symbolic inversion", solve_for),
         noted_assumptions=formulation.assumptions,
+        special_case_of=formulation.special_case_of,
     )
 
 

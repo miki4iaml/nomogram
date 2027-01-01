@@ -109,6 +109,11 @@ with display_options(axis_labels="simple"):
 # "Celsius temperature $t$ [°C]"
 ```
 
+A general equation displays itself in the same way, without units:
+`c.general_equations["hydrostatic"].latex()` and `.markdown()` take a
+notation and the same options. The legend of a formulation names the
+general equations it comes from, each with its conditions.
+
 The Markdown legend of a single formulation gives the unit of every
 coefficient and where it comes from: from the source, added by nomogram
 when the entry was written, or inferred by nomogram from the expression

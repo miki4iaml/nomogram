@@ -216,6 +216,7 @@ assumptions = [
   { text = "The temperature falls by 0.0065 K per metre.", names = ["constant_lapse_rate"], status = "deduced" },
   { text = "The weight of the air balances the gradient of its pressure.", names = ["hydrostatic"], status = "deduced" },
 ]
+special_case_of = [{ equation = "hydrostatic", exact = false, conditions = "an ideal gas whose temperature decreases linearly with height from 293 K at sea level, the exponent rounded" }]
 
 [[formulations.fao56_air_pressure.domains]]
 bounds = { z = [-inf, 45076] }
