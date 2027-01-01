@@ -59,7 +59,10 @@ def test_the_loop_of_coare_is_a_system_of_the_catalog() -> None:
     assert "formulations.coare36_wind_speed_with_gust" in uses
     assert "references.coare36" in uses
     found = CATALOG.search("COARE", section="systems").refs
-    assert found == ("systems.coare36_surface_layer",)
+    assert found == (
+        "systems.coare36_surface_layer",
+        "systems.coare36_surface_layer_waves",
+    )
     assert "systems.coare36_surface_layer" in CATALOG.search(kind="ObukhovLength").refs
 
 

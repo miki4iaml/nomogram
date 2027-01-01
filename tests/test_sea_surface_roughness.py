@@ -143,6 +143,10 @@ def test_the_charnock_coefficient_and_its_names_are_found() -> None:
         "edson2013_charnock_coefficient",
         "coare36_charnock_coefficient",
         "fairall2003_charnock_coefficient",
+        "edson2013_charnock_coefficient_wave_age",
+        "charnock_coefficient_from_roughness_length",
+        "ecmwf_wam_charnock_coefficient",
+        "ecmwf_wam_charnock_coefficient_background_roughness",
     }
     term = CATALOG.search("Charnock parameter", section="trade_terms")
     assert [e.ref for e in term.entries] == ["trade_terms.charnock_parameter"]

@@ -96,7 +96,7 @@ scales, notation conventions), **pure** families holding one domain
 `geodesy`, `sun-moon-geometry`, `surface-radiation`, `atmospheric-optics`,
 `moonlight`, `sky-radiation`, `multispectral`,
 `land-surface-temperature`, `clouds`, `rain`, `visibility`,
-`precipitation-frequency`), and **aggregates** holding no entry, only
+`precipitation-frequency`, `ocean-waves`), and **aggregates** holding no entry, only
 `requires` (`humidity`). An entry belongs to the family of its file:
 nothing is written in the entry itself. `catalog()` loads every family;
 `catalog("water-vapour")` loads one family with the families it requires.

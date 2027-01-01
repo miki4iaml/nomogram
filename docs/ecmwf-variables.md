@@ -69,6 +69,13 @@ quantity marked "downward" is positive downward, in the file and in nomogram.
 | 34 | `sst` | temperature of the sea surface | `K` | instant | none | `ThermodynamicTemperature` |
 | 31 | `ci` | sea ice area fraction | `(0 - 1)` | instant | none | `SeaIceAreaFraction` |
 | 148 | `chnk` | Charnock coefficient | `Numeric` | instant | none | `CharnockCoefficient` |
+| 140229 | `swh` | significant height, wind sea and swell | `m` | instant | none | `SpectralSignificantWaveHeight` |
+| 140234 | `shww` | significant height of the wind sea | `m` | instant | none | `SpectralSignificantWaveHeight` |
+| 140237 | `shts` | significant height of the whole swell | `m` | instant | none | `SpectralSignificantWaveHeight` |
+| 140231 | `pp1d` | period at the peak of the spectrum | `s` | instant | none | `PeakWavePeriod` |
+| 140219 | `wmb` | depth of the sea in the wave model | `m` | fixed | none | `WaterDepth` |
+| 140245 | `wind` | neutral wind at 10 m, as the waves take it | `m s**-1` | instant | none | `EquivalentNeutralWindSpeed` |
+| 140233 | `cdww` | drag coefficient with waves, neutral | `dimensionless` | instant | none | `NeutralSurfaceDragCoefficientForMomentum` |
 | 140209 | `rhoao` | density of the air over the sea | `kg m**-3` | instant | none | `DensityOfMoistAir` |
 
 A solar flux accumulated over a whole day, night included, and divided by
@@ -94,6 +101,10 @@ solar = Q_(3.6e6, "J/m**2") / Q_(1, "hour")  # ssrd of an hour: 1000 W/m2
   give.
 - The precipitation of a grid box is a mean over its area, not that of a rain
   gauge.
+- `swh` is the height from the spectrum, Hm0, not the mean of the highest third
+  of the waves, H1/3, about 5 % lower.
+- `mwp` is a mean period: a formula that takes the period at the peak, `pp1d`,
+  does not take it.
 - The names `stl1` and `sst` hold temperatures of the soil and of the water,
   not the radiative temperature of the land (`LandSurfaceTemperature`).
 

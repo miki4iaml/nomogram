@@ -241,6 +241,16 @@ and this project adheres to
   Turc and Mezentsev, Tixeront and Fu, and Zhang; the runoff that is left, and
   the aridity index of the UNEP. A named assumption,
   `no_change_in_stored_water`.
+- Family `ocean-waves`: the heights of a sea state, H1/3 and Hm0 kept apart,
+  the highest tenth and the most probable highest wave; length, phase speed
+  and group speed of waves at any depth; steepness; speed and length of the
+  waves at the peak of a spectrum. Three named assumptions, `linear_waves`,
+  `deep_water` and `rayleigh_wave_heights`.
+- The sea state in the family `boundary-layer`: two wave ages, the wind sea
+  and the swell of the ECMWF, and the roughness of the sea from its waves, by
+  Edson et al. (2013), COARE 3.6, Taylor and Yelland (2001) and the wave
+  model of the ECMWF. The system `coare36_surface_layer_waves` solves the
+  loop of COARE 3.6 over a known sea state, as its code does.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - Family `snow`: the snow in the precipitation of a month, the probability
