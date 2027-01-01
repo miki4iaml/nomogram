@@ -16,9 +16,8 @@ differentiated by finite differences (:attr:`Flow.exact`).
 
 from __future__ import annotations
 
-import warnings
 from collections.abc import Callable, Hashable, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from functools import partial as partial_function
 from typing import Any
@@ -42,7 +41,7 @@ from nomogram.inversion import NumericalInverse
 from nomogram.model import Basis, Formulation, Outside, ScaleConversion
 from nomogram.semantics import semantic_catalog
 from nomogram.systems import System, _condition
-from nomogram.units import Q_, convert
+from nomogram.units import Q_, convert, is_offset_unit
 
 #: How far a value is moved, in units of its last digit, to see the two sides
 #: of a junction it lies on, through the rounding of a conversion of units.
@@ -58,7 +57,14 @@ _SAME_VALUE = 1e-9
 _SINGULAR = 1e13
 
 #: How far from a root, relatively, another one is the same to a solver.
-_NEXT = 1e-9
+#: The top of a hump, where the slope is 0, is found to the square root of a
+#: rounding error.
+_NEXT = 3e-8
+
+#: A junction is smooth when the slopes, and the values, of its two sides
+#: come closer as they are taken nearer: this many times nearer, less than this share of their gap.
+_FARTHER = 1024
+_CLOSER = 0.1
 
 
 @dataclass(frozen=True)
@@ -77,7 +83,8 @@ class Flow:
         Where a derivative has two values, at a junction of a piecewise
         definition.
     pieces : tuple of numpy.ndarray of int
-        The pieces used, one array for each piecewise definition met.
+        The pieces used, one array for each piecewise definition met; in the
+        shape of the results once :func:`flows` gives them.
     exact : bool
         Whether no finite difference was taken.
     """
@@ -108,12 +115,14 @@ def flows(
     given = {
         name: chain.leaf(value, {name} & chain.wrt) for name, value in values.items()
     }
-    with warnings.catch_warnings():
-        # Said by the evaluation of the target.
-        warnings.simplefilter("ignore")
-        if isinstance(target, System):
-            return chain.system(target, values, given, solution)
-        return {target.output.identifier: chain.evaluable(target, given)}
+    if isinstance(target, System):
+        found = chain.system(target, values, given, solution)
+    else:
+        found = {target.output.identifier: chain.evaluable(target, given)}
+    return {
+        name: replace(flow, pieces=tuple(p.reshape(shape) for p in flow.pieces))
+        for name, flow in found.items()
+    }
 
 
 class _Chain:
@@ -131,8 +140,9 @@ class _Chain:
         self.shape = shape
         self.size = int(np.prod(shape, dtype=int))
         self.scale = scale
+        # The evaluation of the target has given its warnings.
         self.options: dict[str, Any] = {
-            "outside": outside,
+            "outside": "ignore" if outside == "warn" else outside,
             "basis": basis,
             "scale": scale,
         }
@@ -290,17 +300,18 @@ class _Chain:
     def differences(self, target: Any, given: Mapping[str, Flow]) -> Flow:
         """An object that says nothing of how it computes."""
 
-        def evaluate(moved: Mapping[str, Any]) -> Any:
+        def evaluate(moved: Mapping[str, Any], **options: Any) -> Any:
             quantities = {
                 v.identifier: self._quantity(
                     given[v.identifier], moved.get(v.identifier)
                 )
                 for v in target.inputs
             }
-            return target.evaluate(**self.options, **quantities)
+            return target.evaluate(**{**self.options, **options}, **quantities)
 
         found = evaluate({})
         unit = found.units
+        here = self.flat(found.magnitude)
         slopes: dict[Hashable, Any] = {}
         kinks: dict[Hashable, Any] = {}
         for v in target.inputs:
@@ -308,23 +319,30 @@ class _Chain:
             if not flow.slopes:
                 continue
             size = np.where(flow.value != 0, np.abs(flow.value), 1.0)
+            if is_offset_unit(Q_(1, flow.unit).units):
+                # Its zero is arbitrary: no share of the value.
+                size = np.maximum(size, 100.0)
             step = np.cbrt(np.finfo(float).eps) * size
             above, below = flow.value + step, flow.value - step
             values = [
-                self.flat(evaluate({v.identifier: x}).to(unit).magnitude)
+                self.flat(
+                    evaluate({v.identifier: x}, outside="ignore").to(unit).magnitude
+                )
                 for x in (above, below)
             ]
             with np.errstate(all="ignore"):
                 slope = (values[0] - values[1]) / (above - below)
+                # One side only, where the other has no value.
+                for one, x in zip(values, (above, below), strict=True):
+                    aside = (one - here) / (x - flow.value)
+                    slope = np.where(np.isfinite(slope), slope, aside)
                 for name, one in flow.slopes.items():
                     slopes[name] = slopes.get(name, 0.0) + slope * one
                     kinks[name] = kinks.get(name, np.False_) | flow.kinks.get(
                         name, np.False_
                     )
         pieces = tuple(p for v in target.inputs for p in given[v.identifier].pieces)
-        return Flow(
-            self.flat(found.magnitude), str(unit), slopes, kinks, pieces, exact=False
-        )
+        return Flow(here, str(unit), slopes, kinks, pieces, exact=False)
 
     def _quantity(self, flow: Flow, value: Any = None) -> Any:
         magnitude = flow.value if value is None else value
@@ -338,7 +356,10 @@ class _Chain:
         solution: Any = None,
     ) -> dict[str, Flow]:
         """(I - A) S = B at the solution: A holds the slopes of each equation
-        in the variables of the others, B those in what is asked for."""
+        in the variables of the others, B those in what is asked for.
+
+        Solved loop after loop, in the order of the computation: where one
+        has no slope, only what comes from it has none."""
         if solution is None:
             solution = system.evaluate(**self.options, **values)
         units = semantic_catalog().units
@@ -346,7 +367,9 @@ class _Chain:
         unit = {name: units[system.variable(name).unit].pint for name in names}
         known = {name: self.flat(solution[name].magnitude) for name in names}
         ones = np.ones(self.size)
-        variables = {n: Flow(known[n], unit[n], {(n,): ones}) for n in names}
+        variables = {
+            n: Flow(known[n], unit[n], {(n,): ones} if self.wrt else {}) for n in names
+        }
         local = {
             equation.output: self.formulation(
                 equation.formulation,
@@ -367,51 +390,93 @@ class _Chain:
             )
         )
         pieces = tuple(p for one in local.values() for p in one.pieces)
-        matrix = np.zeros((self.size, len(names), len(names)))
-        right = np.zeros((self.size, len(names), len(asked)))
-        for i, name in enumerate(names):
-            slopes = local[name].slopes
-            for j, other in enumerate(names):
-                matrix[:, i, j] = (i == j) - slopes.get((other,), 0.0)
-            for k, one in enumerate(asked):
-                right[:, i, k] = slopes.get(one, 0.0)
-        values_ = np.stack([known[name] for name in names], axis=1)
+        solved = np.zeros((self.size, len(names), len(asked)))
+        bent = np.zeros(solved.shape, dtype=bool)
+        slopes = [local[name].slopes for name in names]
+        folds = [local[name].kinks for name in names]
+        at = np.stack([known[name] for name in names], axis=1)
         # A variable without a value, which the others leave aside: out of
-        # the system. Beside an infinite one, no slope has a value.
-        lost = np.isnan(values_)
-        matrix[lost] = np.eye(len(names))[np.nonzero(lost)[1]]
-        right[lost] = 0.0
-        solved = np.full(right.shape, np.nan)
-        rows = np.isfinite(matrix).all(axis=(1, 2)) & ~np.isinf(values_).any(axis=1)
-        rows[rows] = _condition(matrix[rows]) < _SINGULAR
-        if rows.any() and asked:
-            size = np.where(lost | (values_ == 0), 1.0, np.abs(values_))[rows]
-            scaled = matrix[rows] * size[:, None, :] / size[:, :, None]
-            solved[rows] = (
-                np.linalg.solve(scaled, right[rows] / size[:, :, None])
-                * size[:, :, None]
-            )
-        solved[lost] = np.nan
-        kinks: dict[Hashable, Any] = {}
-        for k, one in enumerate(asked):
-            kink: Any = np.False_
-            for flow in local.values():
-                kink = kink | flow.kinks.get(one, np.False_)
-                for j, other in enumerate(names):
-                    kink = kink | (
-                        flow.kinks.get((other,), np.False_) & (solved[:, j, k] != 0)
+        # the system. An infinite one has no slope.
+        lost = np.isnan(at)
+        for loop, before in _loops(names, slopes):
+            right = np.zeros((self.size, len(loop), len(asked)))
+            fold = np.zeros((self.size, len(asked)), dtype=bool)
+            for row, i in enumerate(loop):
+                for k, one in enumerate(asked):
+                    right[:, row, k] = slopes[i].get(one, 0.0)
+                    fold[:, k] |= folds[i].get(one, np.False_)
+                for j in before:
+                    if (names[j],) not in slopes[i]:
+                        continue
+                    slope = slopes[i][(names[j],)][:, None]
+                    with np.errstate(all="ignore"):
+                        right[:, row] += slope * solved[:, j]
+                    fold |= bent[:, j] & (slope != 0)
+                    fold |= folds[i].get((names[j],), np.zeros(1, bool))[:, None] & (
+                        solved[:, j] != 0
                     )
-            kinks[one] = np.broadcast_to(kink, (self.size,))
+            matrix = np.zeros((self.size, len(loop), len(loop)))
+            for row, i in enumerate(loop):
+                for column, j in enumerate(loop):
+                    slope = slopes[i].get((names[j],), 0.0)
+                    matrix[:, row, column] = (row == column) - slope
+            found = _solved(matrix, right, at[:, loop])
+            for row, i in enumerate(loop):
+                solved[:, i] = found[:, row]
+                for j in loop:
+                    edge = folds[i].get((names[j],), np.zeros(1, bool))[:, None]
+                    fold |= edge & (found[:, loop.index(j)] != 0)
+            bent[:, loop] = fold[:, None, :]
+        solved[lost] = np.nan
         return {
             name: Flow(
                 known[name],
                 unit[name],
                 {one: solved[:, i, k] for k, one in enumerate(asked)},
-                kinks,
+                {one: bent[:, i, k] for k, one in enumerate(asked)},
                 pieces,
             )
             for i, name in enumerate(names)
         }
+
+
+def _loops(
+    names: tuple[str, ...], slopes: list[Mapping[Hashable, Any]]
+) -> list[tuple[list[int], list[int]]]:
+    """The variables that depend on one another, each loop after those it
+    depends on, which come with it."""
+    reach = np.array([[(other,) in one for other in names] for one in slopes])
+    reach |= np.eye(len(names), dtype=bool)
+    for k in range(len(names)):
+        reach |= reach[:, [k]] & reach[[k], :]
+    found = {}
+    for i in np.argsort(reach.sum(axis=1), kind="stable"):
+        loop = np.flatnonzero(reach[i] & reach[:, i])
+        found[tuple(loop.tolist())] = np.flatnonzero(reach[i] & ~reach[:, i]).tolist()
+    return [(list(loop), before) for loop, before in found.items()]
+
+
+def _solved(matrix: Any, right: Any, at: Any) -> Any:
+    """The slopes of the variables of one loop, whose values are ``at``; those
+    of a variable without a value are 0, NaN those that do not exist."""
+    lost = np.isnan(at)
+    matrix[lost] = np.eye(at.shape[1])[np.nonzero(lost)[1]]
+    right[lost] = 0.0
+    found = np.full(right.shape, np.nan)
+    rows = np.isfinite(matrix).all(axis=(1, 2)) & ~np.isinf(at).any(axis=1)
+    if at.shape[1] == 1:
+        rows &= matrix[:, 0, 0] != 0
+    else:
+        rows[rows] = _condition(matrix[rows]) < _SINGULAR
+    if rows.any() and right.shape[2]:
+        size = np.where(lost | (at == 0), 1.0, np.abs(at))[rows]
+        scaled = matrix[rows] * size[:, None, :] / size[:, :, None]
+        with np.errstate(all="ignore"):
+            found[rows] = (
+                np.linalg.solve(scaled, right[rows] / size[:, :, None])
+                * size[:, :, None]
+            )
+    return found
 
 
 #: What the slope of the source of a numerical inverse is taken in.
@@ -533,12 +598,10 @@ def _bent(
             continue
         value = np.asarray(at[name] if name in at else held[name], dtype=float)
         step = _BESIDE * np.where(value == 0, 1e-300, np.spacing(np.abs(value)))
-        sides: list[tuple[Formulation, Mapping[str, Any]]] = []
-        for moved in (value - step, value + step):
-            if name in at:
-                sides.append((formulation, {**at, name: moved}))
-            else:
-                sides.append((_with(formulation, name, float(moved)), at))
+        sides, farther = (
+            [_moved(formulation, name, value + way * h, at) for way in (-1, 1)]
+            for h in (step, _FARTHER * step)
+        )
         below, above = (_pieces_used(f, where) for f, where in sides)
         differ: Any = np.False_
         for one, other in zip(below, above, strict=True):
@@ -547,15 +610,26 @@ def _bent(
             continue
         asked = identifiers if name == output else (name,)
         bent: Any = np.False_
-        slopes = [_partials(f, asked, where) for f, where in sides]
+        near, far = (
+            [_partials(f, asked, where) for f, where in some]
+            for some in (sides, farther)
+        )
         for one in asked:
-            bent = bent | ~np.isclose(
-                slopes[0][one], slopes[1][one], rtol=_SAME_SLOPE, atol=0
+            with np.errstate(all="ignore"):
+                gap, wide = (abs(some[0][one] - some[1][one]) for some in (near, far))
+                smooth = gap <= _CLOSER * wide
+            bent = bent | ~(
+                smooth
+                | np.isclose(near[0][one], near[1][one], rtol=_SAME_SLOPE, atol=0)
             )
         values, sizes = zip(*(_side(f, where) for f, where in sides), strict=True)
+        others = [_side(f, where)[0] for f, where in farther]
         with np.errstate(all="ignore"):
-            size = np.maximum(*sizes)
-            bent = bent | ~(np.abs(values[0] - values[1]) <= _SAME_VALUE * size)
+            gap, wide = abs(values[0] - values[1]), abs(others[0] - others[1])
+            same = gap <= _SAME_VALUE * np.maximum(*sizes)
+            bent = bent | ~(same | (gap <= _CLOSER * wide))
+        # At the edge of what is defined, there is one side only.
+        bent = bent & ~np.isnan(values[0]) & ~np.isnan(values[1])
         if name == output:
             everywhere = differ & bent
         else:
@@ -565,9 +639,16 @@ def _bent(
     return found
 
 
-def _with(formulation: Formulation, identifier: str, value: float) -> Formulation:
-    from dataclasses import replace
+def _moved(
+    formulation: Formulation, name: str, value: Any, at: Mapping[str, Any]
+) -> tuple[Formulation, Mapping[str, Any]]:
+    """The formulation and its values, one of them changed."""
+    if name in at:
+        return formulation, {**at, name: value}
+    return _with(formulation, name, float(value)), at
 
+
+def _with(formulation: Formulation, identifier: str, value: float) -> Formulation:
     def moved(items: tuple[Any, ...]) -> tuple[Any, ...]:
         return tuple(
             replace(one, value=value) if one.identifier == identifier else one

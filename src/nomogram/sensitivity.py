@@ -593,7 +593,10 @@ def sensitivity(
     run = _Run(target, output, outside, basis, scale)
     values = run.checked_values(at)
     changes = {} if by is None else run.checked_changes(by)
-    ranges = run.checked_ranges({} if over is None else over, values, points)
+    if over is not None and not over:
+        msg = f"{target.key}: give the range of at least one input or coefficient"
+        raise ValueError(msg)
+    ranges = run.checked_ranges(over or {}, values, points)
     asked = run.checked_names(wrt, {**changes, **ranges}, by is None and over is None)
     groups = _checked_groups(target.key, together or {}, changes)
     named = {n: one for n, one in run.values_held.items() if n in changes}
@@ -777,13 +780,13 @@ class _Run:
             raise ValueError(msg)
         depth = max((np.ndim(one.magnitude) for one in values.values()), default=0)
         for given in over.values():
-            if not isinstance(given, pint.Quantity):
+            if isinstance(given, Iterable) and not isinstance(given, pint.Quantity):
                 depth = max(depth, *(np.ndim(_unmasked(one)) for one in given))
         found = {}
         for name, given in over.items():
             self._check_name(name)
             listed = isinstance(given, pint.Quantity)
-            ends = [given] if listed else list(given)
+            ends = [given] if listed or not isinstance(given, Iterable) else [*given]
             if not all(isinstance(one, pint.Quantity) for one in ends) or (
                 not listed and len(ends) != 2
             ):
@@ -796,16 +799,22 @@ class _Run:
             if self.options["scale"] == "ignore" and name in self.inputs:
                 for one in ends:
                     _check_given(key, self._variable(name), one)
-            taken = [
-                np.asarray(convert(_unmasked(one), str(unit)).magnitude, dtype=float)
-                for one in ends
-            ]
+            try:
+                taken = [
+                    np.asarray(
+                        convert(_unmasked(one), str(unit)).magnitude, dtype=float
+                    )
+                    for one in ends
+                ]
+            except pint.DimensionalityError as error:
+                msg = f"{key}: {name} is in {unit:~P}, its range is not: {error}"
+                raise ValueError(msg) from None
             if name in self.held and not listed and any(one.ndim for one in taken):
                 msg = f"{key}: {name} ranges between two numbers, not arrays"
                 raise ValueError(msg)
             if listed:
                 (grid,) = taken
-                if grid.ndim != 1 or grid.size < 2:
+                if grid.ndim != 1 or np.isfinite(grid).sum() < 2:
                     msg = f"{key}: the values of {name} are a list of two or more"
                     raise ValueError(msg)
                 grid = grid.reshape(-1, *[1] * depth)
@@ -1011,7 +1020,10 @@ def _span(label: str, size: int, result: _Result, grids: Mapping[str, Any]) -> S
     nothing = missing.all(axis=0)
 
     def end(filled: float, where: Callable[..., Any]) -> tuple[Any, Mapping[str, Any]]:
-        index = where(np.where(missing, filled, magnitude), axis=0)[None]
+        index = where(np.where(missing, filled, magnitude), axis=0)
+        # An infinite result ties with what fills for those missing.
+        tied = np.take_along_axis(missing, index[None], axis=0)[0]
+        index = np.where(tied, (~missing).argmax(axis=0), index)[None]
         value = np.take_along_axis(magnitude, index, axis=0)[0]
         places = {}
         for name, grid in grids.items():
@@ -1045,7 +1057,9 @@ def _corners(ranges: Mapping[str, Any]) -> dict[str, Any]:
     picks = np.array(list(itertools.product((0, 1), repeat=len(ranges))))
     found = {}
     for (name, grid), pick in zip(ranges.items(), picks.T, strict=True):
-        ends = np.stack([grid.magnitude.min(axis=0), grid.magnitude.max(axis=0)])
+        ends = np.stack(
+            [np.nanmin(grid.magnitude, axis=0), np.nanmax(grid.magnitude, axis=0)]
+        )
         found[name] = Q_(ends[pick], grid.units)
     return found
 
@@ -1199,7 +1213,7 @@ def _difference_unit(unit: Any) -> str:
         return str(unit)
     if Q_(1, unit).check("[temperature]"):
         return f"delta_{unit}"
-    return "decibel"
+    return "decibel" if str(unit) in _LEVELS else str(unit)
 
 
 def _ends(key: str, name: str, value: Any, change: Change) -> tuple[Any, Any]:

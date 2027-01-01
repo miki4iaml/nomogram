@@ -91,26 +91,42 @@ def _derivatives(
     return tuple(found)
 
 
-def _diff(expression: Any, symbol: Any) -> Any:
-    """The derivative, that of ``u ** v`` in its exponent being 0 where u is.
+class _Power(sympy.Function):  # type: ignore[misc]
+    """``u ** v``, whose derivatives are written to hold where u is 0.
 
-    SymPy writes it ``u ** v * log(u)``, 0 times an infinite number there.
+    SymPy writes them ``v * u ** v / u`` and ``u ** v * log(u)``: 0 over 0,
+    and 0 times an infinite number.
     """
-    powers = [p for p in expression.atoms(sympy.Pow) if symbol in p.exp.free_symbols]
-    zero = {
-        p: sympy.Piecewise((sympy.S.Zero, p.exp > 0), (p, True))
-        for p in powers
-        if p.base.is_zero
-    }
-    derived = sympy.diff(expression.xreplace(zero), symbol)
-    logarithms = {sympy.log(p.base) for p in powers if p not in zero}
-    return derived.xreplace(
-        {
-            one: sympy.Piecewise((sympy.S.Zero, sympy.Eq(one.args[0], 0)), (one, True))
-            for one in logarithms - expression.atoms(sympy.log)
-            if isinstance(one, sympy.log)
-        }
+
+    nargs = 2
+
+    def fdiff(self, argindex: int = 1) -> Any:
+        u, v = self.args
+        if argindex == 1:
+            return v * u ** (v - 1)
+        if u.is_zero:
+            return sympy.Piecewise((sympy.S.Zero, v > 0), (sympy.S.NaN, True))
+        # 0 where u is, unless u ** v is infinite there.
+        logarithm = sympy.Piecewise(
+            (sympy.S.Zero, sympy.Eq(u, 0)), (sympy.log(u), True)
+        )
+        return u**v * logarithm
+
+    def _eval_is_extended_real(self) -> Any:
+        return sympy.Pow(*self.args).is_extended_real
+
+    def _eval_is_extended_positive(self) -> Any:
+        return sympy.Pow(*self.args).is_extended_positive
+
+
+def _diff(expression: Any, symbol: Any) -> Any:
+    """The derivative of an expression, its powers by :class:`_Power`; SymPy
+    alone is right for a whole exponent."""
+    powers = expression.replace(
+        lambda one: one.is_Pow and not one.exp.is_Integer,
+        lambda one: _Power(*one.args),
     )
+    return sympy.diff(powers, symbol).replace(_Power, sympy.Pow)
 
 
 def _without_maxima(expression: Any) -> list[tuple[Any, Any]]:
@@ -154,8 +170,14 @@ def _held_out(slope: Any, value: Any, read: Callable[[], Any]) -> Any:
 
 def _slope(function: Callable[[Any], Any], value: Any, converted: Any) -> Any:
     """The slope of a conversion: a central difference, one-sided where the
-    other side leaves the bounds of the conversion."""
-    step = 1e-6 * np.maximum(np.abs(value), 1.0)
+    other side leaves the bounds of the conversion. Where 0 has no image, as
+    for a ratio read in decibels, the step is a share of the value."""
+    size = np.abs(value)
+    if np.any(size < 1):
+        with np.errstate(all="ignore"):
+            floored = np.isfinite(function(np.array(0.0)))
+        size = np.where((size == 0) | floored, np.maximum(size, 1.0), size)
+    step = 1e-6 * size
     above, below = function(value + step), function(value - step)
     central = (above - below) / (2.0 * step)
     forward = (above - converted) / step

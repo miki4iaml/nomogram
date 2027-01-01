@@ -6,6 +6,9 @@ through compositions, inverses and systems."""
 
 from __future__ import annotations
 
+import sys
+import threading
+import warnings
 from typing import Any
 
 import numpy as np
@@ -204,6 +207,32 @@ def test_a_double_root_has_no_derivative() -> None:
     assert list(remark.where) == [False, True]
 
 
+def test_the_top_of_a_hump_inverted_has_no_derivative() -> None:
+    # Its numerical root is known to the square root of a rounding error only.
+    length = F["ecmwf_ifs_roughness_length_momentum_sea_ice"]
+    (c,), z = length.inputs, length.output
+    top = 0.4954774  # where the slope of the formula is 0
+    low, high = top - 1e-3, top + 1e-3
+    for _ in range(60):
+        middle = (low + high) / 2
+        at = {"c_i": Q_(middle, "")}
+        slope = sensitivity(length, at).derivatives["c_i"].value.magnitude
+        low, high = (middle, high) if slope > 0 else (low, middle)
+    found = invert(
+        length,
+        "c_i",
+        output=Variable("c", c.kind, c.unit, "ice"),
+        input=Variable("z", z.kind, z.unit, "roughness"),
+        method="numerical",
+        search=(0.1, low),
+    )
+    highest = length.evaluate(c_i=Q_(low, ""))
+    (remark,) = sensitivity(found, {"z": highest}).derivatives["z"].remarks
+    assert remark.kind is RemarkKind.NO_DERIVATIVE
+    (slope,) = sensitivity(found, {"z": 0.99 * highest}).derivatives.values()
+    assert slope.value.magnitude > 0
+
+
 class Python:
     """A chain written in Python: nothing says how it computes."""
 
@@ -233,3 +262,114 @@ def test_names_refused_and_values_missing() -> None:
     assert cold.derivatives["T"].remarks == ()
     relative = sensitivity(HA, ROOM, {"sonntag1990_magnus.C": Change.relative(0.01)})
     assert relative.derivatives["sonntag1990_magnus.C"].relative == pytest.approx(1)
+
+
+def test_arrays_of_two_dimensions_keep_their_shape() -> None:
+    snow = F["sturm1997_snow_thermal_conductivity"]
+    by = {"rho": Q_(60, "kg/m^3")}
+    values: Any = [[100.0, 150.0, 300.0], [100.0, 200.0, 155.0]]
+    found = sensitivity(snow, {"rho": Q_(values, "kg/m^3")}, by)["rho"]
+    crossed = {
+        r.side: r.where for r in found.remarks if r.kind is RemarkKind.OTHER_PIECE
+    }
+    assert crossed["plus"].tolist() == [[True, True, False], [True, False, True]]
+    pair: Any = [[100.0], [300.0]]
+    column = {"rho": Q_(pair, "kg/m^3")}
+    for remark in sensitivity(snow, column, by)["rho"].remarks:
+        assert np.shape(remark.where) == (2, 1)
+    for remark in sensitivity(snow, {"rho": Q_(100.0, "kg/m^3")}, by)["rho"].remarks:
+        assert remark.where is True
+    # A change wider than the values.
+    pair = [[60.0], [1.0]]
+    wide = {"rho": Q_(pair, "kg/m^3")}
+    found = sensitivity(snow, {"rho": Q_([100.0, 300.0], "kg/m^3")}, wide)["rho"]
+    assert found.plus.magnitude.shape == (2, 2)
+
+
+@pytest.mark.parametrize(
+    ("key", "name", "unit", "expected"),
+    [
+        ("fmh11_convective_z_r", "R", "mm/h", 0.0),
+        ("cheng_brutsaert2005_profile_function_momentum_stable", "zeta", "", -6.1),
+        ("ecmwf_ifs_sea_direct_albedo", "mu_0", "", 0.0),
+    ],
+)
+def test_a_power_has_a_derivative_at_zero(
+    key: str, name: str, unit: str, expected: float
+) -> None:
+    (slope,) = sensitivity(F[key], {name: Q_(0.0, unit)}).derivatives.values()
+    assert slope.value.magnitude == pytest.approx(expected, rel=1e-12)
+    assert slope.remarks == ()
+
+
+def test_a_smooth_junction_has_one_derivative() -> None:
+    at = {"T": Q_(250.16, "K")}
+    slope = sensitivity(F["ecmwf_ifs_mixed_phase_fraction"], at).derivatives["T"]
+    assert slope.value.magnitude == pytest.approx(0, abs=1e-12)
+    assert slope.remarks == ()
+
+
+def test_the_edge_of_a_definition_has_one_derivative() -> None:
+    # The profile starts at the sea level: nothing below.
+    at = {"H": Q_(0, "km")}
+    slope = sensitivity(F["itu_r_p835_temperature"], at).derivatives["H"]
+    assert slope.value.to("K/km").magnitude == pytest.approx(-6.5)
+    assert slope.remarks == ()
+
+
+def test_a_double_root_leaves_the_other_outputs_their_derivatives() -> None:
+    threshold = SYSTEMS["schumann1996_threshold_temperature"]
+    at = {"G": Q_(1.6, "Pa/K"), "U": Q_(100, "percent")}
+    found = sensitivity(threshold, at)
+    other = sensitivity(threshold, {**at, "U": Q_(50, "percent")})
+    for name in at:
+        slope, same = (x.outputs["T_LM"].derivatives[name] for x in (found, other))
+        assert slope.value.magnitude == pytest.approx(same.value.magnitude)
+        assert slope.remarks == ()
+    assert found.outputs["T_LC"].derivatives["U"].remarks != ()
+
+
+def test_a_ratio_read_in_decibels() -> None:
+    f = F["coppens1979_convergence_zone_transmission_loss"]
+    at = {"r_CZ": Q_(50, "km"), "a": Q_(0.05, "dB/km")}
+    for gain in (10.0, 1e-9):
+        slope = sensitivity(f, {**at, "G": Q_(gain, "")}).derivatives["G"]
+        expected = -10 / np.log(10) / gain
+        assert slope.value.magnitude == pytest.approx(expected, rel=1e-7)
+
+
+def test_an_object_of_someone_else_near_an_edge_and_an_arbitrary_zero() -> None:
+    class Magnus:
+        key = "magnus"
+        source = F["sonntag1990_magnus"]
+        inputs, output = source.inputs, source.output
+
+        def evaluate(self, **given: Any) -> Any:
+            return self.source.evaluate(**given)
+
+    for t in (1e-11, 60.0):  # 60 degC ends its domain
+        at = {"t": Q_(t, "degC")}
+        exact = sensitivity(Magnus.source, at).derivatives["t"].value.magnitude
+        slope = sensitivity(Magnus(), at, outside="raise").derivatives["t"]
+        assert slope.value.magnitude == pytest.approx(exact, rel=1e-8)
+
+
+def test_no_warning_filter_is_changed() -> None:
+    # A filter set and reset by one thread while another runs would stay.
+    filters = list(warnings.filters)
+    interval = sys.getswitchinterval()
+
+    def work() -> None:
+        for _ in range(10):
+            sensitivity(F["sonntag1990_magnus"], {"t": Q_(20, "degC")})
+
+    sys.setswitchinterval(1e-5)
+    try:
+        threads = [threading.Thread(target=work) for _ in range(4)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+    finally:
+        sys.setswitchinterval(interval)
+    assert list(warnings.filters) == filters

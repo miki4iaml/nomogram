@@ -122,6 +122,9 @@ def test_outside_a_domain_over_a_range() -> None:
         ({"T": Q_(5, "K")}, ValueError, "a list of two or more"),
         ({"T": (0, 40)}, TypeError, "two quantities, its ends"),
         ({"T": (Q_(0, "degC"),)}, TypeError, "two quantities, its ends"),
+        ({"T": 5}, TypeError, "two quantities, its ends"),
+        ({"T": (Q_(1, "Pa"), Q_(2, "Pa"))}, ValueError, "its range is not"),
+        ({}, ValueError, "the range of at least one"),
         ({"T": OVER["T"][::-1]}, ValueError, "from its lowest end to its highest"),
         (
             {"sonntag1990_magnus.B": (Q_([1.0, 2.0], ""), Q_(3, ""))},
@@ -152,3 +155,20 @@ def test_points_and_scales_refused() -> None:
             over={name: (Q_(10, "g/kg"), Q_(20, "g/kg"))},
             scale="ignore",
         )
+
+
+def test_an_infinite_result_beside_a_missing_one() -> None:
+    length = F["paulus1989_obukhov_length"]
+    values = Q_([np.nan, 0.0, 0.0], "")
+    span = sensitivity(length, {"Ri_b": Q_(0.1, "")}, over={"Ri_b": values}).spans[
+        "Ri_b"
+    ]
+    assert span.minimum.magnitude == np.inf
+    assert span.at_minimum["Ri_b"].magnitude == 0
+    corners = (
+        sensitivity(HA, ROOM, over={**OVER, "T": Q_([np.nan, 0.0, 40.0], "degC")})
+        .outputs["rho_v"]
+        .corners
+    )
+    assert corners is not None
+    assert corners.at_maximum["T"] == Q_(40, "degC")
