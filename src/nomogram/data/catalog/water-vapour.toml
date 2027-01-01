@@ -142,8 +142,8 @@ year = 1980
 title = "The computation of equivalent potential temperature"
 container = "Monthly Weather Review 108, 1046-1053"
 doi = "10.1175/1520-0493(1980)108<1046:TCOEPT>2.0.CO;2"
-status = "to-confirm"
-note = "Original not read; formula as quoted by Vömel."
+status = "verified"
+note = "Read on the page images (pp. 1047 to 1052): equation 10, the saturation vapour pressure, fitted to Wexler (1976) within 0.1 % from -30 to 35 degC and to the values of List (1951) too within 0.3 % from -35 degC; equations 7, 15, 21 and 22, 24, 38 to 41 and 43; tables 2 and 3, the temperature of the condensation level and the equivalent potential temperature."
 
 [references.murray1967]
 authors = "Murray, F. W."
@@ -534,6 +534,8 @@ keywords = ["saturation", "radiosonde"]
 
 [[formulations.bolton1980.citations]]
 reference = "bolton1980"
+equation = "10"
+note = "p. 1047, for -35 to 35 degC."
 
 [[formulations.bolton1980.citations]]
 reference = "voemel_vp"

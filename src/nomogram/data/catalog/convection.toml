@@ -1,0 +1,545 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Convection in the atmosphere: the air that rises, its temperature and
+# its buoyancy, the indices drawn from a sounding, the water of a layer
+# and the growth of the convective boundary layer. The temperature of the
+# condensation level and the potential temperatures are in moist-air.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "convection"
+label = "Convection in the atmosphere: rising air, stability indices, convective boundary layer"
+format = 2
+requires = ["boundary-layer"]
+keywords = ["convection", "thunderstorm", "sounding", "instability", "parcel"]
+
+# --- References -------------------------------------------------------
+
+[references.ams_glossary_adiabatic_lapse_rate]
+authors = "American Meteorological Society"
+title = "Glossary of Meteorology: adiabatic lapse rate"
+url = "https://glossary.ametsoc.org/wiki/adiabatic-lapse-rate/"
+status = "verified"
+note = "Read on the page image, 1 November 2026."
+
+[references.ams_glossary_pseudoadiabatic_lapse_rate]
+authors = "American Meteorological Society"
+title = "Glossary of Meteorology: pseudoadiabatic lapse rate"
+url = "https://glossary.ametsoc.org/wiki/pseudoadiabatic-lapse-rate/"
+status = "verified"
+note = "Read on the page image, 1 November 2026."
+
+[references.aws1990]
+authors = "Air Weather Service"
+year = 1990
+title = "The use of the skew T, log p diagram in analysis and forecasting"
+container = "AWS/TR-79/006 (revised), Scott Air Force Base"
+status = "verified"
+note = "Pages 5-35, 5-38, 5-39 and 5-42 read on the page images: the stability indices. Approved for public release."
+
+[references.bechtold2019]
+authors = "Bechtold, P."
+year = 2019
+title = "Atmospheric moist convection"
+container = "ECMWF Meteorological Training Course Lecture Series, revision of 4 March 2019"
+status = "verified"
+note = "Page 25 read on the page image: equations 1.12 to 1.14."
+
+[references.ecmwf_ifs_cy50r1_part1]
+authors = "ECMWF"
+year = 2026
+title = "IFS Documentation CY50R1 - Part 1: Observations"
+doi = "10.21957/947845be20"
+url = "https://www.ecmwf.int/en/elibrary/81731-ifs-documentation-cy50r1-part-1-observations"
+status = "verified"
+note = "CC BY 4.0. Page 38 read on the page image: equation 3.12, the precipitable water."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.LiftingCondensationLevelHeight]
+label = "Height of the Lifting Condensation Level"
+specialization_of = "Height"
+bounds = { low = 0, high = inf, unit = "M", criterion = "Counted upward from the departure level of the parcel." }
+description = "Height by which a parcel of air must be lifted, without exchange of heat, for its water vapour to start to condense. Counted from the level the parcel leaves, not from the ground or the sea."
+cf_standard_names = [{ name = "atmosphere_lifting_condensation_level", relation = "close", verified = 2027-01-01 }]
+
+[kinds.ParcelBuoyancy]
+label = "Buoyancy of a Parcel of Air"
+specialization_of = "Acceleration"
+description = "Force that the difference of density with the air around exerts on a parcel of air, per unit mass: positive upward, for a parcel lighter than its environment."
+
+[kinds.ParcelBuoyancyEnergyOfLayer]
+label = "Energy Given by the Buoyancy across a Layer"
+specialization_of = "SpecificEnergy"
+description = "Work of the buoyancy on a parcel of air that rises across one layer, per unit mass: positive where the parcel is lighter than its environment. The positive terms, added from the level of free convection to the level of neutral buoyancy, make the convective available potential energy; the negative ones below make the convective inhibition, which some works count as positive."
+
+[kinds.ConvectiveAvailablePotentialEnergy]
+label = "Convective Available Potential Energy"
+specialization_of = "SpecificEnergy"
+bounds = { low = 0, high = inf, unit = "J-PER-KiloGM", criterion = "The sum of the positive work of the buoyancy." }
+description = "Work of the buoyancy on a parcel of air lifted from a given level, per unit mass, over the heights where it is lighter than its environment (CAPE). It depends on the parcel chosen: of the surface, of a mixed layer, or the most unstable one."
+cf_standard_names = [{ name = "atmosphere_convective_available_potential_energy", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.MaximumUpdraughtSpeed]
+label = "Upper Bound of the Speed of an Updraught"
+specialization_of = "Speed"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "A square root, never negative." }
+description = "Vertical speed a parcel of air would reach if all its convective available potential energy became kinetic energy. Not a speed to expect: actual updraughts stay well below."
+
+[kinds.KIndex]
+label = "K Index"
+specialization_of = "TemperatureDifference"
+description = "Index of the potential for thunderstorms: the temperature at 850 hPa minus that at 500 hPa, plus the dew point at 850 hPa, minus the dew point depression at 700 hPa. Its terms do not cancel: its value holds for temperatures in degrees Celsius, and is not a temperature to convert. Kept under the temperature differences for its unit only."
+cf_standard_names = [{ name = "atmosphere_stability_k_index", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.VerticalTotalsIndex]
+label = "Vertical Totals Index"
+specialization_of = "TemperatureDifference"
+description = "Temperature at 850 hPa minus temperature at 500 hPa."
+
+[kinds.CrossTotalsIndex]
+label = "Cross Totals Index"
+specialization_of = "TemperatureDifference"
+description = "Dew point at 850 hPa minus temperature at 500 hPa."
+
+[kinds.TotalTotalsIndex]
+label = "Total Totals Index"
+specialization_of = "TemperatureDifference"
+description = "Sum of the vertical totals and of the cross totals: temperature plus dew point at 850 hPa, minus twice the temperature at 500 hPa."
+cf_standard_names = [{ name = "atmosphere_stability_total_totals_index", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.ShowalterIndex]
+label = "Showalter Index"
+specialization_of = "TemperatureDifference"
+description = "Temperature of the air at 500 hPa minus that of a parcel lifted there from 850 hPa: negative when the parcel is warmer, hence unstable. The CF name does not fix the sign."
+cf_standard_names = [{ name = "atmosphere_stability_showalter_index", relation = "close", verified = 2027-01-01 }]
+
+[kinds.LiftedIndex]
+label = "Lifted Index"
+specialization_of = "TemperatureDifference"
+description = "Temperature of the air at 500 hPa minus that of a parcel lifted there from the low levels: negative when the parcel is warmer, hence unstable. The departure changes with the source: the surface, a mixed layer, or 950 hPa. The CF name does not fix the sign, nor the level of arrival."
+cf_standard_names = [{ name = "temperature_difference_between_ambient_air_and_air_lifted_adiabatically", relation = "close", verified = 2027-01-01 }]
+
+[kinds.PrecipitableWaterOfLayer]
+label = "Precipitable Water of a Layer"
+specialization_of = "MassPerArea"
+bounds = { low = 0, high = inf, unit = "KiloGM-PER-M2", criterion = "A mass, never negative." }
+description = "Mass of the water vapour of one layer of the atmosphere, per unit area; 1 kg/m2 is 1 mm of water. That of the whole column, PrecipitableWater, is the sum over its layers."
+cf_standard_names = [{ name = "mass_content_of_water_vapor_in_atmosphere_layer", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.EntrainmentVelocity]
+label = "Entrainment Velocity"
+specialization_of = "Speed"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "The mixed layer takes air in; it does not give any back." }
+description = "Speed at which the mixed layer takes in the air above it, by the turbulence of its top. The layer grows at this speed plus the vertical speed of the air, negative in a subsidence."
+
+# --- Lapse rates of saturated air -------------------------------------
+
+[formulations.saturated_adiabatic_lapse_rate]
+label = "Lapse rate of saturated air, approximate form"
+expression = "g_n * (1 + L_v * r_s / (R_d * T)) / (c_pd + L_v ** 2 * r_s * epsilon / (R_d * T ** 2))"
+fixed_units = false
+note = "Close to the pseudoadiabatic lapse rate, which it exceeds by 0.8 % at 10 degC and 700 hPa and by 1.8 % at 30 degC and 1000 hPa, more at the same temperature higher up. The sources leave the constants open; those of Bechtold (2015) are taken."
+output = { identifier = "Gamma_m", kind = "LapseRate", unit = "K-PER-M", description = "Lapse rate of the saturated air" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "r_s", kind = "SaturationMixingRatioOverWater", unit = "KiloGM-PER-KiloGM", description = "Saturation mixing ratio" },
+  { identifier = "L_v", kind = "SpecificLatentHeatOfVaporization", unit = "J-PER-KiloGM", description = "Specific latent heat of vaporisation" },
+]
+constants = ["g_n_cgpm1901", "R_d_bechtold2015", "c_pd_bechtold2015", "epsilon_bechtold2015"]
+keywords = ["moist adiabatic lapse rate", "wet adiabatic lapse rate", "saturated adiabatic", "SALR"]
+assumptions = [
+  { text = "Saturated air, an ideal gas in hydrostatic equilibrium; the heat capacity of the water, vapour and liquid, is left out.", names = ["hydrostatic", "ideal_gas", "dry_air_specific_heat"], status = "deduced" },
+]
+
+[[formulations.saturated_adiabatic_lapse_rate.citations]]
+reference = "ams_glossary_adiabatic_lapse_rate"
+note = "Sense 3, given as approximate."
+notation = { Gamma_m = '\Gamma_m', r_s = 'r_v', R_d = 'R', g_n = 'g' }
+
+[[formulations.saturated_adiabatic_lapse_rate.citations]]
+reference = "stull2017"
+equation = "4.37a"
+note = "Page 101."
+notation = { Gamma_m = '\Gamma_s', c_pd = 'C_p', g_n = 'g' }
+
+[formulations.pseudoadiabatic_lapse_rate]
+label = "Lapse rate of saturated air whose condensate drops out (pseudoadiabatic)"
+expression = "g_n * (1 + r_s) * (1 + L_v * r_s / (R_d * T)) / (c_pd + r_s * c_pv + L_v ** 2 * r_s * (epsilon + r_s) / (R_d * T ** 2))"
+fixed_units = false
+note = "The source leaves the constants open; those of Bechtold (2015) are taken, and the specific heat of water vapour of the IFS."
+output = { identifier = "Gamma_ps", kind = "LapseRate", unit = "K-PER-M", description = "Pseudoadiabatic lapse rate" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "r_s", kind = "SaturationMixingRatioOverWater", unit = "KiloGM-PER-KiloGM", description = "Saturation mixing ratio" },
+  { identifier = "L_v", kind = "SpecificLatentHeatOfVaporization", unit = "J-PER-KiloGM", description = "Specific latent heat of vaporisation" },
+]
+constants = ["g_n_cgpm1901", "R_d_bechtold2015", "c_pd_bechtold2015", "c_pv_ecmwf_ifs", "epsilon_bechtold2015"]
+keywords = ["moist adiabatic lapse rate", "wet adiabatic lapse rate", "saturated adiabatic", "pseudo-adiabat"]
+assumptions = [
+  { text = "Saturated air, an ideal gas in hydrostatic equilibrium.", names = ["hydrostatic", "ideal_gas"], status = "deduced" },
+]
+
+[[formulations.pseudoadiabatic_lapse_rate.citations]]
+reference = "ams_glossary_pseudoadiabatic_lapse_rate"
+notation = { Gamma_ps = '\Gamma_{ps}', r_s = 'r_v', R_d = 'R', g_n = 'g' }
+assumptions = [{ text = "A pseudoadiabatic process.", names = ["pseudoadiabatic"] }]
+
+# --- The parcel -------------------------------------------------------
+
+[formulations.stull2017_lcl_height]
+label = "Height of the lifting condensation level from the dew point depression (Stull 2017)"
+expression = "a * (T - T_d)"
+fixed_units = true
+note = "Above the level that gives the temperature and the dew point. For air not saturated: saturated air is at its level or above."
+output = { identifier = "z_LCL", kind = "LiftingCondensationLevelHeight", unit = "KiloM", description = "Height of the condensation level above the departure level" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the departure level" },
+  { identifier = "T_d", kind = "DewPointTemperature", unit = "K", description = "Dew point at the departure level" },
+]
+coefficients = { a = 0.125 }
+keywords = ["lifting condensation level", "LCL", "cloud base", "cumulus"]
+
+[[formulations.stull2017_lcl_height.domains]]
+at_most = { T_d = "T" }
+criterion = "The dew point never exceeds the temperature, by its definition."
+
+[[formulations.stull2017_lcl_height.citations]]
+reference = "stull2017"
+equation = "4.16a"
+note = "Page 93; its example, 25 degC and 8 degC, gives 2.13 km."
+notation = { z_LCL = 'z_\mathrm{LCL}', T_d = 'T_d' }
+
+[formulations.temperature_of_rising_saturated_parcel]
+label = "Temperature of a saturated parcel that rises from its condensation level (after Bolton 1980)"
+expression = "theta(T=T, p=p) == theta(T=T_L, p=p_L)"
+calls = { theta = "bolton1980_saturated_equivalent_potential_temperature" }
+fixed_units = true
+root = { crossing = "rising" }
+note = "A composition made by nomogram, which no source prints in this form: the same pseudo-equivalent potential temperature at both levels, solved numerically. Bolton writes the case of a level at 1000 hPa (equation 40). Within 0.04 K of a numerical integration of his equation 25, by nomogram, from 1000 to 200 hPa and up to 400 K of pseudo-equivalent potential temperature. At low pressures the equation has a second root, where the saturation vapour pressure exceeds the pressure; the rising crossing leaves it out. Liquid water only, at any temperature."
+output = { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the parcel at the pressure p" }
+inputs = [
+  { identifier = "T_L", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the parcel at its condensation level" },
+  { identifier = "p_L", kind = "Pressure", unit = "HectoPA", description = "Pressure of the condensation level" },
+  { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Pressure the parcel reaches" },
+]
+keywords = ["parcel", "pseudo-adiabat", "moist adiabat", "saturated ascent", "Bolton"]
+assumptions = [
+  { text = "The pseudo-equivalent potential temperature does not change along the ascent.", status = "deduced" },
+]
+
+[[formulations.temperature_of_rising_saturated_parcel.domains]]
+at_most = { T = "T_L", p = "p_L" }
+criterion = "The parcel rises: its pressure falls and it cools."
+
+[[formulations.temperature_of_rising_saturated_parcel.citations]]
+reference = "bolton1980"
+equation = "38, 40, 41"
+note = "Pages 1051 and 1052: the formula, and the case of 1000 hPa. The source does not print the general case."
+notation = { T_L = 'T_L', p_L = 'p_L' }
+assumptions = [{ text = "A pseudoadiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049).", names = ["pseudoadiabatic"] }]
+
+[formulations.parcel_buoyancy]
+label = "Buoyancy of a parcel of air from the virtual temperatures"
+expression = "g_n * (T_vp - T_ve) / T_ve"
+fixed_units = false
+note = "At one pressure, the virtual potential temperatures of the parcel and of the environment give the same value in place of the virtual temperatures: the factor of the pressure cancels (IFS CY50R1, Part IV, equation 6.73). The weight of the condensed water, if the parcel keeps it, is not counted."
+output = { identifier = "B", kind = "ParcelBuoyancy", unit = "M-PER-SEC2", description = "Buoyancy, positive upward" }
+inputs = [
+  { identifier = "T_vp", kind = "VirtualTemperature", unit = "K", description = "Virtual temperature of the parcel" },
+  { identifier = "T_ve", kind = "VirtualTemperature", unit = "K", description = "Virtual temperature of the environment" },
+]
+constants = ["g_n_cgpm1901"]
+keywords = ["parcel", "reduced gravity", "CAPE", "instability"]
+
+[[formulations.parcel_buoyancy.citations]]
+reference = "stull2017"
+equation = "5.3a"
+note = "Page 135, written there with a negative gravity; its example, 14 degC in air at 10 degC, gives 0.14 m/s2."
+notation = { B = 'F/m', T_vp = 'T_{vp}', T_ve = 'T_{ve}', g_n = 'g' }
+assumptions = [{ text = "The pressure is the same in the parcel and around it, both ideal gases.", names = ["ideal_gas"] }]
+
+[[formulations.parcel_buoyancy.citations]]
+reference = "bechtold2019"
+equation = "1.12"
+note = "Page 25, the integrand in height."
+notation = { T_vp = 'T_v^c', T_ve = 'T_v^e', g_n = 'g' }
+
+[formulations.parcel_buoyancy_energy_of_layer]
+label = "Energy that the buoyancy gives to a parcel across a layer"
+expression = "R_d * (T_vp - T_ve) * ln(p_b / p_t)"
+fixed_units = false
+note = "One layer of the integral of the convective available potential energy. Added over the layers where the parcel is lighter, it gives the energy of the column; a layer where the sign changes is to be cut first. The gas constant is that of dry air, the virtual temperature taking the vapour into account."
+output = { identifier = "E", kind = "ParcelBuoyancyEnergyOfLayer", unit = "J-PER-KiloGM", description = "Work of the buoyancy across the layer" }
+inputs = [
+  { identifier = "T_vp", kind = "VirtualTemperature", unit = "K", description = "Mean virtual temperature of the parcel in the layer" },
+  { identifier = "T_ve", kind = "VirtualTemperature", unit = "K", description = "Mean virtual temperature of the environment in the layer" },
+  { identifier = "p_b", kind = "Pressure", unit = "HectoPA", description = "Pressure at the bottom of the layer" },
+  { identifier = "p_t", kind = "Pressure", unit = "HectoPA", description = "Pressure at the top of the layer" },
+]
+constants = ["R_d_bechtold2015"]
+keywords = ["CAPE", "MUCAPE", "CIN", "CINH", "convective inhibition", "LFC", "level of free convection", "LNB", "equilibrium level", "parcel theory", "parcel", "instability"]
+assumptions = [
+  { text = "An ideal gas in hydrostatic equilibrium, which turns the height into the logarithm of the pressure; the difference of virtual temperature is taken constant in the layer.", names = ["hydrostatic", "ideal_gas"], status = "deduced" },
+]
+
+[[formulations.parcel_buoyancy_energy_of_layer.domains]]
+at_most = { p_t = "p_b" }
+criterion = "The pressure decreases upward."
+
+[[formulations.parcel_buoyancy_energy_of_layer.citations]]
+reference = "bechtold2019"
+equation = "1.12"
+note = "Page 25, the integral in pressure, here over one layer."
+notation = { E = '\mathrm{CAPE}', T_vp = 'T_v^c', T_ve = 'T_v^e', p_b = 'P_\mathrm{bot}', p_t = 'P_\mathrm{top}' }
+
+[formulations.maximum_updraught_speed]
+label = "Upper bound of the speed of an updraught from the convective available potential energy"
+expression = "sqrt(2 * E)"
+fixed_units = false
+note = "An upper bound: Stull (2017, equation 14.8) gives about half of it as the most likely maximum."
+output = { identifier = "w_max", kind = "MaximumUpdraughtSpeed", unit = "M-PER-SEC", description = "Upper bound of the vertical speed" }
+inputs = [
+  { identifier = "E", kind = "ConvectiveAvailablePotentialEnergy", unit = "J-PER-KiloGM", description = "Convective available potential energy" },
+]
+keywords = ["CAPE", "thunderstorm", "updraft", "vertical velocity"]
+
+[[formulations.maximum_updraught_speed.citations]]
+reference = "stull2017"
+equation = "14.7"
+note = "Page 508; its example, 1976 J/kg, gives 63 m/s."
+notation = { w_max = 'w_\mathrm{max}', E = '\mathrm{CAPE}' }
+assumptions = [
+  { text = "All the energy becomes kinetic energy: no mixing with the air around, no drag, no weight of the water (p. 508)." },
+]
+
+[[formulations.maximum_updraught_speed.citations]]
+reference = "bechtold2019"
+equation = "1.14"
+note = "Page 25."
+notation = { w_max = 'w', E = '\mathrm{CAPE}' }
+
+# --- Stability indices ------------------------------------------------
+
+[formulations.k_index]
+label = "K index"
+expression = "T_850 - T_500 + T_d850 - (T_700 - T_d700)"
+fixed_units = true
+note = "The temperatures are in degrees Celsius. Not reliable for mountain stations (AWS 1990)."
+output = { identifier = "K", kind = "KIndex", unit = "K", description = "K index" }
+inputs = [
+  { identifier = "T_850", kind = "CelsiusTemperature", unit = "DEG_C", description = "Temperature at 850 hPa" },
+  { identifier = "T_d850", kind = "DewPointTemperature", unit = "DEG_C", description = "Dew point at 850 hPa" },
+  { identifier = "T_700", kind = "CelsiusTemperature", unit = "DEG_C", description = "Temperature at 700 hPa" },
+  { identifier = "T_d700", kind = "DewPointTemperature", unit = "DEG_C", description = "Dew point at 700 hPa" },
+  { identifier = "T_500", kind = "CelsiusTemperature", unit = "DEG_C", description = "Temperature at 500 hPa" },
+]
+keywords = ["stability index", "severe weather", "thunderstorm", "KI"]
+
+[[formulations.k_index.citations]]
+reference = "aws1990"
+note = "Paragraph 5.24.9, page 5-38."
+
+[[formulations.k_index.citations]]
+reference = "stull2017"
+note = "Table 14-6, page 531."
+
+[[formulations.k_index.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "6.76"
+note = "Page 114, second line."
+
+[formulations.vertical_totals_index]
+label = "Vertical Totals index"
+expression = "T_850 - T_500"
+fixed_units = false
+output = { identifier = "VT", kind = "VerticalTotalsIndex", unit = "K", description = "Vertical totals" }
+inputs = [
+  { identifier = "T_850", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at 850 hPa" },
+  { identifier = "T_500", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at 500 hPa" },
+]
+keywords = ["stability index", "thunderstorm"]
+
+[[formulations.vertical_totals_index.citations]]
+reference = "aws1990"
+note = "Paragraph 5.24.12, page 5-39."
+
+[formulations.cross_totals_index]
+label = "Cross Totals index"
+expression = "T_d850 - T_500"
+fixed_units = false
+output = { identifier = "CT", kind = "CrossTotalsIndex", unit = "K", description = "Cross totals" }
+inputs = [
+  { identifier = "T_d850", kind = "DewPointTemperature", unit = "K", description = "Dew point at 850 hPa" },
+  { identifier = "T_500", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at 500 hPa" },
+]
+keywords = ["stability index", "thunderstorm"]
+
+[[formulations.cross_totals_index.citations]]
+reference = "aws1990"
+note = "Paragraph 5.24.12, page 5-39."
+
+[formulations.total_totals_index]
+label = "Total Totals index"
+expression = "T_850 + T_d850 - 2 * T_500"
+fixed_units = false
+note = "The sum of the vertical and of the cross totals. Equation 6.76 of the IFS documentation (CY50R1, Part IV, p. 114) prints a minus sign before the dew point; the two sources cited here have a plus, as the definition of the CF name."
+output = { identifier = "TT", kind = "TotalTotalsIndex", unit = "K", description = "Total totals" }
+inputs = [
+  { identifier = "T_850", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at 850 hPa" },
+  { identifier = "T_d850", kind = "DewPointTemperature", unit = "K", description = "Dew point at 850 hPa" },
+  { identifier = "T_500", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at 500 hPa" },
+]
+keywords = ["stability index", "severe weather", "thunderstorm", "TT"]
+
+[[formulations.total_totals_index.citations]]
+reference = "aws1990"
+note = "Paragraph 5.24.12, page 5-39."
+
+[[formulations.total_totals_index.citations]]
+reference = "stull2017"
+note = "Table 14-6, page 531."
+
+[formulations.showalter_index]
+label = "Showalter index, from the temperature of the parcel at 500 hPa"
+expression = "T_500 - T_p"
+fixed_units = false
+note = "The parcel leaves 850 hPa, rises dry to its condensation level, then saturated: bolton1980_lcl_temperature_dew_point, then ecmwf_ifs_lcl_pressure for the pressure of that level, then temperature_of_rising_saturated_parcel. Some stations higher than 850 hPa start from a lower pressure."
+output = { identifier = "SI", kind = "ShowalterIndex", unit = "K", description = "Showalter index" }
+inputs = [
+  { identifier = "T_500", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the air at 500 hPa" },
+  { identifier = "T_p", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at 500 hPa of the parcel lifted from 850 hPa" },
+]
+keywords = ["stability index", "severe weather", "thunderstorm", "SSI", "parcel"]
+
+[[formulations.showalter_index.citations]]
+reference = "aws1990"
+note = "Paragraph 5.24.1, page 5-35; its example, -22 degC and -25 degC, gives +3."
+notation = { T_500 = 'T', T_p = "T'" }
+
+[[formulations.showalter_index.citations]]
+reference = "stull2017"
+note = "Table 14-6, page 531."
+
+[formulations.lifted_index]
+label = "Lifted index, from the temperature of the parcel at 500 hPa"
+expression = "T_500 - T_p"
+fixed_units = false
+note = "As the Showalter index, for a parcel of the low levels. Compare only indices of the same departure: the mean of the lowest 3000 ft, with the maximum temperature forecast for the afternoon where a significant change is expected (AWS 1990), or 950 hPa (Stull 2017); other works take the surface. Some compare virtual temperatures, which gives another value."
+output = { identifier = "LI", kind = "LiftedIndex", unit = "K", description = "Lifted index" }
+inputs = [
+  { identifier = "T_500", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the air at 500 hPa" },
+  { identifier = "T_p", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at 500 hPa of the parcel lifted from the low levels" },
+]
+keywords = ["stability index", "severe weather", "thunderstorm", "parcel"]
+
+[[formulations.lifted_index.citations]]
+reference = "aws1990"
+note = "Paragraph 5.24.2, page 5-35."
+
+[[formulations.lifted_index.citations]]
+reference = "stull2017"
+note = "Table 14-6, page 531."
+
+# --- Water of a layer -------------------------------------------------
+
+[formulations.precipitable_water_of_layer]
+label = "Precipitable water of a layer"
+expression = "q * (p_b - p_t) / g_n"
+fixed_units = false
+note = "One term of the sum over the layers that gives the precipitable water of the column. With the mixing ratio in place of the specific humidity, as some codes do, the sum is larger, in each layer by the mixing ratio itself: 1 % at 10 g/kg."
+output = { identifier = "W", kind = "PrecipitableWaterOfLayer", unit = "KiloGM-PER-M2", description = "Mass of the water vapour of the layer" }
+inputs = [
+  { identifier = "q", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Mean specific humidity of the layer" },
+  { identifier = "p_b", kind = "Pressure", unit = "HectoPA", description = "Pressure at the bottom of the layer" },
+  { identifier = "p_t", kind = "Pressure", unit = "HectoPA", description = "Pressure at the top of the layer" },
+]
+constants = ["g_n_cgpm1901"]
+keywords = ["precipitable water", "water vapour column", "integrated water vapour", "IWV", "PW", "PWAT", "TCWV"]
+assumptions = [
+  { text = "Hydrostatic equilibrium under a constant gravity: a difference of pressure is a mass.", names = ["hydrostatic", "constant_gravity"], status = "deduced" },
+]
+
+[[formulations.precipitable_water_of_layer.domains]]
+at_most = { p_t = "p_b" }
+criterion = "The pressure decreases upward."
+
+[[formulations.precipitable_water_of_layer.citations]]
+reference = "ecmwf_ifs_cy50r1_part1"
+equation = "3.12"
+note = "Page 38, one term of the sum."
+notation = { W = '\mathrm{PWC}', q = 'q_i', p_b = 'p_i', p_t = 'p_{i-1}', g_n = 'g' }
+
+# --- Convective boundary layer ----------------------------------------
+
+[formulations.deardorff_velocity]
+label = "Deardorff velocity, from the height of the boundary layer"
+expression = "(g_n * z_i / T_v * F) ** (1 / 3)"
+fixed_units = false
+note = "With the height as an input; the IFS takes 1000 m (ecmwf_ifs_free_convection_velocity_scale). In moist air, the flux is that of the virtual temperature."
+output = { identifier = "w_s", kind = "ConvectiveVelocityScale", unit = "M-PER-SEC", description = "Deardorff velocity" }
+inputs = [
+  { identifier = "z_i", kind = "Height", unit = "M", description = "Height of the top of the mixed layer" },
+  { identifier = "T_v", kind = "VirtualTemperature", unit = "K", description = "Virtual temperature of the air" },
+  { identifier = "F", kind = "KinematicHeatFlux", unit = "K-M-PER-SEC", description = "Kinematic heat flux at the surface, positive upward" },
+]
+constants = ["g_n_cgpm1901"]
+keywords = ["free convection", "w-star", "mixed layer", "thermals"]
+
+[[formulations.deardorff_velocity.domains]]
+bounds = { F = [0, inf] }
+criterion = "Free convection needs a flux that heats the air from below."
+
+[[formulations.deardorff_velocity.citations]]
+reference = "stull2017"
+equation = "3.39"
+note = "Page 69; its example, 0.67 K m/s, 1 km and 298 K, gives 2.8 m/s."
+notation = { w_s = 'w_*', z_i = 'z_i', T_v = 'T_v', F = 'F_{H\mathrm{sfc}}', g_n = 'g' }
+
+[formulations.entrained_heat_flux]
+label = "Heat flux entrained at the top of the mixed layer, in free convection"
+expression = "-A * F"
+fixed_units = false
+note = "Warm air comes down: the flux is negative, about a fifth of that at the surface. The ratio can be greater in wind. For heat only, not for the other fluxes."
+output = { identifier = "F_zi", kind = "KinematicHeatFlux", unit = "K-M-PER-SEC", description = "Kinematic heat flux at the top of the mixed layer, positive upward" }
+inputs = [
+  { identifier = "F", kind = "KinematicHeatFlux", unit = "K-M-PER-SEC", description = "Kinematic heat flux at the surface, positive upward" },
+]
+coefficients = { A = 0.2 }
+keywords = ["entrainment", "Ball ratio", "mixed layer", "inversion"]
+
+[[formulations.entrained_heat_flux.domains]]
+bounds = { F = [0, inf] }
+criterion = "Free convection needs a flux that heats the air from below."
+
+[[formulations.entrained_heat_flux.citations]]
+reference = "stull2017"
+equation = "18.8"
+note = "Page 698."
+notation = { F_zi = 'F_{H\,zi}', F = 'F_{H\,\mathrm{sfc}}' }
+
+[formulations.entrainment_velocity]
+label = "Entrainment velocity at the top of the mixed layer, in free convection"
+expression = "A * F / Delta_theta"
+fixed_units = false
+note = "The mixed layer grows at this speed plus the vertical speed of the air at its top, negative in a subsidence (equation 18.6)."
+output = { identifier = "w_e", kind = "EntrainmentVelocity", unit = "M-PER-SEC", description = "Entrainment velocity" }
+inputs = [
+  { identifier = "F", kind = "KinematicHeatFlux", unit = "K-M-PER-SEC", description = "Kinematic heat flux at the surface, positive upward" },
+  { identifier = "Delta_theta", kind = "TemperatureDifference", unit = "K", description = "Jump of the potential temperature across the top of the mixed layer, above minus below" },
+]
+coefficients = { A = 0.2 }
+keywords = ["entrainment", "Ball ratio", "mixed layer growth", "inversion"]
+
+[[formulations.entrainment_velocity.domains]]
+bounds = { F = [0, inf], Delta_theta = [0, inf] }
+criterion = "Free convection under an inversion; the formula divides by its jump."
+excluded = { Delta_theta = "low" }
+
+[[formulations.entrainment_velocity.citations]]
+reference = "stull2017"
+equation = "18.9"
+note = "Page 698; its example, 0.2 K m/s and 2 K, gives 0.02 m/s."
+notation = { w_e = 'w_e', F = 'F_{H\,\mathrm{sfc}}', Delta_theta = '\Delta\theta' }

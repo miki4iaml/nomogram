@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 #
 # State of sea water: density (EOS-80), freezing temperature, speed of
-# sound, adiabatic change of temperature, depth from pressure and
-# stratification.
+# sound, adiabatic change of temperature, depth from pressure,
+# stratification, thermal expansion, viscosity and thermal conductivity.
 # Hand-written, validated when loaded by nomogram.catalog. Entries whose
 # details were not checked against the source carry status = "to-confirm".
 
@@ -299,3 +299,112 @@ reference = "teos10_manual"
 equation = "3.10.2"
 notation = { N__2 = "N^2", rho_l = '\rho^\Theta_\mathrm{deep}', rho_u = '\rho^\Theta_\mathrm{shallow}', dP = '\Delta P' }
 assumptions = [{ text = "The pressure of the sea is hydrostatic (text under 3.10.2).", names = ["hydrostatic"] }]
+
+# --- Thermal expansion, viscosity, conduction -------------------------
+
+[formulations.coare36_thermal_expansion_of_sea_water]
+label = "Thermal expansion coefficient of sea water (COARE 3.6)"
+expression = "(1 - S / S_0) * (a_0 * (t - t_0) ** 0.82 - b_0) + S / S_0 * a_35 * (t + t_35) ** 0.79"
+fixed_units = true
+note = "Linear in the salinity between fresh water and a Practical Salinity of 35. Below 1 degC the power of fresh water has no real value."
+output = { identifier = "alpha_w", kind = "CubicExpansionCoefficient", unit = "PER-K", description = "Thermal expansion coefficient of the sea water" }
+inputs = [
+  { identifier = "t", kind = "Temperature", unit = "DEG_C", description = "Temperature of the sea water", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "S", kind = "SeaWaterSalinity", unit = "UNITLESS", description = "Practical Salinity" },
+]
+coefficients = { a_0 = 2.2e-5, b_0 = 5e-5, t_0 = 1, a_35 = 2.1e-5, t_35 = 3.2, S_0 = 35 }
+keywords = ["thermal expansion", "buoyancy", "cool skin"]
+
+[[formulations.coare36_thermal_expansion_of_sea_water.domains]]
+bounds = { t = [1, inf] }
+criterion = "The power of t - 1 has no real value below 1 degC."
+
+[[formulations.coare36_thermal_expansion_of_sea_water.citations]]
+reference = "coare36"
+note = "Lines 340 to 344: Al35, Al0 and Al."
+scales = { S = "pss78" }
+notation = { alpha_w = '\mathrm{Al}', t = '\mathrm{tsw}', S = '\mathrm{Ss}' }
+
+[formulations.ecmwf_ifs_thermal_expansion_of_sea_water]
+label = "Thermal expansion coefficient of sea water (IFS)"
+expression = "a * max(d, T - T_0)"
+fixed_units = true
+note = "Without the salinity. At 15 degC, 27 % below that of COARE 3.6, whose value at a salinity of 35 the public code of the model (ecLand, voskin_mod.F90, commit 632bf88) takes instead."
+output = { identifier = "alpha_w", kind = "CubicExpansionCoefficient", unit = "PER-K", description = "Thermal expansion coefficient of the sea water" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the sea water", scale = "its90", scale_basis = "inferred-from-date" },
+]
+coefficients = { a = 1e-5, d = 1, T_0 = 273 }
+keywords = ["thermal expansion", "buoyancy", "cool skin"]
+
+[[formulations.ecmwf_ifs_thermal_expansion_of_sea_water.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Page 211, in the text."
+notation = { alpha_w = '\alpha_\mathrm{w}' }
+
+[formulations.ecmwf_ifs_kinematic_viscosity_of_sea_water]
+label = "Kinematic viscosity of sea water (IFS)"
+expression = "a_0 - a_1 * (T - T_0) + a_2 * (T - T_0) ** 2"
+fixed_units = true
+note = "Close to that of fresh water, 4 % below sea water at 15 degC. The public code of the model (ecLand, voskin_mod.F90, commit 632bf88) has 1.7588e-6 for the first number."
+output = { identifier = "nu_w", kind = "KinematicViscosity", unit = "M2-PER-SEC", description = "Kinematic viscosity of the sea water" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the sea water", scale = "its90", scale_basis = "inferred-from-date" },
+]
+coefficients = { a_0 = 1.7558e-6, a_1 = 5.1029e-8, a_2 = 6.4864e-10, T_0 = 273.16 }
+keywords = ["viscosity", "cool skin"]
+
+[[formulations.ecmwf_ifs_kinematic_viscosity_of_sea_water.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+note = "Page 211, in the text."
+notation = { nu_w = '\nu_\mathrm{w}' }
+
+[formulations.sharqawy2010_dynamic_viscosity_of_sea_water]
+label = "Dynamic viscosity of sea water (Sharqawy et al. 2010)"
+expression = "(mu_0 + 1 / (c_0 * (t + c_1) ** 2 - c_2)) * (1 + (a_0 + a_1 * t - a_2 * t ** 2) * S + (b_0 - b_1 * t + b_2 * t ** 2) * S ** 2)"
+fixed_units = true
+note = "The first factor is the viscosity of pure water (equation 23). Divided by the density, the kinematic viscosity."
+output = { identifier = "mu_sw", kind = "DynamicViscosity", unit = "PA-SEC", description = "Dynamic viscosity of the sea water" }
+inputs = [
+  { identifier = "t", kind = "Temperature", unit = "DEG_C", description = "Temperature of the sea water" },
+  { identifier = "S", kind = "SeaWaterSalinity", unit = "KiloGM-PER-KiloGM", description = "Salinity" },
+]
+coefficients = { mu_0 = 4.2844e-5, c_0 = 0.157, c_1 = 64.993, c_2 = 91.296, a_0 = 1.541, a_1 = 1.998e-2, a_2 = 9.52e-5, b_0 = 7.974, b_1 = 7.561e-2, b_2 = 4.724e-4 }
+keywords = ["viscosity", "desalination"]
+
+[[formulations.sharqawy2010_dynamic_viscosity_of_sea_water.citations]]
+reference = "sharqawy2010"
+equation = "22, 23"
+note = "Page 364, table 5; the scales, p. 355."
+accuracy = "+/-1.5 %"
+scales = { t = "its90", S = "reference_salinity2008" }
+notation = { mu_sw = '\mu_{sw}' }
+
+[[formulations.sharqawy2010_dynamic_viscosity_of_sea_water.citations.domains]]
+bounds = { t = [0, 180], S = [0, 0.15] }
+criterion = "Validity given in table 5."
+
+[formulations.castelli1974_thermal_conductivity_of_sea_water]
+label = "Thermal conductivity of sea water of salinity 35 (Castelli et al.)"
+expression = "a_0 + a_p * p / p_0 + a_1 * t - a_3 * t ** 3"
+fixed_units = true
+conditions = "Standard sea water, of salinity 35 g/kg."
+output = { identifier = "k_sw", kind = "ThermalConductivity", unit = "W-PER-M-K", description = "Thermal conductivity of the sea water" }
+inputs = [
+  { identifier = "t", kind = "Temperature", unit = "DEG_C", description = "Temperature of the sea water" },
+  { identifier = "p", kind = "ForcePerArea", unit = "PA", description = "Absolute pressure" },
+]
+coefficients = { a_0 = 0.55286, a_p = 3.4025e-4, a_1 = 1.8364e-3, a_3 = 3.3058e-7, p_0 = { value = 1e6, unit = "PA", unit_basis = "added", note = "The source counts the pressure in MPa" } }
+keywords = ["heat conduction", "cool skin"]
+
+[[formulations.castelli1974_thermal_conductivity_of_sea_water.citations]]
+reference = "sharqawy2010"
+equation = "15"
+note = "Page 362, table 4, after Castelli et al. (reference 60 of the source)."
+accuracy = "+/-0.4 %"
+scales = { t = "ipts68" }
+notation = { k_sw = 'k_{sw}', t = 't_{68}' }
+
+[[formulations.castelli1974_thermal_conductivity_of_sea_water.citations.domains]]
+bounds = { t = [0, 30], p = [1e5, 1.4e8] }
+criterion = "Validity given in table 4."

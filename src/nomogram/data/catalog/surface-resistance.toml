@@ -42,7 +42,21 @@ doi = "10.5194/gmd-19-1991-2026"
 status = "verified"
 note = "CC BY 4.0. Pages 1993 and 1994 read on the page images."
 
+[references.schymanski_or2017]
+authors = "Schymanski, S. J.; Or, D."
+year = 2017
+title = "Leaf-scale experiments reveal an important omission in the Penman-Monteith equation"
+container = "Hydrology and Earth System Sciences 21, 685-706"
+doi = "10.5194/hess-21-685-2017"
+status = "verified"
+note = "Page 702 read on the page image."
+
 # --- Quantity kinds ---------------------------------------------------
+
+[kinds.BowenRatio]
+label = "Bowen Ratio"
+specialization_of = "DimensionlessRatio"
+description = "Sensible heat flux over latent heat flux from a surface: large over a desert, small over a wet surface, negative when one of the two goes down."
 
 [kinds.AerodynamicResistance]
 label = "Aerodynamic Resistance"
@@ -788,6 +802,31 @@ reference = "pereira2025"
 equation = "3.3"
 note = "Pages 65 and 66."
 notation = { lam = '\lambda', epsilon = '\varepsilon' }
+
+[formulations.bowen_ratio_of_wet_surface]
+label = "Bowen ratio of a wet surface, from the temperature and the humidity"
+expression = "gamma * (T_s - T_a) / (e_s - e_a)"
+fixed_units = false
+note = "The ratio of the sensible heat flux to the latent one. Without a value when the two vapour pressures are equal: nothing evaporates."
+output = { identifier = "B", kind = "BowenRatio", unit = "UNITLESS", description = "Bowen ratio" }
+inputs = [
+  { identifier = "gamma", kind = "PsychrometricConstant", unit = "KiloPA-PER-K", description = "Psychrometric constant" },
+  { identifier = "T_s", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the surface" },
+  { identifier = "T_a", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the air" },
+  { identifier = "e_s", kind = "SaturationVapourPressureOverWater", unit = "KiloPA", description = "Saturation vapour pressure at the temperature of the surface" },
+  { identifier = "e_a", kind = "VapourPressure", unit = "KiloPA", description = "Vapour pressure of the air" },
+]
+assumptions = [
+  { text = "The air is saturated at the surface.", names = ["saturated_surface"], status = "deduced" },
+  { text = "The air carries heat and water vapour alike.", status = "deduced" },
+]
+keywords = ["sensible heat", "latent heat", "energy balance", "Penman"]
+
+[[formulations.bowen_ratio_of_wet_surface.citations]]
+reference = "schymanski_or2017"
+equation = "B25"
+note = "Page 702, after Penman (1948)."
+notation = { B = '\beta_B', gamma = '\gamma_v', T_s = 'T_l', e_s = 'P_{wl}', e_a = 'P_{wa}' }
 
 [formulations.penman_monteith_latent_heat_flux]
 label = "Latent heat flux of a vegetation, Penman-Monteith equation"

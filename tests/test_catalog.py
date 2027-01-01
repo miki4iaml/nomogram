@@ -574,6 +574,10 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
         ("makkink_potential_evapotranspiration", "c_1"): "stated",
         # The density of the water, a number of the source.
         ("snow_water_equivalent", "rho_w"): "stated",
+        # One number of a ratio says the unit of the others.
+        ("johansen1975_dry_soil_thermal_conductivity", "rho_s"): "added",
+        ("ecmwf_ifs_snow_thermal_conductivity", "P_0"): "added",
+        ("castelli1974_thermal_conductivity_of_sea_water", "p_0"): "added",
         # The year of a series of annual maxima.
         ("calvani_perona2026_return_period", "Delta"): "added",
         ("norma_5_2_ic_mean_rainfall_intensity", "t_d"): "added",

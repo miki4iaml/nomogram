@@ -1,14 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Miki
 # SPDX-License-Identifier: BSD-3-Clause
 #
-# Snow: the part of the precipitation that falls as snow, the density and
-# the water of the snow on the ground, and its melt.
+# Snow: the part of the precipitation that falls as snow, the density, the
+# water and the thermal conductivity of the snow on the ground, its melt.
 # Hand-written, validated when loaded by nomogram.catalog. Entries whose
 # details were not checked against the source carry status = "to-confirm".
 
 [catalog]
 name = "snow"
-label = "Snow: rain or snow, water equivalent and melt"
+label = "Snow: rain or snow, water equivalent, thermal conductivity and melt"
 format = 2
 requires = ["rain", "evapotranspiration"]
 keywords = ["snowpack", "snowfall", "snowmelt", "precipitation phase", "snow water equivalent", "SWE"]
@@ -50,7 +50,48 @@ doi = "10.5194/tc-13-1767-2019"
 status = "verified"
 note = "Pages 1772 to 1775 read, the equations on the page images."
 
+[references.sturm1997]
+authors = "Sturm, M.; Holmgren, J.; König, M.; Morris, K."
+year = 1997
+title = "The thermal conductivity of seasonal snow"
+container = "Journal of Glaciology 43 (143), 26-41"
+doi = "10.3189/S0022143000002781"
+status = "verified"
+note = "Pages 26 and 34 read on the page images."
+
+[references.damseaux2025]
+authors = "Damseaux, A.; Matthes, H.; Dutch, V. R.; Wake, L.; Rutter, N."
+year = 2025
+title = "Impact of snow thermal conductivity schemes on pan-Arctic permafrost dynamics in the Community Land Model version 5.0"
+container = "The Cryosphere 19, 1539-1558"
+doi = "10.5194/tc-19-1539-2025"
+status = "verified"
+note = "CC BY 4.0. Read in the web version: equations 1 and 2, the conductivity of Sturm et al. (1997) and that of Jordan (1991), not read."
+
+[references.zhaka2022]
+authors = "Zhaka, V.; Bridges, R.; Riska, K.; Cwirzen, A."
+year = 2022
+title = "A review of level ice and brash ice growth models"
+container = "Journal of Glaciology, 68, 685-704"
+doi = "10.1017/jog.2021.126"
+status = "verified"
+note = "CC BY 4.0. Read on the page images: p. 688, the law of Stefan and the conductivity of the ice of Yen (1981), not read; p. 689, the conductivity of the snow of Yen (1981) and the growth of the ice under snow."
+
+[references.ecland_lwimpmls]
+authors = "ECMWF"
+year = 2026
+title = "ecLand land surface model, routine srfsn_lwimpmls_mod.F90"
+url = "https://github.com/ecmwf-ifs/ecland/blob/632bf88bd993831f159f691f4c61013943420c2a/src/surf/module/srfsn_lwimpmls_mod.F90"
+status = "verified"
+note = "Read at commit 632bf88 (Apache-2.0): the snow conductivity, its vapour term multiplied by a reference pressure over the pressure, and kept at 0 or above. The value of the reference pressure is not in this file."
+
 # --- Quantity kinds ---------------------------------------------------
+
+[kinds.SnowThermalConductivity]
+label = "Effective Thermal Conductivity of the Snow"
+specialization_of = "ThermalConductivity"
+bounds = { low = 0, high = inf, unit = "W-PER-M-K", criterion = "Heat flows from hot to cold." }
+description = "Thermal conductivity of the snow as a whole: the heat that the ice and the air conduct, and that the vapour carries from grain to grain."
 
 [kinds.SnowfallDepth]
 label = "Snowfall Depth, as Water"
@@ -317,6 +358,102 @@ equation = "5, 7, 8"
 note = "Page 1774; the coefficients p. 1775, the day 180 p. 1774."
 notation = { SWE = '\mathrm{SWE}', P_w = '\mathrm{PPTWT}', TD = '\mathrm{TD}', D = '\mathrm{DOY}', D_c = '\mathrm{DOY}^*' }
 accuracy = "Root-mean-square error of 59 mm and bias of -1.2 mm on the half of the data kept for the validation (table 2, p. 1775)."
+
+# --- Thermal conductivity ---------------------------------------------
+
+[formulations.sturm1997_snow_thermal_conductivity]
+label = "Thermal conductivity of the snow from its density (Sturm et al. 1997)"
+expression = "piecewise((a_0 + a_1 * rho, rho < 156), (b_0 + b_1 * rho + b_2 * rho ** 2, rho >= 156))"
+fixed_units = true
+note = "From 488 measurements of seasonal snow, which scatter widely: at a given density, the kind of grains also counts. The source writes the density in g/cm3. Lower than the formula of Jordan, and than that of Yen above about 145 kg/m3."
+output = { identifier = "k_eff", kind = "SnowThermalConductivity", unit = "W-PER-M-K", description = "Effective thermal conductivity" }
+inputs = [
+  { identifier = "rho", kind = "SnowDensity", unit = "KiloGM-PER-M3", description = "Density of the snow" },
+]
+coefficients = { a_0 = 0.023, a_1 = 0.234e-3, b_0 = 0.138, b_1 = -1.01e-3, b_2 = 3.233e-6 }
+keywords = ["snow insulation", "tundra", "permafrost"]
+
+[[formulations.sturm1997_snow_thermal_conductivity.citations]]
+reference = "sturm1997"
+equation = "4"
+note = "Pages 26 and 34."
+accuracy = "+/-0.1 W/(m K)"
+notation = { k_eff = 'k_\mathrm{eff}' }
+
+[[formulations.sturm1997_snow_thermal_conductivity.citations.domains]]
+bounds = { rho = [0, 600] }
+criterion = "Densities to which the two equations apply, up to 0.6 g/cm3 (p. 26)."
+
+[[formulations.sturm1997_snow_thermal_conductivity.citations]]
+reference = "damseaux2025"
+equation = "1"
+note = "With a slope of 2.23e-4 below 156 kg/m3, for 2.34e-4 in the source: 0.002 W/(m K) less at most."
+notation = { k_eff = 'K_\mathrm{eff}', rho = '\rho_\mathrm{sno}' }
+
+[formulations.yen1981_snow_thermal_conductivity]
+label = "Thermal conductivity of the snow from its density (Yen 1981)"
+expression = "a * (rho / rho_0) ** b"
+fixed_units = true
+note = "Below about 90 kg/m3, it falls under the conductivity of still air, 0.023 W/(m K)."
+output = { identifier = "k_s", kind = "SnowThermalConductivity", unit = "W-PER-M-K", description = "Effective thermal conductivity" }
+inputs = [
+  { identifier = "rho", kind = "SnowDensity", unit = "KiloGM-PER-M3", description = "Density of the snow" },
+]
+coefficients = { a = 2.22362, b = 1.885, rho_0 = { value = 1000, note = "The density is in Mg/m3" } }
+keywords = ["snow insulation", "ice growth"]
+
+[[formulations.yen1981_snow_thermal_conductivity.citations]]
+reference = "zhaka2022"
+equation = "15"
+note = "Page 689, after Yen (1981). Example: 300 kg/m3 gives 0.23 W/(m K)."
+notation = { k_s = 'k_\mathrm{s}', rho = '\rho_\mathrm{s}' }
+
+[formulations.jordan1991_snow_thermal_conductivity]
+label = "Thermal conductivity of the snow from its density (Jordan 1991)"
+expression = "k_a + (a_1 * rho + a_2 * rho ** 2) * (k_i - k_a)"
+fixed_units = true
+note = "From the conductivity of the air, without snow, to about that of the ice, at the density of the ice. The default of the Community Land Model 5."
+output = { identifier = "k_eff", kind = "SnowThermalConductivity", unit = "W-PER-M-K", description = "Effective thermal conductivity" }
+inputs = [
+  { identifier = "rho", kind = "SnowDensity", unit = "KiloGM-PER-M3", description = "Density of the snow" },
+]
+coefficients = { k_a = 0.023, k_i = 2.29, a_1 = 7.75e-5, a_2 = 1.105e-6 }
+keywords = ["snow insulation", "SNTHERM", "CLM5"]
+
+[[formulations.jordan1991_snow_thermal_conductivity.citations]]
+reference = "damseaux2025"
+equation = "2"
+note = "After Jordan (1991)."
+notation = { k_eff = 'K_\mathrm{eff}', rho = '\rho_\mathrm{sno}', k_a = '\lambda_\mathrm{air}', k_i = '\lambda_\mathrm{ice}' }
+
+[formulations.ecmwf_ifs_snow_thermal_conductivity]
+label = "Thermal conductivity of the snow, with the heat the vapour carries (IFS)"
+expression = "a_2 * rho ** 2 - a_1 * rho + a_0 + P_0 / P * max(0, b_0 - b_1 / (T - T_1))"
+fixed_units = true
+note = "The last term is the heat that the vapour carries, larger in warm snow and under a low pressure, where it diffuses faster: 0 below about 248 K, 0.09 W/(m K) at 273 K and 1000 hPa. The text of the source (p. 170) speaks of very cold conditions instead. Equation 8.29 prints P / P_0; the code of the model has P_0 / P, and the limit at 0, as here."
+output = { identifier = "k_sn", kind = "SnowThermalConductivity", unit = "W-PER-M-K", description = "Effective thermal conductivity" }
+inputs = [
+  { identifier = "rho", kind = "SnowDensity", unit = "KiloGM-PER-M3", description = "Density of the snow" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the snow", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "P", kind = "SurfaceAirPressure", unit = "HectoPA", description = "Air pressure at the surface" },
+]
+coefficients = { a_2 = 2.5e-6, a_1 = 1.23e-4, a_0 = 0.024, b_0 = -0.06023, b_1 = 2.5425, T_1 = 289.99, P_0 = { value = 1000, unit = "HectoPA", unit_basis = "added", note = "The reference pressure" } }
+keywords = ["snow insulation", "vapour diffusion", "ecLand"]
+
+[[formulations.ecmwf_ifs_snow_thermal_conductivity.domains]]
+bounds = { T = [0, 273.16], P = [0, inf] }
+criterion = "Snow melts at 273.16 K in the model; the formula divides by the pressure."
+excluded = { P = "low" }
+
+[[formulations.ecmwf_ifs_snow_thermal_conductivity.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.29"
+note = "Page 170."
+notation = { k_sn = '\kappa_\mathrm{sn}', rho = '\rho', T = 'T_\mathrm{sn}', P = 'P_\mathrm{sfc}' }
+
+[[formulations.ecmwf_ifs_snow_thermal_conductivity.citations]]
+reference = "ecland_lwimpmls"
+note = "ZSNVCOND, added to the conductivity from the density."
 
 # --- Melt -------------------------------------------------------------
 

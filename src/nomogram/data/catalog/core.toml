@@ -114,6 +114,15 @@ url = "https://physics.nist.gov/constants"
 status = "verified"
 note = "Table XXXIII (p. 025002-49): molar gas constant N_A k = 8.314 462 618... J/(mol K) and Stefan-Boltzmann constant (pi^2/60) k^4/(hbar^3 c^2) = 5.670 374 419... e-8 W/(m2 K4), both exact and printed truncated; the same values in the NIST listing of the 2022 adjustment."
 
+[references.stull2017]
+authors = "Stull, R."
+year = 2017
+title = "Practical Meteorology: An Algebra-based Survey of Atmospheric Science"
+container = "University of British Columbia, version 1.02b"
+url = "https://www.eoas.ubc.ca/books/Practical_Meteorology/"
+status = "verified"
+note = "Read: equation 8.2 (p. 224), the brightness temperature, 'the temperature of a hypothetical blackbody that produces the same radiance as the measured radiance', and its example, 1.1 W m-2 um-1 sr-1 at 6.7 um, about 239 K. Read on the page images: equation 3.39 (p. 69), the Deardorff velocity; 4.16a (p. 93), the lifting condensation level; 4.37a (p. 101), the saturated adiabatic lapse rate; 5.3a and 5.3b (p. 135), the buoyancy; 14.7 and 14.8 (p. 508), the updraught; 14.24 (p. 523), the convective inhibition; table 14-6 (p. 531), the stability indices; 18.6 to 18.9 (p. 698), the entrainment. CC BY-NC-SA 4.0."
+
 [references.reno2012]
 authors = "Reno, M. J.; Hansen, C. W.; Stein, J. S."
 year = 2012

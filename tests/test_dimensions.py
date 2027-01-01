@@ -51,6 +51,10 @@ NEEDED = {
     ("fao56_net_outgoing_longwave_radiation", "a_1"),
     ("fao56_net_outgoing_longwave_radiation", "a_c"),
     ("bodhaine1999_rayleigh_optical_depth", "a_0"),
+    # A reference value that only divides or adds up with a free number.
+    ("castelli1974_thermal_conductivity_of_sea_water", "p_0"),
+    ("ecmwf_ifs_snow_thermal_conductivity", "P_0"),
+    ("johansen1975_dry_soil_thermal_conductivity", "rho_s"),
     # The density of water times the number of drops, whose unit follows.
     ("marshall_palmer1948_rain_water_content", "rho_w"),
     # Ratios of distances: the unit of one length must be declared.

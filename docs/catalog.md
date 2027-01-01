@@ -100,10 +100,11 @@ scales, notation conventions), **pure** families holding one domain
 `sea-surface-temperature`, `tides`, `hydrography`, `ocean-dynamics`,
 `ocean-models`, `ocean-profiles`, `ocean-optics`, `ocean-numerics`,
 `sea-ice`, `soil-water`, `runoff`, `evapotranspiration`, `crop-water`,
-`surface-resistance`, `snow`, `groundwater`, `open-channel-flow`,
-`sediment`), and **aggregates** holding no entry, only `requires`
-(`humidity`, `hydrology`). An entry belongs to the family of its file:
-nothing is written in the entry itself. `catalog()` loads every family;
+`surface-resistance`, `soil-heat`, `snow`, `groundwater`,
+`open-channel-flow`, `sediment`, `convection`), and **aggregates**
+holding no entry, only `requires` (`humidity`, `hydrology`). An entry
+belongs to the family of its file: nothing is written in the entry
+itself. `catalog()` loads every family;
 `catalog("water-vapour")` loads one family with the families it requires.
 
 Checked when loading:

@@ -1025,6 +1025,14 @@ KINDS: dict[str, KindSpec] = {
     # degree-days.
     "ForcePerLength": KindSpec("ratio", delta=False, checked="2027-01-01"),
     "TimeTemperature": KindSpec("ratio", delta=False, checked="2027-01-01"),
+    # Heat conducted through the soil, the snow and the ice: a resistance
+    # (m2 K/W), its inverse, and the heat a volume stores.
+    "ThermalInsulance": KindSpec("ratio", delta=False, checked="2027-01-01"),
+    "CoefficientOfHeatTransfer": KindSpec("ratio", delta=False, checked="2027-01-01"),
+    "VolumetricHeatCapacity": KindSpec("ratio", delta=False, checked="2027-01-01"),
+    # The parent of the buoyancy of a parcel of air, signed, which must not
+    # feed the acceleration of free fall.
+    "Acceleration": KindSpec("ratio", delta=False, checked="2027-01-01"),
 }
 
 
@@ -1384,6 +1392,9 @@ UNITS: dict[str, str] = {
     "BAR": "bar",
     "DeciBAR": "dbar",
     "J-PER-M2": "J/m^2",
+    "W-PER-M2-K": "W/(m^2*K)",
+    "M2-K-PER-W": "m^2*K/W",
+    "J-PER-M3-K": "J/(m^3*K)",
     "MegaJ-PER-M2": "MJ/m^2",
     "GigaJ-PER-M2": "GJ/m^2",
     "W-PER-KiloGM": "W/kg",
@@ -1500,6 +1511,9 @@ UNITS_CHECKED |= dict.fromkeys(
         "KiloN-PER-M",
         "K-DAY",
         "MilliGM-PER-M3",
+        "W-PER-M2-K",
+        "M2-K-PER-W",
+        "J-PER-M3-K",
     ),
     "2027-01-01",
 )
@@ -1722,6 +1736,19 @@ LOCAL_KIND_CF_NAMES: tuple[str, ...] = (
     "aerodynamic_resistance",
     "canopy_resistance_to_evapotranspiration",
     "stomatal_resistance_to_transpiration_assuming_fully_open",
+    # The heat in the soil, and the air that rises.
+    "soil_thermal_conductivity",
+    "surface_upward_latent_heat_flux",
+    "atmosphere_lifting_condensation_level",
+    "air_pseudo_equivalent_potential_temperature",
+    "wet_bulb_potential_temperature",
+    "mass_content_of_water_vapor_in_atmosphere_layer",
+    "atmosphere_convective_available_potential_energy",
+    "atmosphere_convective_inhibition",
+    "atmosphere_stability_k_index",
+    "atmosphere_stability_total_totals_index",
+    "atmosphere_stability_showalter_index",
+    "temperature_difference_between_ambient_air_and_air_lifted_adiabatically",
 )
 
 #: Labels nomogram displays instead of QUDT's, with the reason.
