@@ -1,0 +1,401 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Temperature of the surface of the sea: the cool skin that loses heat to
+# the air, its thickness and its cooling, and the layer the sun warms
+# below it. The system at the end solves the loop of COARE 3.6 with it.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "sea-surface-temperature"
+label = "Skin and warm layer of the sea"
+format = 2
+requires = ["boundary-layer", "surface-radiation"]
+keywords = ["oceanography", "sea surface temperature", "SST", "cool skin", "warm layer"]
+
+# --- References -------------------------------------------------------
+
+[references.kang2024]
+authors = "Kang, E.-J., Sohn, B.-J., Kim, S.-W., Kim, W., Kwon, Y.-C., Kim, S.-B., Chun, H.-W. and Liu, C."
+year = 2024
+title = "A revised ocean mixed layer model for better simulating the diurnal variation in ocean skin temperature"
+container = "Geoscientific Model Development, 17, 8553-8568"
+doi = "10.5194/gmd-17-8553-2024"
+status = "verified"
+note = "CC BY 4.0. Read: pp. 8554 to 8556, the errors of units in earlier equations of the cool skin and their correction; appendix A, pp. 8563 to 8565, the equations of the model. Equation 6 prints the exponent 1/3, equation A21 -1/3, the one in use. Fluxes are positive into the sea."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.SeaSurfaceSkinTemperature]
+label = "Sea Surface Skin Temperature"
+specialization_of = "ThermodynamicTemperature"
+description = "Temperature of the sea at its interface with the air, which sets the fluxes of heat and water vapour and the radiation the sea emits. Not the temperature below the skin, some tenths of a kelvin warmer as a rule."
+
+[kinds.SeaSurfaceSubskinTemperature]
+label = "Sea Surface Subskin Temperature"
+specialization_of = "ThermodynamicTemperature"
+description = "Temperature of the sea at the base of its cool skin, about a millimetre below the surface. On a sunny day with little wind it exceeds the temperature a few metres down, which the SST of a weather model represents."
+
+[kinds.FrictionVelocityInWater]
+label = "Friction Velocity in Water"
+specialization_of = "Speed"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "A square root, never negative." }
+description = "Square root of the stress at the surface over the density of the water below it. Under the same stress, that of the air is about thirty times larger."
+
+[kinds.CoolSkinThickness]
+label = "Cool Skin Thickness"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A thickness, never negative." }
+description = "Thickness of the layer at the surface of the sea that heat crosses by conduction, of the order of a millimetre."
+
+[kinds.SaundersCoefficient]
+label = "Saunders Coefficient"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of lengths, never negative." }
+description = "Thickness of the cool skin divided by the viscous length of the water, its kinematic viscosity over its friction velocity."
+
+[kinds.CoolSkinHeatLoss]
+label = "Heat Loss of the Cool Skin"
+specialization_of = "HeatFluxDensity"
+description = "Flux of heat that crosses the cool skin from the water below, positive upward: what the surface loses to the air, less the sunlight the skin absorbs."
+
+[kinds.CoolSkinAbsorbedShortwaveFraction]
+label = "Part of the Sunlight Absorbed in the Cool Skin"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the flux." }
+description = "Part of the net shortwave flux at the surface of the sea that the cool skin absorbs; the rest warms the water below."
+
+# --- Cool skin --------------------------------------------------------
+
+[formulations.friction_velocity_in_water]
+label = "Friction velocity in the water from that in the air"
+expression = "u_s * sqrt(rho_a / rho_w)"
+fixed_units = false
+output = { identifier = "u_sw", kind = "FrictionVelocityInWater", unit = "M-PER-SEC", description = "Friction velocity in the water" }
+inputs = [
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "rho_a", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the air" },
+  { identifier = "rho_w", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the sea water" },
+]
+keywords = ["friction velocity", "stress", "cool skin", "COARE"]
+assumptions = [
+  { text = "The water takes up the whole stress of the wind: none goes to the growth of waves.", status = "deduced" },
+]
+
+[[formulations.friction_velocity_in_water.domains]]
+bounds = { rho_w = [0, inf] }
+criterion = "The formula divides by the density of the water."
+excluded = { rho_w = "low" }
+
+[[formulations.friction_velocity_in_water.citations]]
+reference = "kang2024"
+equation = "A4"
+note = "Page 8563."
+notation = { u_sw = 'u_{*\mathrm{w}}', u_s = 'u_{*\mathrm{a}}', rho_a = '\rho_\mathrm{a}', rho_w = '\rho_\mathrm{w}' }
+
+[[formulations.friction_velocity_in_water.citations]]
+reference = "coare36"
+note = "Line 570, the product sqrt(rhoa/rhow)*usr; rhow = 1022 kg/m3 (line 351)."
+notation = { u_sw = 'u_{*w}', u_s = '\mathrm{usr}', rho_a = '\mathrm{rhoa}', rho_w = '\mathrm{rhow}' }
+
+[formulations.coare36_sensible_heat_flux]
+label = "Sensible heat flux at the surface from the scales of the surface layer (COARE 3.6)"
+expression = "rho_a * c_pa * u_s * T_s"
+fixed_units = false
+note = "Positive downward, as the other fluxes of the catalog; the code writes the opposite, positive when the sea warms the air."
+output = { identifier = "Q_H", kind = "SurfaceDownwardSensibleHeatFlux", unit = "W-PER-M2", description = "Downward sensible heat flux at the surface" }
+inputs = [
+  { identifier = "rho_a", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the air" },
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "T_s", kind = "SurfaceLayerProfileScaleOfPotentialTemperature", unit = "K", description = "Scale of potential temperature of the surface layer" },
+]
+coefficients = { c_pa = { value = 1004.67, unit = "J-PER-KiloGM-K", unit_basis = "added", note = "The specific heat of air, in J/(kg K), its unit not written in the code." } }
+keywords = ["sensible heat flux", "Monin-Obukhov", "COARE"]
+
+[[formulations.coare36_sensible_heat_flux.citations]]
+reference = "coare36"
+note = "Line 539, hsb = -rhoa*cpa*usr*tsr."
+notation = { Q_H = '\left(-\mathrm{hsb}\right)', rho_a = '\mathrm{rhoa}', c_pa = '\mathrm{cpa}', u_s = '\mathrm{usr}', T_s = '\mathrm{tsr}' }
+
+[formulations.coare36_latent_heat_flux]
+label = "Latent heat flux at the surface from the scales of the surface layer (COARE 3.6)"
+expression = "rho_a * L_e * u_s * q_s"
+fixed_units = false
+note = "Positive downward, as the other fluxes of the catalog; the code writes the opposite, positive when the sea evaporates."
+output = { identifier = "Q_E", kind = "SurfaceDownwardLatentHeatFlux", unit = "W-PER-M2", description = "Downward latent heat flux at the surface" }
+inputs = [
+  { identifier = "rho_a", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the air" },
+  { identifier = "L_e", kind = "SpecificLatentHeatOfVaporization", unit = "J-PER-KiloGM", description = "Latent heat of vaporization" },
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "q_s", kind = "SurfaceLayerProfileScaleOfSpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Scale of specific humidity of the surface layer" },
+]
+keywords = ["latent heat flux", "evaporation", "Monin-Obukhov", "COARE"]
+
+[[formulations.coare36_latent_heat_flux.citations]]
+reference = "coare36"
+note = "Line 540, hlb = -rhoa*Le*usr*qsr, with Le = (2.501 - 0.00237*ts)*1e6 (line 325)."
+notation = { Q_E = '\left(-\mathrm{hlb}\right)', rho_a = '\mathrm{rhoa}', L_e = '\mathrm{Le}', u_s = '\mathrm{usr}', q_s = '\mathrm{qsr}' }
+
+[formulations.cool_skin_absorbed_shortwave_fraction]
+label = "Part of the sunlight absorbed in the cool skin"
+expression = "a + b * delta - c / delta * (1 - exp(-delta / d))"
+fixed_units = true
+note = "About 3 % for a skin of 1 mm, 6 % for 2 mm. Below 0.31 mm the expression is negative, not a part of the flux, and the result is NaN; the code of COARE 3.6 takes the negative value. COARE 3.6 halved the first coefficient of its earlier versions after Wick et al. (2005), says its code."
+output = { identifier = "f_s", kind = "CoolSkinAbsorbedShortwaveFraction", unit = "UNITLESS", description = "Part of the net shortwave flux absorbed in the skin" }
+inputs = [
+  { identifier = "delta", kind = "CoolSkinThickness", unit = "M", description = "Thickness of the cool skin" },
+]
+coefficients = { a = 0.065, b = 11, c = 6.6e-5, d = 0.0008 }
+keywords = ["cool skin", "shortwave", "absorption", "COARE", "IFS"]
+
+[[formulations.cool_skin_absorbed_shortwave_fraction.domains]]
+bounds = { delta = [0, inf] }
+criterion = "The formula divides by the thickness."
+excluded = { delta = "low" }
+
+[[formulations.cool_skin_absorbed_shortwave_fraction.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.193"
+note = "Page 211."
+notation = { f_s = 'f_\mathrm{s}', delta = '\delta' }
+
+[[formulations.cool_skin_absorbed_shortwave_fraction.citations]]
+reference = "kang2024"
+equation = "A19"
+note = "Page 8564."
+notation = { f_s = 'f_\mathrm{s}', delta = '\delta' }
+
+[[formulations.cool_skin_absorbed_shortwave_fraction.citations]]
+reference = "coare36"
+note = "Line 563."
+notation = { delta = '\mathrm{dz}' }
+
+[formulations.cool_skin_heat_loss]
+label = "Heat loss of the cool skin of the sea"
+expression = "-(Q_H + Q_E + L_net + f_s * S_net)"
+fixed_units = false
+note = "The four fluxes are positive downward: the loss is positive when the sea gives heat to the air. The heat brought by rain is left out, as in COARE 3.6."
+output = { identifier = "Q_c", kind = "CoolSkinHeatLoss", unit = "W-PER-M2", description = "Heat loss of the skin, positive upward" }
+inputs = [
+  { identifier = "Q_H", kind = "SurfaceDownwardSensibleHeatFlux", unit = "W-PER-M2", description = "Downward sensible heat flux at the surface" },
+  { identifier = "Q_E", kind = "SurfaceDownwardLatentHeatFlux", unit = "W-PER-M2", description = "Downward latent heat flux at the surface" },
+  { identifier = "L_net", kind = "NetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux" },
+  { identifier = "S_net", kind = "NetDownwardShortwaveFlux", unit = "W-PER-M2", description = "Net downward shortwave flux" },
+  { identifier = "f_s", kind = "CoolSkinAbsorbedShortwaveFraction", unit = "UNITLESS", description = "Part of the net shortwave flux absorbed in the skin" },
+]
+keywords = ["cool skin", "heat flux", "COARE"]
+
+[[formulations.cool_skin_heat_loss.citations]]
+reference = "kang2024"
+equation = "3"
+note = "Page 8556, the sum in parentheses, of the opposite sign."
+notation = { Q_c = '\left(-\left(Q + f_\mathrm{s} \mathrm{SW}\right)\right)', Q_H = 'H', Q_E = 'E', L_net = '\mathrm{LW}', S_net = '\mathrm{SW}', f_s = 'f_\mathrm{s}' }
+
+[[formulations.cool_skin_heat_loss.citations]]
+reference = "coare36"
+note = "Lines 541, 563 and 564, qout = lw_net + hsb + hlb and qcol = qout - dels; hsb, hlb and lw_net are positive upward in the loop."
+notation = { Q_c = '\mathrm{qcol}', Q_H = '\left(-\mathrm{hsb}\right)', Q_E = '\left(-\mathrm{hlb}\right)', L_net = '\left(-\mathrm{lw}_\mathrm{net}\right)', S_net = '\mathrm{sw}_\mathrm{net}' }
+
+[formulations.coare36_saunders_coefficient]
+label = "Saunders coefficient of the cool skin (COARE 3.6)"
+expression = "piecewise((lambda_0 / (1 + (16 * g * c_w * rho_w * nu_w ** 3 * (alpha_w * Q_c - b * S_w * c_w * Q_E / L_e) / (k_w ** 2 * u_sw ** 4)) ** 0.75) ** 0.333, alpha_w * Q_c - b * S_w * c_w * Q_E / L_e > 0), (lambda_0, alpha_w * Q_c - b * S_w * c_w * Q_E / L_e <= 0))"
+fixed_units = false
+note = "The difference alpha_w Q_c - b S_w c_w Q_E / L_e is the buoyancy the skin loses: water cooled, and left saltier by the evaporation. Where it gains some, the coefficient keeps its largest value, 6. Without the term of salinity, this is equation A21 of Kang et al. (2024), whose exponent is 1/3: less than 0.1 % apart but in the lightest winds. Their model takes equation A22, without the sunlight absorbed, and multiplies the coefficient by 0.2 (p. 8565). Practical Salinity starts at 2: fresh water, which the code takes with Ss = 0, needs scale='ignore'."
+output = { identifier = "lambda_s", kind = "SaundersCoefficient", unit = "UNITLESS", description = "Saunders coefficient" }
+inputs = [
+  { identifier = "Q_c", kind = "CoolSkinHeatLoss", unit = "W-PER-M2", description = "Heat loss of the skin, positive upward" },
+  { identifier = "Q_E", kind = "SurfaceDownwardLatentHeatFlux", unit = "W-PER-M2", description = "Downward latent heat flux at the surface" },
+  { identifier = "L_e", kind = "SpecificLatentHeatOfVaporization", unit = "J-PER-KiloGM", description = "Latent heat of vaporization" },
+  { identifier = "u_sw", kind = "FrictionVelocityInWater", unit = "M-PER-SEC", description = "Friction velocity in the water" },
+  { identifier = "S_w", kind = "SeaWaterSalinity", unit = "UNITLESS", description = "Salinity of the surface (Practical Salinity)" },
+  { identifier = "alpha_w", kind = "CubicExpansionCoefficient", unit = "PER-K", description = "Thermal expansion coefficient of the sea water" },
+  { identifier = "rho_w", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the sea water" },
+  { identifier = "c_w", kind = "SpecificHeatCapacityAtConstantPressure", unit = "J-PER-KiloGM-K", description = "Specific heat capacity of the sea water" },
+  { identifier = "nu_w", kind = "KinematicViscosity", unit = "M2-PER-SEC", description = "Kinematic viscosity of the sea water" },
+  { identifier = "k_w", kind = "ThermalConductivity", unit = "W-PER-M-K", description = "Thermal conductivity of the sea water" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+coefficients = { lambda_0 = 6, b = 0.00075 }
+keywords = ["cool skin", "Saunders constant", "COARE", "salinity", "evaporation"]
+
+[[formulations.coare36_saunders_coefficient.domains]]
+bounds = { u_sw = [0, inf] }
+criterion = "The formula divides by the friction velocity."
+excluded = { u_sw = "low" }
+
+[[formulations.coare36_saunders_coefficient.citations]]
+reference = "coare36"
+note = "Lines 346 to 354 and 567 to 572: bigc = 16*grav*cpw*(rhow*visw)**3/(tcw**2*rhoa**2), with be = 0.00075*Ss, cpw = 4000, rhow = 1022, visw = 1e-6 and tcw = 0.6."
+scales = { S_w = "pss78" }
+notation = { lambda_s = '\mathrm{xlamx}', Q_c = '\mathrm{qcol}', Q_E = '\left(-\mathrm{hlb}\right)', L_e = '\mathrm{Le}', u_sw = 'u_{*w}', S_w = '\mathrm{Ss}', alpha_w = '\mathrm{Al}', rho_w = '\mathrm{rhow}', c_w = '\mathrm{cpw}', nu_w = '\mathrm{visw}', k_w = '\mathrm{tcw}', g = '\mathrm{grav}' }
+
+[formulations.cool_skin_thickness]
+label = "Thickness of the cool skin of the sea"
+expression = "lambda_s * nu_w / u_sw"
+fixed_units = false
+note = "Equation 8.195 of the IFS documentation (CY50R1, p. 211) prints the thickness without the viscous length nu_w / u_sw. COARE 3.6 takes 0.01 m at most where the skin loses no buoyancy, a limit met below a friction velocity of the air of about 0.02 m/s."
+output = { identifier = "delta", kind = "CoolSkinThickness", unit = "M", description = "Thickness of the cool skin" }
+inputs = [
+  { identifier = "lambda_s", kind = "SaundersCoefficient", unit = "UNITLESS", description = "Saunders coefficient" },
+  { identifier = "nu_w", kind = "KinematicViscosity", unit = "M2-PER-SEC", description = "Kinematic viscosity of the sea water" },
+  { identifier = "u_sw", kind = "FrictionVelocityInWater", unit = "M-PER-SEC", description = "Friction velocity in the water" },
+]
+keywords = ["cool skin", "Saunders constant", "COARE"]
+
+[[formulations.cool_skin_thickness.domains]]
+bounds = { u_sw = [0, inf] }
+criterion = "The formula divides by the friction velocity."
+excluded = { u_sw = "low" }
+
+[[formulations.cool_skin_thickness.citations]]
+reference = "kang2024"
+equation = "7"
+note = "Page 8556; again as A20, p. 8564."
+notation = { delta = '\delta', lambda_s = '\lambda', nu_w = '\nu_\mathrm{w}', u_sw = 'u_{*\mathrm{w}}' }
+
+[[formulations.cool_skin_thickness.citations]]
+reference = "coare36"
+note = "Lines 570 and 573."
+notation = { delta = '\mathrm{dz}', lambda_s = '\mathrm{xlamx}', nu_w = '\mathrm{visw}', u_sw = 'u_{*w}' }
+
+[formulations.sea_surface_skin_temperature]
+label = "Skin temperature of the sea from the temperature below the skin"
+expression = "T_sub - Q_c * delta / k_w"
+fixed_units = false
+note = "The cooling of the skin, Q_c delta / k_w, is about 0.1 to 0.3 K (Kang et al. 2024, p. 8555), 0.17 to 0.38 K in the test data of COARE 3.6. A skin temperature holds it already; an infrared radiometer sees about 10 um deep, within the skin."
+output = { identifier = "T_surf", kind = "SeaSurfaceSkinTemperature", unit = "K", description = "Temperature of the skin of the sea" }
+inputs = [
+  { identifier = "T_sub", kind = "SeaSurfaceSubskinTemperature", unit = "K", description = "Temperature of the sea below its skin" },
+  { identifier = "Q_c", kind = "CoolSkinHeatLoss", unit = "W-PER-M2", description = "Heat loss of the skin, positive upward" },
+  { identifier = "delta", kind = "CoolSkinThickness", unit = "M", description = "Thickness of the cool skin" },
+  { identifier = "k_w", kind = "ThermalConductivity", unit = "W-PER-M-K", description = "Thermal conductivity of the sea water" },
+]
+keywords = ["cool skin", "SST", "COARE"]
+
+[[formulations.sea_surface_skin_temperature.citations]]
+reference = "kang2024"
+equation = "3"
+note = "Page 8556, with Q + f_s SW negative when the sea loses heat."
+notation = { T_surf = 'T_\mathrm{s}', T_sub = 'T_\mathrm{cool}', Q_c = '\left(-\left(Q + f_\mathrm{s} \mathrm{SW}\right)\right)', delta = '\delta', k_w = 'k_\mathrm{w}' }
+assumptions = [
+  "The temperature varies linearly with depth within the skin (p. 8555).",
+]
+
+[[formulations.sea_surface_skin_temperature.citations]]
+reference = "coare36"
+note = "Line 575, dT_skin = qcol*dz_skin/tcw."
+notation = { T_surf = '\left(\mathrm{ts} - \mathrm{dT}_\mathrm{skin}\right)', T_sub = '\mathrm{ts}', Q_c = '\mathrm{qcol}', delta = '\mathrm{dz}', k_w = '\mathrm{tcw}' }
+
+[formulations.coare36_surface_humidity_of_cool_skin]
+label = "Saturation specific humidity at the skin of the sea from that below the skin (COARE 3.6)"
+expression = "q_sub * (1 - epsilon_0 * L_e * (T_sub - T_surf) / (R_a * T_sub ** 2))"
+fixed_units = false
+note = "The slope of Clausius and Clapeyron at the temperature below the skin, for a cooling of a few tenths of a kelvin."
+output = { identifier = "q_surf", kind = "SaturationSpecificHumidityOverSeaWater", unit = "KiloGM-PER-KiloGM", description = "Saturation specific humidity at the skin temperature" }
+inputs = [
+  { identifier = "q_sub", kind = "SaturationSpecificHumidityOverSeaWater", unit = "KiloGM-PER-KiloGM", description = "Saturation specific humidity at the temperature below the skin" },
+  { identifier = "T_sub", kind = "SeaSurfaceSubskinTemperature", unit = "K", description = "Temperature of the sea below its skin" },
+  { identifier = "T_surf", kind = "SeaSurfaceSkinTemperature", unit = "K", description = "Temperature of the skin of the sea" },
+  { identifier = "L_e", kind = "SpecificLatentHeatOfVaporization", unit = "J-PER-KiloGM", description = "Latent heat of vaporization" },
+]
+coefficients = { epsilon_0 = 0.622, R_a = { value = 287.1, unit = "J-PER-KiloGM-K", unit_basis = "added", note = "The gas constant of dry air, in J/(kg K), its unit not written in the code." } }
+keywords = ["cool skin", "specific humidity", "Clausius-Clapeyron", "COARE"]
+
+[[formulations.coare36_surface_humidity_of_cool_skin.domains]]
+bounds = { T_sub = [0, inf] }
+criterion = "The formula divides by the temperature."
+excluded = { T_sub = "low" }
+
+[[formulations.coare36_surface_humidity_of_cool_skin.citations]]
+reference = "coare36"
+note = "Lines 355 and 576, wetc = 0.622*Le*Qs/(Rgas*(ts + T2K)**2) and dq_skin = wetc*dT_skin, taken from Qs."
+notation = { q_surf = '\left(\mathrm{Qs} - \mathrm{dq}_\mathrm{skin}\right)', q_sub = '\mathrm{Qs}', T_sub = '\left(\mathrm{ts} + \mathrm{T2K}\right)', T_surf = '\left(\mathrm{ts} - \mathrm{dT}_\mathrm{skin} + \mathrm{T2K}\right)', L_e = '\mathrm{Le}', R_a = '\mathrm{Rgas}' }
+
+# --- Warm layer -------------------------------------------------------
+
+[formulations.kang2024_warm_layer_temperature]
+label = "Temperature within the warm layer of the sea"
+expression = "T_sub - ((z - delta) / (d - delta)) ** nu * (T_sub - T_d)"
+fixed_units = false
+note = "With an exponent of 0.3, half of the warming is gone at a tenth of the depth of the layer. The model takes d = 5 m, the IFS (CY50R1, p. 211) 3 m; the warming T_sub - T_d is computed hour by hour and is an input here."
+output = { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the sea at the depth z" }
+inputs = [
+  { identifier = "T_sub", kind = "SeaSurfaceSubskinTemperature", unit = "K", description = "Temperature of the sea below its skin" },
+  { identifier = "T_d", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the sea at the base of the warm layer" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth, positive downward" },
+  { identifier = "d", kind = "Depth", unit = "M", description = "Depth of the base of the warm layer" },
+  { identifier = "delta", kind = "CoolSkinThickness", unit = "M", description = "Thickness of the cool skin" },
+]
+coefficients = { nu = 0.3 }
+keywords = ["warm layer", "diurnal cycle", "SST", "Zeng and Beljaars"]
+
+[[formulations.kang2024_warm_layer_temperature.domains]]
+at_least = { z = "delta" }
+at_most = { z = "d" }
+criterion = "The profile goes from the base of the skin to that of the warm layer."
+
+[[formulations.kang2024_warm_layer_temperature.citations]]
+reference = "kang2024"
+equation = "A1"
+note = "Page 8563, with the exponent of table A1, p. 8564. Both terms of the ratio are written with the opposite sign, (-z + delta) / (-d + delta)."
+notation = { T = 'T_z', T_sub = 'T_\mathrm{cool}', T_d = 'T_\mathrm{warm}', z = 'z', d = 'd', delta = '\delta', nu = '\nu' }
+
+# --- System -----------------------------------------------------------
+
+[systems.coare36_surface_layer_cool_skin]
+label = "Surface-layer scales of COARE 3.6 with the cool skin of the sea, solved together (COARE 3.6 code)"
+equations = [
+  { formulation = "coare36_obukhov_length" },
+  { formulation = "edson2013_roughness_length_momentum", outside = "ignore" },
+  { formulation = "roughness_reynolds_number" },
+  { formulation = "coare36_roughness_length_humidity" },
+  { formulation = "coare36_roughness_length_heat" },
+  { formulation = "coare36_friction_velocity" },
+  { formulation = "coare36_humidity_scale" },
+  { formulation = "coare36_temperature_scale" },
+  { formulation = "coare36_virtual_temperature_flux" },
+  { formulation = "coare36_convective_gust" },
+  { formulation = "coare36_wind_speed_with_gust" },
+  { formulation = "coare36_sensible_heat_flux" },
+  { formulation = "coare36_latent_heat_flux" },
+  { formulation = "upwelling_longwave_flux", bind = { T_s = "T_surf" } },
+  { formulation = "net_downward_longwave_flux" },
+  { formulation = "cool_skin_absorbed_shortwave_fraction", outside = "ignore" },
+  { formulation = "cool_skin_heat_loss", outside = "ignore" },
+  { formulation = "friction_velocity_in_water" },
+  { formulation = "coare36_saunders_coefficient" },
+  { formulation = "cool_skin_thickness" },
+  { formulation = "sea_surface_skin_temperature" },
+  { formulation = "coare36_surface_humidity_of_cool_skin" },
+  { formulation = "coare36_equivalent_neutral_wind_10m" },
+  { formulation = "coare36_charnock_coefficient", outside = "ignore" },
+]
+start = { u_s = "0.035 * U", q_s = "0.033 * (q - q_sub)", T_s = "0.033 * (T + g * z_t / 1004.67 - T_sub)", alpha = "0.011", S = "sqrt(U ** 2 + 0.25)", T_surf = "T_sub - 0.3", q_surf = "q_sub", delta = "0.001" }
+iterations = 10
+reference = "coare36"
+note = "The system coare36_surface_layer with the cool skin of the code (jcool = 1, lines 539 to 577): the temperature given is that below the skin, and the skin temperature is found with the fluxes. The code takes 0.97 for the emissivity of the sea, 1022 kg/m3, 4000 J/(kg K), 1e-6 m2/s and 0.6 W/(m K) for its water, inputs here, and 5.67e-8 W/(m2 K4) for the constant of Stefan and Boltzmann. Below a thickness of 0.31 mm, met above a friction velocity of about 0.57 m/s (a wind of 14 to 15 m/s), the part of the sunlight absorbed is negative, beyond the bounds of its kind; the code takes it, hence outside = ignore. Left out: the limit of 0.01 m to the thickness, met below a friction velocity of about 0.02 m/s where the skin loses no buoyancy, and the skin cut off below the freezing point. Winds of about 1 m/s and less, and above all a calm, may not be solved, or not as the ten passes of the code, which are not at their limit there. Celsius temperatures are converted with 273.16, as in the code. The notes of coare36_surface_layer apply, for what is left out and for the first guess."
+
+# --- Trade terms ------------------------------------------------------
+
+[trade_terms.sst]
+term = "SST"
+language = "en"
+
+[[trade_terms.sst.meanings]]
+community = "weather models"
+kind = "ThermodynamicTemperature"
+definition = "Temperature of the water where the daily cycle of the sun fades, a few metres down. A buoy measures about 1 m down, within the layer the sun warms."
+sources = ["kang2024"]
+
+[[trade_terms.sst.meanings]]
+community = "air-sea fluxes"
+kind = "SeaSurfaceSubskinTemperature"
+definition = "Temperature at the base of the cool skin, to which the algorithms add the cooling of the skin."
+sources = ["coare36"]
+
+[[trade_terms.sst.meanings]]
+community = "infrared radiometers"
+kind = "SeaSurfaceSkinTemperature"
+definition = "Temperature within the cool skin, about 10 um deep."
+sources = ["kang2024"]

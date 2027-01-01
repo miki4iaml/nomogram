@@ -62,6 +62,7 @@ def test_the_loop_of_coare_is_a_system_of_the_catalog() -> None:
     assert found == (
         "systems.coare36_surface_layer",
         "systems.coare36_surface_layer_waves",
+        "systems.coare36_surface_layer_cool_skin",
     )
     assert "systems.coare36_surface_layer" in CATALOG.search(kind="ObukhovLength").refs
 

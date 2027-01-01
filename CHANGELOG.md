@@ -251,6 +251,11 @@ and this project adheres to
   Edson et al. (2013), COARE 3.6, Taylor and Yelland (2001) and the wave
   model of the ECMWF. The system `coare36_surface_layer_waves` solves the
   loop of COARE 3.6 over a known sea state, as its code does.
+- Family `sea-surface-temperature`: the cool skin of the sea, its thickness,
+  its heat loss and its temperature, the sunlight it absorbs, and the
+  temperature within the layer the sun warms (Kang et al. 2024, the IFS,
+  COARE 3.6). The system `coare36_surface_layer_cool_skin` solves the loop of
+  COARE 3.6 from the temperature below the skin, as its code does by default.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - Family `snow`: the snow in the precipitation of a month, the probability

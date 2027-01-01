@@ -764,6 +764,8 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
         # of COARE 3.6, whose code writes no unit for it.
         ("coare36_equivalent_neutral_wind_10m", "z_10"): "stated",
         ("coare36_temperature_scale", "c_pa"): "added",
+        ("coare36_sensible_heat_flux", "c_pa"): "added",
+        ("coare36_surface_humidity_of_cool_skin", "R_a"): "added",
         ("coare36_temperature_at_height", "c_pa"): "added",
         # The specific heat and the latent heat of Large and Yeager (2004),
         # given with their units, in a quantity equation.
