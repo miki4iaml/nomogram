@@ -189,6 +189,18 @@ def test_the_parcel_does_not_go_down() -> None:
     assert math.isnan(parcel.evaluate(p=Q_(950, "hPa"), **air).magnitude)
 
 
+def test_the_parcel_high_in_the_stratosphere() -> None:
+    # There, the equation has a second root, above the boiling temperature.
+    found = value(
+        "temperature_of_rising_saturated_parcel",
+        "K",
+        T_L=(303.15, "K"),
+        p_L=(1000, "hPa"),
+        p=(10, "hPa"),
+    )
+    assert found == pytest.approx(103.78, abs=0.01)
+
+
 # --- A sounding ------------------------------------------------------------
 
 T = {850: 17.0, 700: 7.0, 500: -14.9}
@@ -412,6 +424,10 @@ def test_look_alikes_do_not_feed_one_another() -> None:
         ("integrated water vapour", "formulations.precipitable_water_of_layer"),
         ("pseudo-adiabat", "formulations.temperature_of_rising_saturated_parcel"),
         ("entrainment", "formulations.entrainment_velocity"),
+        ("LFC", "formulations.parcel_buoyancy_energy_of_layer"),
+        ("theta-w", "formulations.bolton1980_wet_bulb_potential_temperature"),
+        ("IWV", "formulations.precipitable_water_of_layer"),
+        ("severe weather", "formulations.k_index"),
     ],
 )
 def test_the_words_of_the_trade_find_the_entries(query: str, key: str) -> None:

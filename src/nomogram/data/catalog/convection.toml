@@ -91,7 +91,7 @@ description = "Vertical speed a parcel of air would reach if all its convective 
 [kinds.KIndex]
 label = "K Index"
 specialization_of = "TemperatureDifference"
-description = "Index of the potential for thunderstorms: the temperature at 850 hPa minus that at 500 hPa, plus the dew point at 850 hPa, minus the dew point depression at 700 hPa. Its terms do not cancel: its value holds for temperatures in degrees Celsius, and is not a temperature to convert."
+description = "Index of the potential for thunderstorms: the temperature at 850 hPa minus that at 500 hPa, plus the dew point at 850 hPa, minus the dew point depression at 700 hPa. Its terms do not cancel: its value holds for temperatures in degrees Celsius, and is not a temperature to convert. Kept under the temperature differences for its unit only."
 cf_standard_names = [{ name = "atmosphere_stability_k_index", relation = "exact", verified = 2027-01-01 }]
 
 [kinds.VerticalTotalsIndex]
@@ -141,7 +141,7 @@ description = "Speed at which the mixed layer takes in the air above it, by the 
 label = "Lapse rate of saturated air, approximate form"
 expression = "g_n * (1 + L_v * r_s / (R_d * T)) / (c_pd + L_v ** 2 * r_s * epsilon / (R_d * T ** 2))"
 fixed_units = false
-note = "Close to the pseudoadiabatic lapse rate, which it exceeds by 1 % at 10 degC and 700 hPa and by 2 % at 30 degC and 1000 hPa. The sources leave the constants open; those of Bechtold (2015) are taken."
+note = "Close to the pseudoadiabatic lapse rate, which it exceeds by 0.8 % at 10 degC and 700 hPa and by 1.8 % at 30 degC and 1000 hPa, more at the same temperature higher up. The sources leave the constants open; those of Bechtold (2015) are taken."
 output = { identifier = "Gamma_m", kind = "LapseRate", unit = "K-PER-M", description = "Lapse rate of the saturated air" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
@@ -149,7 +149,7 @@ inputs = [
   { identifier = "L_v", kind = "SpecificLatentHeatOfVaporization", unit = "J-PER-KiloGM", description = "Specific latent heat of vaporisation" },
 ]
 constants = ["g_n_cgpm1901", "R_d_bechtold2015", "c_pd_bechtold2015", "epsilon_bechtold2015"]
-keywords = ["moist adiabatic lapse rate", "saturated adiabatic", "SALR"]
+keywords = ["moist adiabatic lapse rate", "wet adiabatic lapse rate", "saturated adiabatic", "SALR"]
 assumptions = [
   { text = "Saturated air, an ideal gas in hydrostatic equilibrium; the heat capacity of the water, vapour and liquid, is left out.", names = ["hydrostatic", "ideal_gas", "dry_air_specific_heat"], status = "deduced" },
 ]
@@ -169,7 +169,7 @@ notation = { Gamma_m = '\Gamma_s', c_pd = 'C_p', g_n = 'g' }
 label = "Lapse rate of saturated air whose condensate drops out (pseudoadiabatic)"
 expression = "g_n * (1 + r_s) * (1 + L_v * r_s / (R_d * T)) / (c_pd + r_s * c_pv + L_v ** 2 * r_s * (epsilon + r_s) / (R_d * T ** 2))"
 fixed_units = false
-note = "The source leaves the constants open; those of Bechtold (2015) are taken."
+note = "The source leaves the constants open; those of Bechtold (2015) are taken, and the specific heat of water vapour of the IFS."
 output = { identifier = "Gamma_ps", kind = "LapseRate", unit = "K-PER-M", description = "Pseudoadiabatic lapse rate" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
@@ -177,7 +177,7 @@ inputs = [
   { identifier = "L_v", kind = "SpecificLatentHeatOfVaporization", unit = "J-PER-KiloGM", description = "Specific latent heat of vaporisation" },
 ]
 constants = ["g_n_cgpm1901", "R_d_bechtold2015", "c_pd_bechtold2015", "c_pv_ecmwf_ifs", "epsilon_bechtold2015"]
-keywords = ["moist adiabatic lapse rate", "saturated adiabatic", "pseudo-adiabat"]
+keywords = ["moist adiabatic lapse rate", "wet adiabatic lapse rate", "saturated adiabatic", "pseudo-adiabat"]
 assumptions = [
   { text = "Saturated air, an ideal gas in hydrostatic equilibrium.", names = ["hydrostatic", "ideal_gas"], status = "deduced" },
 ]
@@ -217,7 +217,8 @@ label = "Temperature of a saturated parcel that rises from its condensation leve
 expression = "theta(T=T, p=p) == theta(T=T_L, p=p_L)"
 calls = { theta = "bolton1980_saturated_equivalent_potential_temperature" }
 fixed_units = true
-note = "A composition made by nomogram, which no source prints in this form: the same pseudo-equivalent potential temperature at both levels, solved numerically. Bolton writes the case of a level at 1000 hPa (equation 40). Within 0.04 K of a numerical integration of his equation 25, by nomogram, from 1000 to 200 hPa and up to 400 K of pseudo-equivalent potential temperature. Liquid water only, at any temperature."
+root = { crossing = "rising" }
+note = "A composition made by nomogram, which no source prints in this form: the same pseudo-equivalent potential temperature at both levels, solved numerically. Bolton writes the case of a level at 1000 hPa (equation 40). Within 0.04 K of a numerical integration of his equation 25, by nomogram, from 1000 to 200 hPa and up to 400 K of pseudo-equivalent potential temperature. At low pressures the equation has a second root, where the saturation vapour pressure exceeds the pressure; the rising crossing leaves it out. Liquid water only, at any temperature."
 output = { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the parcel at the pressure p" }
 inputs = [
   { identifier = "T_L", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the parcel at its condensation level" },
@@ -279,7 +280,7 @@ inputs = [
   { identifier = "p_t", kind = "Pressure", unit = "HectoPA", description = "Pressure at the top of the layer" },
 ]
 constants = ["R_d_bechtold2015"]
-keywords = ["CAPE", "CIN", "convective inhibition", "parcel", "instability"]
+keywords = ["CAPE", "MUCAPE", "CIN", "CINH", "convective inhibition", "LFC", "level of free convection", "LNB", "equilibrium level", "parcel theory", "parcel", "instability"]
 assumptions = [
   { text = "An ideal gas in hydrostatic equilibrium, which turns the height into the logarithm of the pressure; the difference of virtual temperature is taken constant in the layer.", names = ["hydrostatic", "ideal_gas"], status = "deduced" },
 ]
@@ -292,7 +293,7 @@ criterion = "The pressure decreases upward."
 reference = "bechtold2019"
 equation = "1.12"
 note = "Page 25, the integral in pressure, here over one layer."
-notation = { E = '\mathrm{CAPE}', T_vp = 'T_v^c', T_ve = 'T_v^e', p_b = 'P_\mathrm{base}', p_t = 'P_\mathrm{top}' }
+notation = { E = '\mathrm{CAPE}', T_vp = 'T_v^c', T_ve = 'T_v^e', p_b = 'P_\mathrm{bot}', p_t = 'P_\mathrm{top}' }
 
 [formulations.maximum_updraught_speed]
 label = "Upper bound of the speed of an updraught from the convective available potential energy"
@@ -326,7 +327,7 @@ notation = { w_max = 'w', E = '\mathrm{CAPE}' }
 label = "K index"
 expression = "T_850 - T_500 + T_d850 - (T_700 - T_d700)"
 fixed_units = true
-note = "The temperatures are in degrees Celsius. Not for mountain stations, above 850 hPa."
+note = "The temperatures are in degrees Celsius. Not reliable for mountain stations (AWS 1990)."
 output = { identifier = "K", kind = "KIndex", unit = "K", description = "K index" }
 inputs = [
   { identifier = "T_850", kind = "CelsiusTemperature", unit = "DEG_C", description = "Temperature at 850 hPa" },
@@ -335,7 +336,7 @@ inputs = [
   { identifier = "T_d700", kind = "DewPointTemperature", unit = "DEG_C", description = "Dew point at 700 hPa" },
   { identifier = "T_500", kind = "CelsiusTemperature", unit = "DEG_C", description = "Temperature at 500 hPa" },
 ]
-keywords = ["stability index", "thunderstorm", "KI"]
+keywords = ["stability index", "severe weather", "thunderstorm", "KI"]
 
 [[formulations.k_index.citations]]
 reference = "aws1990"
@@ -391,7 +392,7 @@ inputs = [
   { identifier = "T_d850", kind = "DewPointTemperature", unit = "K", description = "Dew point at 850 hPa" },
   { identifier = "T_500", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at 500 hPa" },
 ]
-keywords = ["stability index", "thunderstorm", "TT"]
+keywords = ["stability index", "severe weather", "thunderstorm", "TT"]
 
 [[formulations.total_totals_index.citations]]
 reference = "aws1990"
@@ -405,13 +406,13 @@ note = "Table 14-6, page 531."
 label = "Showalter index, from the temperature of the parcel at 500 hPa"
 expression = "T_500 - T_p"
 fixed_units = false
-note = "The parcel leaves 850 hPa, rises dry to its condensation level, then saturated: bolton1980_lcl_temperature_dew_point, then temperature_of_rising_saturated_parcel. Some stations higher than 850 hPa start from a lower pressure."
+note = "The parcel leaves 850 hPa, rises dry to its condensation level, then saturated: bolton1980_lcl_temperature_dew_point, then ecmwf_ifs_lcl_pressure for the pressure of that level, then temperature_of_rising_saturated_parcel. Some stations higher than 850 hPa start from a lower pressure."
 output = { identifier = "SI", kind = "ShowalterIndex", unit = "K", description = "Showalter index" }
 inputs = [
   { identifier = "T_500", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the air at 500 hPa" },
   { identifier = "T_p", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at 500 hPa of the parcel lifted from 850 hPa" },
 ]
-keywords = ["stability index", "thunderstorm", "SSI", "parcel"]
+keywords = ["stability index", "severe weather", "thunderstorm", "SSI", "parcel"]
 
 [[formulations.showalter_index.citations]]
 reference = "aws1990"
@@ -426,13 +427,13 @@ note = "Table 14-6, page 531."
 label = "Lifted index, from the temperature of the parcel at 500 hPa"
 expression = "T_500 - T_p"
 fixed_units = false
-note = "As the Showalter index, for a parcel of the low levels. Compare only indices of the same departure: the mean of the lowest 3000 ft, with the maximum temperature forecast for the afternoon (AWS 1990), or 950 hPa (Stull 2017); other works take the surface. Some compare virtual temperatures, which gives another value."
+note = "As the Showalter index, for a parcel of the low levels. Compare only indices of the same departure: the mean of the lowest 3000 ft, with the maximum temperature forecast for the afternoon where a significant change is expected (AWS 1990), or 950 hPa (Stull 2017); other works take the surface. Some compare virtual temperatures, which gives another value."
 output = { identifier = "LI", kind = "LiftedIndex", unit = "K", description = "Lifted index" }
 inputs = [
   { identifier = "T_500", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the air at 500 hPa" },
   { identifier = "T_p", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at 500 hPa of the parcel lifted from the low levels" },
 ]
-keywords = ["stability index", "thunderstorm", "parcel"]
+keywords = ["stability index", "severe weather", "thunderstorm", "parcel"]
 
 [[formulations.lifted_index.citations]]
 reference = "aws1990"
@@ -448,7 +449,7 @@ note = "Table 14-6, page 531."
 label = "Precipitable water of a layer"
 expression = "q * (p_b - p_t) / g_n"
 fixed_units = false
-note = "One term of the sum over the layers that gives the precipitable water of the column. With the mixing ratio in place of the specific humidity, as some codes do, the sum is larger, by 0.9 % on a humid sounding."
+note = "One term of the sum over the layers that gives the precipitable water of the column. With the mixing ratio in place of the specific humidity, as some codes do, the sum is larger, in each layer by the mixing ratio itself: 1 % at 10 g/kg."
 output = { identifier = "W", kind = "PrecipitableWaterOfLayer", unit = "KiloGM-PER-M2", description = "Mass of the water vapour of the layer" }
 inputs = [
   { identifier = "q", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Mean specific humidity of the layer" },
@@ -456,7 +457,7 @@ inputs = [
   { identifier = "p_t", kind = "Pressure", unit = "HectoPA", description = "Pressure at the top of the layer" },
 ]
 constants = ["g_n_cgpm1901"]
-keywords = ["precipitable water", "water vapour column", "integrated water vapour", "PWAT", "TCWV"]
+keywords = ["precipitable water", "water vapour column", "integrated water vapour", "IWV", "PW", "PWAT", "TCWV"]
 assumptions = [
   { text = "Hydrostatic equilibrium under a constant gravity: a difference of pressure is a mass.", names = ["hydrostatic", "constant_gravity"], status = "deduced" },
 ]
@@ -485,7 +486,7 @@ inputs = [
   { identifier = "F", kind = "KinematicHeatFlux", unit = "K-M-PER-SEC", description = "Kinematic heat flux at the surface, positive upward" },
 ]
 constants = ["g_n_cgpm1901"]
-keywords = ["free convection", "w*", "mixed layer", "thermals"]
+keywords = ["free convection", "w-star", "mixed layer", "thermals"]
 
 [[formulations.deardorff_velocity.domains]]
 bounds = { F = [0, inf] }
@@ -501,7 +502,7 @@ notation = { w_s = 'w_*', z_i = 'z_i', T_v = 'T_v', F = 'F_{H\mathrm{sfc}}', g_n
 label = "Heat flux entrained at the top of the mixed layer, in free convection"
 expression = "-A * F"
 fixed_units = false
-note = "Warm air comes down: the flux is negative, a fifth of that at the surface. The ratio grows with the wind. For heat only, not for the other fluxes."
+note = "Warm air comes down: the flux is negative, about a fifth of that at the surface. The ratio can be greater in wind. For heat only, not for the other fluxes."
 output = { identifier = "F_zi", kind = "KinematicHeatFlux", unit = "K-M-PER-SEC", description = "Kinematic heat flux at the top of the mixed layer, positive upward" }
 inputs = [
   { identifier = "F", kind = "KinematicHeatFlux", unit = "K-M-PER-SEC", description = "Kinematic heat flux at the surface, positive upward" },

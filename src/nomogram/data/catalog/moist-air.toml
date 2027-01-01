@@ -129,7 +129,7 @@ description = "Potential temperature of the virtual temperature: the effect of w
 [kinds.EquivalentPotentialTemperature]
 label = "Equivalent Potential Temperature"
 specialization_of = "PotentialTemperature"
-description = "Temperature a parcel of air would reach if all its water vapour condensed, the latent heat warming it, and it were brought adiabatically to the reference pressure."
+description = "Temperature a parcel of air would reach if all its water vapour condensed, the latent heat warming it, and it were brought adiabatically to the reference pressure. It is conserved in a reversible moist adiabatic process, in which the parcel keeps its water."
 cf_standard_names = [{ name = "air_equivalent_potential_temperature", relation = "exact", verified = 2026-10-26 }]
 matches = [
   { target = "http://www.wikidata.org/entity/Q3055058", relation = "exact", verified = 2026-10-26 },
@@ -144,8 +144,8 @@ cf_standard_names = [{ name = "air_pseudo_equivalent_potential_temperature", rel
 [kinds.WetBulbPotentialTemperature]
 label = "Wet-Bulb Potential Temperature"
 specialization_of = "PotentialTemperature"
-description = "Temperature a parcel of air would reach if it rose to its condensation level and then came down, kept saturated, to the reference pressure. All the saturated states of one pseudoadiabat share it."
-cf_standard_names = [{ name = "wet_bulb_potential_temperature", relation = "exact", verified = 2027-01-01 }]
+description = "Temperature a parcel of air would reach if it rose to its condensation level and then came down, kept saturated, to the reference pressure. All the saturated states of one pseudoadiabat share it. The CF name brings the parcel to the sea level pressure."
+cf_standard_names = [{ name = "wet_bulb_potential_temperature", relation = "close", verified = 2027-01-01 }]
 
 # The densities of dry and of moist air are QUDT's (3.5.4), siblings
 # under Density: neither feeds an input of the other. The partial
@@ -294,7 +294,7 @@ keywords = ["reversible adiabatic"]
 [assumptions.pseudoadiabatic]
 label = "Pseudoadiabatic ascent"
 category = "idealization"
-definition = "The saturated parcel exchanges no heat, and the water that condenses leaves it as soon as it forms: the heat this water would have kept is left out, and no ice forms."
+definition = "The saturated parcel exchanges no heat, and the water that condenses leaves it as soon as it forms: the heat this water would have kept is left out."
 sources = [{ reference = "bolton1980", section = "section 4, p. 1049" }]
 keywords = ["irreversible moist adiabatic", "saturated adiabatic"]
 
@@ -2589,6 +2589,10 @@ coefficients = { a = 0.212, b = 1.571e-3, c = 4.36e-4 }
 constants = ["T_0_ecmwf_ifs"]
 keywords = ["lifting condensation level", "LCL", "convection", "IFS"]
 
+[[formulations.ecmwf_ifs_lcl_temperature.domains]]
+at_most = { T_d = "T" }
+criterion = "The dew point never exceeds the temperature, by its definition."
+
 [[formulations.ecmwf_ifs_lcl_temperature.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "6.74"
@@ -2709,6 +2713,10 @@ keywords = ["lifting condensation level", "LCL", "convection", "Bolton"]
 assumptions = [
   { text = "The parcel rises without phase change up to the level, an ideal gas at constant potential temperature, with the gas constant and the specific heat of dry air.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat", "dry_air_specific_heat", "no_phase_change"], status = "deduced" },
 ]
+
+[[formulations.bolton1980_lcl_temperature_dew_point.domains]]
+at_most = { T_d = "T" }
+criterion = "The dew point never exceeds the temperature, by its definition."
 
 [[formulations.bolton1980_lcl_temperature_dew_point.citations]]
 reference = "bolton1980"
@@ -2838,7 +2846,7 @@ label = "Pseudo-equivalent potential temperature of saturated air (Bolton 1980)"
 expression = "theta(T=T, p=p, r=epsilon * C * exp(A * (T - T_0) / (T - T_0 + B)) / (p - C * exp(A * (T - T_0) / (T - T_0 + B))), T_L=T)"
 calls = { theta = "bolton1980_equivalent_potential_temperature" }
 fixed_units = true
-note = "Equation 43 for air already saturated, whose condensation level is its own: T_L = T, and the mixing ratio is that of saturation, of equation 10 (bolton1980). The quantity table 3 tabulates. Bolton writes it at 1000 hPa (equations 40 and 41); nomogram writes it at any pressure. No value where the saturation vapour pressure reaches the pressure."
+note = "Equation 43 for air already saturated, whose condensation level is its own: T_L = T, and the mixing ratio is that of saturation, of equation 10 (bolton1980). The quantity table 3 tabulates. Bolton writes it at 1000 hPa (equations 40 and 41); nomogram writes it at any pressure. No value where the saturation vapour pressure reaches the pressure, nor just below, where the result exceeds the range of floating point numbers."
 output = { identifier = "theta_E", kind = "PseudoEquivalentPotentialTemperature", unit = "K", description = "Pseudo-equivalent potential temperature" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the saturated air" },
@@ -2868,11 +2876,11 @@ inputs = [
   { identifier = "theta_E", kind = "PseudoEquivalentPotentialTemperature", unit = "K", description = "Pseudo-equivalent potential temperature" },
 ]
 coefficients = { p_0 = 1000.0 }
-keywords = ["wet-bulb potential temperature", "pseudo-adiabat", "air mass", "Bolton"]
+keywords = ["wet-bulb potential temperature", "theta-w", "pseudo-adiabat", "air mass", "Bolton"]
 
 [[formulations.bolton1980_wet_bulb_potential_temperature.domains]]
 bounds = { theta_w = [100, 371] }
-criterion = "Water boils at 1000 hPa above 371 K by equation 10: air cannot be saturated there. Below, the branch of equation 10 that falls as the temperature rises is left out."
+criterion = "By equation 10, the saturation vapour pressure reaches 1000 hPa at 371.9 K: air cannot be saturated above. Far below, equation 10 has a pole at 29.65 K, under which it has no meaning."
 
 [[formulations.bolton1980_wet_bulb_potential_temperature.citations]]
 reference = "bolton1980"

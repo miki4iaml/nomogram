@@ -290,7 +290,7 @@ notation = { lambda_max = '\lambda_\mathrm{max}' }
 label = "Longest wavelength the deep sound channel traps (Urick 1979)"
 expression = "16 / 9 * sqrt(2) * sqrt(s) * d"
 fixed_units = false
-note = "A few hertz: below them, the first mode is no longer trapped."
+note = "A few hertz: below them, the first mode is no longer trapped. Only the water above the axis counts: this is the condition of a surface duct of depth d and uniform gradient. For a channel with the same gradient on both sides of its axis, which turns the sound back without the surface, the phase condition of the modes gives three times this wavelength (calculation by nomogram)."
 output = { identifier = "lambda_max", kind = "LongestTrappedSoundWavelength", unit = "M", description = "Longest trapped wavelength" }
 inputs = [
   { identifier = "s", kind = "SoundChannelStrength", unit = "UNITLESS", description = "Strength of the channel" },

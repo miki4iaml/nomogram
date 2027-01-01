@@ -534,6 +534,8 @@ keywords = ["saturation", "radiosonde"]
 
 [[formulations.bolton1980.citations]]
 reference = "bolton1980"
+equation = "10"
+note = "p. 1047, for -35 to 35 degC."
 
 [[formulations.bolton1980.citations]]
 reference = "voemel_vp"
