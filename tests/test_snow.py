@@ -203,3 +203,43 @@ def test_the_water_of_the_snow_is_found_by_its_kind_and_its_name() -> None:
     found = CATALOG.search(kind="SnowWaterEquivalent").formulations
     assert {f.key for f in found} == expected
     assert expected <= {f.key for f in CATALOG.search("SWE").formulations}
+
+
+# --- Thermal conductivity ---------------------------------------------
+
+
+def conductivity(name: str, density: float, **inputs: Input) -> float:
+    key = f"{name}_snow_thermal_conductivity"
+    return value(key, "W/(m*K)", rho=(density, "kg/m^3"), **inputs)
+
+
+def test_the_conductivity_of_the_snow() -> None:
+    # Zhaka et al. (2022), p. 689: 300 kg/m3 gives 0.23 W/(m K).
+    assert conductivity("yen1981", 300) == pytest.approx(0.23, abs=0.001)
+    # By hand from the equations of the sources.
+    assert conductivity("sturm1997", 300) == pytest.approx(
+        0.138 - 1.01 * 0.3 + 3.233 * 0.09
+    )
+    assert conductivity("sturm1997", 100) == pytest.approx(0.0464)
+    assert conductivity("jordan1991", 300) == pytest.approx(0.3012, abs=1e-4)
+
+
+def test_the_two_branches_of_sturm_nearly_meet() -> None:
+    below, above = (conductivity("sturm1997", x) for x in (155.999, 156.001))
+    assert above == pytest.approx(below, abs=0.001)
+
+
+def test_the_air_and_the_ice_bound_the_conductivity_of_jordan() -> None:
+    assert conductivity("jordan1991", 0) == pytest.approx(0.023)
+    assert conductivity("jordan1991", 917) == pytest.approx(2.29, rel=0.01)
+
+
+def test_the_vapour_carries_more_heat_in_warm_snow_and_thin_air() -> None:
+    def snow(temperature: float, pressure: float) -> float:
+        return conductivity("ecmwf_ifs", 300, T=(temperature, "K"), P=(pressure, "hPa"))
+
+    solid = 2.5e-6 * 300**2 - 1.23e-4 * 300 + 0.024
+    assert snow(263, 1000) == pytest.approx(0.2461, abs=1e-4)
+    assert snow(273, 1000) > snow(263, 1000)
+    assert snow(263, 700) - solid == pytest.approx((snow(263, 1000) - solid) / 0.7)
+    assert snow(230, 1000) == pytest.approx(solid)

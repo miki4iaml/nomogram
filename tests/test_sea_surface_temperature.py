@@ -51,11 +51,11 @@ def reference_salinity(practical: Any) -> Any:
     return Q_(practical * 35.16504 / 35, "g/kg")
 
 
-def expansion(t: np.ndarray, salinity: np.ndarray) -> Any:
-    """Thermal expansion of sea water, as the code has it (lines 340 to 344)."""
-    salt = 2.1e-5 * (t + 3.2) ** 0.79
-    fresh = (2.2 * (t - 1) ** 0.82 - 5) * 1e-5
-    return Q_(fresh + (salt - fresh) * salinity / 35, "1/K")
+def expansion(t: np.ndarray, practical: np.ndarray) -> Any:
+    """Thermal expansion of sea water, lines 340 to 344 of the code."""
+    return F["coare36_thermal_expansion_of_sea_water"].evaluate(
+        t=Q_(t, "degC"), S=reference_salinity(practical)
+    )
 
 
 def code_inputs() -> dict[str, Any]:

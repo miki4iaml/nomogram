@@ -336,6 +336,18 @@ and this project adheres to
   that the leaves hold, the evaporation through the resistances, the
   Penman-Monteith equation, the psychrometric constant and the hourly
   reference evapotranspiration.
+- Family `soil-heat`: the heat flux into the soil, from the change of its
+  temperature, over a month or an hour (FAO-56 Rev. 1) and under
+  vegetation (Choudhury), and the thermal conductivity of a soil, dry, wet
+  or frozen (Johansen 1975).
+- The conduction of heat elsewhere: the thermal conductivity of the snow
+  (Sturm et al. 1997, Yen 1981, Jordan 1991, IFS), the thickness of the ice
+  that grows under snow, and the thermal expansion, the viscosity and the
+  thermal conductivity of sea water (COARE 3.6, IFS, Sharqawy et al. 2010,
+  Castelli et al.).
+- The convection in the sea: the buoyancy it loses with its heat, its
+  Obukhov length and its convective velocity scale; the Bowen ratio of a
+  wet surface.
 - Family `sediment`: the shear stress that moves the grains of a river bed
   (Shields) and the scour of a contracted channel, the bedload (Meyer-Peter and
   Müller, Wong and Parker), the width, depth and velocity of a river from its

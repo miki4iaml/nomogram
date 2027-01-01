@@ -259,3 +259,68 @@ def test_the_kinds_of_the_profiles_are_kept_apart() -> None:
 def test_the_profiles_are_found(word: str) -> None:
     found = [F[f.key].family for f in CATALOG.search(word).formulations]
     assert "ocean-profiles" in found
+
+
+# --- Convection -------------------------------------------------------
+
+
+def buoyancy_flux(longwave: float, shortwave: float) -> float:
+    flux = value(
+        "thermal_buoyancy_flux_of_sea",
+        "W/kg",
+        Q_H=Q_(-20.0, "W/m^2"),
+        Q_E=Q_(-120.0, "W/m^2"),
+        L_net=Q_(longwave, "W/m^2"),
+        S_net=Q_(shortwave, "W/m^2"),
+        f_d=Q_(0.7, ""),
+        alpha_w=Q_(2e-4, "1/K"),
+        rho_w=Q_(1025.0, "kg/m^3"),
+        c_w=Q_(4190.0, "J/(kg*K)"),
+        g=Q_(9.8, "m/s^2"),
+    )
+    return float(flux)
+
+
+def test_the_sea_loses_buoyancy_at_night_and_gains_some_by_day() -> None:
+    # By hand: 9.8 x 2e-4 x 200 / (1025 x 4190).
+    assert buoyancy_flux(-60.0, 0.0) == pytest.approx(9.127e-8, rel=1e-3)
+    assert buoyancy_flux(-60.0, 800.0) < 0
+
+
+def test_the_buoyancy_flux_of_published_simulations() -> None:
+    # Wagner et al., arXiv:2306.13204, table 1: 1000 W/m2 and 4.8e-7 m2/s3.
+    flux = value(
+        "thermal_buoyancy_flux_of_sea",
+        "m^2/s^3",
+        Q_H=Q_(-1000.0, "W/m^2"),
+        Q_E=Q_(0.0, "W/m^2"),
+        L_net=Q_(0.0, "W/m^2"),
+        S_net=Q_(0.0, "W/m^2"),
+        f_d=Q_(0.0, ""),
+        alpha_w=Q_(2e-4, "1/K"),
+        rho_w=Q_(1024.0, "kg/m^3"),
+        c_w=Q_(3991.0, "J/(kg*K)"),
+        g=Q_(9.81, "m/s^2"),
+    )
+    assert flux == pytest.approx(4.8e-7, rel=2e-3)
+
+
+def test_the_convection_in_the_sea() -> None:
+    def obukhov(loss: float) -> float:
+        speed, flux = Q_(0.01, "m/s"), Q_(loss, "W/kg")
+        return float(value("obukhov_length_in_sea", "m", u_sw=speed, B_0=flux))
+
+    assert obukhov(1e-7) == pytest.approx(-25.0)
+    assert obukhov(-1e-7) == pytest.approx(25.0)
+    speed = "convective_velocity_scale_in_sea"
+    depth = Q_(100.0, "m")
+    found = value(speed, "m/s", h=depth, B_0=Q_(1e-7, "W/kg"))
+    assert found == pytest.approx(1e-5 ** (1 / 3))
+    assert np.isnan(value(speed, "m/s", h=depth, B_0=Q_(-1e-7, "W/kg")))
+
+
+def test_the_convective_velocity_of_the_sea_feeds_no_formula_of_the_air() -> None:
+    from nomogram.comparison import feeds
+
+    assert not feeds("ConvectiveVelocityScaleInSea", "ConvectiveVelocityScale")
+    assert not feeds("ConvectiveVelocityScale", "ConvectiveVelocityScaleInSea")

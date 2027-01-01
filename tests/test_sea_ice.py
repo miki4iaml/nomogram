@@ -137,3 +137,51 @@ def test_the_weight_of_the_ice_is_taken_back() -> None:
 def test_the_ice_is_found(word: str) -> None:
     found = {f.family for f in CATALOG.search(word).formulations}
     assert "sea-ice" in found
+
+
+def under_snow(insulance: float) -> float:
+    h = value(
+        "ice_thickness_under_snow",
+        "mm",
+        theta=Q_(100.0, "K*day"),
+        r_sa=Q_(insulance, "m^2*K/W"),
+        k_i=Q_(2.2, "W/(m*K)"),
+        rho_i=Q_(917.0, "kg/m^3"),
+        L_f=Q_(333.6, "kJ/kg"),
+    )
+    return float(h)
+
+
+def test_the_snow_slows_the_growth_of_the_ice() -> None:
+    bare = value(
+        "stefan_ice_thickness",
+        "mm",
+        theta=Q_(100.0, "K*day"),
+        k_i=Q_(2.2, "W/(m*K)"),
+        rho_i=Q_(917.0, "kg/m^3"),
+        L_f=Q_(333.6, "kJ/kg"),
+    )
+    assert under_snow(0.0) == pytest.approx(bare)
+    assert under_snow(0.5) < under_snow(0.05) < bare
+
+
+def test_the_ice_under_snow_grows_at_the_rate_of_the_heat_it_lets_out() -> None:
+    # Zhaka et al. (2022), eq. 20: theta = rho L (H^2 / (2 k) + H h_e).
+    h = under_snow(0.5) / 1000
+    heat = 917.0 * 333.6e3 * (h**2 / (2 * 2.2) + h * 0.5)
+    assert heat / 86400 == pytest.approx(100.0)
+
+
+def test_the_insulance_adds_the_snow_and_the_air() -> None:
+    def insulance(depth: float) -> float:
+        r = value(
+            "insulance_of_snow_and_air",
+            "m^2*K/W",
+            h_s=Q_(depth, "m"),
+            k_s=Q_(0.23, "W/(m*K)"),
+            h_a=Q_(20.0, "W/(m^2*K)"),
+        )
+        return float(r)
+
+    assert insulance(0.0) == pytest.approx(0.05)
+    assert insulance(0.1) == pytest.approx(0.1 / 0.23 + 0.05)

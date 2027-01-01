@@ -198,3 +198,49 @@ def test_the_kinds_are_kept_apart() -> None:
 def test_the_state_of_sea_water_is_found(word: str) -> None:
     found = CATALOG.search(word).formulations
     assert any(F[f.key].family == "sea-water-state" for f in found)
+
+
+# --- Thermal expansion, viscosity, conduction -------------------------
+
+
+def test_the_thermal_expansion() -> None:
+    coare = F["coare36_thermal_expansion_of_sea_water"]
+    salty = coare.evaluate(t=Q_(15.0, "degC"), S=Q_(35.16504, "g/kg"))
+    # Line 340 of the code of COARE 3.6: 2.1e-5 x 18.2^0.79.
+    assert salty.to("1/K").magnitude == pytest.approx(2.1e-5 * 18.2**0.79)
+    cold = coare.evaluate(t=Q_(0.5, "degC"), S=Q_(35.16504, "g/kg"))
+    assert np.isnan(cold.magnitude)
+    model = F["ecmwf_ifs_thermal_expansion_of_sea_water"]
+    assert model.evaluate(T=Q_(288.0, "K")).to("1/K").magnitude == pytest.approx(1.5e-4)
+    assert model.evaluate(T=Q_(272.0, "K")).to("1/K").magnitude == pytest.approx(1e-5)
+
+
+def test_the_expansion_of_coare_is_close_to_that_of_eos80() -> None:
+    def density(t: float) -> float:
+        rho = F["eos80_density_at_atmospheric_pressure"].evaluate(
+            S=Q_(35.16504, "g/kg"), t=Q_(t, "degC")
+        )
+        return float(rho.to("kg/m^3").magnitude)
+
+    for t in (5.0, 15.0, 25.0):
+        slope = -(density(t + 0.1) - density(t - 0.1)) / 0.2 / density(t)
+        coare = F["coare36_thermal_expansion_of_sea_water"].evaluate(
+            t=Q_(t, "degC"), S=Q_(35.16504, "g/kg")
+        )
+        assert coare.to("1/K").magnitude == pytest.approx(slope, rel=0.06)
+
+
+def test_the_viscosity_and_the_conductivity() -> None:
+    mu = F["sharqawy2010_dynamic_viscosity_of_sea_water"].evaluate(
+        t=Q_(15.0, "degC"), S=Q_(0.035165, "kg/kg")
+    )
+    # ITTC (2011): 1.1892e-6 m2/s at 15 degC and 35.16 g/kg, for 1026 kg/m3.
+    kinematic = mu.to("Pa*s").magnitude / 1026.02
+    assert kinematic == pytest.approx(1.189e-6, rel=0.002)
+    model = F["ecmwf_ifs_kinematic_viscosity_of_sea_water"]
+    found = model.evaluate(T=Q_(288.15, "K")).to("m^2/s").magnitude
+    assert found == pytest.approx(1.137e-6, abs=1e-9)
+    k = F["castelli1974_thermal_conductivity_of_sea_water"].evaluate(
+        t=Q_(15.0, "degC"), p=Q_(0.1, "MPa")
+    )
+    assert k.to("W/(m*K)").magnitude == pytest.approx(0.5793, abs=1e-4)

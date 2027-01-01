@@ -241,7 +241,7 @@ description = "Largest mass of water per time and per area that the soil can tak
 label = "Thickness of a Soil Layer"
 specialization_of = "Length"
 bounds = { low = 0, high = inf, unit = "M", criterion = "A length." }
-description = "Thickness of a layer of the soil in a model."
+description = "Thickness of a layer of the soil, in a model or in a balance of its water or of its heat."
 
 [kinds.SubgridOrographyStandardDeviation]
 label = "Standard Deviation of the Orography within a Grid Box"
@@ -655,7 +655,7 @@ assumptions = [
 [[formulations.horton_infiltration_capacity.citations]]
 reference = "tarboton2003"
 equation = "50"
-note = "Page 5:14. It follows from the equation of Richards with a conductivity and a diffusivity that do not depend on the water content."
+note = "Page 5:14. It follows from the equation of Richards with a conductivity and a diffusivity that do not depend on the water content, under specific initial and boundary conditions."
 notation = { f = 'f_c', f_c = 'f_1' }
 
 [formulations.horton_cumulative_infiltration]

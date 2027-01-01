@@ -1,0 +1,319 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Heat in the soil: what enters it through its surface, and how well it
+# conducts, dry, wet or frozen.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "soil-heat"
+label = "Heat in the soil: flux at the surface and thermal conductivity"
+format = 2
+requires = ["surface-resistance"]
+keywords = ["ground heat flux", "heat conduction", "land surface model", "permafrost", "energy balance"]
+
+# --- References -------------------------------------------------------
+
+[references.farouki1981]
+authors = "Farouki, O. T."
+year = 1981
+title = "Thermal properties of soils"
+container = "CRREL Monograph 81-1, U.S. Army Cold Regions Research and Engineering Laboratory, Hanover"
+status = "verified"
+note = "Pages 112 to 114 read on the page images, with table 24 (the equations) and figure 160 (worked examples): the method of Johansen (1975), not read, for mineral soils. Approved for public release."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.SoilThermalConductivity]
+label = "Thermal Conductivity of a Soil"
+specialization_of = "ThermalConductivity"
+bounds = { low = 0, high = inf, unit = "W-PER-M-K", criterion = "Heat flows from hot to cold." }
+description = "Thermal conductivity of a soil as a whole: grains, water, ice and air together."
+cf_standard_names = [{ name = "soil_thermal_conductivity", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.DrySoilThermalConductivity]
+label = "Thermal Conductivity of a Dry Soil"
+specialization_of = "SoilThermalConductivity"
+bounds = { low = 0, high = inf, unit = "W-PER-M-K", criterion = "Heat flows from hot to cold." }
+description = "Thermal conductivity of a soil whose pores hold air only."
+
+[kinds.SaturatedSoilThermalConductivity]
+label = "Thermal Conductivity of a Saturated Soil"
+specialization_of = "SoilThermalConductivity"
+bounds = { low = 0, high = inf, unit = "W-PER-M-K", criterion = "Heat flows from hot to cold." }
+description = "Thermal conductivity of a soil whose pores are full of water, of ice or of both."
+
+[kinds.SoilSolidsThermalConductivity]
+label = "Thermal Conductivity of the Grains of a Soil"
+specialization_of = "ThermalConductivity"
+bounds = { low = 0, high = inf, unit = "W-PER-M-K", criterion = "Heat flows from hot to cold." }
+description = "Thermal conductivity of the solid part of a soil, without its pores. Quartz conducts several times better than the other minerals: Johansen (1975) takes 7.7^q 2.0^(1-q) W/(m K) for a part q of quartz, with 3.0 for 2.0 in a coarse soil of less than 20 % of quartz (Farouki 1981, p. 113)."
+
+[kinds.KerstenNumber]
+label = "Kersten Number"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The soil conducts at least as when dry, and at most as when saturated." }
+description = "Place of the thermal conductivity of a soil between that of the same soil dry, 0, and saturated, 1. For a frozen soil, Johansen (1975) takes the degree of saturation itself (Farouki 1981, table 24)."
+
+[kinds.SoilDryDensity]
+label = "Dry Density of a Soil"
+specialization_of = "Density"
+bounds = { low = 0, high = inf, unit = "KiloGM-PER-M3", criterion = "A mass over a volume." }
+description = "Mass of the grains of a soil over the volume of the soil, pores included; also called its dry bulk density. Not the density of the grains, near 2700 kg/m3."
+
+[kinds.SoilPorosity]
+label = "Porosity of a Soil"
+specialization_of = "VolumeFraction"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The pores are a part of the volume." }
+description = "Volume of all the pores of a soil over the volume of the soil."
+
+[kinds.UnfrozenSoilWaterContent]
+label = "Volumetric Content of Unfrozen Water of a Soil"
+specialization_of = "VolumeFraction"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The water is a part of the volume of the soil." }
+description = "Volume of the water that remains liquid over the volume of the soil; some does, in fine soils above all, well below 0 degC."
+
+# --- Flux at the surface ----------------------------------------------
+
+[formulations.soil_heat_flux_from_temperature_change]
+label = "Heat flux into the soil from the change of its temperature"
+expression = "c_s * (T_i - T_p) / dt * dz"
+fixed_units = false
+note = "The heat stored by a layer that warms as a whole. The source takes the temperature of the air, which that of the soil follows, and a depth of 0.10 m to 0.20 m over one or a few days, 2 m or more over a month. Under grass, over a day or ten, it takes the flux as zero (equation 3.45)."
+output = { identifier = "G", kind = "DownwardSoilHeatFlux", unit = "MegaJ-PER-M2-DAY", description = "Heat flux into the soil" }
+inputs = [
+  { identifier = "c_s", kind = "VolumetricHeatCapacity", unit = "J-PER-M3-K", description = "Heat capacity of the soil, per volume" },
+  { identifier = "T_i", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the end of the interval" },
+  { identifier = "T_p", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the start of the interval" },
+  { identifier = "dt", kind = "Time", unit = "DAY", description = "Length of the interval" },
+  { identifier = "dz", kind = "SoilLayerThickness", unit = "M", description = "Effective depth of the soil that warms or cools" },
+]
+keywords = ["G", "heat storage", "FAO-56"]
+
+[[formulations.soil_heat_flux_from_temperature_change.domains]]
+bounds = { dt = [0, inf] }
+criterion = "The formula divides by the length of the interval."
+excluded = { dt = "low" }
+
+[[formulations.soil_heat_flux_from_temperature_change.citations]]
+reference = "pereira2025"
+equation = "3.44"
+note = "Page 92."
+notation = { T_i = 'T_i', T_p = 'T_{i-1}', dt = '\Delta t', dz = '\Delta z' }
+assumptions = [
+  { text = "The temperature of the soil follows that of the air." },
+]
+
+[[formulations.soil_heat_flux_from_temperature_change.citations.domains]]
+bounds = { dt = [1, inf] }
+criterion = "The interval should exceed one day, as the soil lags behind the air (p. 92)."
+
+[formulations.fao56_monthly_soil_heat_flux]
+label = "Monthly heat flux into the soil, from the months before and after (FAO-56)"
+expression = "a * (T_n - T_p)"
+fixed_units = true
+note = "Equation 3.46 prints 0.7; example 3.12 of the same source uses 0.07, as equation 43 of the edition of 1998 and as the heat capacity of 2.1 MJ/(m3 K) gives over 2 m and two months."
+output = { identifier = "G", kind = "DownwardSoilHeatFlux", unit = "MegaJ-PER-M2-DAY", description = "Heat flux into the soil, over the month" }
+inputs = [
+  { identifier = "T_n", kind = "MonthlyMeanTemperature", unit = "DEG_C", description = "Mean air temperature of the next month", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "T_p", kind = "MonthlyMeanTemperature", unit = "DEG_C", description = "Mean air temperature of the previous month", scale = "its90", scale_basis = "inferred-from-date" },
+]
+coefficients = { a = 0.07 }
+keywords = ["G", "FAO-56"]
+
+[[formulations.fao56_monthly_soil_heat_flux.citations]]
+reference = "pereira2025"
+equation = "3.46"
+note = "Page 92; example 3.12, p. 93: 14.1 degC in March and 18.8 degC in May give 0.33 MJ/(m2 d) in April."
+notation = { T_n = 'T_{\mathrm{month},i+1}', T_p = 'T_{\mathrm{month},i-1}', G = 'G_{\mathrm{month},i}' }
+assumptions = [
+  { text = "The heat capacity of the soil is 2.1 MJ/(m3 K)." },
+]
+
+[formulations.fao56_monthly_soil_heat_flux_without_next_month]
+label = "Monthly heat flux into the soil, from the month before (FAO-56)"
+expression = "a * (T_m - T_p)"
+fixed_units = true
+note = "For a month whose next one is not known yet."
+output = { identifier = "G", kind = "DownwardSoilHeatFlux", unit = "MegaJ-PER-M2-DAY", description = "Heat flux into the soil, over the month" }
+inputs = [
+  { identifier = "T_m", kind = "MonthlyMeanTemperature", unit = "DEG_C", description = "Mean air temperature of the month", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "T_p", kind = "MonthlyMeanTemperature", unit = "DEG_C", description = "Mean air temperature of the previous month", scale = "its90", scale_basis = "inferred-from-date" },
+]
+coefficients = { a = 0.14 }
+keywords = ["G", "FAO-56"]
+
+[[formulations.fao56_monthly_soil_heat_flux_without_next_month.citations]]
+reference = "pereira2025"
+equation = "3.47"
+note = "Page 93."
+notation = { T_m = 'T_{\mathrm{month},i}', T_p = 'T_{\mathrm{month},i-1}', G = 'G_{\mathrm{month},i}' }
+assumptions = [
+  { text = "The heat capacity of the soil is 2.1 MJ/(m3 K) (p. 92)." },
+]
+
+[formulations.fao56_hourly_soil_heat_flux]
+label = "Hourly heat flux into the soil under grass (FAO-56)"
+expression = "piecewise((a_d * R_n, R_n >= 0), (a_n * R_n, R_n < 0))"
+fixed_units = false
+note = "The sign of the net radiation is taken to tell the day from the night. At night the flux is negative: the soil cools."
+output = { identifier = "G", kind = "DownwardSoilHeatFlux", unit = "W-PER-M2", description = "Heat flux into the soil, over the hour" }
+inputs = [
+  { identifier = "R_n", kind = "NetDownwardRadiativeFlux", unit = "W-PER-M2", description = "Net radiation at the surface of the grass, over the hour" },
+]
+coefficients = { a_d = 0.1, a_n = 0.5 }
+keywords = ["G", "night", "FAO-56"]
+
+[[formulations.fao56_hourly_soil_heat_flux.citations]]
+reference = "pereira2025"
+equation = "3.48, 3.49"
+note = "Page 93; also page 57."
+notation = { G = 'G_\mathrm{hr}' }
+assumptions = [
+  { text = "The ground is covered by dense grass." },
+]
+
+[formulations.choudhury_soil_heat_flux]
+label = "Heat flux into the soil under vegetation, by day (Choudhury)"
+expression = "a * exp(-b * LAI) * R_n"
+fixed_units = false
+note = "With a leaf area index of 2.8, usual for clipped grass, it gives the 0.1 of the hourly formula of FAO-56. Not for 24-hour data; the spacing of the plants, the angle of the sun and the colour, moisture and texture of the soil are left out (p. 58)."
+output = { identifier = "G", kind = "DownwardSoilHeatFlux", unit = "W-PER-M2", description = "Heat flux into the soil" }
+inputs = [
+  { identifier = "LAI", kind = "LeafAreaIndex", unit = "UNITLESS", description = "Leaf area index" },
+  { identifier = "R_n", kind = "NetDownwardRadiativeFlux", unit = "W-PER-M2", description = "Net radiation at the surface" },
+]
+coefficients = { a = 0.4, b = 0.5 }
+keywords = ["G", "canopy", "remote sensing"]
+
+[[formulations.choudhury_soil_heat_flux.citations]]
+reference = "pereira2025"
+equation = "2.19"
+note = "Pages 57 and 58."
+notation = { LAI = '\mathrm{LAI}' }
+
+[[formulations.choudhury_soil_heat_flux.citations.domains]]
+bounds = { R_n = [0, inf] }
+criterion = "Under daylight conditions (p. 57)."
+
+# --- Thermal conductivity ---------------------------------------------
+
+[formulations.johansen1975_soil_thermal_conductivity]
+label = "Thermal conductivity of a soil between dry and saturated (Johansen 1975)"
+expression = "(k_sat - k_dry) * K_e + k_dry"
+fixed_units = false
+note = "An interpolation between the same soil dry and saturated, at the same dry density, for a mineral soil. For a frozen soil, the Kersten number is the degree of saturation (table 24). It leaves out the heat that moving water carries, which may count at an intermediate wetness."
+output = { identifier = "k", kind = "SoilThermalConductivity", unit = "W-PER-M-K", description = "Thermal conductivity of the soil" }
+inputs = [
+  { identifier = "k_sat", kind = "SaturatedSoilThermalConductivity", unit = "W-PER-M-K", description = "Thermal conductivity of the saturated soil" },
+  { identifier = "k_dry", kind = "DrySoilThermalConductivity", unit = "W-PER-M-K", description = "Thermal conductivity of the dry soil" },
+  { identifier = "K_e", kind = "KerstenNumber", unit = "UNITLESS", description = "Kersten number" },
+]
+keywords = ["Kersten", "Johansen", "soil moisture"]
+
+[[formulations.johansen1975_soil_thermal_conductivity.citations]]
+reference = "farouki1981"
+note = "Pages 112 and 113."
+notation = { k_sat = 'k_\mathrm{sat}', k_dry = 'k_\mathrm{dry}' }
+assumptions = [
+  { text = "The heat that the movement of the water carries is left out (p. 113)." },
+]
+
+[[formulations.johansen1975_soil_thermal_conductivity.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.71"
+note = "Page 181, with a dry conductivity of 0.190 W/(m K) for all soils."
+notation = { k = '\lambda', k_sat = '\lambda_\mathrm{sat}', k_dry = '\lambda_\mathrm{dry}' }
+
+[formulations.johansen1975_kersten_number_fine_soil]
+label = "Kersten number of a fine unfrozen soil (Johansen 1975)"
+expression = "log10(S_r) + 1"
+fixed_units = false
+note = "Fine: more than 5 % of the grains under 2 um (p. 114)."
+output = { identifier = "K_e", kind = "KerstenNumber", unit = "UNITLESS", description = "Kersten number" }
+inputs = [
+  { identifier = "S_r", kind = "DegreeOfSaturation", unit = "UNITLESS", description = "Degree of saturation" },
+]
+keywords = ["Kersten", "Johansen", "clay", "silt"]
+
+[[formulations.johansen1975_kersten_number_fine_soil.domains]]
+bounds = { S_r = [0.1, 1] }
+criterion = "Below 0.1 the number would be negative."
+
+[[formulations.johansen1975_kersten_number_fine_soil.citations]]
+reference = "farouki1981"
+note = "Page 113, for a degree of saturation above 0.1."
+notation = { S_r = 'S_r' }
+
+[[formulations.johansen1975_kersten_number_fine_soil.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.73"
+note = "Page 182, the degree of saturation being the water content over that of the saturated soil. The model keeps the number at 0 below 0.1, and uses this formula for all soils."
+notation = { S_r = '\left(\theta / \theta_\mathrm{sat}\right)' }
+
+[formulations.johansen1975_kersten_number_coarse_soil]
+label = "Kersten number of a coarse unfrozen soil (Johansen 1975)"
+expression = "a * log10(S_r) + 1"
+fixed_units = false
+output = { identifier = "K_e", kind = "KerstenNumber", unit = "UNITLESS", description = "Kersten number" }
+inputs = [
+  { identifier = "S_r", kind = "DegreeOfSaturation", unit = "UNITLESS", description = "Degree of saturation" },
+]
+coefficients = { a = 0.7 }
+keywords = ["Kersten", "Johansen", "sand", "gravel"]
+
+[[formulations.johansen1975_kersten_number_coarse_soil.citations]]
+reference = "farouki1981"
+note = "Page 113."
+notation = { S_r = 'S_r' }
+
+[[formulations.johansen1975_kersten_number_coarse_soil.citations.domains]]
+bounds = { S_r = [0.05, 1] }
+criterion = "For a degree of saturation above 0.05 (p. 113)."
+
+[formulations.johansen1975_dry_soil_thermal_conductivity]
+label = "Thermal conductivity of a dry natural soil (Johansen 1975)"
+expression = "(a * rho_d + b) / (rho_s - c * rho_d)"
+fixed_units = true
+note = "Within 20 %. Not for crushed rock, which conducts better at the same porosity. Table 24 of the source prints 0.137 for the 0.135 of the text."
+output = { identifier = "k_dry", kind = "DrySoilThermalConductivity", unit = "W-PER-M-K", description = "Thermal conductivity of the dry soil" }
+inputs = [
+  { identifier = "rho_d", kind = "SoilDryDensity", unit = "KiloGM-PER-M3", description = "Dry density of the soil" },
+]
+coefficients = { a = 0.135, b = 64.7, c = 0.947, rho_s = { value = 2700, unit = "KiloGM-PER-M3", unit_basis = "added", note = "The density of the grains" } }
+keywords = ["Johansen", "bulk density"]
+
+[[formulations.johansen1975_dry_soil_thermal_conductivity.domains]]
+bounds = { rho_d = [0, 2700] }
+criterion = "A soil is lighter than its grains, 2700 kg/m3 here."
+
+[[formulations.johansen1975_dry_soil_thermal_conductivity.citations]]
+reference = "farouki1981"
+note = "Page 112."
+accuracy = "+/-20 %"
+notation = { k_dry = 'k_\mathrm{dry}', rho_d = '\gamma_d', rho_s = '2700' }
+
+[formulations.johansen1975_saturated_soil_thermal_conductivity]
+label = "Thermal conductivity of a saturated soil, frozen or not (Johansen 1975)"
+expression = "k_s ** (1 - n) * k_i ** (n - w_u) * k_w ** w_u"
+fixed_units = true
+note = "The geometric mean of the grains, the ice and the water, weighted by their volumes. Without ice, the unfrozen water content is the porosity. The source takes 2.2 W/(m K) for the ice and 0.57 W/(m K) for the water, and prints 0.269 for their ratio, which is 0.259. The IFS (CY50R1, Part IV, equation 8.72) has a variant without ice, which puts the actual water content, and not the porosity, in the exponent of the water: another formula wherever the soil is not saturated."
+output = { identifier = "k_sat", kind = "SaturatedSoilThermalConductivity", unit = "W-PER-M-K", description = "Thermal conductivity of the saturated soil" }
+inputs = [
+  { identifier = "k_s", kind = "SoilSolidsThermalConductivity", unit = "W-PER-M-K", description = "Thermal conductivity of the grains" },
+  { identifier = "k_i", kind = "ThermalConductivity", unit = "W-PER-M-K", description = "Thermal conductivity of the ice" },
+  { identifier = "k_w", kind = "ThermalConductivity", unit = "W-PER-M-K", description = "Thermal conductivity of the water" },
+  { identifier = "n", kind = "SoilPorosity", unit = "UNITLESS", description = "Porosity" },
+  { identifier = "w_u", kind = "UnfrozenSoilWaterContent", unit = "UNITLESS", description = "Volume of unfrozen water over that of the soil" },
+]
+keywords = ["Johansen", "geometric mean", "frozen soil", "permafrost"]
+
+[[formulations.johansen1975_saturated_soil_thermal_conductivity.domains]]
+at_most = { w_u = "n" }
+criterion = "The unfrozen water is in the pores."
+
+[[formulations.johansen1975_saturated_soil_thermal_conductivity.citations]]
+reference = "farouki1981"
+note = "Pages 112 and 113."
+notation = { k_sat = 'k_\mathrm{sat}' }

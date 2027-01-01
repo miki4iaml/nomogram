@@ -114,7 +114,7 @@ container = "Desalination and Water Treatment 16, 354-380"
 doi = "10.5004/dwt.2010.1079"
 url = "https://web.mit.edu/lienhard/www/papers/journal/Thermophysical_properties_of_seawater-DWT-16-354-2010.pdf"
 status = "verified"
-note = "Read in the MIT copy with its corrections: section 7 (p. 366) and Table 7 (p. 368), eqs. 29 (Raoult's law, offered 'as a first approximation', no validity or accuracy), 30 (Robinson), 32 (Weiss and Price, labels T48 and S_P) and 33 (Millero and Leung, labels t68 and S_P). The salinity S of eq. 29 has no stated scale."
+note = "Read in the MIT copy with its corrections: p. 355, the scales, t on ITS-90 and S on the reference-composition scale unless a subscript says otherwise; tables 4 and 5 (pp. 362 and 364), on the page images, eqs. 15, 22 and 23; section 7 (p. 366) and Table 7 (p. 368), eqs. 29 (Raoult's law, offered 'as a first approximation', no validity or accuracy), 30 (Robinson), 32 (Weiss and Price, labels T48 and S_P) and 33 (Millero and Leung, labels t68 and S_P)."
 
 [references.ittc2011]
 authors = "ITTC"

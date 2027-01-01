@@ -408,3 +408,22 @@ def test_water_held_by_the_leaves() -> None:
     assert both == pytest.approx(0.2 * (0.2 + 1.5 + 1.0))
     leaves = value("isba_interception_capacity", "mm", veg=one(0.5), LAI=one(3))
     assert leaves == pytest.approx(0.3)
+
+
+def test_the_bowen_ratio_is_that_of_the_two_fluxes() -> None:
+    def ratio(surface: float, vapour: float) -> float:
+        return value(
+            "bowen_ratio_of_wet_surface",
+            "",
+            gamma=(0.067, "kPa/K"),
+            T_s=(surface, "degC"),
+            T_a=(20.0, "degC"),
+            e_s=(3.168, "kPa"),
+            e_a=(vapour, "kPa"),
+        )
+
+    # By hand: 0.067 x 5 / 1.768.
+    assert ratio(25.0, 1.4) == pytest.approx(0.1895, abs=1e-4)
+    assert ratio(20.0, 1.4) == 0
+    # A surface colder than the air takes heat from it while it evaporates.
+    assert ratio(15.0, 1.4) < 0

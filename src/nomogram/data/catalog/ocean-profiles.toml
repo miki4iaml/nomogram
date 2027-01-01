@@ -47,7 +47,7 @@ title = "The KPP boundary layer scheme for the ocean: Revisiting its formulation
 container = "Journal of Advances in Modeling Earth Systems, 10, 2647-2685"
 doi = "10.1029/2018MS001336"
 status = "verified"
-note = "Read in the preprint arXiv:1710.02558: p. 45, on the page image."
+note = "Read in the preprint arXiv:1710.02558: pp. 10 and 45, on the page images."
 
 [references.gregg2018]
 authors = "Gregg, M. C.; D'Asaro, E. A.; Riley, J. J.; Kunze, E."
@@ -139,6 +139,17 @@ description = "Depth over which the difference from the deep temperature falls b
 label = "Upwelling Velocity"
 specialization_of = "Velocity"
 description = "Mean vertical velocity of the water, positive upward."
+
+[kinds.ConvectiveVelocityScaleInSea]
+label = "Convective Velocity Scale in the Sea"
+specialization_of = "Speed"
+description = "Velocity scale of the large eddies that the loss of buoyancy at the surface stirs in the sea: the cube root of this loss times the depth of the boundary layer. Centimetres per second; that of the air (ConvectiveVelocityScale) is about a hundred times larger."
+
+[kinds.SeaLayerAbsorbedShortwaveFraction]
+label = "Part of the Sunlight Absorbed in a Surface Layer of the Sea"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the flux." }
+description = "Part of the net shortwave flux at the surface of the sea that the water absorbs down to a depth, to be stated; the rest goes deeper."
 
 [kinds.SurfaceBuoyancyFluxOfSea]
 label = "Buoyancy Flux at the Surface of the Sea"
@@ -343,6 +354,78 @@ reference = "stewart2008"
 note = "Section 8.4. Page 124, under equation 8.23, as H = A_z / W. Munk (1966), not read, found 1.2 cm/day and 1.3e-4 m2/s in the Pacific."
 notation = { K = 'A_z' }
 assumptions = [{ text = "A steady thermocline: the heat the turbulence mixes downward balances the cold water that rises, with a uniform diffusivity and a uniform upwelling." }]
+
+# --- Convection -------------------------------------------------------
+
+[formulations.thermal_buoyancy_flux_of_sea]
+label = "Buoyancy the sea loses with its heat"
+expression = "-g * alpha_w / (rho_w * c_w) * (Q_H + Q_E + L_net + f_d * S_net)"
+fixed_units = false
+note = "The four fluxes are positive downward. The source counts the buoyancy the sea gains, of the opposite sign. The part of the shortwave flux that the layer absorbs is 1 minus the part that reaches its base, which the family ocean-optics gives. The salt that the evaporation leaves, and the rain, are not counted."
+output = { identifier = "B_0", kind = "SurfaceBuoyancyFluxOfSea", unit = "W-PER-KiloGM", description = "Buoyancy flux at the surface, positive for a loss" }
+inputs = [
+  { identifier = "Q_H", kind = "SurfaceDownwardSensibleHeatFlux", unit = "W-PER-M2", description = "Downward sensible heat flux at the surface" },
+  { identifier = "Q_E", kind = "SurfaceDownwardLatentHeatFlux", unit = "W-PER-M2", description = "Downward latent heat flux at the surface" },
+  { identifier = "L_net", kind = "NetDownwardLongwaveFlux", unit = "W-PER-M2", description = "Net downward longwave flux" },
+  { identifier = "S_net", kind = "NetDownwardShortwaveFlux", unit = "W-PER-M2", description = "Net downward shortwave flux" },
+  { identifier = "f_d", kind = "SeaLayerAbsorbedShortwaveFraction", unit = "UNITLESS", description = "Part of the net shortwave flux absorbed in the layer" },
+  { identifier = "alpha_w", kind = "CubicExpansionCoefficient", unit = "PER-K", description = "Thermal expansion coefficient of the sea water" },
+  { identifier = "rho_w", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the sea water" },
+  { identifier = "c_w", kind = "SpecificHeatCapacityAtConstantPressure", unit = "J-PER-KiloGM-K", description = "Specific heat capacity of the sea water" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["convection", "surface cooling", "mixed layer"]
+
+[[formulations.thermal_buoyancy_flux_of_sea.domains]]
+bounds = { rho_w = [0, inf], c_w = [0, inf] }
+criterion = "The formula divides by both."
+excluded = { rho_w = "low", c_w = "low" }
+
+[[formulations.thermal_buoyancy_flux_of_sea.citations]]
+reference = "kang2024"
+equation = "A13"
+note = "Page 8564; Q = H + E + LW, p. 8563."
+notation = { B_0 = '\left(-F_\mathrm{d}\right)', Q_H = 'H', Q_E = 'E', L_net = '\mathrm{LW}', S_net = '\mathrm{SW}', f_d = 'f_\mathrm{d}', alpha_w = '\alpha_\mathrm{w}', rho_w = '\rho_\mathrm{w}', c_w = 'c_\mathrm{w}' }
+
+[formulations.obukhov_length_in_sea]
+label = "Obukhov length in the sea"
+expression = "-u_sw**3 / (k * B_0)"
+fixed_units = false
+note = "Positive where the sea gains buoyancy, as under the sun; negative where it loses some. The source divides by the buoyancy gained, of the opposite sign."
+output = { identifier = "L", kind = "ObukhovLength", unit = "M", description = "Obukhov length" }
+inputs = [
+  { identifier = "u_sw", kind = "FrictionVelocityInWater", unit = "M-PER-SEC", description = "Friction velocity in the water" },
+  { identifier = "B_0", kind = "SurfaceBuoyancyFluxOfSea", unit = "W-PER-KiloGM", description = "Buoyancy flux at the surface, positive for a loss" },
+]
+coefficients = { k = 0.4 }
+keywords = ["Monin-Obukhov", "stability", "warm layer", "mixed layer"]
+
+[[formulations.obukhov_length_in_sea.citations]]
+reference = "kang2024"
+equation = "A12"
+note = "Page 8564, with the von Karman constant of table A1."
+notation = { u_sw = 'u_{*\mathrm{w}}', B_0 = '\left(-F_\mathrm{d}\right)' }
+
+[formulations.convective_velocity_scale_in_sea]
+label = "Convective velocity scale of the surface boundary layer of the sea"
+expression = "(h * B_0) ** (1 / 3)"
+fixed_units = false
+output = { identifier = "w_s", kind = "ConvectiveVelocityScaleInSea", unit = "M-PER-SEC", description = "Convective velocity scale" }
+inputs = [
+  { identifier = "h", kind = "SeaSurfaceBoundaryLayerDepth", unit = "M", description = "Depth of the surface boundary layer" },
+  { identifier = "B_0", kind = "SurfaceBuoyancyFluxOfSea", unit = "W-PER-KiloGM", description = "Buoyancy flux at the surface, positive for a loss" },
+]
+keywords = ["Deardorff velocity", "convection", "KPP", "w*"]
+
+[[formulations.convective_velocity_scale_in_sea.domains]]
+bounds = { B_0 = [0, inf] }
+criterion = "Convection needs a surface that loses buoyancy."
+
+[[formulations.convective_velocity_scale_in_sea.citations]]
+reference = "vanroekel2018"
+equation = "12"
+note = "Page 10 of the preprint, which writes the flux with the opposite sign."
+notation = { w_s = 'w_*', B_0 = "\\left(-\\overline{w'b'}_\\mathrm{sfc}\\right)" }
 
 # --- Mixing and dissipation --------------------------------------------
 
