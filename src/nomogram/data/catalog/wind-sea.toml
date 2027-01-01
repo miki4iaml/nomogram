@@ -16,7 +16,7 @@ keywords = ["oceanography", "waves", "wind sea", "sea state"]
 # --- References -------------------------------------------------------
 
 [references.hasselmann1973]
-authors = "Hasselmann, K. and others"
+authors = "Hasselmann, K.; Barnett, T. P.; Bouws, E.; Carlson, H.; Cartwright, D. E.; Enke, K.; Ewing, J. A.; Gienapp, H.; Hasselmann, D. E.; Kruseman, P.; Meerburg, A.; Müller, P.; Olbers, D. J.; Richter, K.; Sell, W.; Walden, H."
 year = 1973
 title = "Measurements of wind-wave growth and swell decay during the Joint North Sea Wave Project (JONSWAP)"
 container = "Ergänzungsheft zur Deutschen Hydrographischen Zeitschrift, Reihe A (8), Nr. 12"
