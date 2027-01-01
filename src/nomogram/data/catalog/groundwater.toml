@@ -145,6 +145,24 @@ specialization_of = "Diameter"
 bounds = { low = 0, high = inf, unit = "M", criterion = "A diameter." }
 description = "Diameter of the uniform spheres that would conduct the water as the ground does. Neither the median diameter nor that than which 10 % of the mass is finer."
 
+[general_equations.radial_groundwater_flow]
+label = "Radial flow of groundwater to a well"
+equation = "partial_derivative(h, r) / r + partial_derivative(partial_derivative(h, r), r) == S / T * partial_derivative(h, t)"
+variables = [
+  { identifier = "h", kind = "Altitude", description = "Hydraulic head" },
+  { identifier = "r", kind = "DistanceFromWell", description = "Distance from the well" },
+  { identifier = "S", kind = "StorageCoefficient", description = "Storage coefficient of the aquifer" },
+  { identifier = "T", kind = "Transmissivity", description = "Transmissivity of the aquifer" },
+  { identifier = "t", kind = "Time", description = "Time" },
+]
+note = "A diffusion, with T/S as diffusivity: the law of Darcy put into the balance of the water of a ring of a confined aquifer, uniform and alike in every direction. The drawdown follows the same equation, the head at rest being level."
+keywords = ["diffusion equation", "nonsteady flow", "transient flow", "Theis", "aquifer", "pumping test"]
+
+[[general_equations.radial_groundwater_flow.citations]]
+reference = "lohman1972"
+equation = "40"
+note = "p. 14; equation 41 is its steady case."
+
 # --- Named assumptions ------------------------------------------------
 
 [assumptions.fully_penetrating_well]
@@ -175,6 +193,7 @@ inputs = [
   { identifier = "i", kind = "HydraulicGradient", unit = "UNITLESS", description = "Hydraulic gradient" },
 ]
 keywords = ["Darcy's law", "Darcy", "seepage", "porous medium", "hydraulic gradient"]
+special_case_of = [{ equation = "darcy", exact = true, conditions = "the same gradient over the whole area across the flow" }]
 
 [[formulations.darcy1856_groundwater_discharge.citations]]
 reference = "heath1983"
@@ -277,6 +296,7 @@ inputs = [
   { identifier = "h_2", kind = "WaterTableHeight", unit = "M", description = "Height of the water table at r_2 above the base" },
 ]
 keywords = ["Thiem", "Dupuit", "pumping test", "aquifer test", "steady state"]
+special_case_of = [{ equation = "darcy", exact = true, conditions = "a steady radial flow to a well, the same discharge through every cylinder around it, the head the same along a vertical (Dupuit), a horizontal base", reference = "lohman1972" }]
 
 [[formulations.thiem1906_unconfined_hydraulic_conductivity.citations]]
 reference = "lohman1972"
@@ -304,6 +324,7 @@ inputs = [
   { identifier = "s_2", kind = "Drawdown", unit = "M", description = "Drawdown at r_2" },
 ]
 keywords = ["Thiem", "Dupuit", "pumping test", "aquifer test", "steady state"]
+special_case_of = [{ equation = "radial_groundwater_flow", exact = true, conditions = "a steady flow, a constant rate of pumping drawn through every cylinder around the well" }]
 
 [[formulations.thiem1906_confined_transmissivity.citations]]
 reference = "lohman1972"
@@ -326,6 +347,7 @@ inputs = [
   { identifier = "b", kind = "AquiferThickness", unit = "M", description = "Saturated thickness before the pumping" },
 ]
 keywords = ["Jacob correction", "water table aquifer", "pumping test"]
+special_case_of = [{ equation = "darcy", exact = true, conditions = "a steady radial flow, the head the same along a vertical (Dupuit): the corrected drawdown is that of a confined aquifer of thickness b with the same discharge" }]
 
 [[formulations.jacob1963_corrected_drawdown.domains]]
 at_least = { b = "s" }
@@ -346,6 +368,7 @@ inputs = [
   { identifier = "u", kind = "WellFunctionArgument", unit = "UNITLESS", description = "Argument" },
 ]
 keywords = ["Theis", "exponential integral", "E1", "Ramanujan"]
+special_case_of = [{ equation = "radial_groundwater_flow", exact = false, conditions = "a constant rate of pumping from a well of infinitesimal diameter, an aquifer without limits, its head level before; the function gives the drawdown over Q / (4 pi T), and approximates an exponential integral within 0.06 %" }]
 
 [[formulations.kumbhakar2024_well_function.domains]]
 bounds = { u = [0, inf] }
@@ -378,6 +401,7 @@ inputs = [
   { identifier = "t", kind = "PumpingDuration", unit = "SEC", description = "Time since the start of the pumping" },
 ]
 keywords = ["Theis", "well function", "pumping test", "aquifer test", "transient flow", "cone of depression", "borehole"]
+special_case_of = [{ equation = "radial_groundwater_flow", exact = false, conditions = "a constant rate of pumping from a well of infinitesimal diameter, an aquifer without limits, its head level before; the exponential integral of the solution is approximated, within 0.06 %", reference = "lohman1972" }]
 
 [[formulations.theis1935_drawdown.citations]]
 reference = "lohman1972"
@@ -406,6 +430,7 @@ inputs = [
   { identifier = "t", kind = "PumpingDuration", unit = "SEC", description = "Time since the start of the pumping" },
 ]
 keywords = ["Cooper-Jacob", "Jacob", "straight-line method", "pumping test", "aquifer test", "cone of depression"]
+special_case_of = [{ equation = "radial_groundwater_flow", exact = false, conditions = "a constant rate of pumping from a well of infinitesimal diameter, an aquifer without limits, its head level before; the solution is cut after the first two terms of its series, for a long time or near the well", reference = "lohman1972" }]
 
 [[formulations.cooper_jacob1946_drawdown.citations]]
 reference = "lohman1972"

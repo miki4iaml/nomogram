@@ -236,7 +236,15 @@ container = "U.S. Geological Survey Professional Paper 708"
 doi = "10.3133/pp708"
 url = "https://pubs.usgs.gov/pp/0708/report.pdf"
 status = "verified"
-note = "Pages 11, 12, 15, 19 and 22 read on the page images."
+note = "Pages 10, 11, 12, 14, 15, 19 and 22 read on the page images."
+
+[references.itu_r_p834_9]
+authors = "ITU-R"
+year = 2017
+title = "Recommendation ITU-R P.834-9: Effects of tropospheric refraction on radiowave propagation"
+url = "https://www.itu.int/rec/R-REC-P.834-9-201712-I"
+status = "verified"
+note = "Annex 1, sections 1 to 3 (equations 1 to 4, pp. 1 and 2), read on the page images."
 
 [general_equations.hydrostatic]
 label = "Hydrostatic equation"
@@ -255,6 +263,44 @@ reference = "ussa1976"
 equation = "4"
 note = "p. 6, written dP = -g rho dZ."
 notation = { p = 'P', z = 'Z', rho = '\rho' }
+
+[general_equations.buoyancy_frequency]
+label = "Square of the buoyancy frequency"
+equation = "N__2 == -g / rho * (partial_derivative(rho, z) - partial_derivative(p, z) / c**2)"
+variables = [
+  { identifier = "N__2", kind = "SquareOfBruntVaisalaFrequency", description = "Square of the buoyancy frequency" },
+  { identifier = "g", kind = "AccelerationOfGravity", description = "Acceleration of gravity" },
+  { identifier = "rho", kind = "Density", description = "Density of the fluid" },
+  { identifier = "z", kind = "Altitude", description = "Height, positive upwards" },
+  { identifier = "p", kind = "Pressure", description = "Pressure" },
+  { identifier = "c", kind = "SpeedOfSound", description = "Speed of sound in the fluid" },
+]
+note = "The density of the surroundings against that of a parcel moved up or down without exchange of heat, which its change of pressure compresses. Written for the sea by its source; the same equation holds for the air, where the compression is never negligible."
+keywords = ["Brunt-Vaisala frequency", "stability frequency", "stratification", "static stability", "buoyancy"]
+
+[[general_equations.buoyancy_frequency.citations]]
+reference = "teos10_manual"
+equation = "3.10.1"
+note = "p. 32, its first line, the second form, divided there by g; the derivatives are written as subscripts."
+notation = { N__2 = 'N^2', rho = '\rho', p = 'P' }
+
+[general_equations.ray_curvature]
+label = "Curvature of a ray in a stratified medium"
+equation = "1 / r == -cos(phi) / n * derivative(n, h)"
+variables = [
+  { identifier = "r", kind = "RadiusOfCurvature", description = "Radius of curvature of the ray, positive where it bends downwards" },
+  { identifier = "phi", kind = "PlaneAngle", description = "Angle of the ray from the horizontal" },
+  { identifier = "n", kind = "RefractiveIndex", description = "Refractive index of the medium" },
+  { identifier = "h", kind = "Altitude", description = "Height, positive upwards" },
+]
+note = "For an index that changes with the height alone: the ray bends towards the greater index. Written for radio waves in the air by its source; the same equation holds for light and for sound, whose index is the inverse of its speed, to a constant factor. It gives back the law of Snell, n cos(phi) constant along the ray."
+keywords = ["refraction", "Snell", "ray tracing", "ducting", "radio", "underwater acoustics"]
+
+[[general_equations.ray_curvature.citations]]
+reference = "itu_r_p834_9"
+equation = "1"
+note = "Annex 1, p. 1."
+notation = { r = '\rho', phi = '\phi' }
 
 [assumptions.steady_state]
 label = "Steady state"
@@ -1080,6 +1126,7 @@ output = { identifier = "dTdz", kind = "VerticalTemperatureGradient", unit = "K-
 inputs = []
 constants = ["g_bechtold2015", "c_pd_bechtold2015"]
 keywords = ["dry adiabatic lapse rate", "lapse rate"]
+special_case_of = [{ equation = "adiabatic_temperature_change", exact = true, conditions = "dry air, an ideal gas, in a hydrostatic column as warm as the parcel", reference = "bechtold2015" }]
 
 [[formulations.bechtold2015_dry_adiabatic_gradient.citations]]
 reference = "bechtold2015"
@@ -1098,6 +1145,7 @@ assumptions = [
 label = "Dry adiabatic lapse rate, from the gradient of Bechtold (2015)"
 composition = { outer = "lapse_rate_definition", inner = { dTdz = "bechtold2015_dry_adiabatic_gradient" } }
 keywords = ["dry adiabatic lapse rate", "lapse rate"]
+special_case_of = [{ equation = "adiabatic_temperature_change", exact = true, conditions = "dry air, an ideal gas, in a hydrostatic column as warm as the parcel" }]
 
 # The ECMWF IFS (CY49R1, Part IV; the same numbering in CY50R1): the
 # geopotential at a constant gravity (12.2), the static stability (5.2)
@@ -1134,6 +1182,7 @@ inputs = [
 ]
 constants = ["g_n_cgpm1901", "c_pd_ecmwf_ifs"]
 keywords = ["Brunt-Vaisala frequency", "buoyancy frequency", "static stability", "IFS"]
+special_case_of = [{ equation = "buoyancy_frequency", exact = true, conditions = "dry air, an ideal gas of constant specific heat, in hydrostatic equilibrium" }]
 
 [[formulations.ecmwf_ifs_square_of_brunt_vaisala_frequency.citations]]
 reference = "ecmwf_ifs_cy49r1"
@@ -1151,6 +1200,7 @@ assumptions = [{ text = "The specific heat of dry air, the moisture left out (te
 label = "Square of the Brunt-Vaisala frequency from the temperature and the lapse rate (IFS)"
 composition = { outer = "ecmwf_ifs_square_of_brunt_vaisala_frequency", inner = { dTdz = "vertical_temperature_gradient_definition" } }
 keywords = ["Brunt-Vaisala frequency", "static stability", "tropopause", "lapse rate", "IFS"]
+special_case_of = [{ equation = "buoyancy_frequency", exact = true, conditions = "dry air, an ideal gas of constant specific heat, in hydrostatic equilibrium" }]
 
 [formulations.ecmwf_ifs_tropopause_critical_lapse_rate]
 label = "Critical lapse rate of the stability tropopause, from the temperature (IFS criterion)"
@@ -1169,6 +1219,7 @@ assumptions = [
   { text = "Air as an ideal gas: equation 6.78 is written with R_d T / g.", names = ["ideal_gas"], status = "deduced" },
 ]
 keywords = ["tropopause", "lapse rate", "static stability", "IFS"]
+special_case_of = [{ equation = "buoyancy_frequency", exact = true, conditions = "dry air, an ideal gas of constant specific heat, in hydrostatic equilibrium, and the frequency N_0" }]
 
 [formulations.ecmwf_ifs_dry_static_energy]
 label = "Dry static energy from the temperature and the geopotential (IFS)"
@@ -1506,6 +1557,7 @@ keywords = ["speed of sound", "standard atmosphere"]
 assumptions = [
   { text = "The ratio of the specific heats is constant.", names = ["constant_gas_specific_heat"], status = "deduced" },
 ]
+special_case_of = [{ equation = "adiabatic_temperature_change", exact = true, conditions = "an ideal gas whose ratio of specific heats is constant, the square of the speed of sound being the slope of the pressure against the density at constant entropy" }]
 
 [[formulations.iso2533_speed_of_sound.citations]]
 reference = "iso2533_1975"

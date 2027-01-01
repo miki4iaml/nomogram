@@ -238,6 +238,7 @@ inputs = [
   { identifier = "h", kind = "Height", unit = "KiloM", description = "Height above ground" },
 ]
 coefficients = { c = 157.0 }
+special_case_of = [{ equation = "ray_curvature", exact = false, conditions = "a ray nearly horizontal and an index near 1: the gradient of M is the curvature of the Earth less that of the ray, 157 being 10^6 over the radius of the Earth, rounded", reference = "itu_r_p834_9" }]
 
 [[formulations.itu_r_p453_modified_refractivity.citations]]
 reference = "itu_r_p453_14"

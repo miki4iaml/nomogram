@@ -1067,6 +1067,7 @@ assumptions = [
   { text = "C_2 = 7.2 and C_3 = -1.3 are the derivatives of the refractivity (equation 1), with q = 0.625 e (p. 19), near 288 K, 1013 hPa and e = 11 hPa; at 303 K and e = 35 hPa they would be 6.5 and -1.8 (computed by nomogram).", status = "deduced" },
 ]
 keywords = ["evaporation duct height", "implicit equation", "Monin-Obukhov", "Fairall"]
+special_case_of = [{ equation = "ray_curvature", exact = false, conditions = "a ray horizontal and an index near 1: the height where the curvature of the ray is that of the Earth, 0.157 per million and per metre, rounded, the gradient of the index being that of the surface layer" }]
 
 [[formulations.fairall1978_evaporation_duct_height.domains]]
 bounds = { z_s = [0, inf] }
@@ -1098,6 +1099,7 @@ assumptions = [
   { text = "The coefficients 7.2 and 1.3 of Fairall et al. (1978), for the mixing ratio and the potential temperature near 288 K and e = 11 hPa, are applied to the specific humidity and the temperature.", status = "deduced" },
 ]
 keywords = ["evaporation duct height", "implicit equation", "Monin-Obukhov", "Frederickson", "NPS"]
+special_case_of = [{ equation = "ray_curvature", exact = false, conditions = "a ray horizontal and an index near 1: the height where the curvature of the ray is that of the Earth, 0.157 per million and per metre, rounded, the gradient of the index being that of the surface layer" }]
 
 [[formulations.frederickson1994_evaporation_duct_height.domains]]
 bounds = { z_s = [0, inf] }

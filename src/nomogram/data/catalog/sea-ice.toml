@@ -103,6 +103,7 @@ inputs = [
   { identifier = "L_f", kind = "SpecificLatentHeatOfFusion", unit = "J-PER-KiloGM", description = "Specific latent heat of fusion" },
 ]
 keywords = ["ice growth", "Stefan's law", "degree days", "lake ice"]
+special_case_of = [{ equation = "heat_conduction", exact = true, conditions = "a steady flux through the ice, its surface at the temperature of the air and its base at the freezing point, all the heat conducted being that of the freezing, no ice at the start", reference = "zhaka2022" }]
 
 [[formulations.stefan_ice_thickness.domains]]
 bounds = { rho_i = [0, inf], L_f = [0, inf] }
@@ -133,6 +134,7 @@ inputs = [
   { identifier = "h_a", kind = "CoefficientOfHeatTransfer", unit = "W-PER-M2-K", description = "Heat transfer coefficient between the surface and the air" },
 ]
 keywords = ["thermal resistance", "snow insulation", "resistance analogy"]
+special_case_of = [{ equation = "heat_conduction", exact = true, conditions = "a steady flux through the snow, then to the air with the coefficient of heat transfer h_a" }]
 
 [[formulations.insulance_of_snow_and_air.domains]]
 bounds = { k_s = [0, inf], h_a = [0, inf] }
@@ -164,6 +166,7 @@ assumptions = [
   { text = "No ice at the start.", status = "deduced" },
 ]
 keywords = ["ice growth", "Stefan's law", "degree days", "lake ice", "snow insulation"]
+special_case_of = [{ equation = "heat_conduction", exact = true, conditions = "a steady flux through the ice, then through the insulance above it, which does not change, all the heat conducted being that of the freezing, no ice at the start" }]
 
 [[formulations.ice_thickness_under_snow.domains]]
 bounds = { rho_i = [0, inf], L_f = [0, inf], r_sa = [0, inf] }

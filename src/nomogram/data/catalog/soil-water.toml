@@ -41,6 +41,40 @@ url = "https://hydrology.usu.edu/rrp/"
 status = "verified"
 note = "Pages 5:9 to 5:31 (infiltration) and 6:2 to 6:8 (TOPMODEL, after Beven et al. 1995) read; a workbook."
 
+[general_equations.infiltration]
+label = "Infiltration, from its rate to its depth"
+equation = "derivative(F, t) == f"
+variables = [
+  { identifier = "F", kind = "CumulativeInfiltration", description = "Depth of water that has entered the soil" },
+  { identifier = "t", kind = "Time", description = "Time" },
+  { identifier = "f", kind = "VolumetricFlux", description = "Infiltration rate: the infiltration capacity where the surface is ponded, the rain before" },
+]
+note = "The balance of the water that enters the soil, per unit of area. Each model of infiltration gives the capacity as a function of the time or of the depth already infiltrated."
+keywords = ["cumulative infiltration", "infiltration capacity", "ponding"]
+
+[[general_equations.infiltration.citations]]
+reference = "tarboton2003"
+equation = "47"
+note = "p. 5:12, for the infiltration after ponding, where the rate is the capacity."
+
+[general_equations.darcy]
+label = "Law of Darcy"
+equation = "q == -K * derivative(h, x)"
+variables = [
+  { identifier = "q", kind = "VolumetricFlux", description = "Volume of water per time and per area across the flow" },
+  { identifier = "K", kind = "HydraulicConductivity", description = "Hydraulic conductivity of the medium" },
+  { identifier = "h", kind = "Altitude", description = "Hydraulic head: the height to which the water rises in an open tube" },
+  { identifier = "x", kind = "Distance", description = "Distance along the flow" },
+]
+note = "For a laminar flow. In a soil that is not saturated, the conductivity depends on the water content, and the head is the height less the suction head."
+keywords = ["Darcy's law", "Darcy", "porous medium", "seepage", "groundwater flow", "flux-gradient"]
+
+[[general_equations.darcy.citations]]
+reference = "lohman1972"
+equation = "26"
+note = "p. 10."
+notation = { x = 'l' }
+
 # --- Quantity kinds ---------------------------------------------------
 
 [kinds.SoilWaterContent]
@@ -557,6 +591,7 @@ assumptions = [
   { text = "The diffusivity depends on the water content only.", names = ["no_retention_hysteresis"], status = "deduced" },
 ]
 keywords = ["Richards equation", "TESSEL"]
+special_case_of = [{ equation = "darcy", exact = true, conditions = "a flux written with the gradient of the water content, for the suction and the conductivity of Clapp and Hornberger" }]
 
 [[formulations.clapp_hornberger1978_diffusivity.domains]]
 at_most = { theta = "theta_s" }
@@ -613,6 +648,7 @@ assumptions = [
   { text = "The soil is the same above and below: the water content jumps between two different soils, while the suction does not.", status = "deduced" },
 ]
 keywords = ["Darcy", "Richards equation", "drainage"]
+special_case_of = [{ equation = "darcy", exact = true, conditions = "a vertical flow in an unsaturated soil, the same above and below, whose suction depends on the water content only, D being the conductivity times the slope of the suction" }]
 
 [[formulations.ecmwf_cy50r1_soil_water_flux.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
@@ -671,6 +707,7 @@ inputs = [
   { identifier = "t", kind = "InfiltrationDuration", unit = "HR", description = "Time since the beginning of the storm" },
 ]
 keywords = ["Horton", "infiltration excess", "SWMM"]
+special_case_of = [{ equation = "infiltration", exact = true, conditions = "the infiltration capacity of Horton from the start of the time counted, the water supplied never being less" }]
 
 [[formulations.horton_cumulative_infiltration.domains]]
 bounds = { k = [0, inf] }
@@ -712,6 +749,7 @@ inputs = [
   { identifier = "dtheta", kind = "SoilWaterContentDeficit", unit = "UNITLESS", description = "Water content missing for the soil to be saturated" },
 ]
 keywords = ["Green-Ampt", "infiltration excess", "SWMM"]
+special_case_of = [{ equation = "darcy", exact = true, conditions = "a saturated layer from the surface to a sharp wetting front, no depth of ponded water, the suction at the front constant", reference = "tarboton2003" }]
 
 [[formulations.green_ampt_infiltration_capacity.domains]]
 bounds = { F = [0, inf] }
@@ -751,6 +789,7 @@ inputs = [
   { identifier = "dtheta", kind = "SoilWaterContentDeficit", unit = "UNITLESS", description = "Water content missing for the soil to be saturated" },
 ]
 keywords = ["Green-Ampt", "ponding", "infiltration excess", "SWMM"]
+special_case_of = [{ equation = "darcy", exact = true, conditions = "a saturated layer from the surface to a sharp wetting front, no depth of ponded water, the suction at the front constant, and a flux equal to the rain" }]
 
 [[formulations.green_ampt_infiltration_at_ponding.domains]]
 at_least = { w = "K_s" }
@@ -787,6 +826,7 @@ inputs = [
   { identifier = "w", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rain that reaches the ground, constant" },
 ]
 keywords = ["Green-Ampt", "Horton", "Philip", "ponding"]
+special_case_of = [{ equation = "infiltration", exact = true, conditions = "a constant rain that infiltrates entirely, nothing infiltrated before" }]
 
 [[formulations.time_to_ponding.citations]]
 reference = "tarboton2003"
@@ -808,6 +848,7 @@ inputs = [
   { identifier = "dtheta", kind = "SoilWaterContentDeficit", unit = "UNITLESS", description = "Water content missing for the soil to be saturated" },
 ]
 keywords = ["Green-Ampt", "infiltration excess"]
+special_case_of = [{ equation = "infiltration", exact = true, conditions = "the infiltration capacity of Green and Ampt from the start, nothing infiltrated before", reference = "tarboton2003" }]
 
 [[formulations.green_ampt_cumulative_infiltration.domains]]
 bounds = { F = [0, inf] }
@@ -838,6 +879,7 @@ inputs = [
   { identifier = "dtheta", kind = "SoilWaterContentDeficit", unit = "UNITLESS", description = "Water content missing for the soil to be saturated" },
 ]
 keywords = ["Green-Ampt", "ponding", "infiltration excess"]
+special_case_of = [{ equation = "infiltration", exact = true, conditions = "the infiltration capacity of Green and Ampt from the start of the time counted, the depth F_s infiltrated before", reference = "tarboton2003" }]
 
 [[formulations.green_ampt_infiltration_under_ponding.domains]]
 at_least = { F = "F_s" }
@@ -892,6 +934,7 @@ inputs = [
   { identifier = "K_p", kind = "PhilipConductivity", unit = "CentiM-PER-HR", description = "Coefficient of the gravity" },
 ]
 keywords = ["Philip", "sorptivity", "infiltration excess"]
+special_case_of = [{ equation = "infiltration", exact = true, conditions = "the infiltration capacity of Philip from the start of the time counted, the water supplied never being less" }]
 
 [[formulations.philip_cumulative_infiltration.citations]]
 reference = "tarboton2003"
@@ -919,6 +962,7 @@ inputs = [
   { identifier = "z_1", kind = "SoilLayerThickness", unit = "M", description = "Thickness of the first layer" },
 ]
 keywords = ["TESSEL", "infiltration capacity", "Clapp-Hornberger"]
+special_case_of = [{ equation = "darcy", exact = false, conditions = "a vertical flow from a saturated surface to the middle of the first layer, the gradient being a difference and the diffusivity that of the saturated soil" }]
 
 [[formulations.ecmwf_cy50r1_maximum_infiltration.domains]]
 at_most = { theta_1 = "theta_s" }

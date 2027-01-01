@@ -365,6 +365,7 @@ inputs = [
   { identifier = "c_2", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound at the second depth" },
 ]
 keywords = ["ray tracing", "refraction", "Snell-Descartes"]
+special_case_of = [{ equation = "ray_curvature", exact = true, conditions = "sound, whose index is the inverse of its speed, in a sea whose speed of sound depends on the depth alone" }]
 
 [[formulations.snell_sound_ray_angle.citations]]
 reference = "urick1979"
@@ -388,6 +389,7 @@ inputs = [
   { identifier = "R", kind = "RadiusOfCurvatureOfSoundRay", unit = "M", description = "Radius of curvature of the rays, negative as they bend towards the surface" },
 ]
 keywords = ["surface duct", "limiting ray", "mixed layer"]
+special_case_of = [{ equation = "ray_curvature", exact = false, conditions = "a speed of sound linear with the depth, the ray, an arc of circle, being replaced by a parabola, for small angles; the ray is horizontal at the base of the duct" }]
 
 [[formulations.sound_duct_limiting_ray_angle.domains]]
 bounds = { R = [-inf, 0], d_s = [0, inf] }
@@ -411,6 +413,7 @@ inputs = [
   { identifier = "H", kind = "SoundDuctThickness", unit = "M", description = "Thickness of the duct" },
 ]
 keywords = ["surface duct", "bounce distance", "cycle distance", "mixed layer"]
+special_case_of = [{ equation = "ray_curvature", exact = false, conditions = "a speed of sound linear with the depth, the ray, an arc of circle, being replaced by a parabola, for small angles; the ray is horizontal at the base of the duct" }]
 
 [[formulations.surface_duct_skip_distance.domains]]
 bounds = { R = [-inf, 0] }
@@ -433,6 +436,7 @@ inputs = [
   { identifier = "g", kind = "VerticalGradientOfSoundSpeed", unit = "PER-SEC", description = "Gradient of the speed of sound, negative here" },
 ]
 keywords = ["shallow water", "bottom reflection", "downward refraction", "bounce distance"]
+special_case_of = [{ equation = "ray_curvature", exact = false, conditions = "a speed of sound linear with the depth, the ray, an arc of circle, being replaced by a parabola, for small angles; the ray is horizontal at the surface" }]
 
 [[formulations.colossus1985_bottom_skip_distance.domains]]
 bounds = { g = [-inf, 0] }
@@ -502,6 +506,7 @@ inputs = [
 ]
 coefficients = { a = 2.8 }
 keywords = ["convergence zone", "deep sound channel", "SOFAR"]
+special_case_of = [{ equation = "ray_curvature", exact = false, conditions = "a speed of sound linear with the depth above and below the elbow, the two arcs of circle being replaced by parabolas, for small angles, the ray horizontal at both depths of speed c_0, and 2 sqrt(2) rounded to 2.8" }]
 
 [[formulations.coppens1979_convergence_zone_range.domains]]
 bounds = { Z = [0, inf] }
@@ -526,6 +531,7 @@ inputs = [
   { identifier = "g", kind = "VerticalGradientOfSoundSpeed", unit = "PER-SEC", description = "Gradient of the speed of sound along the vertical, in the direction of the ray" },
 ]
 keywords = ["ray tracing", "convergence zone", "multibeam echo sounder", "refraction"]
+special_case_of = [{ equation = "ray_curvature", exact = true, conditions = "sound, whose index is the inverse of its speed, in a layer where the speed is linear with the depth" }]
 
 [[formulations.sound_ray_distance_in_layer.domains]]
 bounds = { theta_1 = [0, 1.5707963267948966] }

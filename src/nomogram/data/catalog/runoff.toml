@@ -130,7 +130,7 @@ title = "Linear Theory of Hydrologic Systems"
 container = "U.S. Department of Agriculture, Agricultural Research Service, Technical Bulletin 1468"
 url = "https://ageconsearch.umn.edu/record/160041/files/tb1468.pdf"
 status = "verified"
-note = "Pages 288 and 289 read. Lectures, published by the United States Department of Agriculture."
+note = "Pages 51, 288 and 289 read. Lectures, published by the United States Department of Agriculture."
 
 [references.nash1957]
 authors = "Nash, J. E."
@@ -140,6 +140,38 @@ container = "International Association of Scientific Hydrology, Publication 45, 
 url = "https://iahs.info/uploads/dms/045011.pdf"
 status = "verified"
 note = "Pages 115 to 117 read."
+
+[references.mccuen2002_hds2]
+authors = "McCuen, R. H.; Johnson, P. A.; Ragan, R. M."
+year = 2002
+title = "Highway Hydrology, Hydraulic Design Series No. 2, second edition"
+container = "Federal Highway Administration, FHWA-NHI-02-001"
+status = "verified"
+note = "Page 9-10 read on the page image. Superseded in 2024 by the third edition."
+
+[general_equations.water_storage_balance]
+label = "Balance of the water stored"
+equation = "derivative(S, t) == I - Q"
+variables = [
+  { identifier = "S", kind = "StoredWaterVolume", description = "Volume of water held in the reservoir, the basin or the reach" },
+  { identifier = "t", kind = "Time", description = "Time" },
+  { identifier = "I", kind = "Discharge", description = "Discharge that comes in" },
+  { identifier = "Q", kind = "Discharge", description = "Discharge that goes out" },
+]
+note = "The conservation of the mass of water, at a constant density. A second relation, between what is held and what goes out, closes it: S = K Q for a linear reservoir."
+keywords = ["continuity equation", "water budget", "conservation of mass", "storage routing", "reservoir"]
+
+[[general_equations.water_storage_balance.citations]]
+reference = "mccuen2002_hds2"
+equation = "9.1"
+note = "p. 9-10."
+notation = { Q = 'O' }
+
+[[general_equations.water_storage_balance.citations]]
+reference = "dooge1973"
+equation = "26"
+note = "p. 51, per unit of area, for the flow over a surface."
+notation = { S = 's', I = 'q_e', Q = 'q' }
 
 # --- Quantity kinds ---------------------------------------------------
 
@@ -1186,6 +1218,7 @@ inputs = [
 ]
 coefficients = { K = 0.75 }
 keywords = ["SCS", "NRCS", "unit hydrograph", "peak rate factor", "peak flow"]
+special_case_of = [{ equation = "water_storage_balance", exact = false, conditions = "integrated over the flood, the catchment holding as much after as before: the runoff all goes out, in a triangle whose fall lasts 1.67 times its rise, 2/2.67 being rounded to 0.75" }]
 
 [[formulations.nrcs2007_triangular_peak_discharge.citations]]
 reference = "nrcs2007_neh630_ch16"
@@ -1229,6 +1262,7 @@ inputs = [
   { identifier = "K", kind = "ReservoirTimeConstant", unit = "HR", description = "Time constant of the reservoir" },
 ]
 keywords = ["Maillet", "baseflow", "low flow", "groundwater", "recession constant", "tarissement"]
+special_case_of = [{ equation = "water_storage_balance", exact = true, conditions = "nothing coming in, a volume held proportional to the discharge (S = K Q)", reference = "laborde2009" }]
 
 [[formulations.linear_reservoir_recession.citations]]
 reference = "dooge1973"
@@ -1255,6 +1289,7 @@ inputs = [
   { identifier = "K", kind = "ReservoirTimeConstant", unit = "HR", description = "Time constant of the reservoir" },
 ]
 keywords = ["baseflow", "groundwater", "RC circuit"]
+special_case_of = [{ equation = "water_storage_balance", exact = true, conditions = "a constant recharge, a volume held proportional to the discharge (S = K Q)" }]
 
 [[formulations.linear_reservoir_uniform_recharge.citations]]
 reference = "dooge1973"
@@ -1277,6 +1312,7 @@ inputs = [
   { identifier = "s", kind = "OutletSectionArea", unit = "M2", description = "Section of the plug" },
 ]
 keywords = ["Maillet", "Darcy", "RC circuit", "recession coefficient"]
+special_case_of = [{ equation = "water_storage_balance", exact = true, conditions = "nothing coming in, a reservoir with vertical walls whose discharge through the plug follows the law of Darcy", reference = "laborde2009" }]
 
 [[formulations.maillet_time_constant.citations]]
 reference = "laborde2009"
@@ -1298,6 +1334,7 @@ inputs = [
   { identifier = "k", kind = "ReservoirTimeConstant", unit = "HR", description = "Time constant of each reservoir" },
 ]
 keywords = ["unit hydrograph", "gamma distribution", "moment"]
+special_case_of = [{ equation = "water_storage_balance", exact = true, conditions = "the balance of each reservoir of the series, the one above feeding the next, S = k Q in each, all empty before a rain that falls in an instant in the first" }]
 
 [[formulations.nash1957_lag.citations]]
 reference = "nash1957"
@@ -1318,6 +1355,7 @@ inputs = [
   { identifier = "k", kind = "ReservoirTimeConstant", unit = "HR", description = "Time constant of each reservoir" },
 ]
 keywords = ["Nash", "unit hydrograph", "gamma distribution"]
+special_case_of = [{ equation = "water_storage_balance", exact = true, conditions = "the balance of each reservoir of the series, the one above feeding the next, S = k Q in each, all empty before a rain that falls in an instant in the first" }]
 
 [[formulations.nash_cascade_time_to_peak.domains]]
 bounds = { n = [1, inf] }
@@ -1341,6 +1379,7 @@ inputs = [
   { identifier = "t_m", kind = "TimeToPeak", unit = "HR", description = "Time to peak" },
 ]
 keywords = ["unit hydrograph", "calibration"]
+special_case_of = [{ equation = "water_storage_balance", exact = true, conditions = "the balance of each reservoir of the series, the one above feeding the next, S = k Q in each, all empty before a rain that falls in an instant in the first" }]
 
 [[formulations.nash_cascade_time_constant.citations]]
 reference = "nash1957"
@@ -1360,6 +1399,7 @@ inputs = [
   { identifier = "k", kind = "ReservoirTimeConstant", unit = "HR", description = "Time constant of each reservoir" },
 ]
 keywords = ["unit hydrograph", "calibration"]
+special_case_of = [{ equation = "water_storage_balance", exact = true, conditions = "the balance of each reservoir of the series, the one above feeding the next, S = k Q in each, all empty before a rain that falls in an instant in the first" }]
 
 [[formulations.nash_cascade_number_of_reservoirs.citations]]
 reference = "nash1957"
@@ -1409,6 +1449,7 @@ inputs = [
   { identifier = "O_1", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge out of the reach at the beginning of the step" },
 ]
 keywords = ["flood routing", "river reach", "hydrograph"]
+special_case_of = [{ equation = "water_storage_balance", exact = false, conditions = "S = K (X I + (1 - X) Q), the mean of each discharge over the time step being taken as that of its values at both ends" }]
 
 [[formulations.muskingum_routing_step.citations]]
 reference = "kilgore2024_hds2"
@@ -1518,6 +1559,7 @@ inputs = [
   { identifier = "b", kind = "DurationExponent", unit = "UNITLESS", description = "Exponent of the form of Montana" },
 ]
 keywords = ["méthode des pluies", "detention basin", "retention", "France", "Montana", "critical duration"]
+special_case_of = [{ equation = "water_storage_balance", exact = true, conditions = "a basin empty at the start, a constant discharge let out, a rain of constant intensity over each duration, of the depth of the form of Montana, and the duration that leaves the most water at its end" }]
 
 [[formulations.astee2017_critical_duration.domains]]
 bounds = { b = [0, 1] }
@@ -1541,6 +1583,7 @@ inputs = [
   { identifier = "Q_f", kind = "Discharge", unit = "L-PER-SEC", description = "Discharge let out of the basin, constant" },
 ]
 keywords = ["méthode des pluies", "detention basin", "retention", "France", "Montana"]
+special_case_of = [{ equation = "water_storage_balance", exact = true, conditions = "a basin empty at the start, a constant discharge let out, a rain of constant intensity over each duration, of the depth of the form of Montana, and the duration that leaves the most water at its end" }]
 
 [[formulations.astee2017_storage_volume.domains]]
 bounds = { b = [0, 1] }

@@ -907,7 +907,8 @@ keywords = ["constant temperature"]
 
 A formula of the catalog often comes from a more general relation, written
 with derivatives: the hydrostatic equation, the Clausius-Clapeyron
-equation, the gradients of the surface layer, the transfer of radiation.
+equation, the gradients of the surface layer, the transfer of radiation,
+the laws of Fourier and of Darcy, the geostrophic balance.
 Such a relation gives no value from inputs, so it is not a formulation. It
 is written once, in a section of its own, and the formulas refer to it:
 
@@ -934,7 +935,9 @@ special_case_of = [
   `partial_derivative(f, x)`, where `x` is a variable of the equation. They
   stay as written: nothing is differentiated. Integrals are written as the
   derivative they undo; a divergence or a curl would need vectors, and has
-  no operator.
+  no operator. A balance that holds for every horizontal axis is written
+  once, for one axis, and its variables say how the components lie to it:
+  `geostrophic_balance` gives the two components of the current.
 - **An equation without any of them is refused**: a relation between
   quantities alone is a formulation, possibly implicit.
 - `variables` have a quantity kind and no unit. Both members, and every

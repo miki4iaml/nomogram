@@ -258,6 +258,7 @@ inputs = [
   { identifier = "theta_0", kind = "PlaneAngle", unit = "RAD", description = "Angle of the ray from the horizontal, positive downward" },
 ]
 keywords = ["ray tracing", "refraction", "Snell", "underwater acoustics"]
+special_case_of = [{ equation = "ray_curvature", exact = true, conditions = "sound, whose index is the inverse of its speed, and a speed linear with the depth" }]
 
 [[formulations.sound_ray_radius_of_curvature.domains]]
 bounds = { theta_0 = [-1.5707963267948966, 1.5707963267948966] }
