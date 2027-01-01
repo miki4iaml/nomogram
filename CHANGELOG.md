@@ -450,6 +450,15 @@ and this project adheres to
   numerical inverses and systems, and a remark says where an effect is far
   from the derivative times the change. Over a range (`over`), it gives the
   lowest and the highest result and where they are. Guide: `docs/sensitivity.md`.
+- `nomogram.uncertainty`: the uncertainty budget of a result whose inputs carry
+  an uncertainty (`propagate`), by the law of propagation of the GUM, with
+  correlations, effective degrees of freedom and the correlations of the outputs
+  of a system, or by a Monte Carlo method. The first order is checked against
+  the formula each time. An `Uncertainty` says what it is: standard, expanded,
+  an interval or limits. Guide: `docs/uncertainty.md`.
+- `nomogram.sobol.sobol_indices`: the share of the variance of a result that
+  each input explains, alone and with the others, over ranges where two to six
+  inputs or coefficients vary together.
 
 ### Changed
 

@@ -76,9 +76,6 @@ _BLOCK = 10_000
 #: The blocks that give the contribution of each input alone.
 _ALONE = 2
 
-#: The most results computed at once.
-_AT_ONCE = 50_000
-
 #: The most draws kept, over the values given and the outputs: 400 MB.
 _MOST_KEPT = 50_000_000
 
@@ -587,20 +584,12 @@ class _Problem:
         """The results with the inputs moved, each row of ``moves`` giving by
         how many standard uncertainties, along a first axis."""
         depth = len(self.shape)
-        rows = max(1, _AT_ONCE // max(1, math.prod(self.shape)))
-        found = []
-        for start in range(0, len(moves), rows):
-            some = moves[start : start + rows]
-            moved = dict(self.values)
-            for name, column in zip(self.names, some.T, strict=True):
-                step = column.reshape(-1, *[1] * depth) * self.steps[name]
-                one = self.values[name]
-                moved[name] = Q_(one.magnitude + step, one.units)
-            found.append((len(some), self.run.results(moved)))
-        return {
-            name: _end_to_end([(n, one[name]) for n, one in found], self.shape)
-            for name in self.run.outputs
-        }
+        moved = {}
+        for name, column in zip(self.names, moves.T, strict=True):
+            one = self.values[name]
+            step = column.reshape(-1, *[1] * depth) * self.steps[name]
+            moved[name] = Q_(one.magnitude + step, one.units)
+        return self.run.rows(moved, self.values, self.shape)
 
     def check_draws(self, draws: int) -> None:
         key = self.run.target.key
@@ -633,21 +622,6 @@ class _Problem:
                 "them in several calls, or one output"
             )
             raise ValueError(msg)
-
-
-def _end_to_end(blocks: list[tuple[int, _Result]], shape: tuple[int, ...]) -> _Result:
-    """Blocks of results along a first axis, as one."""
-    first = blocks[0][1]
-
-    def joined(taken: Any) -> Any:
-        return np.concatenate(
-            [np.broadcast_to(taken(one), (rows, *shape)) for rows, one in blocks]
-        )
-
-    return _Result(
-        Q_(joined(lambda one: one.value.magnitude), first.value.units),
-        {kind: joined(lambda one, k=kind: one.marks[k]) for kind in first.marks},
-    )
 
 
 def _first_order(

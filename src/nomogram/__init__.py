@@ -44,7 +44,9 @@ if TYPE_CHECKING:
     from nomogram import semantics as semantics
     from nomogram import sensitivity as sensitivity
     from nomogram import similarity as similarity
+    from nomogram import sobol as sobol
     from nomogram import systems as systems
+    from nomogram import uncertainty as uncertainty
     from nomogram import units as units
 
 __all__ = [
@@ -66,7 +68,9 @@ __all__ = [
     "semantics",
     "sensitivity",
     "similarity",
+    "sobol",
     "systems",
+    "uncertainty",
     "units",
 ]
 

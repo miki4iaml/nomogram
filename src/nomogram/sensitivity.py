@@ -27,6 +27,8 @@ have no probability.
 from __future__ import annotations
 
 import itertools
+import math
+import operator
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
@@ -82,6 +84,9 @@ _NOISE = 1e-9
 #: The share of an effect beyond which it is said far from the derivative
 #: times the change.
 NOT_LINEAR_BEYOND = 0.1
+
+#: The most results computed at once along an axis that may be long.
+_AT_ONCE = 50_000
 
 #: The most ranges whose ends are combined: 1024 results.
 _MOST_CORNERS = 10
@@ -680,6 +685,10 @@ class _Result:
     value: Any
     marks: Mapping[RemarkKind, Any]
 
+    def mark(self, kind: RemarkKind) -> Any:
+        """Where it is to be remarked for one reason."""
+        return self.marks[kind]
+
     def remarks(self, side: Side) -> tuple[Remark, ...]:
         return tuple(
             Remark(kind, side, _scalar(where))
@@ -968,6 +977,30 @@ class _Run:
             )
         return results
 
+    def rows(
+        self,
+        moved: Mapping[str, Any],
+        values: Mapping[str, Any],
+        shape: tuple[int, ...],
+        others: Mapping[str, float] | None = None,
+    ) -> dict[str, _Result]:
+        """The results along a first axis, by which some inputs move, those
+        at each of them having ``shape``; computed block after block."""
+        size = len(next(iter(moved.values())).magnitude) if moved else 1
+        step = max(1, _AT_ONCE // max(1, math.prod(shape)))
+        found = []
+        for start in range(0, size, step):
+            some = {
+                name: Q_(one.magnitude[start : start + step], one.units)
+                for name, one in moved.items()
+            }
+            count = min(step, size - start)
+            found.append((count, self.results({**values, **some}, others)))
+        return {
+            name: _end_to_end([(n, one[name]) for n, one in found], shape)
+            for name in self.outputs
+        }
+
     def _taken(self, found: Any, name: str) -> Any:
         return found[name] if isinstance(self.target, System) else found
 
@@ -996,6 +1029,21 @@ class _Run:
         except InversionError:
             found = [several(one) for one in np.ravel(value.magnitude)]
             return np.reshape(found, np.shape(value.magnitude))
+
+
+def _end_to_end(blocks: list[tuple[int, _Result]], shape: tuple[int, ...]) -> _Result:
+    """Blocks of results along a first axis, as one."""
+    first = blocks[0][1]
+
+    def joined(taken: Callable[[_Result], Any]) -> Any:
+        return np.concatenate(
+            [np.broadcast_to(taken(one), (rows, *shape)) for rows, one in blocks]
+        )
+
+    return _Result(
+        Q_(joined(lambda one: one.value.magnitude), first.value.units),
+        {kind: joined(operator.methodcaller("mark", kind)) for kind in first.marks},
+    )
 
 
 def _stacked(results: list[_Result]) -> _Result:

@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import itertools
 import math
+import re
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -523,3 +525,32 @@ def test_only_draws_validate_the_first_order() -> None:
     assert isinstance(found, UncertaintyBudget)
     with pytest.raises(ValueError, match="Monte Carlo"):
         found.validated()
+
+
+def test_the_guide_gives_the_values_it_states(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    guide = Path(__file__).parents[1] / "docs" / "uncertainty.md"
+    text = guide.read_text(encoding="utf-8")
+    names: dict[str, Any] = {}
+    for block in re.findall(r"```python\n(.*?)```", text, flags=re.DOTALL):
+        exec(compile(block, str(guide), "exec"), names)  # noqa: S102
+    assert "first order of the GUM" in capsys.readouterr().out
+    found = names["found"]
+    low, high = grams(found.low), grams(found.high)
+    assert f"{grams(found.value):.2f} g/m³" in text
+    assert f"standard uncertainty {grams(found.standard):.2f} g/m³" in text
+    assert f"from {low:.2f} to {high:.2f} g/m³" in text
+    for name in ("T", "RH"):
+        one = found[name]
+        row = f"{grams(one.standard):.3f} | {100 * one.share:.0f} %"
+        assert re.search(rf"\| {name} \|.*\| {re.escape(row)} \|", text)
+    opposed = propagate(HA, ROOM, names["given"], correlation={("T", "RH"): -1})
+    ends = [grams(one.standard) for one in (opposed, names["tied"])]
+    assert f"from {ends[0]:.2f} to {ends[1]:.2f} g/m³" in " ".join(text.split())
+    cold = names["cold"]
+    (only,) = cold.outputs.values()
+    assert not only.linear
+    assert cold.validated() is False
+    assert f"{grams(only.standard):.1f} g/m³" in text
+    assert grams(only.value - only.mean) == pytest.approx(2, abs=0.1)

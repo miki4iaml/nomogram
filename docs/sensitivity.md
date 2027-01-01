@@ -120,6 +120,39 @@ wide.spans["T"].maximum
   input, and nomogram invents none.
 - Values without a result are left aside, with a remark.
 
+## Which inputs matter, all of them varying
+
+A span moves one input. When all of them vary at once, two may act together:
+`sobol_indices` divides the variance of the result between them.
+
+```python
+from nomogram.sobol import sobol_indices
+
+shares = sobol_indices(
+    ha,
+    over={
+        "T": (Q_(0, "degC"), Q_(40, "degC")),
+        "RH": (Q_(10, "percent"), Q_(100, "percent")),
+    },
+)
+```
+
+| Input | Alone (`first_order`) | With the others (`total_order`) |
+|---|---|---|
+| T | 56 % | 68 % |
+| RH | 32 % | 44 % |
+
+- Every value of a range is taken as equally likely, whatever the others. Other
+  ranges, other shares.
+- It is a full factorial design: every combination of a few levels of each
+  input, from two to six inputs or coefficients. With more of them, look first at
+  the derivatives or the effects, and keep those that matter.
+- Two checks are made, with one level less and with other points. Where they
+  fail, `settled` is false and there is no share: a jump, a narrow peak, or a
+  combination without a result.
+- A coefficient takes one calculation for each of its values: on a large system,
+  count a minute for two or three of them.
+
 ## Inputs that change together
 
 One error may move two inputs: two thermometers read by the same instrument,
@@ -209,7 +242,8 @@ table printed gives medians.
 ## What it does not say
 
 - **Not an uncertainty.** A change is a choice. The effects have no
-  probability, and adding them gives no uncertainty of the result.
+  probability, and adding them gives no uncertainty of the result. For inputs
+  that carry one, see [The uncertainty of a result](uncertainty.md).
 - **Not a sensitivity of an instrument.** The International Vocabulary of
   Metrology (VIM 4.12) gives this name to the change of an indication for a
   change of the quantity measured. [Rosetta](rosetta.md) tells them apart.
