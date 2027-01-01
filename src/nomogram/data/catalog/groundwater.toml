@@ -25,16 +25,6 @@ url = "https://pubs.usgs.gov/wsp/2220/report.pdf"
 status = "verified"
 note = "Pages 12, 26, 28 and 29 read on the page images."
 
-[references.lohman1972]
-authors = "Lohman, S. W."
-year = 1972
-title = "Ground-water hydraulics"
-container = "U.S. Geological Survey Professional Paper 708"
-doi = "10.3133/pp708"
-url = "https://pubs.usgs.gov/pp/0708/report.pdf"
-status = "verified"
-note = "Pages 11, 12, 15, 19 and 22 read on the page images."
-
 [references.kumbhakar_singh2024]
 authors = "Kumbhakar, M.; Singh, V. P."
 year = 2024
@@ -293,6 +283,7 @@ reference = "lohman1972"
 equation = "31"
 note = "Page 11."
 assumptions = [
+  { text = "The flow is steady: the head no longer changes with time (pp. 10 and 11).", names = ["steady_state"] },
   { text = "The aquifer is reasonably homogeneous.", names = ["uniform_aquifer"] },
   { text = "The well penetrates the aquifer fully.", names = ["fully_penetrating_well"] },
   "The head is the same along a vertical (Dupuit).",
@@ -319,6 +310,7 @@ reference = "lohman1972"
 equation = "32"
 note = "Page 12; the assumptions p. 11."
 assumptions = [
+  { text = "The flow is steady: the head no longer changes with time (pp. 10 and 11).", names = ["steady_state"] },
   { text = "The aquifer is reasonably homogeneous.", names = ["uniform_aquifer"] },
   { text = "The well penetrates the aquifer fully.", names = ["fully_penetrating_well"] },
 ]

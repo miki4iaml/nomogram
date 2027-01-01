@@ -219,6 +219,7 @@ label = "Steady and uniform flow"
 category = "regime"
 definition = "The discharge does not change with time, nor the depth along the channel: the energy that the friction takes is what the slope gives."
 sources = [{ reference = "kilgore2024_hec22", section = "p. 63" }]
+implies = ["steady_state"]
 keywords = ["normal depth", "uniform flow"]
 
 [assumptions.rectangular_channel]

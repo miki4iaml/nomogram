@@ -117,7 +117,7 @@ notation = { h_i = 'H_\mathrm{I}', k_i = 'k_\mathrm{i}', rho_i = '\rho_\mathrm{i
 assumptions = [
   { text = "The surface of the ice is at the temperature of the air." },
   { text = "No snow on the ice, and no heat from the water below." },
-  { text = "The ice conducts the heat as in a steady state: its own cooling is left out." },
+  { text = "The ice conducts the heat as in a steady state: its own cooling is left out.", names = ["steady_state"] },
   { text = "No ice at the start." },
 ]
 

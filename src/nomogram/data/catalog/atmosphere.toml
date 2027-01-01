@@ -219,6 +219,39 @@ url = "https://confluence.ecmwf.int/display/CKB/ERA5%3A+data+documentation"
 status = "verified"
 note = "Pages read on 2026-10-28. Data documentation, 'Spatial reference systems and Earth model': the IFS assumes a spherical Earth of radius 6371.229 km; ERA5 is referenced in the vertical to the EGM96 geoid over land and to mean sea level over the ocean, assumed to coincide with the geoid; ERA5 follows the IFS documentation of cycle CY41R2. Read on 2026-12-30: its relative humidity on pressure levels is over the mixed phase. Page on heights: geopotential height = geopotential / 9.80665 m s-2, 'a fixed value in the IFS'; geometric height approximated by alt = Re h / (Re - h), neglecting horizontal variations of gravity, relative to the geoid."
 
+[references.kramm2013]
+authors = "Kramm, G., Amaya, D. J., Foken, T. and Molders, N."
+year = 2013
+title = "Hans A. Panofsky's integral similarity function, at fifty"
+container = "Atmospheric and Climate Sciences, 3, 581-594"
+doi = "10.4236/acs.2013.34061"
+status = "verified"
+note = "Read (CC BY 4.0): the forms of Dyer and Hicks with gamma_2 = 16 (3.1) and of Carl et al. with gamma_3 = 15 for -10 < zeta < 0 (3.2); Paulson's integral functions (3.14, 3.15, p. 586) and that of KEYPS as a function of Phi_m (3.13); zeta from Ri for the stable forms of Webb, Ri < 0.2 (4.5), and of Businger et al. (1971), Ri < 0.2127 (4.12, p. 590). DOI checked with Crossref on 2026-11-07."
+
+[references.lohman1972]
+authors = "Lohman, S. W."
+year = 1972
+title = "Ground-water hydraulics"
+container = "U.S. Geological Survey Professional Paper 708"
+doi = "10.3133/pp708"
+url = "https://pubs.usgs.gov/pp/0708/report.pdf"
+status = "verified"
+note = "Pages 11, 12, 15, 19 and 22 read on the page images."
+
+[assumptions.steady_state]
+label = "Steady state"
+category = "regime"
+definition = "The fields the formula describes, averaged over the turbulence where there is some, do not change with time, or change so slowly that each state is taken as a steady one: the wind, the temperature and the humidity of the air, a current, the head of a groundwater, the temperature in the ice."
+sources = [{ reference = "kramm2013", section = "p. 582" }, { reference = "lohman1972", section = "p. 10" }]
+keywords = ["stationary", "steady flow", "quasi-steady"]
+
+[assumptions.neutral_stratification]
+label = "Neutral stratification"
+category = "regime"
+definition = "The buoyancy neither feeds nor damps the turbulence near the surface, the ground or the bottom of the sea: the speed follows the logarithm of the height over the roughness length, without a stability function."
+sources = [{ reference = "wmo2024", section = "annex of chapter 5, p. 219" }]
+keywords = ["neutral conditions", "logarithmic profile", "law of the wall"]
+
 [assumptions.hydrostatic]
 label = "Hydrostatic equilibrium"
 category = "approximation"

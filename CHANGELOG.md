@@ -174,6 +174,10 @@ and this project adheres to
   formulations under it, whatever the words of their sources; the legend
   gives them, and `stats` counts the formulations that declare some
   (`Catalog.assumptions`, `NamedAssumption`).
+- Named assumptions for a neutral stratification, a kinematic wave and
+  independent events; the steady state now covers the water, the ice and
+  the ground as well as the air, and the layer of Ekman, a steady and
+  uniform flow and a sea limited by the fetch imply it.
 - The assumptions of the formulas of water vapour, moist air, the
   atmosphere, contrails, radio refractivity and sea water, read in their
   sources: ideal gas, dry air, hydrostatic equilibrium... Three more are named:

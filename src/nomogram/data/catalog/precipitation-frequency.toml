@@ -198,6 +198,13 @@ note = "Pages 65, 66, 71 and 72 read; worked example of table 4.1 recomputed."
 
 # --- Quantity kinds ---------------------------------------------------
 
+[assumptions.independent_events]
+label = "Independent events of one law"
+category = "idealization"
+definition = "The events or the values counted do not depend on one another and follow the same law of probability, which does not change with time."
+sources = [{ reference = "calvani_perona2026", section = "p. 2639" }, { reference = "chow1953", section = "p. 17" }]
+keywords = ["iid", "independent and identically distributed", "stationary series"]
+
 [kinds.ReturnPeriod]
 label = "Return Period"
 specialization_of = "TimePerCount"
@@ -424,7 +431,7 @@ equation = "1"
 note = "Page 2639, written for an interval of observation of any length, one year here."
 notation = { T = '\overline{T}', p = 'P(X \geq x)', Delta = '\Delta\tau' }
 assumptions = [
-  "The process is stationary and its values are independent: 'The iid hypothesis implies the over-time (strict) process stationarity' (p. 2639).",
+  { text = "The process is stationary and its values are independent: 'The iid hypothesis implies the over-time (strict) process stationarity' (p. 2639).", names = ["independent_events"] },
 ]
 
 [formulations.england2018_exceedance_probability_over_years]
@@ -443,7 +450,7 @@ reference = "england2018_bulletin_17c"
 equation = "1"
 note = "Page 5."
 assumptions = [
-  "The events of one year are independent of those of the others, and the frequency curve is accurate (p. 5).",
+  { text = "The events of one year are independent of those of the others, and the frequency curve is accurate (p. 5).", names = ["independent_events"] },
 ]
 
 [formulations.chow1953_return_period_partial_from_annual]
@@ -462,7 +469,7 @@ reference = "chow1953"
 equation = "3"
 note = "Page 17. The ratio T_E / T_M Langbein observed is slightly below this one."
 assumptions = [
-  "The events are independent and random, and the number of those that reach the value in a year is small beside that of all the events (p. 17).",
+  { text = "The events are independent and random, and the number of those that reach the value in a year is small beside that of all the events (p. 17).", names = ["independent_events"] },
 ]
 
 [formulations.chow1953_return_period_annual_from_partial]
@@ -481,7 +488,7 @@ reference = "chow1953"
 equation = "2"
 note = "Page 17."
 assumptions = [
-  "The events are independent and random, and the number of those that reach the value in a year is small beside that of all the events (p. 17).",
+  { text = "The events are independent and random, and the number of those that reach the value in a year is small beside that of all the events (p. 17).", names = ["independent_events"] },
 ]
 
 [formulations.england2018_plotting_position]

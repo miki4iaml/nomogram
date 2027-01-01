@@ -447,6 +447,13 @@ definition = "The peak discharge has the return period of the rainfall it is com
 sources = [{ reference = "kilgore2024_hds2", section = "section 6.2.1, p. 150" }]
 keywords = ["design flood", "frequency"]
 
+[assumptions.kinematic_wave]
+label = "Kinematic wave"
+category = "approximation"
+definition = "The discharge of a sheet of water or of a channel depends on the local depth alone, as in a uniform flow: the inertia and the slope of the water surface are left out of the balance of the forces."
+sources = [{ reference = "beven2020", section = "p. 2664" }]
+keywords = ["kinematic approximation", "overland flow"]
+
 [assumptions.linear_reservoir]
 label = "Linear reservoir"
 category = "idealization"
@@ -645,6 +652,7 @@ keywords = ["overland flow", "kinematic wave", "velocity method", "TR-55"]
 reference = "nrcs2010_neh630_ch15"
 equation = "15-8"
 note = "Page 15-6, after Welle and Woodward (1986). 'Typically, sheet flow occurs for no more than 100 feet'."
+assumptions = [{ text = "A simplified form of the kinematic solution with the formula of Manning (p. 15-6).", names = ["kinematic_wave"] }]
 
 [[formulations.nrcs2010_sheet_flow_travel_time.citations]]
 reference = "kilgore2024_hec22"
@@ -681,6 +689,7 @@ keywords = ["overland flow", "kinematic wave", "velocity method"]
 reference = "kilgore2024_hds2"
 equation = "3.6"
 note = "Pages 37 and 38; 0.93 for feet and inches per hour. The length is 'rarely more than about 300 ft, but most often less than 100 ft' (p. 37)."
+assumptions = [{ text = "The kinematic wave time of concentration, as the source calls it (p. 37).", names = ["kinematic_wave"] }]
 notation = { a = '\alpha' }
 
 [formulations.kilgore2024_time_of_concentration_sum]
@@ -931,7 +940,7 @@ equation = "A16"
 note = "Page 2665."
 notation = { t_e = '\mathrm{TTE}_c' }
 assumptions = [
-  "The rain is constant and the flow follows the kinematic approximation (p. 2664); the water flows as a uniform sheet down a plane, its speed following a relation of the type of Darcy and Weisbach (p. 2665).",
+  { text = "The rain is constant and the flow follows the kinematic approximation (p. 2664); the water flows as a uniform sheet down a plane, its speed following a relation of the type of Darcy and Weisbach (p. 2665).", names = ["kinematic_wave"] },
 ]
 
 [formulations.beven2020_time_of_concentration]
@@ -955,7 +964,7 @@ equation = "A15"
 note = "Page 2665."
 notation = { t_c = '\mathrm{TOC}_v' }
 assumptions = [
-  "The rain is constant and the flow follows the kinematic approximation (p. 2664); the water flows as a uniform sheet down a plane, its speed following a relation of the type of Darcy and Weisbach (p. 2665).",
+  { text = "The rain is constant and the flow follows the kinematic approximation (p. 2664); the water flows as a uniform sheet down a plane, its speed following a relation of the type of Darcy and Weisbach (p. 2665).", names = ["kinematic_wave"] },
 ]
 
 [formulations.rainfall_duration_from_time_of_concentration]
@@ -1465,7 +1474,7 @@ equation = "85"
 note = "Page 6:5, with a transmissivity that is the same everywhere; where it changes, its logarithm is averaged."
 notation = { D_m = '\overline{D}', T_0 = 'T_o', lam_m = '\overline{\lambda}' }
 assumptions = [
-  "The water table goes through successive steady states, and the recharge is the same everywhere (p. 6:2).",
+  { text = "The water table goes through successive steady states, and the recharge is the same everywhere (p. 6:2).", names = ["steady_state"] },
   "The hydraulic gradient is the slope of the ground, and the transmissivity falls exponentially with the deficit (p. 6:2).",
 ]
 
@@ -1489,7 +1498,7 @@ equation = "87"
 note = "Page 6:6, with a transmissivity that is the same everywhere."
 notation = { D_m = '\overline{D}', lam = '\lambda', lam_m = '\overline{\lambda}' }
 assumptions = [
-  "The water table goes through successive steady states, and the recharge is the same everywhere (p. 6:2).",
+  { text = "The water table goes through successive steady states, and the recharge is the same everywhere (p. 6:2).", names = ["steady_state"] },
   "The hydraulic gradient is the slope of the ground, and the transmissivity falls exponentially with the deficit (p. 6:2).",
 ]
 

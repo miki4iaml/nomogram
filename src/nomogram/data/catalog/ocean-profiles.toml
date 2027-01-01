@@ -331,7 +331,7 @@ reference = "stewart2008"
 equation = "8.23"
 note = "Page 124, after Munk (1966), not read: T = T_0 exp(z/H), which implies z upward and a temperature counted from that far below. This is the general solution of its equation 8.22, with the two temperatures written."
 notation = { T_0 = 'T_0' }
-assumptions = [{ text = "A steady thermocline: the heat the turbulence mixes downward balances the cold water that rises, with a uniform diffusivity and a uniform upwelling." }]
+assumptions = [{ text = "A steady thermocline: the heat the turbulence mixes downward balances the cold water that rises, with a uniform diffusivity and a uniform upwelling.", names = ["steady_state"] }]
 
 [formulations.munk_thermocline_diffusivity]
 label = "Vertical diffusivity from the upwelling and the scale of the thermocline"
@@ -353,7 +353,7 @@ criterion = "The balance needs water that rises."
 reference = "stewart2008"
 note = "Section 8.4. Page 124, under equation 8.23, as H = A_z / W. Munk (1966), not read, found 1.2 cm/day and 1.3e-4 m2/s in the Pacific."
 notation = { K = 'A_z' }
-assumptions = [{ text = "A steady thermocline: the heat the turbulence mixes downward balances the cold water that rises, with a uniform diffusivity and a uniform upwelling." }]
+assumptions = [{ text = "A steady thermocline: the heat the turbulence mixes downward balances the cold water that rises, with a uniform diffusivity and a uniform upwelling.", names = ["steady_state"] }]
 
 # --- Convection -------------------------------------------------------
 
@@ -483,7 +483,7 @@ reference = "gregg2018"
 equation = "11"
 note = "Page 9.7, as Rf / (1 - Rf) epsilon / N^2."
 notation = { K = 'K_\rho', Gamma = '\gamma_{R_\mathrm{f}}', N__2 = 'N^2' }
-assumptions = [{ text = "A steady turbulence: its production balances its dissipation and its work against the stratification." }]
+assumptions = [{ text = "A steady turbulence: its production balances its dissipation and its work against the stratification.", names = ["steady_state"] }]
 
 [formulations.bryan_lewis1979_diffusivity_high_latitudes]
 label = "Background diffusivity of Bryan and Lewis (1979), at high latitudes"
