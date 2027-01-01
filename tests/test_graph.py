@@ -237,8 +237,7 @@ def test_kind_graph_of_every_kind() -> None:
     assert _deviations(document) == []
     kinds = [n for n in document["nodes"] if n["type"] == "qudt:QuantityKind"]
     assert [n["id"] for n in kinds] == [f"kinds.{name}" for name in c.kinds]
-    # No provisional kind since QUDT 3.5.5; the next test makes one.
-    assert {"qudt", "nomogram"} == {n["origin"] for n in kinds}
+    assert {"qudt", "nomogram", "provisional"} == {n["origin"] for n in kinds}
     assert all("iri" not in n for n in kinds if n["origin"] != "qudt")
     relations = {e["type"] for e in document["edges"]}
     assert {"skos:exactMatch", "skos:closeMatch", "skos:narrowMatch"} <= relations
@@ -251,7 +250,7 @@ def test_a_provisional_kind_gives_its_pull_request() -> None:
     from nomogram.graph import _kind_node
     from nomogram.semantics import PendingPullRequest
 
-    # None is left since QUDT 3.5.5: one made from a kind of QUDT.
+    # One made from a kind of QUDT.
     pending = PendingPullRequest(
         "https://github.com/qudt/qudt-public-repo/pull/1612", datetime.date(2026, 11, 8)
     )

@@ -706,6 +706,19 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
         ("ambaum2020_ice", "L_s0"): "added",
         # The kilometre of R = a / (b_1 - b_2 sin^2 phi), from WMO's figure.
         ("wmo_effective_radius_mahoney", "a"): "added",
+        # Evaporation of a land surface: a response to a vapour pressure
+        # deficit, and dimensioned numbers that the sources print with their
+        # unit, or without one for the freezing point.
+        ("ecmwf_ifs_air_dryness_stress", "g"): "stated",
+        ("isba_air_dryness_stress", "g"): "stated",
+        ("isba_light_stress", "r_smax"): "stated",
+        ("ecmwf_ifs_bare_soil_resistance", "r_min"): "stated",
+        ("marti2026_dry_layer_thickness", "d_max"): "stated",
+        ("marti2026_water_vapour_diffusivity", "D_0"): "stated",
+        ("marti2026_water_vapour_diffusivity", "p_0"): "stated",
+        ("marti2026_water_vapour_diffusivity", "T_f"): "stated",
+        ("ecmwf_ifs_interception_capacity", "w_1"): "stated",
+        ("isba_interception_capacity", "w_1"): "stated",
         ("wmo_geopotential_height_wgs84", "a"): "added",
         # Temperatures of P.835 appear in ratios only: T_0 in K fixes the
         # units of the others, of the gradients and of k.

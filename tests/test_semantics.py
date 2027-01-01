@@ -387,8 +387,19 @@ def test_a_provisional_kind_waits_for_its_pull_request_in_qudt() -> None:
     assert Q_(1.0, CATALOG.units["K-M-PER-SEC"].pint).to("K*m/s").magnitude == 1.0
     # So are the two slopes of the criterion of contrail formation since
     # QUDT 3.5.5 (qudt/qudt-public-repo#1621 and #1622), with the units
-    # nomogram gave them: none is left pending.
-    assert all(k.pending is None for k in CATALOG.quantity_kinds.values())
+    # nomogram gave them. Two kinds wait, with the units of their requests.
+    waiting = {
+        name: (k.pending.pull_request.rsplit("/", 1)[-1], k.applicable_units)
+        for name, k in CATALOG.quantity_kinds.items()
+        if k.pending is not None
+    }
+    assert waiting == {
+        "TransferResistance": ("1655", ("SEC-PER-M",)),
+        "PsychrometricConstant": (
+            "1656",
+            ("HectoPA-PER-K", "KiloPA-PER-K", "PA-PER-K"),
+        ),
+    }
     slope = CATALOG.quantity_kinds["MixingLineSlope"]
     assert (slope.origin, slope.iri, slope.applicable_units) == (
         "qudt",

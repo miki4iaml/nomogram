@@ -68,7 +68,14 @@ def test_the_kinds_are_kept_apart() -> None:
         assert not feeds(given, asked), (given, asked)
 
 
-@pytest.mark.parametrize("word", ["TVU", "sounding", "chart datum", "bathymetry"])
+@pytest.mark.parametrize(
+    "word",
+    ["TVU", "sounding", "chart datum", "bathymetry", "hydrography"],
+)
 def test_the_hydrography_is_found(word: str) -> None:
     found = CATALOG.search(word).formulations
     assert any(F[f.key].family == "hydrography" for f in found)
+
+
+def test_the_french_name_of_the_hydrography_finds_its_family() -> None:
+    assert "families.hydrography" in CATALOG.search("hydrographie").refs

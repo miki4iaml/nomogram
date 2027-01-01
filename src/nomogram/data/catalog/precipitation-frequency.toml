@@ -961,7 +961,7 @@ notation = { P_24 = 'R_{24}^{2}' }
 label = "Rainfall intensity in northern India (Ram Babu et al. 2006)"
 expression = "K * T ** a / (t + b) ** d"
 fixed_units = true
-note = "The source does not say whether the return period counts the annual maxima or all the events. Its table prints one equation for the central and the eastern zones, which are not entered."
+note = "The source does not say whether the return period counts the annual maxima or all the events. Its table prints one equation for the central and the eastern zones, which the equations of 1979 tell apart."
 output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "CentiM-PER-HR", description = "Mean intensity over the duration" }
 inputs = [
   { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
@@ -981,7 +981,7 @@ note = "Table 1, p. 3; 20 to 30 % between the equation of a station and that of 
 label = "Rainfall intensity in western India (Ram Babu et al. 2006)"
 expression = "K * T ** a / (t + b) ** d"
 fixed_units = true
-note = "The source does not say whether the return period counts the annual maxima or all the events. Its table prints one equation for the central and the eastern zones, which are not entered."
+note = "The source does not say whether the return period counts the annual maxima or all the events. Its table prints one equation for the central and the eastern zones, which the equations of 1979 tell apart."
 output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "CentiM-PER-HR", description = "Mean intensity over the duration" }
 inputs = [
   { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
@@ -1001,7 +1001,7 @@ note = "Table 1, p. 3; 20 to 30 % between the equation of a station and that of 
 label = "Rainfall intensity in southern India (Ram Babu et al. 2006)"
 expression = "K * T ** a / (t + b) ** d"
 fixed_units = true
-note = "The source does not say whether the return period counts the annual maxima or all the events. Its table prints one equation for the central and the eastern zones, which are not entered. The depth I t falls beyond 10.4 h. The nomograph of figure 2 runs from 10 to 100 years and from 0.1 to 24 h."
+note = "The source does not say whether the return period counts the annual maxima or all the events. Its table prints one equation for the central and the eastern zones, which the equations of 1979 tell apart. The depth I t falls beyond 10.4 h. The nomograph of figure 2 runs from 10 to 100 years and from 0.1 to 24 h."
 output = { identifier = "I", kind = "MaximumMeanRainfallIntensity", unit = "CentiM-PER-HR", description = "Mean intensity over the duration" }
 inputs = [
   { identifier = "T", kind = "ReturnPeriod", unit = "YR", description = "Return period" },
