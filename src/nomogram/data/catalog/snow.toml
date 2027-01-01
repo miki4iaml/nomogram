@@ -153,7 +153,7 @@ keywords = ["ripe snow", "isothermal snowpack"]
 
 [formulations.usgs_monthly_snowfall]
 label = "Monthly snowfall from the precipitation and the temperature (USGS water-balance model)"
-expression = "piecewise((P, T <= T_snow), (P * (T_rain - T) / (T_rain - T_snow), T_snow < T < T_rain), (0, T >= T_rain))"
+expression = "piecewise((P, T <= T_snow), (P * (T_rain - T) / (T_rain - T_snow), T < T_rain), (0, T >= T_rain))"
 fixed_units = true
 note = "The source takes 3.3 degC for T_rain and, for T_snow, -10 degC below 1000 m and -1 degC above, for the conterminous United States and monthly means. The rest of the precipitation is rain."
 output = { identifier = "P_snow", kind = "SnowfallDepth", unit = "MilliM", description = "Precipitation of the month that falls as snow" }
