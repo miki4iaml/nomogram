@@ -144,6 +144,7 @@ references. The guides:
 | [Sea water](docs/sea-water.md) | salinity scales, the 2 % lowering of vapour pressure |
 | [Humidity aloft](docs/humidity-aloft.md) | a radiosonde's formula against its users', along a profile |
 | [The evaporation duct](docs/evaporation-duct.md) | from a ship's measurements to the duct height, four ways |
+| [The duct and the sea state](docs/duct-sea-state.md) | the same air over a young sea, a developed sea and a swell |
 | [COARE 3.6 as a system](docs/coare-system.md) | the loop of the code solved by Newton's method, and drawn |
 | [A clear day of a radiation station](docs/radiation-day.md) | the Sun, the sky and the balance computed, against measurements |
 | [Contrails](docs/contrails.md) | when an aircraft's exhaust saturates the air: Schumann's thresholds, Appleman's criterion of 1953 |

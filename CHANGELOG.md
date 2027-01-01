@@ -256,6 +256,10 @@ and this project adheres to
   temperature within the layer the sun warms (Kang et al. 2024, the IFS,
   COARE 3.6). The system `coare36_surface_layer_cool_skin` solves the loop of
   COARE 3.6 from the temperature below the skin, as its code does by default.
+- Guide [The evaporation duct over a young sea, a developed sea and a
+  swell](docs/duct-sea-state.md): what the waves and the cool skin change to
+  the height of the duct, by four laws of the roughness and three ways to
+  the height.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - Family `snow`: the snow in the precipitation of a month, the probability

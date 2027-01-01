@@ -147,6 +147,7 @@ Chaque formulation garde ses unités, son domaine de validité, son
 | [Sea water](docs/sea-water.md) | échelles de salinité, abaissement de 2 % de la pression de vapeur |
 | [Humidity aloft](docs/humidity-aloft.md) | la formule d'un fabricant de radiosondes face à celles de ses utilisateurs, le long d'un profil |
 | [The evaporation duct](docs/evaporation-duct.md) | des mesures d'un navire à la hauteur du conduit, de quatre manières |
+| [The duct and the sea state](docs/duct-sea-state.md) | le même air au-dessus d'une mer jeune, d'une mer formée et d'une houle |
 | [COARE 3.6 as a system](docs/coare-system.md) | la boucle du code résolue par la méthode de Newton, et dessinée |
 | [A clear day of a radiation station](docs/radiation-day.md) | le Soleil, le ciel et le bilan calculés, face aux mesures |
 | [Contrails](docs/contrails.md) | quand l'échappement d'un avion sature l'air : les seuils de Schumann, le critère d'Appleman de 1953 |

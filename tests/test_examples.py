@@ -450,6 +450,148 @@ def test_evaporation_duct_guide_lists_the_references_of_its_chain(
     assert any("COARE 3.6 bulk flux algorithm" in line for line in listed)
 
 
+SEA_SCRIPT = ROOT / "docs" / "examples" / "duct_sea_state.py"
+SEA_GUIDE = ROOT / "docs" / "duct-sea-state.md"
+
+
+@pytest.fixture(scope="module")
+def sea() -> Any:
+    spec = importlib.util.spec_from_file_location("duct_sea_state", SEA_SCRIPT)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture(scope="module")
+def sea_results(sea: Any) -> dict[str, Any]:
+    """The cases solved once for the module."""
+    results: dict[str, Any] = sea.compute()
+    return results
+
+
+def test_sea_state_guide_shows_lines_of_its_script() -> None:
+    script = code_lines(SEA_SCRIPT.read_text(encoding="utf-8"))
+    (block,) = python_blocks(SEA_GUIDE)
+    ast.parse(block)
+    for line in code_lines(block):
+        assert any(line in candidate for candidate in script), line
+
+
+def test_sea_state_guide_gives_the_tables_it_states(
+    sea: Any, sea_results: dict[str, Any]
+) -> None:
+    """Every row of the four tables, written from the values computed."""
+    text = SEA_GUIDE.read_text(encoding="utf-8")
+    young, developed, swell = 0, -2, -1
+    assert (sea.AGES[0], sea.AGES[-1]) == (0.4, 1.2)
+    rows = []
+    for wind in sea.WINDS:
+        waves = sea_results["seas"][wind]
+        for name, at in (("young", young), ("developed", developed), ("swell", swell)):
+            speed, height = waves["c_p"][at], waves["H_m0"][at]
+            rows.append(
+                f"| {name} | {wind:.0f} | {speed / wind:.1f} | {height:.2f} "
+                f"| {speed:.1f} |"
+            )
+    for law in sea_results["laws"][6.0]:
+        values = [
+            1e3 * sea_results["laws"][wind][law][at]
+            for wind in sea.WINDS
+            for at in (young, developed)
+        ]
+        rows.append(f"| {law} | " + " | ".join(f"{v:.3f}" for v in values) + " |")
+    airs = {
+        "cooler air": "1 K cooler than the sea",
+        "same": "as warm as the sea",
+        "warmer air": "1 K warmer than the sea",
+    }
+    for (wind, name), case in sea_results["cases"].items():
+        where = f"| {wind:.0f} m/s, {airs[name]} | "
+        heights = case["heights"]
+        rows.append(
+            where
+            + " | ".join(
+                f"{heights[way][young]:.1f} → {heights[way][developed]:.1f}"
+                for way in ("minimum of M", "fairall", "frederickson")
+            )
+            + " |"
+        )
+        rows.append(
+            where + f"{heights['minimum of M'][developed]:.1f} "
+            f"| {case['cooler skin'][developed]:.1f} |"
+        )
+    for row in rows:
+        assert row in text, row
+
+
+def test_sea_state_guide_gives_the_values_it_states(
+    sea_results: dict[str, Any],
+) -> None:
+    import numpy as np
+
+    def change(values: Any) -> float:
+        """From the young sea to the developed one, in per cent."""
+        return 100 * float(values[-2] / values[0] - 1)
+
+    for laws in sea_results["laws"].values():
+        for z_0 in laws.values():
+            assert 2 < z_0[0] / z_0[-2] < 5
+    cases = sea_results["cases"]
+    for (_, air), case in cases.items():
+        scales = case["scales"]
+        assert -11 < change(scales["u_s"]) < -8
+        assert 6 < change(scales["q_s"]) < 8.2
+        assert -25.2 < change(scales["L"]) < -21
+        assert 2.5 < scales["z_0M"][0] / scales["z_0M"][-2] < 3.2
+        assert (scales["L"][0] > 0) == (air == "warmer air")
+        if air != "warmer air":
+            assert all(abs(change(h)) < 4.05 for h in case["heights"].values())
+    lowest = {k: c["heights"]["minimum of M"] for k, c in cases.items()}
+    assert round(change(lowest[6.0, "warmer air"])) == 21
+    assert round(change(lowest[10.0, "warmer air"])) == 10
+    # The swell.
+    airs = ("cooler air", "same", "warmer air")
+    assert [round(lowest[6.0, a][-1], 1) for a in airs] == [11.4, 11.6, 34.3]
+    assert [round(lowest[10.0, a][-1], 1) for a in airs] == [14.7, 13.3, 19.4]
+    ages = [
+        sea_results["seas"][wind]["c_p"][-1] / case["scales"]["u_s"][-1]
+        for (wind, _), case in cases.items()
+    ]
+    assert (int(min(ages)), round(max(ages))) == (54, 103)
+    assert max(c["scales"]["z_0M"][-1] for c in cases.values()) < 7e-5
+    # The cooling of the skin in the test cases of COARE 3.6.
+    path = ROOT / "docs" / "examples" / "data" / "coare36_cool_skin_test.csv"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    header, *data = [x.split(",") for x in lines if not x.startswith("#")]
+    cooling = np.array([float(row[header.index("dT_skinx")]) for row in data])
+    assert cooling.size == 10
+    assert f"{cooling.min():.2f} to {cooling.max():.2f} K" in SEA_GUIDE.read_text(
+        encoding="utf-8"
+    )
+
+
+def test_sea_state_example_writes_its_plot(
+    sea: Any,
+    sea_results: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(sea, "compute", lambda: sea_results)
+    output = tmp_path / "plot.png"
+    sea.main(str(output))
+    assert output.read_bytes().startswith(b"\x89PNG")
+
+
+def test_sea_state_guide_lists_the_references_of_its_chain(
+    sea: Any, sea_results: dict[str, Any]
+) -> None:
+    section = SEA_GUIDE.read_text(encoding="utf-8").split("\n## References\n", 1)[1]
+    listed = [line for line in section.splitlines() if line.startswith("- ")]
+    assert listed == sea.duct.bibliography(sea_results["called"])
+
+
 COARE_SCRIPT = ROOT / "docs" / "examples" / "coare_system.py"
 COARE_GUIDE = ROOT / "docs" / "coare-system.md"
 SUPERSCRIPTS = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
