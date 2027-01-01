@@ -2410,11 +2410,15 @@ class _Builder:
                 ),
             )
             reference = self.reference(f"{w}.reference", f["reference"])
-            for name in ("equation", "note"):
-                if f[name] is not None and not isinstance(f[name], str):
-                    msg = f"{w}.{name}: expected a text"
-                    raise CatalogError(msg)
+            if f["note"] is not None and not isinstance(f["note"], str):
+                msg = f"{w}.note: expected a text"
+                raise CatalogError(msg)
             equation = f["equation"]
+            if type(equation) is int:  # a number may go without quotes
+                equation = str(equation)
+            if equation is not None and not isinstance(equation, str):
+                msg = f"{w}.equation: expected a text or a whole number"
+                raise CatalogError(msg)
             if (reference, equation) in seen:
                 msg = f"{w}: {reference} cited twice for the same equation"
                 raise CatalogError(msg)
