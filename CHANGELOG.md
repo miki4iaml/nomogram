@@ -255,6 +255,10 @@ and this project adheres to
   state (Dupuit and Thiem, with the correction of Jacob), the drawdown in time (Theis, Cooper and Jacob), the
   well function (Kumbhakar and Singh 2024). Two named assumptions,
   `uniform_aquifer` and `fully_penetrating_well`.
+- Family `crop-water`: the evapotranspiration of a crop, with enough water or
+  not, its coefficients for the climate, the water that a soil holds for the
+  roots and for the evaporation, the reduction of both when it dries (FAO-56
+  Rev. 1), and the rain that saturates a canopy (Gash).
 - The return period of the annual maximum and the one that counts every
   event are two kinds, with the relations of Chow (1953) between them.
   Neither is the duration of the rain.
