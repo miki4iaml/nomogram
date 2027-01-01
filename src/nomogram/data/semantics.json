@@ -1268,6 +1268,7 @@
         "PER-CentiM",
         "PER-KiloM",
         "PER-M",
+        "PER-MegaM",
         "PER-MilliM"
       ],
       "bounds": {
@@ -2142,6 +2143,7 @@
         "PER-CentiM",
         "PER-KiloM",
         "PER-M",
+        "PER-MegaM",
         "PER-MilliM",
         "PPM-PER-M"
       ],
@@ -2512,6 +2514,7 @@
     "MassAttenuationCoefficient": {
       "added_units": [],
       "applicable_units": [
+        "M2-PER-GM",
         "M2-PER-KiloGM"
       ],
       "bounds": {
@@ -3700,6 +3703,38 @@
       "iri": "http://qudt.org/vocab/quantitykind/SpecificPower",
       "label": "Specific Power",
       "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "SpecificVolume": {
+      "added_units": [],
+      "applicable_units": [
+        "M3-PER-KiloGM"
+      ],
+      "bounds": {
+        "criterion": "A volume per mass, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "M3-PER-KiloGM"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L3I0M-1H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/SpecificVolume",
+      "label": "Specific Volume",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q683556",
+          "verified": "2026-12-26"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/SPVO",
+          "verified": "2026-12-26"
+        }
+      ],
       "never_feeds": [],
       "organized_under": null,
       "scale_type": "ratio",
@@ -6026,6 +6061,18 @@
       "ucum": "m2.d-1",
       "udunits": null
     },
+    "M2-PER-GM": {
+      "dimension_vector": "A0E0L2I0M-1H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/M2-PER-GM",
+      "label": "Square Metre per Gram",
+      "matches": [],
+      "multiplier": 1000.0,
+      "offset": 0.0,
+      "pint": "m^2/g",
+      "symbol": "m\u00b2/g",
+      "ucum": "m2.g-1",
+      "udunits": null
+    },
     "M2-PER-HZ": {
       "dimension_vector": "A0E0L2I0M0H0T1D0",
       "iri": "http://qudt.org/vocab/unit/M2-PER-HZ",
@@ -6132,6 +6179,24 @@
       "pint": "m^3/day",
       "symbol": "m\u00b3/d",
       "ucum": "m3.d-1",
+      "udunits": null
+    },
+    "M3-PER-KiloGM": {
+      "dimension_vector": "A0E0L3I0M-1H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/M3-PER-KiloGM",
+      "label": "Cubic Metre per Kilogram",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q3332095",
+          "verified": "2026-12-26"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "m^3/kg",
+      "symbol": "m\u00b3/kg",
+      "ucum": "m3.kg-1",
       "udunits": null
     },
     "M3-PER-M3": {
@@ -6794,6 +6859,18 @@
       "pint": "1/mol",
       "symbol": "mol\u207b\u00b9",
       "ucum": "mol-1",
+      "udunits": null
+    },
+    "PER-MegaM": {
+      "dimension_vector": "A0E0L-1I0M0H0T0D0",
+      "iri": null,
+      "label": "Reciprocal Megametre",
+      "matches": [],
+      "multiplier": 1e-06,
+      "offset": 0.0,
+      "pint": "1/Mm",
+      "symbol": "Mm\u207b\u00b9",
+      "ucum": "Mm-1",
       "udunits": null
     },
     "PER-MilliM": {
