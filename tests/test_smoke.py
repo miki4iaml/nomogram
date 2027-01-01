@@ -27,8 +27,11 @@ SUBMODULES = [
     "relations",
     "search",
     "semantics",
+    "sensitivity",
     "similarity",
+    "sobol",
     "systems",
+    "uncertainty",
     "units",
 ]
 
