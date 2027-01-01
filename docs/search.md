@@ -79,8 +79,9 @@ each matching a word.
 `families`, `units`. A system is found by its key, label, note, the
 names of its variables and the keys of its formulations, by `kind=` (the
 kinds of the variables it gives) and by `source=` (its reference):
-`c.search(kind="ObukhovLength")` returns the system of COARE 3.6 with
-the formulations and the kind.
+`c.search(kind="ObukhovLength")` returns the systems of COARE 3.6 with
+the formulations and the kind. A trade term is also found written whole,
+signs included: `H1/3`.
 
 ## Selections
 

@@ -578,7 +578,7 @@ def _records(catalog: Catalog) -> list[_Record]:
         records.append(
             _Record(
                 Entry("trade_terms", key, f"{t.term} ({t.language})", t),
-                words(text),
+                words(text) | _whole(t.term),
                 {},
                 kinds=tuple(m.kind for m in t.meanings),
                 citations=_sourced(

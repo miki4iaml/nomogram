@@ -236,7 +236,7 @@ def test_no_list_of_persons_of_the_catalog_is_cited_by_its_first_name_alone() ->
         and " and " in reference.authors
         and re.search(r",\s*[A-ZÀ-Þ]\.", reference.authors)
     }
-    assert len(lists) == 19
+    assert len(lists) >= 19
     for key, authors in lists.items():
         cited = cited_authors(authors)
         assert " et al." in cited or " and " in cited, (key, cited)

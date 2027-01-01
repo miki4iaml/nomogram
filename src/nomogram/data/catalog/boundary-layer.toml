@@ -16,7 +16,7 @@
 name = "boundary-layer"
 label = "Surface layer of the atmospheric boundary layer"
 format = 2
-requires = ["atmosphere", "sea-water"]
+requires = ["atmosphere", "sea-water", "ocean-waves"]
 keywords = ["boundary layer", "surface layer", "Monin-Obukhov", "turbulence"]
 
 # --- References -------------------------------------------------------
@@ -113,24 +113,6 @@ container = "Academic Press, New York"
 status = "to-confirm"
 note = "Credited by Businger (1985, equation 41) with phi_u = (1 - alpha Ri)^(-1/4); not read."
 
-[references.ecmwf_ifs_cy49r1_part7]
-authors = "ECMWF"
-year = 2024
-title = "IFS Documentation CY49R1 - Part VII: ECMWF Wave Model"
-doi = "10.21957/8315ddc858"
-url = "https://www.ecmwf.int/en/elibrary/81629-ifs-documentation-cy49r1-part-vii-ecmwf-wave-model"
-status = "verified"
-note = "CC BY 4.0. Section 3.2 read: the background roughness z_b of gravity-capillary waves, alpha^ u_*^2/g until CY49R1 (3.11), then computed from a simple model of the gravity-capillary spectrum. DOI checked with DataCite on 2026-11-07."
-
-[references.ecmwf_ifs_cy50r1_part7]
-authors = "ECMWF"
-year = 2026
-title = "IFS Documentation CY50R1 - Part 7: ECMWF Wave Model"
-doi = "10.21957/d8a284ca2a"
-url = "https://www.ecmwf.int/en/elibrary/81737-ifs-documentation-cy50r1-part-7-ecmwf-wave-model"
-status = "verified"
-note = "CC BY 4.0. Section 3.2 read (pp. 14-19): z_o = z_b / (1 - tau_w/tau_a)^(1/2) (3.9); z_b = alpha^ u_*^2/g until CY49R1 (3.11), alpha^ = 0.0095 before CY38R1 and 0.0060 from CY38R1 to CY46R1 (3.23, 3.24), a function of the wind at 10 m from CY47R1 (3.15, 3.25); the Charnock parameter alpha = alpha^ / (1 - tau_w/tau_a)^(1/2) (3.13), 'not constant'; for old wind sea its mean, 0.0165, agrees with the observations collected by Wu (1982). DOI checked with DataCite on 2026-11-07."
-
 [references.hersbach2011]
 authors = "Hersbach, H."
 year = 2011
@@ -183,6 +165,23 @@ container = "Journal of Physical Oceanography, 44, 2590"
 doi = "10.1175/JPO-D-14-0140.1"
 status = "verified"
 note = "Read: in the abstract and on p. 1598 of Edson et al. (2013), m = 0.0017, not 0.017. DOI checked with Crossref on 2026-11-07."
+
+[references.fairall2018_coare36_readme]
+authors = "Fairall, C. W., Blomquist, B., Bariteau, L. and Edson, J. B."
+year = 2018
+title = "The TOGA-COARE Bulk Air-Sea Flux Algorithm"
+url = "https://github.com/NOAA-PSL/COARE-algorithm"
+status = "verified"
+note = "Notes of the version of 22 August 2018. Read: equation 1a, p. 2, z_0/H_s = a (u_*/C_p)^b, with a = 0.15 and b = 2.2 (p. 3)."
+
+[references.taylor_yelland2001]
+authors = "Taylor, P. K. and Yelland, M. J."
+year = 2001
+title = "The dependence of sea surface roughness on the height and steepness of the waves"
+container = "Journal of Physical Oceanography, 31, 572-590"
+doi = "10.1175/1520-0485(2001)031<0572:TDOSSR>2.0.CO;2"
+status = "verified"
+note = "Read: equation 6 (p. 576), its coefficients (abstract and p. 577), its check against equation 8 (p. 584) and the limits the authors give it (p. 588)."
 
 [references.fairall2003]
 authors = "Fairall, C. W., Bradley, E. F., Hare, J. E., Grachev, A. A. and Edson, J. B."
@@ -464,6 +463,12 @@ matches = [
 ]
 cf_standard_names = [{ name = "surface_roughness_length_for_momentum_in_air", relation = "narrow", verified = 2026-11-04 }]
 
+[kinds.RoughFlowRoughnessLengthForMomentum]
+label = "Roughness Length for Momentum, Rough-Flow Part"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A height above the surface, never negative by its definition." }
+description = "Part of the roughness length for momentum of the sea due to its waves, without the part of a smooth flow, 0.11 nu / u_*, that adds to it. Not the roughness length of the profile of the wind, which holds both."
+
 [kinds.RoughnessLengthForHeat]
 label = "Roughness Length for Heat"
 specialization_of = "Length"
@@ -526,6 +531,34 @@ label = "Charnock Coefficient"
 specialization_of = "DimensionlessRatio"
 description = "The roughness length of the sea surface for rough flow, normalized by the friction velocity and the acceleration of gravity, alpha = g z_0 / u_*^2 (Charnock 1955); also named the Charnock parameter (trade term), the dimensionless form of an inverse Froude number (Edson et al. 2013)."
 bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "g z_0 / u_*^2, from a roughness length: never negative." }
+
+[kinds.WaveInducedStressFraction]
+label = "Wave-Induced Stress Fraction"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the total stress, where the waves take momentum from the air." }
+description = "Part of the stress of the wind on the sea that the waves take up, tau_w / tau, as in the wave model of the ECMWF."
+
+[kinds.WaveAge]
+label = "Wave Age"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of speeds, never negative." }
+description = "Phase speed of the waves at the spectral peak divided by the equivalent neutral wind speed at 10 m, cp / U10N: about 1.2 for a fully developed sea. Not the ratio to the friction velocity, about 27 times larger."
+
+[kinds.WaveAgeWithFrictionVelocity]
+label = "Wave Age with the Friction Velocity"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of speeds, never negative." }
+description = "Phase speed of the waves at the spectral peak divided by the friction velocity of the air, cp / u*: about 32 for a fully developed sea."
+
+[kinds.WindSeaIndex]
+label = "Wind Sea Index"
+specialization_of = "DimensionlessRatio"
+description = "Number above 1 for the waves the wind still forces, the wind sea, in the wave model of the ECMWF; the rest is swell."
+
+[kinds.AngleBetweenWindAndWaves]
+label = "Angle Between Wind and Waves"
+specialization_of = "PlaneAngle"
+description = "Angle between the direction the waves go to and the direction the wind blows to."
 
 [kinds.BackgroundRoughnessLength]
 label = "Background Roughness Length"
@@ -4020,7 +4053,290 @@ equation = "3.156"
 reference = "koschmieder1924"
 note = "The liminal contrast, as the IFS quotes it."
 
+# --- The sea state and the roughness of the sea -----------------------
+
+[formulations.wave_age]
+label = "Wave age, with the neutral wind at 10 m"
+nature = "definition"
+expression = "c_p / U_10N"
+fixed_units = false
+note = "The notes of COARE 3.6 (2018, p. 3) divide by the wind speed at 10 m itself."
+output = { identifier = "chi", kind = "WaveAge", unit = "UNITLESS", description = "Wave age" }
+inputs = [
+  { identifier = "c_p", kind = "PeakWavePhaseSpeed", unit = "M-PER-SEC", description = "Phase speed of the waves at the peak of the spectrum" },
+  { identifier = "U_10N", kind = "EquivalentNeutralWindSpeed", unit = "M-PER-SEC", description = "Equivalent neutral wind speed at 10 m" },
+]
+keywords = ["fully developed sea", "sea state", "waves", "sea surface"]
+
+[[formulations.wave_age.domains]]
+bounds = { U_10N = [0, inf] }
+criterion = "The formula divides by the wind speed."
+excluded = { U_10N = "low" }
+
+[[formulations.wave_age.citations]]
+reference = "edson2013"
+note = "Page 1598: about 1.2 for a fully developed sea, from Donelan (1990)."
+notation = { c_p = 'c_p', U_10N = 'U_{10N}' }
+
+[formulations.wave_age_friction_velocity]
+label = "Wave age, with the friction velocity"
+nature = "definition"
+expression = "c_p / u_s"
+fixed_units = false
+output = { identifier = "chi_s", kind = "WaveAgeWithFrictionVelocity", unit = "UNITLESS", description = "Wave age with the friction velocity" }
+inputs = [
+  { identifier = "c_p", kind = "PeakWavePhaseSpeed", unit = "M-PER-SEC", description = "Phase speed of the waves at the peak of the spectrum" },
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+]
+keywords = ["fully developed sea", "sea state", "waves", "sea surface"]
+
+[[formulations.wave_age_friction_velocity.domains]]
+bounds = { u_s = [0, inf] }
+criterion = "The formula divides by the friction velocity."
+excluded = { u_s = "low" }
+
+[[formulations.wave_age_friction_velocity.citations]]
+reference = "edson2013"
+note = "Page 1598: about 32 for a fully developed sea, from Donelan (1990)."
+notation = { c_p = 'c_p', u_s = 'u_*' }
+
+[[formulations.wave_age_friction_velocity.citations]]
+reference = "wmo702_2018"
+note = "Page 60."
+notation = { c_p = 'c_p', u_s = 'u_*' }
+
+[formulations.ecmwf_wam_wind_sea_index]
+label = "Wind sea or swell (IFS wave model)"
+expression = "a * b * u_s / c * cos(dtheta)"
+fixed_units = false
+note = "Since CY45R1 the model also counts as wind sea the components to which the wind gives energy: this index alone does not give back its heights of wind sea and swell. Both directions are those the wind and the waves go to."
+output = { identifier = "I_ws", kind = "WindSeaIndex", unit = "UNITLESS", description = "Above 1: wind sea; otherwise swell" }
+inputs = [
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "c", kind = "WavePhaseSpeed", unit = "M-PER-SEC", description = "Speed of the crests" },
+  { identifier = "dtheta", kind = "AngleBetweenWindAndWaves", unit = "RAD", description = "Angle between the directions the waves and the wind go to" },
+]
+coefficients = { a = { value = 1.2, unit = "UNITLESS", unit_basis = "added", note = "A pure number in the wave model." }, b = { value = 28, unit = "UNITLESS", unit_basis = "added", note = "A ratio of speeds, c over u_*." } }
+keywords = ["wind sea", "swell", "shww", "shts", "IFS", "sea state", "waves", "sea surface"]
+
+[[formulations.ecmwf_wam_wind_sea_index.domains]]
+bounds = { c = [0, inf] }
+criterion = "The formula divides by the phase speed."
+excluded = { c = "low" }
+
+[[formulations.ecmwf_wam_wind_sea_index.citations]]
+reference = "ecmwf_ifs_cy49r1_part7"
+equation = "10.1"
+note = "Page 92: 'to a good approximation'. c is the phase speed of each component of the spectrum, not that at the peak."
+notation = { u_s = 'u_*', c = 'c', dtheta = '\left(\theta - \phi\right)' }
+
+[formulations.charnock_coefficient_from_roughness_length]
+label = "Charnock coefficient, by its definition"
+nature = "definition"
+expression = "g * z_r / u_s ** 2"
+fixed_units = false
+output = { identifier = "alpha", kind = "CharnockCoefficient", unit = "UNITLESS", description = "Charnock coefficient" }
+inputs = [
+  { identifier = "z_r", kind = "RoughFlowRoughnessLengthForMomentum", unit = "M", description = "Rough-flow part of the roughness length for momentum" },
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["Charnock", "sea surface"]
+
+[[formulations.charnock_coefficient_from_roughness_length.domains]]
+bounds = { u_s = [0, inf] }
+criterion = "The formula divides by the friction velocity."
+excluded = { u_s = "low" }
+
+[[formulations.charnock_coefficient_from_roughness_length.citations]]
+reference = "edson2013"
+equation = "18"
+note = "Page 1600, its left-hand side. Equation 14 prints u_*^2 z_0 / g."
+notation = { alpha = '\alpha', z_r = 'z_0^\mathrm{rough}', u_s = 'u_*' }
+
+[formulations.edson2013_charnock_coefficient_wave_age]
+label = "Charnock coefficient from the wave age, COARE 3.5 (Edson et al. 2013)"
+expression = "A * (u_s / c_p) ** B"
+fixed_units = false
+note = "Fitted up to c_p/u_* = 33; the authors compare it with open-ocean values up to 43. Measured off the coast of New England, over the North Atlantic near the Gulf Stream and off California, in winds up to 25 m/s."
+output = { identifier = "alpha", kind = "CharnockCoefficient", unit = "UNITLESS", description = "Charnock coefficient" }
+inputs = [
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "c_p", kind = "PeakWavePhaseSpeed", unit = "M-PER-SEC", description = "Phase speed of the waves at the peak of the spectrum" },
+]
+coefficients = { A = 0.114, B = 0.622 }
+keywords = ["Charnock", "COARE", "Edson", "wave age", "sea state", "waves", "sea surface"]
+
+[[formulations.edson2013_charnock_coefficient_wave_age.domains]]
+bounds = { c_p = [0, inf] }
+criterion = "The formula divides by the phase speed."
+excluded = { c_p = "low" }
+
+[[formulations.edson2013_charnock_coefficient_wave_age.citations]]
+reference = "edson2013"
+equation = "15"
+note = "Page 1598. Fitted for u_*/c_p > 0.03, in winds above 6 m/s. It gives 0.013 for a fully developed sea, c_p/u_* = 32."
+notation = { alpha = '\alpha', u_s = 'u_*', c_p = 'c_p' }
+
+[formulations.edson2013_roughness_length_sea_state]
+label = "Rough-flow roughness length from the wave height and the wave age, COARE 3.5 (Edson et al. 2013)"
+expression = "D * H_m0 * (u_s / c_p) ** 2"
+fixed_units = false
+note = "The rough-flow part only: the roughness length adds 0.11 nu / u_* (edson2013_roughness_length_momentum). Measured off the coast of New England, over the North Atlantic near the Gulf Stream and off California, in winds up to 25 m/s."
+output = { identifier = "z_r", kind = "RoughFlowRoughnessLengthForMomentum", unit = "M", description = "Rough-flow part of the roughness length for momentum" }
+inputs = [
+  { identifier = "H_m0", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant wave height" },
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "c_p", kind = "PeakWavePhaseSpeed", unit = "M-PER-SEC", description = "Phase speed of the waves at the peak of the spectrum" },
+]
+coefficients = { D = 0.09 }
+keywords = ["roughness length", "COARE", "Edson", "wave age", "sea state", "waves", "sea surface"]
+
+[[formulations.edson2013_roughness_length_sea_state.domains]]
+bounds = { c_p = [0, inf] }
+criterion = "The formula divides by the phase speed."
+excluded = { c_p = "low" }
+
+[[formulations.edson2013_roughness_length_sea_state.citations]]
+reference = "edson2013"
+equation = "19"
+note = "Page 1600. Checked by a fit for u_*/c_p > 0.03; the authors find D = 0.09 in good agreement with their data over all sea states. Does not say whether the height is Hm0 or H1/3."
+notation = { z_r = 'z_0^\mathrm{rough}', H_m0 = '\sigma_H', u_s = 'u_*', c_p = 'c_p' }
+assumptions = [
+  { text = "The dispersion relation is that of deep water (p. 1600).", names = ["deep_water"] },
+]
+
+[formulations.coare36_roughness_length_sea_state]
+label = "Rough-flow roughness length from the wave height and the wave age (COARE 3.6)"
+expression = "a * H_m0 * (u_s / c_p) ** b"
+fixed_units = false
+note = "The rough-flow part only: the roughness length adds 0.11 nu / u_* (edson2013_roughness_length_momentum). The coefficient is that of the code, which its published outputs follow."
+output = { identifier = "z_r", kind = "RoughFlowRoughnessLengthForMomentum", unit = "M", description = "Rough-flow part of the roughness length for momentum" }
+inputs = [
+  { identifier = "H_m0", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant wave height" },
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "c_p", kind = "PeakWavePhaseSpeed", unit = "M-PER-SEC", description = "Phase speed of the waves at the peak of the spectrum" },
+]
+coefficients = { a = 0.2, b = 2.2 }
+keywords = ["roughness length", "COARE", "wave age", "sea state", "waves", "sea surface"]
+
+[[formulations.coare36_roughness_length_sea_state.domains]]
+bounds = { c_p = [0, inf] }
+criterion = "The formula divides by the phase speed."
+excluded = { c_p = "low" }
+
+[[formulations.coare36_roughness_length_sea_state.citations]]
+reference = "coare36"
+note = "Lines 463 to 477 and 592 to 595. Does not say whether the height is Hm0 or H1/3."
+notation = { z_r = 'z_o', H_m0 = '\mathrm{sigH}', u_s = '\mathrm{usr}', c_p = '\mathrm{cp}' }
+
+[[formulations.coare36_roughness_length_sea_state.citations]]
+reference = "fairall2018_coare36_readme"
+equation = "1a"
+note = "Page 2; page 3 gives a = 0.15, where the code takes 0.2."
+notation = { z_r = 'z_0', H_m0 = 'H_s', u_s = 'u_*', c_p = 'C_p' }
+
+[formulations.taylor_yelland2001_roughness_length]
+label = "Roughness length from the height and the steepness of the waves (Taylor and Yelland 2001)"
+expression = "A_1 * H_m0 * (H_m0 / L_p) ** B_1"
+fixed_units = false
+note = "For very young waves, c_p/U_10N below 1/3, the roughness observed in the field is larger than computed; in wind-wave flumes the authors find good agreement. They do not expect it to hold in the lightest winds, its viscous part being left out. Measured in the North Sea, in the Baltic and on Lake Ontario, tested over the Grand Banks."
+output = { identifier = "z_0M", kind = "RoughnessLengthForMomentum", unit = "M", description = "Roughness length for momentum" }
+inputs = [
+  { identifier = "H_m0", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant wave height" },
+  { identifier = "L_p", kind = "PeakWavelength", unit = "M", description = "Wavelength at the peak of the spectrum" },
+]
+coefficients = { A_1 = 1200, B_1 = 4.5 }
+keywords = ["roughness length", "steepness", "sea state", "waves", "sea surface"]
+
+[[formulations.taylor_yelland2001_roughness_length.domains]]
+bounds = { L_p = [0, inf] }
+criterion = "The formula divides by the wavelength."
+excluded = { L_p = "low" }
+
+[[formulations.taylor_yelland2001_roughness_length.citations]]
+reference = "taylor_yelland2001"
+equation = "6"
+note = "Page 576, with the coefficients of the abstract and p. 577, chosen by the authors and not fitted. Height and length of sea and swell together; does not say whether the height is Hm0 or H1/3."
+notation = { z_0M = 'z_o', H_m0 = 'H_s', L_p = 'L_p' }
+
+[formulations.ecmwf_wam_charnock_coefficient]
+label = "Charnock coefficient from the stress of the waves (IFS wave model until CY49R1)"
+expression = "alpha_hat / sqrt(1 - x_w)"
+fixed_units = false
+note = "The wave model computes the stress of the waves from their spectrum; it writes its Charnock coefficient in its files (chnk). After Janssen (1991)."
+output = { identifier = "alpha", kind = "CharnockCoefficient", unit = "UNITLESS", description = "Charnock coefficient" }
+inputs = [
+  { identifier = "alpha_hat", kind = "BackgroundCharnockCoefficient", unit = "UNITLESS", description = "Background Charnock coefficient" },
+  { identifier = "x_w", kind = "WaveInducedStressFraction", unit = "UNITLESS", description = "Part of the stress taken up by the waves" },
+]
+keywords = ["Charnock", "Janssen", "wave model", "IFS", "chnk", "sea state", "waves", "sea surface"]
+
+[[formulations.ecmwf_wam_charnock_coefficient.domains]]
+bounds = { x_w = [0, 1] }
+criterion = "A part of the stress; at 1 the formula has no value."
+excluded = { x_w = "high" }
+
+[[formulations.ecmwf_wam_charnock_coefficient.citations]]
+reference = "ecmwf_ifs_cy49r1_part7"
+equation = "3.13"
+note = "Page 15."
+notation = { alpha = '\alpha', alpha_hat = '\hat{\alpha}', x_w = '\tau_w / \tau_a' }
+
+[[formulations.ecmwf_wam_charnock_coefficient.citations]]
+reference = "ecmwf_ifs_cy50r1_part7"
+equation = "3.13"
+note = "Page 15."
+notation = { alpha = '\alpha', alpha_hat = '\hat{\alpha}', x_w = '\tau_w / \tau_a' }
+
+[formulations.ecmwf_wam_charnock_coefficient_background_roughness]
+label = "Charnock coefficient from the stress of the waves and the background roughness (IFS wave model since CY49R1)"
+expression = "g * z_b / u_s ** 2 / sqrt(1 - x_w)"
+fixed_units = false
+note = "The wave model computes the stress of the waves from their spectrum; it writes its Charnock coefficient in its files (chnk)."
+output = { identifier = "alpha", kind = "CharnockCoefficient", unit = "UNITLESS", description = "Charnock coefficient" }
+inputs = [
+  { identifier = "z_b", kind = "BackgroundRoughnessLength", unit = "M", description = "Background roughness of gravity-capillary waves" },
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "x_w", kind = "WaveInducedStressFraction", unit = "UNITLESS", description = "Part of the stress taken up by the waves" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["Charnock", "Janssen", "wave model", "IFS", "chnk", "sea state", "waves", "sea surface"]
+
+[[formulations.ecmwf_wam_charnock_coefficient_background_roughness.domains]]
+bounds = { x_w = [0, 1], u_s = [0, inf] }
+criterion = "A part of the stress, below 1, and a friction velocity that is not zero."
+excluded = { x_w = "high", u_s = "low" }
+
+[[formulations.ecmwf_wam_charnock_coefficient_background_roughness.citations]]
+reference = "ecmwf_ifs_cy49r1_part7"
+equation = "3.14"
+note = "Page 15, the kinematic stress being u_*^2 (3.8)."
+notation = { alpha = '\alpha', z_b = 'z_b', u_s = 'u_*', x_w = '\tau_w / \tau_a' }
+
+[[formulations.ecmwf_wam_charnock_coefficient_background_roughness.citations]]
+reference = "ecmwf_ifs_cy50r1_part7"
+equation = "3.14"
+note = "Page 15."
+notation = { alpha = '\alpha', z_b = 'z_b', u_s = 'u_*', x_w = '\tau_w / \tau_a' }
+
 # --- Trade terms ------------------------------------------------------
+
+[trade_terms.wave_age]
+term = "wave age"
+language = "en"
+
+[[trade_terms.wave_age.meanings]]
+community = "growth of waves"
+kind = "WaveAge"
+definition = "Phase speed at the spectral peak over the wind speed at 10 m."
+sources = ["edson2013"]
+
+[[trade_terms.wave_age.meanings]]
+community = "air-sea fluxes"
+kind = "WaveAgeWithFrictionVelocity"
+definition = "Phase speed at the spectral peak over the friction velocity."
+sources = ["edson2013", "wmo702_2018"]
 
 [trade_terms.charnock_parameter]
 term = "Charnock parameter"
@@ -4075,6 +4391,28 @@ start = { u_s = "0.035 * U", q_s = "0.033 * (q - q_surf)", T_s = "0.033 * (T + g
 iterations = 10
 reference = "coare36"
 note = "The loop of the code (lines 480 to 595) over the formulations of the catalog, in the order of the code: the Obukhov length from the scales of the previous pass, the roughness lengths, the scales, the gustiness, the wind with it, the neutral wind at 10 m and the Charnock coefficient. Its unknowns, read before they are computed in a pass, are the three scales, the Charnock coefficient and the wind with gustiness. The code runs 10 passes without a test of convergence (line 473); Newton's method solves the equations themselves. The first guess is simpler than the code's (lines 380 to 477, which take psiu_40 and a relation from the bulk Richardson number, not in the catalog): the scales of a neutral profile, k / ln(17 m / 1e-4 m) = 0.033 times the differences between air and surface (for the temperature with the lapse g z_t / c_pa, as dT of line 383), a gustiness of 0.5 m/s, and a Charnock coefficient of 0.011, which the code sets at line 452 and replaces by a1 u10 + a2 at line 457. Left out: the cool skin, which the code computes in the loop, and the warm layer, which a separate function computes before calling it (line 35), the surface temperature and humidity being inputs (the skin temperature and Qs of the output of the code, in its test data); the Charnock coefficient from the waves where they are given (lines 463 to 477 and 592 to 595), the system being the code run without them; and, where its first guess gives zeta_u > 50 (line 431), the scales of the first pass and the Obukhov length it started from, which the code keeps (lines 578 to 586 and 600 to 607), where the system gives the solution of its equations. Over ice, the code takes z_0 = 5e-4 m (line 484): not here. Below 2.94 m/s the Charnock coefficient is negative, beyond the bounds of its kind; the code takes it, its smooth-flow term keeping the roughness length positive (outside = ignore for both)."
+
+[systems.coare36_surface_layer_waves]
+label = "Surface-layer scales of COARE 3.6 over a known sea state, solved together (COARE 3.6 code)"
+equations = [
+  { formulation = "coare36_obukhov_length" },
+  { formulation = "edson2013_roughness_length_momentum" },
+  { formulation = "roughness_reynolds_number" },
+  { formulation = "coare36_roughness_length_humidity" },
+  { formulation = "coare36_roughness_length_heat" },
+  { formulation = "coare36_friction_velocity" },
+  { formulation = "coare36_humidity_scale" },
+  { formulation = "coare36_temperature_scale" },
+  { formulation = "coare36_virtual_temperature_flux" },
+  { formulation = "coare36_convective_gust" },
+  { formulation = "coare36_wind_speed_with_gust" },
+  { formulation = "coare36_roughness_length_sea_state" },
+  { formulation = "charnock_coefficient_from_roughness_length" },
+]
+start = { u_s = "0.035 * U", q_s = "0.033 * (q - q_surf)", T_s = "0.033 * (T + g * z_t / 1004.67 - T_surf)", alpha = "0.011", S = "sqrt(U ** 2 + 0.25)" }
+iterations = 10
+reference = "coare36"
+note = "The system coare36_surface_layer with the Charnock coefficient from the height and the phase speed of the waves (lines 463 to 477 and 592 to 595 of the code), not from the wind. Where the height is missing, the code makes one from the wind: here it is an input. The notes of coare36_surface_layer apply, for what is left out and for the first guess."
 
 # --- Cross-checks -----------------------------------------------------------
 

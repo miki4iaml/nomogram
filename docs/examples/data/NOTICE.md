@@ -24,6 +24,13 @@ dT_skinx` (°C): `tsg` is the sea temperature of the data at the depth
 the latent heat of vaporization `Le` and the surface humidity `Qs` of the
 outputs show (they follow from it to 2e-8 K).
 
+`coare36_waves_test.csv` holds ten rows of the same data, with the outputs
+`test_36_output_withwavesinput_withwarmlayer.txt` of the same commit: the
+same columns, without `tsnk`, and the inputs `cp` (phase speed of the
+dominant waves, m/s) and `sigH` (significant wave height, m). Changes: the
+rows and columns were selected, the values rounded to ten significant
+digits, and `T_skin` added in the same way.
+
 ```text
 MIT License
 

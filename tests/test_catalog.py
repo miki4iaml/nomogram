@@ -635,6 +635,9 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
         ("fao56_net_outgoing_longwave_radiation", "a_1"): "stated",
         ("fao56_net_outgoing_longwave_radiation", "a_c"): "stated",
         ("ecmwf_ifs_sea_direct_albedo", "a_4"): "stated",
+        # Two pure numbers that multiply each other.
+        ("ecmwf_wam_wind_sea_index", "a"): "added",
+        ("ecmwf_wam_wind_sea_index", "b"): "added",
         # A bound takes the unit of its input: 85 degrees, for z in radians.
         ("perez1990_sky_diffuse_flux_on_tilted_surface", "z_85"): "added",
         ("bodhaine1999_rayleigh_optical_depth", "a_0"): "stated",

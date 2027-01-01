@@ -55,13 +55,19 @@ def test_bundled_families_are_layered() -> None:
         "crop-water",
         "sediment",
         "hydrology",
+        "ocean-waves",
     }
     assert families["core"].requires == ()
     assert families["water-vapour"].requires == ("core",)
     assert families["moist-air"].requires == ("water-vapour",)
     assert families["atmosphere"].requires == ("moist-air",)
     assert families["radio"].requires == ("atmosphere",)
-    assert families["boundary-layer"].requires == ("atmosphere", "sea-water")
+    assert families["boundary-layer"].requires == (
+        "atmosphere",
+        "sea-water",
+        "ocean-waves",
+    )
+    assert families["ocean-waves"].requires == ()
     assert families["evaporation-duct"].requires == ("boundary-layer", "radio")
     assert families["contrail"].requires == ("moist-air",)
     assert families["radiation"].requires == ("core",)
