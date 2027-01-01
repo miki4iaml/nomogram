@@ -325,16 +325,19 @@ class _Index:
 def _symbols_of(
     catalog: Catalog, formulation: Formulation, identifier: str
 ) -> list[tuple[str, str]]:
-    """(notation key, symbol) for an identifier, in every notation that has it."""
-    found = {"default": identifier}
+    """(notation key, symbol) for an identifier, in every notation that has it.
+
+    One source may write it in two ways, in two citations: both are found.
+    """
+    found = [("default", identifier)]
     for citation in formulation.citations:
         notation = citation.notation
         if notation is not None and identifier in notation.symbols:
-            found[notation.key] = notation.symbols[identifier]
+            found.append((notation.key, notation.symbols[identifier]))
     for key, notation in catalog.notations.items():
         if identifier in notation.symbols:
-            found[key] = notation.symbols[identifier]
-    return list(found.items())
+            found.append((key, notation.symbols[identifier]))
+    return list(dict.fromkeys(found))
 
 
 def _written_symbols(

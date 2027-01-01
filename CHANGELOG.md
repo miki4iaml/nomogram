@@ -467,6 +467,8 @@ and this project adheres to
 
 ### Fixed
 
+- A search by symbol finds the two ways one source writes a variable, in two
+  of its equations: only the last one was found.
 - The inference of the units of the coefficients accepts a piecewise
   definition with a branch 0 and an unknown coefficient in the others.
 - A closed-form inverse and a derived profile function keep all the
