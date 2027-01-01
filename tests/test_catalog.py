@@ -789,6 +789,8 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
         # their ratio: two numbers.
         ("burgers1996_breaking_wave_dissipation", "a"): "stated",
         ("burgers1996_breaking_wave_dissipation", "k"): "stated",
+        # The strength of the ice in SI3: a pressure, given with its unit.
+        ("hibler1979_ice_strength", "P_s"): "stated",
         ("large_yeager2004_latent_heat_flux", "Lambda_v"): "stated",
         # The rotation rate and the radius of the Earth, and the specific heat
         # of sea water, given with their units, in quantity equations.

@@ -293,6 +293,13 @@ and this project adheres to
 - Family `ocean-optics`: the part of the sunlight that reaches a depth of
   the sea, its attenuation from the chlorophyll or from the absorption
   and the backscattering, the euphotic depth and the Secchi depth.
+- Family `ocean-numerics`: the vertical coordinates of the models of the
+  ocean (z*, ROMS, ORCA2) and their stretching, the viscosity of
+  Smagorinsky and the limits of stability; and the linear friction on
+  the bottom, in `ocean-models`.
+- Family `sea-ice`: the thickness of the ice from the freezing degree
+  days, its conductivity, its strength, its albedo with and without
+  snow, and the level of the sea without its weight.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - Family `snow`: the snow in the precipitation of a month, the probability

@@ -24,7 +24,7 @@ title = "NEMO Ocean Engine Reference Manual, version 5.0.1"
 container = "Zenodo"
 doi = "10.5281/zenodo.19206664"
 status = "verified"
-note = "CC BY 4.0. Read on the page images: p. 72, the penetration of the sunlight; p. 78, the simplified equation of state; p. 150, the mixing from the Richardson number; pp. 165 to 167, the friction on the bottom."
+note = "CC BY 4.0. Read on the page images: p. 22, a limit of stability; p. 72, the penetration of the sunlight; p. 78, the simplified equation of state; p. 144, the viscosity of Smagorinsky; p. 150, the mixing from the Richardson number; pp. 165 to 167, the friction on the bottom; p. 195, the Courant numbers; pp. 295 to 298, the vertical grids."
 
 [references.roquet2015_simplified]
 authors = "Roquet, F.; Madec, G.; Brodeau, L.; Nycander, J."
@@ -51,7 +51,7 @@ title = "CROCO documentation, release 2.1.0"
 container = "Zenodo"
 doi = "10.5281/zenodo.15064380"
 status = "verified"
-note = "CC BY 4.0. Read: p. 31, the constants of the mixing of Large et al. (1994); p. 37, the friction on the bottom."
+note = "CC BY 4.0. Read: p. 21, a limit of stability; p. 31, the constants of the mixing of Large et al. (1994); p. 37, the friction on the bottom."
 
 [references.renault2020]
 authors = "Renault, L.; Masson, S.; Arsouze, T.; Madec, G.; McWilliams, J. C."
@@ -87,6 +87,12 @@ label = "Bottom Drag Coefficient"
 specialization_of = "DimensionlessRatio"
 bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A stress opposed to the flow." }
 description = "Stress of a current on the bottom over the density of the water and the square of the speed at a height above the bottom, which must be stated. Not the coefficient of the wind on the surface, nor the one of a grain that falls."
+
+[kinds.LinearBottomFrictionCoefficient]
+label = "Linear Bottom Friction Coefficient"
+specialization_of = "VolumetricFlux"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "A friction, which slows the current." }
+description = "Stress of a current on the bottom over the density of the water and the speed of the current. It has the dimension of a speed, but is not that of a flow, nor the bottom drag coefficient, a number."
 
 [kinds.UnresolvedBottomKineticEnergy]
 label = "Kinetic Energy of the Unresolved Currents at the Bottom"
@@ -385,6 +391,24 @@ keywords = ["bottom friction", "bottom drag", "seabed stress"]
 [[formulations.quadratic_bottom_stress.citations]]
 reference = "nemo2026"
 note = "Section 11.4.3. Page 167, by component and over the density; C_D = 1e-3 and e_b = 2.5e-3 m2/s2 by default, and e_b small or 0 where the tides are computed."
+notation = { tau_b = '\tau_\mathrm{b}' }
+
+[formulations.linear_bottom_stress]
+label = "Stress of a current on the bottom, linear in the speed"
+expression = "rho * r * U"
+fixed_units = false
+note = "An approximation of the quadratic friction around a usual speed: the source gives r near 2 C_D times a mean speed, after Gill (1982), not read, but computes its default as C_D times a speed. The depth over r is the time over which the friction stops the current, some 100 to 200 days in the deep ocean."
+output = { identifier = "tau_b", kind = "BedShearStress", unit = "PA", description = "Stress on the bottom, in the direction of the current" }
+inputs = [
+  { identifier = "rho", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of the sea water" },
+  { identifier = "r", kind = "LinearBottomFrictionCoefficient", unit = "M-PER-SEC", description = "Linear friction coefficient" },
+  { identifier = "U", kind = "Speed", unit = "M-PER-SEC", description = "Speed of the current above the bottom" },
+]
+keywords = ["bottom friction", "Rayleigh friction", "seabed stress"]
+
+[[formulations.linear_bottom_stress.citations]]
+reference = "nemo2026"
+note = "Section 11.4.2. Page 166, by component and over the density; r = 4e-4 m/s by default, that is 1e-3 times 0.4 m/s."
 notation = { tau_b = '\tau_\mathrm{b}' }
 
 # --- Wind and current -------------------------------------------------

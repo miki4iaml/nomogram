@@ -31,7 +31,7 @@ title = "OMIP contribution to CMIP6: experimental and diagnostic protocol for th
 container = "Geoscientific Model Development, 9, 3231-3296"
 doi = "10.5194/gmd-9-3231-2016"
 status = "verified"
-note = "CC BY 3.0. Read on the page images: p. 3246, heat content; p. 3258, steric changes of the global mean sea level."
+note = "CC BY 3.0. Read on the page images: p. 3245, the rescaled height; p. 3246, heat content; p. 3256, the level of the sea under the ice; p. 3258, steric changes of the global mean sea level."
 
 [references.nurser_bacon2014]
 authors = "Nurser, A. J. G.; Bacon, S."
