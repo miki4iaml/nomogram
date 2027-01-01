@@ -378,6 +378,7 @@ def test_a_seed_gives_one_result() -> None:
     short = propagate(HA, ROOM, INSTRUMENTS, method="monte-carlo", draws=20_000)
     assert short.outputs["rho_v"].stable is False
     assert short.validated() is False
+    assert np.isfinite([short.standard.magnitude, short.low.magnitude]).all()
     assert "take more draws" in str(short)
 
 

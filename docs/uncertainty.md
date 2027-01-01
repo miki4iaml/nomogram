@@ -119,8 +119,12 @@ of the draws is 2 g/m³ below the value.
 - `cold.validated()` says whether the first order gives the same interval. It
   costs more, and is the only comparison that validates the first order.
 - Draws are added until two digits of the uncertainty hold, up to `draws`
-  (2 000 000 for a formula, 100 000 where an equation is solved for each);
-  `stable` says whether they do. The same `seed` gives the same result.
+  (2 000 000 for a formula, 100 000 where an equation is solved for each).
+  `stable` is then true. If the draws run out first, it is false: the value, the
+  uncertainty and the interval are still given, from all the draws made, but
+  their second digit may change with more draws or another `seed`, and
+  `validated()` is false too. For arrays, `stable` has one answer for each value.
+- The same `seed` gives the same result.
 - A contribution is that of one input drawn alone. `remainder` is what no input
   brings alone: an air-sea flux, the wind times a difference of temperature that
   may be 0, is uncertain by both together.
