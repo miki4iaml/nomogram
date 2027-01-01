@@ -230,6 +230,11 @@ and this project adheres to
   and 1956); the formulas of Priestley and Taylor, Makkink, Turc, Hargreaves
   and Samani, Thornthwaite and Hamon. Two named assumptions,
   `well_watered_surface` and `no_advected_energy`.
+- What a catchment evaporates over many years, from its precipitation and the
+  potential evapotranspiration: the formulas of Schreiber, Ol'dekop, Budyko,
+  Turc and Mezentsev, Tixeront and Fu, and Zhang; the runoff that is left, and
+  the aridity index of the UNEP. A named assumption,
+  `no_change_in_stored_water`.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - The return period of the annual maximum and the one that counts every

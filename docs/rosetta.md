@@ -306,6 +306,7 @@ defines one, a sibling of the look-alikes
 | potential evapotranspiration, potential evaporation | what a surface that lacks no water gives to the air; the surface differs between works: short grass, a taller crop, open water, or none said | hydrology, agrometeorology | `PotentialEvapotranspiration`, and below it `ReferenceEvapotranspiration`, `TallReferenceEvapotranspiration` and `OpenWaterEvaporation` | mm/d | McMahon et al. 2013; Pereira et al. 2025, p. 6, which advises against the term, for its several definitions |
 | reference evapotranspiration, ETo, ET₀ | that of a grass 0.12 m high; ETr is that of a crop 0.50 m high | agrometeorology, irrigation | `ReferenceEvapotranspiration`, `TallReferenceEvapotranspiration` | mm/d | Pereira et al. 2025, eq. 2.4; McMahon et al. 2013, eq. S5.19 |
 | aridity index | precipitation over potential evapotranspiration for the UNEP: small where it is dry; the inverse in the works after Budyko: large where it is dry | climatology, hydrology | `UnepAridityIndex` for the first | 1 | Pereira et al. 2025, box 2.4; McMahon et al. 2013, p. 1345 |
+| actual evapotranspiration | what a surface or a catchment does give to the air, limited by the water it holds | hydrology | `MeanAnnualActualEvapotranspiration` for a catchment over many years | mm/a | McMahon et al. 2013, eq. 25 |
 | heat index | sum over the year of a power of the monthly temperatures; elsewhere, the temperature that the human body feels in a humid air | hydrology; weather services | `AnnualHeatIndex` for the first | 1 | McMahon et al. 2013, eq. S9.3 |
 | mean diameter (of raindrops) | weighted by the mass, D_m, or the diameter that halves the water, D₀; 9 % apart for an exponential distribution | cloud physics, radar | `RaindropMassWeightedMeanDiameter`, `RaindropMedianVolumeDiameter` | mm | Steiner et al. (2004), eq. 9 and 10 |
 | VIL, vertically integrated liquid | rain water of a column, from the reflectivity of a radar; not the liquid water path of a cloud, whose droplets such a radar does not see | radar meteorology | `VerticallyIntegratedLiquid` | kg/m² | Stumpf et al. (2004), eq. 1 |
@@ -943,6 +944,10 @@ qualifier P9758 *symbol represents*).
   media*, Hydrology Papers 3, Colorado State University.
 - Rossman, L. A. and Huber, W. C. (2016), *Storm Water Management Model
   Reference Manual, Volume I: Hydrology (Revised)*, EPA/600/R-15/162A.
+- Andréassian, V. and Sari, T. (2019), *Technical Note: On the puzzling
+  similarity of two water balance formulas – Turc–Mezentsev vs.
+  Tixeront–Fu*, Hydrology and Earth System Sciences, 23, 2339-2350.
+  <https://doi.org/10.5194/hess-23-2339-2019>
 - Pereira, L. S. et al. (2025), *Crop evapotranspiration: Guidelines for
   computing crop water requirements*, FAO Irrigation and Drainage Paper 56
   Rev. 1. <https://doi.org/10.4060/cd6621en>

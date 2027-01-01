@@ -373,3 +373,106 @@ def test_hamon() -> None:
         h=(15.384229, "hour"),
         d=(31, "day"),
     ) == pytest.approx(127.1528, rel=1e-6)
+
+
+# --- A catchment over many years --------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("name", "parameter", "expected"),
+    [
+        ("schreiber1904", {}, (0.393469, 0.632121, 0.864665)),
+        ("oldekop1911", {}, (0.482014, 0.761594, 0.924234)),
+        ("budyko1974", {}, (0.435497, 0.693844, 0.893953)),
+        ("turc_mezentsev", {"n": (2, "1")}, (0.447214, 0.707107, 0.894427)),
+        ("tixeront_fu", {"m": (2.6, "1")}, (0.439523, 0.694488, 0.879047)),
+        ("zhang2001", {"w": (2, "1")}, (0.5, 0.75, 0.909091)),
+    ],
+)
+def test_mean_annual_evapotranspiration(
+    name: str, parameter: dict[str, Input], expected: tuple[float, float, float]
+) -> None:
+    # Computed by independent programs, for 1000 mm of precipitation a year
+    # and a potential evapotranspiration of half, once and twice as much.
+    for potential, ratio in zip((500, 1000, 2000), expected, strict=True):
+        assert value(
+            f"{name}_mean_annual_evapotranspiration",
+            "mm/year",
+            P=(1000, "mm/year"),
+            E_0=(potential, "mm/year"),
+            **parameter,
+        ) == pytest.approx(1000 * ratio, rel=2e-6)
+
+
+@pytest.mark.parametrize("n", [1, 1.5, 2, 3])
+@pytest.mark.parametrize("potential", [300, 700, 1000, 1500, 3000])
+def test_turc_mezentsev_and_tixeront_fu_are_close(n: float, potential: float) -> None:
+    # Andréassian and Sari (2019), p. 2341: at most 2.5 % of the
+    # precipitation for m = n + 0.72.
+    water: dict[str, Input] = {
+        "P": (1000, "mm/year"),
+        "E_0": (potential, "mm/year"),
+    }
+    turc = value(
+        "turc_mezentsev_mean_annual_evapotranspiration", "mm/year", n=(n, "1"), **water
+    )
+    fu = value(
+        "tixeront_fu_mean_annual_evapotranspiration",
+        "mm/year",
+        m=(n + 0.72, "1"),
+        **water,
+    )
+    assert abs(turc - fu) <= 0.025 * 1000
+    assert max(turc, fu) <= min(1000, potential)
+
+
+@pytest.mark.parametrize(
+    ("name", "parameter"),
+    [
+        ("schreiber1904", {}),
+        ("oldekop1911", {}),
+        ("budyko1974", {}),
+        ("turc_mezentsev", {"n": (2, "1")}),
+        ("tixeront_fu", {"m": (2.6, "1")}),
+        ("zhang2001", {"w": (1, "1")}),
+    ],
+)
+@pytest.mark.parametrize("potential", [50, 250, 1000, 4000, 100_000])
+def test_mean_annual_evapotranspiration_stays_below_its_limits(
+    name: str, parameter: dict[str, Input], potential: float
+) -> None:
+    evapotranspiration = value(
+        f"{name}_mean_annual_evapotranspiration",
+        "mm/year",
+        P=(1000, "mm/year"),
+        E_0=(potential, "mm/year"),
+        **parameter,
+    )
+    assert 0 < evapotranspiration <= min(1000, potential) * (1 + 1e-9)
+
+
+def test_zhang_exceeds_the_potential_evapotranspiration_in_a_wet_climate() -> None:
+    # A property of the formula, told by its note: 1.5 / 5.5 of the rain.
+    assert value(
+        "zhang2001_mean_annual_evapotranspiration",
+        "mm/year",
+        P=(1000, "mm/year"),
+        E_0=(250, "mm/year"),
+        w=(2, "1"),
+    ) == pytest.approx(1000 * 1.5 / 5.5, rel=1e-9)
+
+
+def test_mean_annual_runoff() -> None:
+    assert value(
+        "mean_annual_runoff", "mm/year", P=(900, "mm/year"), E=(550, "mm/year")
+    ) == pytest.approx(350)
+    assert math.isnan(
+        value("mean_annual_runoff", "mm/year", P=(500, "mm/year"), E=(550, "mm/year"))
+    )
+
+
+def test_aridity_index_of_lleida() -> None:
+    # FAO-56 Rev. 1, example 2.1: 380 mm of rain over 725.26 mm.
+    assert value(
+        "unep_aridity_index", "1", P=(380, "mm/year"), E_0=(725.26, "mm/year")
+    ) == pytest.approx(0.52, abs=0.005)
