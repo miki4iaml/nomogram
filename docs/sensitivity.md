@@ -70,11 +70,45 @@ own change; a negative change moves it the other way.
 What stays fixed decides the answer. Here the relative humidity is fixed while
 the temperature changes, so the vapour pressure follows. `found.fixed`,
 `found.coefficients` and `found.constants` list what did not move.
-Coefficients and physical constants never do.
 
 A composition may take two temperatures under two names, an air temperature and
 a dew point. Both may be right, moved apart or together: `found.notes` says it,
 and leaves the choice to you.
+
+## Coefficients
+
+A coefficient is the empirical number of a formula, the A, B and C of Magnus.
+It changes when `by` names it, by the formula that defines it:
+
+```python
+magnus = [f"sonntag1990_magnus.{name}" for name in "ABC"]
+found = sensitivity(ha, room, by=dict.fromkeys(magnus, Change.relative(0.01)))
+```
+
+One per cent of each changes the absolute humidity, in %, by:
+
+| Coefficient | Effect − | Effect + |
+|---|---|---|
+| A | −1.3 | +1.3 |
+| B | +1.3 | −1.2 |
+| C | −1.0 | +1.0 |
+
+- The change reaches every place where the formula serves: the parts of a
+  composition, the branches of a definition by pieces, the equations of a
+  system, an inverse and its source.
+- **Coefficients fitted together have little meaning apart.** The effect above
+  says how many digits each needs, not how wrong the formula is.
+- The same number in two formulas is two coefficients: the catalogue does not
+  say that two values of the von Karman constant, 0.4, are one. `together`
+  moves them at once.
+- A coefficient without a declared unit changes by a number, `Q_(0.1, "")`.
+- A physical constant is named by its key. The properties of matter may change
+  (`"nu_ecmwf_ifs"`, a viscosity of air; `"c_pd_ecmwf_ifs"`, a specific heat;
+  `"kappa_ecmwf_ifs"`, the von Karman constant). The constants of the SI and the
+  conventions are refused: gravity, molar masses, gas constants, reference
+  temperatures and pressures. Where a formula takes gravity as an input, it
+  changes like any input.
+- A number written inside an expression, as the 2 of a square, cannot change.
 
 ## A system, and a side without a result
 

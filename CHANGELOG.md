@@ -442,8 +442,11 @@ and this project adheres to
   for its inputs, one at a time or together, for a formulation, a
   composition, a numerical inverse or a system. A change is added, relative
   or a factor (`Change`); the result is computed again, never approximated,
-  and remarks say where a side leaves a domain or has no solution. Guide:
-  `docs/sensitivity.md`.
+  and remarks say where a side leaves a domain or has no solution. A
+  coefficient changes when named by its formulation
+  (`"sonntag1990_magnus.A"`), wherever the target uses it, and so do the
+  constants that are properties of matter; those of the SI and the
+  conventions stay fixed. Guide: `docs/sensitivity.md`.
 
 ### Changed
 

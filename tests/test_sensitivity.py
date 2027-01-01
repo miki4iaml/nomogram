@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 import pytest
 
+from nomogram._coefficients import CONVENTIONS, changed, formulations, held
 from nomogram.catalog import catalog
 from nomogram.comparison import compose, partial
 from nomogram.inversion import InversionError, NumericalInverse, invert
@@ -38,6 +39,7 @@ HA = compose(
     {"e_s": F["sonntag1990_magnus"]},
     bind={"t": "T"},
 )
+EVERYTHING: list[Any] = [*F.values(), *catalog().systems.values()]
 ROOM: dict[str, Any] = {"T": Q_(20, "degC"), "RH": Q_(50, "percent")}
 
 
@@ -70,7 +72,7 @@ def test_absolute_humidity_by_a_thermometer_and_a_hygrometer() -> None:
     assert (low.magnitude, high.magnitude) == (19.5, 20.5)
     assert found.fixed == ()
     assert "sonntag1990_magnus.A" in found.coefficients
-    assert found.constants == ("mass_concentration_ideal_gas.R_v",)
+    assert found.constants == ("R_v_iapws95",)
     assert found.notes == ()
 
 
@@ -151,7 +153,7 @@ def test_a_temperature_changes_by_a_difference(step: Any, unit: str) -> None:
         ("RH", Q_(1, "K"), "cannot change by"),
         ("RH", Q_(1, "dB"), "see Change.factor"),
         ("e_s", Q_(1, "Pa"), "is not an input"),
-        ("A", Q_(1, ""), "Coefficients and physical constants are held fixed"),
+        ("A", Q_(1, ""), "A is no input; write sonntag1990_magnus.A"),
     ],
 )
 def test_changes_refused(name: str, change: Any, message: str) -> None:
@@ -171,8 +173,8 @@ def test_arguments_refused() -> None:
         sensitivity(HA, at=ROOM, by={"RH": 0.05})
     for groups, message in (
         ({"both": ("T", "t")}, "no change given in by for t"),
-        ({"one": ("T",)}, "two different inputs"),
-        ({"one": "T"}, "two different inputs"),
+        ({"one": ("T",)}, "two different names"),
+        ({"one": "T"}, "two different names"),
         ({"T": ("T", "RH")}, "has the name of an input"),
     ):
         with pytest.raises(ValueError, match=message):
@@ -181,7 +183,7 @@ def test_arguments_refused() -> None:
         Change.added(Q_(np.nan, "K"))
     with pytest.raises(ValueError, match="no output asked"):
         sensitivity(HA, ROOM, by, output=[])
-    with pytest.raises(ValueError, match="has no input to change"):
+    with pytest.raises(ValueError, match="coefficient changes: c_pd_bechtold2015$"):
         sensitivity(F["bechtold2015_dry_adiabatic_lapse_rate"], {}, {})
     with pytest.raises(ValueError, match="added, relative or factor"):
         Change("nimp", 5)  # type: ignore[arg-type]
@@ -214,7 +216,7 @@ def test_decibels_change_by_decibels() -> None:
 def test_angles_change_by_angles() -> None:
     formula = F["azimuth_of_celestial_body"]
     units = {"h": 10, "phi": 45, "delta": 10}
-    at = {
+    at: dict[str, Any] = {
         v.identifier: Q_(units.get(v.identifier, 20), "degree") for v in formula.inputs
     }
     (low, high) = sensitivity(formula, at, {"h": Q_(5, "degree")})["h"].applied["h"]
@@ -474,6 +476,196 @@ def test_inputs_fixed_by_partial_are_listed() -> None:
     assert found.fixed == ("RH", "sonntag1990_magnus.t")
 
 
+def everywhere(target: Any) -> list[Any]:
+    """Every formulation a target uses, at any depth."""
+    found = list(formulations(target))
+    for formulation in found:
+        for items in (formulation.parts, formulation.branches, formulation.calls):
+            found.extend(item.formulation for item in items)
+    return found
+
+
+def test_a_coefficient_changes_as_if_written_so_in_the_catalog() -> None:
+    name = "sonntag1990_magnus.A"
+    found = sensitivity(HA, ROOM, {name: Change.relative(0.01), "T": Q_(1, "K")})
+    magnus = F["sonntag1990_magnus"]
+    # e = C exp(A t / (B + t)): A raises it by exp(dA t / (B + t)).
+    a, b = (
+        next(c.value for c in magnus.coefficients if c.identifier == i) for i in "AB"
+    )
+    expected = np.expm1(0.01 * a * 20 / (b + 20))
+    assert found[name].relative_plus == pytest.approx(expected, rel=1e-12)
+    assert found[name].applied[name][1].magnitude == pytest.approx(1.01 * a)
+    assert name not in found.coefficients
+    assert "sonntag1990_magnus.B" in found.coefficients
+    assert next(c.value for c in magnus.coefficients if c.identifier == "A") == a
+
+
+def test_a_coefficient_changes_in_every_part_branch_and_call() -> None:
+    for target in EVERYTHING:
+        names = held(target)
+        # One in each: every one takes minutes.
+        for name in list(names)[:1]:
+            value = names[name].item.value + 1.0
+            for formulation in everywhere(changed(target, {name: value})):
+                again = held(formulation).get(name)
+                assert again is None or again.item.value == value, target.key
+
+
+def test_the_name_of_a_coefficient_is_its_formulation_and_itself() -> None:
+    for target in EVERYTHING:
+        for name, one in held(target).items():
+            if "." in name:
+                key, _, identifier = name.partition(".")
+                own = {c.identifier: c.value for c in F[key].coefficients}
+                assert own[identifier] == one.item.value, (target.key, name)
+
+
+def test_a_constant_of_two_branches_changes_in_both() -> None:
+    target = F["metpy171_saturation_vapour_pressure_auto"]
+    found = sensitivity(
+        target,
+        {"T": Q_([253.15, 293.15], "K")},
+        {"e_s0_metpy": Change.relative(0.01)},
+    )
+    effect = found["e_s0_metpy"]
+    assert effect.relative_plus == pytest.approx([0.01, 0.01], rel=1e-9)
+    assert effect.remarks == ()
+
+
+def test_constants_of_matter_change_when_named_and_conventions_never() -> None:
+    lapse = F["bechtold2015_dry_adiabatic_lapse_rate"]
+    found = sensitivity(lapse, {}, {"c_pd_bechtold2015": Change.relative(0.01)})
+    effect = found["c_pd_bechtold2015"]
+    assert effect.relative_plus == pytest.approx(1 / 1.01 - 1, rel=1e-9)
+    assert found.constants == ("g_bechtold2015",)
+    with pytest.raises(ValueError, match="g_bechtold2015 is held fixed: it is a univ"):
+        sensitivity(lapse, {}, {"g_bechtold2015": Change.relative(0.01)})
+    with pytest.raises(ValueError, match="write c_pd_bechtold2015"):
+        sensitivity(lapse, {}, {"c_pd": Change.relative(0.01)})
+
+
+def test_every_constant_is_a_convention_or_a_property_of_matter() -> None:
+    """A constant added to the catalog is sorted here, or in CONVENTIONS."""
+    matter = {
+        "L_f_metpy",
+        "L_s0_ecmwf_ifs",
+        "L_v0_ecmwf_ifs",
+        "L_v0_metpy",
+        "N_0_squared_ecmwf_ifs",
+        "c_i_metpy",
+        "c_l_ecmwf_ifs",
+        "c_l_metpy",
+        "c_pd_bechtold2015",
+        "c_pd_ecmwf_ifs",
+        "c_pd_metpy",
+        "c_pv_ecmwf_ifs",
+        "c_pv_metpy",
+        "c_s_ecmwf_ifs",
+        "c_vd_ecmwf_ifs",
+        "c_vv_ecmwf_ifs",
+        "e_s0_metpy",
+        "gamma_d_metpy",
+        "gamma_v_metpy",
+        "h_ld0_ecmwf_ifs",
+        "h_vd0_marquet2015",
+        "kappa_ecmwf_ifs",
+        "kappa_iso2533",
+        "kappa_metpy",
+        "nu_ecmwf_ifs",
+    }
+    assert not matter & CONVENTIONS
+    assert matter | CONVENTIONS == set(catalog().constants)
+
+
+def test_one_coefficient_of_several_equations_of_a_system() -> None:
+    surface = catalog().systems["coare36_surface_layer"]
+    at: dict[str, Any] = {
+        "T": Q_(293.15, "K"),
+        "T_surf": Q_(295.15, "K"),
+        "q": Q_(10, "g/kg"),
+        "q_surf": Q_(16, "g/kg"),
+        "U": Q_(8, "m/s"),
+        "g": Q_(9.81, "m/s^2"),
+        "nu": Q_(1.5e-5, "m^2/s"),
+        "z_i": Q_(600, "m"),
+        **{z: Q_(10, "m") for z in ("z_u", "z_t", "z_q")},
+    }
+    karman = [name for name in held(surface) if name.endswith(".k")]
+    assert len(karman) == 5  # one by formulation: none says they are the same
+    found = sensitivity(
+        surface,
+        at,
+        dict.fromkeys(karman, Change.relative(0.01)),
+        together={"k": karman},
+        output="u_s",
+    )
+    effects = found.outputs["u_s"].effects
+    alone = effects["coare36_friction_velocity.k"].relative_plus
+    assert 0.01 < alone < 0.02  # a drag that grows feeds its roughness
+    by_hand = changed(surface, dict.fromkeys(karman, 0.4 * 1.01))
+    after = by_hand.evaluate(**at)["u_s"] - surface.evaluate(**at)["u_s"]
+    assert effects["k"].plus.magnitude == pytest.approx(after.magnitude, rel=1e-9)
+    # The system of the catalog is as it was.
+    assert surface.equations == catalog().systems["coare36_surface_layer"].equations
+
+
+def inverted(key: str) -> Any:
+    source = F[key]
+    (x,), y = source.inputs, source.output
+    return invert(
+        source,
+        x.identifier,
+        output=Variable(x.identifier, x.kind, x.unit, x.description),
+        input=Variable(y.identifier, y.kind, y.unit, y.description),
+        method="symbolic",
+    )
+
+
+def test_an_inverse_and_its_source_share_their_coefficients() -> None:
+    dew_point = inverted("sonntag1990_magnus")
+    assert set(held(dew_point)) == set(held(F["sonntag1990_magnus"]))
+    (given,) = dew_point.inputs
+    found = sensitivity(
+        compose(F["sonntag1990_magnus"], {"t": dew_point}),
+        {given.identifier: Q_(12, "hPa")},
+        {"sonntag1990_magnus.A": Change.relative(0.1)},
+    )
+    # Changed in both, it cancels out.
+    assert found.value.to("hPa").magnitude == pytest.approx(12)
+    assert found["sonntag1990_magnus.A"].relative_plus == pytest.approx(0, abs=1e-12)
+
+
+def test_an_inverse_by_pieces_holds_its_coefficients() -> None:
+    inverse = inverted("fao56_hourly_soil_heat_flux")
+    name = next(iter(held(inverse)))
+    at = {inverse.inputs[0].identifier: Q_(5, "W/m^2")}
+    with pytest.raises(ValueError, match="change it in the formulation inverted"):
+        sensitivity(inverse, at, {name: Change.relative(0.1)})
+
+
+def test_a_numerical_inverse_follows_a_coefficient_of_its_source() -> None:
+    inverse = paulus_inverse()
+    name = "paulus1989_profile_coefficient.c_3"
+    found = sensitivity(
+        inverse, {inverse.input.identifier: Q_(0.17, "")}, {name: Q_(0.001, "")}
+    )
+    # Above 0.14, c_3 + d_3 Ri: 0.001 more is reached 0.001 / d_3 lower.
+    effect = found[name]
+    assert effect.plus.magnitude == pytest.approx(-0.001 / 0.021, rel=1e-9)
+    assert effect.minus.magnitude == pytest.approx(0.001 / 0.021, rel=1e-9)
+
+
+def test_changes_of_a_coefficient_refused() -> None:
+    name = "sonntag1990_magnus.A"
+    with pytest.raises(ValueError, match="one number, not an array"):
+        sensitivity(HA, ROOM, {name: Change.relative([0.1, 0.2])})
+    with pytest.raises(ValueError, match="not an input, a coefficient nor a constant"):
+        sensitivity(HA, ROOM, {"murray1967.A": Change.relative(0.1)})
+    with pytest.raises(ValueError, match="cannot change by 1 K"):
+        sensitivity(HA, ROOM, {name: Q_(1, "K")})
+
+
 def test_the_result_cannot_be_modified() -> None:
     found = sensitivity(HA, at=ROOM, by={"T": Q_(0.5, "K")})
     assert isinstance(found, Sensitivity)
@@ -488,7 +680,7 @@ def test_the_guide_gives_the_values_it_states(
 ) -> None:
     guide = Path(__file__).parents[1] / "docs" / "sensitivity.md"
     text = guide.read_text(encoding="utf-8")
-    first, second = re.findall(r"```python\n(.*?)```", text, flags=re.DOTALL)
+    first, third, second = re.findall(r"```python\n(.*?)```", text, flags=re.DOTALL)
     names: dict[str, Any] = {}
     exec(compile(first, str(guide), "exec"), names)  # noqa: S102
     assert capsys.readouterr().out.startswith("mass_concentration_ideal_gas[")
@@ -503,5 +695,14 @@ def test_the_guide_gives_the_values_it_states(
         exec(compile(second, str(guide), "exec"), names)  # noqa: S102
     lower = -names["effect"].minus.to("K").magnitude
     assert f"the threshold is {lower:.2f} K lower" in text
+    exec(compile(third, str(guide), "exec"), names)  # noqa: S102
+    effects = names["found"].outputs["rho_v"].effects
+    for name in ("A", "B", "C"):
+        effect = effects[f"sonntag1990_magnus.{name}"]
+        row = [
+            f"{100 * e:+.1f}".replace("-", "−")
+            for e in (effect.relative_minus, effect.relative_plus)
+        ]
+        assert f"| {name} | {' | '.join(row)} |" in text
     for kind in RemarkKind:
         assert f"| `{kind.name}` |" in text

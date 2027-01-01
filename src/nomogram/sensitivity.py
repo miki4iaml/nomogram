@@ -14,6 +14,10 @@ ways (:class:`Change`): a quantity is added (relative humidity from 50 % to
 55 %), a proportion is relative to the value, a factor divides then
 multiplies it.
 
+Coefficients change too, when named (``"sonntag1990_magnus.A"``). Physical
+constants stay fixed, but for the properties of matter, which their key names
+(``"nu_ecmwf_ifs"``, a viscosity of air).
+
 A change is a choice, not an uncertainty: the effects are not combined, and
 have no probability.
 """
@@ -29,6 +33,7 @@ from typing import Any, Literal
 import numpy as np
 import pint
 
+from nomogram._coefficients import Held, changed, held
 from nomogram.comparison import (
     TEMPERATURE_POINTS,
     Composition,
@@ -38,8 +43,8 @@ from nomogram.comparison import (
 from nomogram.inversion import InversionError, NumericalInverse
 from nomogram.model import (
     Basis,
-    Formulation,
     Outside,
+    PhysicalConstant,
     ScaleConversion,
     Variable,
     _check_given,
@@ -182,16 +187,18 @@ class Remark:
 
 @dataclass(frozen=True)
 class Effect:
-    """The effect of one change, of an input or of a group, on one output.
+    """The effect of one change, of an input, a coefficient or a group, on one output.
 
     Attributes
     ----------
     name : str
-        The input, or the group as named in ``together``.
+        The input, the coefficient or the constant, or the group as named in
+        ``together``.
     changes : mapping of str to Change
-        The change of each input moved, as given.
+        The change of each thing moved, as given.
     applied : mapping of str to (pint.Quantity, pint.Quantity)
-        For each input moved, its value after the change down, and up.
+        For each thing moved, its value after the change down, and up; that
+        of a coefficient whose unit is not declared has none.
     minus, plus : pint.Quantity
         The result after the change, less the result at the values given;
         NaN where one of them has no value. A difference of temperatures is
@@ -225,7 +232,7 @@ class OutputEffects:
     value : pint.Quantity
         The result at the values given.
     effects : mapping of str to Effect
-        By input, then by group, in the order given.
+        In the order given, then by group.
     remarks : tuple of Remark
         About the result at the values given.
     """
@@ -236,7 +243,7 @@ class OutputEffects:
     remarks: tuple[Remark, ...] = ()
 
     def __getitem__(self, name: str) -> Effect:
-        """The effect of an input or of a group, by name."""
+        """The effect of what changed, or of a group, by name."""
         return self.effects[name]
 
     def __str__(self) -> str:
@@ -289,9 +296,11 @@ class Sensitivity:
         The inputs without a change, and those a
         :class:`~nomogram.comparison.Partial` fixes, as
         ``"formulation.identifier"`` inside a composition.
-    coefficients, constants : tuple of str
-        The coefficients and the physical constants of the formulations
-        evaluated, all held fixed, as ``"formulation.identifier"``.
+    coefficients : tuple of str
+        The coefficients held fixed, as ``"formulation.identifier"``, by the
+        formulation that defines each.
+    constants : tuple of str
+        The physical constants held fixed, by key.
     notes : tuple of str
         Remarks on the whole question.
     """
@@ -318,7 +327,7 @@ class Sensitivity:
         return self._only.value
 
     def __getitem__(self, name: str) -> Effect:
-        """The effect of an input or of a group, when there is one output."""
+        """The effect of what changed, or of a group, when there is one output."""
         return self._only[name]
 
     def __str__(self) -> str:
@@ -366,6 +375,14 @@ def sensitivity(
         quantity is added in the unit of the value: ``Q_(5, "percent")``
         takes 50 % to 55 %. For a proportion of the value or a factor, see
         :class:`Change`.
+
+        A coefficient is named by the formulation that defines it,
+        ``"sonntag1990_magnus.A"`` (:attr:`Sensitivity.coefficients` lists
+        them), and changes wherever the target uses that formulation, by
+        one number, not an array. A change added to a coefficient without a
+        declared unit is a number, ``Q_(0.1, "")``. A physical constant is
+        named by its key; those of the SI and the conventions (gravity,
+        molar masses, reference values) are refused.
     together : mapping of str to iterable of str, optional
         Groups of inputs that change at once, by name of the group, each by
         its own change of ``by``: an error common to two thermometers.
@@ -408,15 +425,19 @@ def sensitivity(
     values = run.checked_values(at)
     changes = run.checked_changes(by)
     groups = _checked_groups(target.key, together or {}, changes)
+    named = {n: held_.value for n, held_ in run.held.items() if n in changes}
     moved = {
-        name: _ends(target.key, name, values[name], change)
+        name: _ends(target.key, name, {**values, **named}[name], change)
         for name, change in changes.items()
     }
     base = run.results(values)
     effects: dict[str, dict[str, Effect]] = {name: {} for name in run.outputs}
     for label, names in {**{n: (n,) for n in changes}, **groups}.items():
         after = [
-            run.results({**values, **{n: moved[n][side] for n in names}})
+            run.results(
+                {**values, **{n: moved[n][side] for n in names if n in values}},
+                {n: moved[n][side].magnitude for n in names if n in named},
+            )
             for side in (0, 1)
         ]
         for name in run.outputs:
@@ -427,7 +448,8 @@ def sensitivity(
                 base[name],
                 (after[0][name], after[1][name]),
             )
-    fixed, coefficients, constants = _held(target)
+    still = {n: one.item for n, one in run.held.items() if n not in changes}
+    constants = {n for n, one in still.items() if isinstance(one, PhysicalConstant)}
     return Sensitivity(
         target.key,
         MappingProxyType(values),
@@ -442,9 +464,12 @@ def sensitivity(
                 for name in run.outputs
             }
         ),
-        (*(n for n in run.inputs if n not in changes), *fixed),
-        coefficients,
-        constants,
+        (
+            *(n for n in run.inputs if n not in changes),
+            *dict.fromkeys(_fixed(target)),
+        ),
+        tuple(n for n in still if n not in constants),
+        tuple(n for n in still if n in constants),
         _two_temperatures(target, changes, groups),
     )
 
@@ -498,6 +523,7 @@ class _Run:
             )
             raise ValueError(msg)
         self.outputs = tuple(dict.fromkeys(wanted))
+        self.held: dict[str, Held] = held(target)
 
     def checked_values(self, at: Mapping[str, Any]) -> dict[str, Any]:
         """The values, without masks, in nomogram's registry."""
@@ -517,45 +543,69 @@ class _Run:
         return values
 
     def checked_changes(self, by: Mapping[str, Any]) -> dict[str, Change]:
-        if not self.inputs:
-            msg = f"{self.target.key} has no input to change"
-            raise ValueError(msg)
         if not by:
+            free = self.inputs or [n for n, one in self.held.items() if not one.refused]
             msg = (
-                f"{self.target.key}: say by how much at least one input changes: "
-                f"{', '.join(self.inputs)}"
+                f"{self.target.key}: say by how much at least one input or "
+                f"coefficient changes: {', '.join(free)}"
             )
             raise ValueError(msg)
-        unknown = [name for name in by if name not in self.inputs]
-        if unknown:
-            msg = (
-                f"{self.target.key}: {', '.join(unknown)} is not an input; "
-                f"its inputs are {', '.join(self.inputs)}. Coefficients and "
-                "physical constants are held fixed"
-            )
-            raise ValueError(msg)
+        for name in by:
+            self._check_name(name)
         changes = {
             name: change if isinstance(change, Change) else Change.added(change)
             for name, change in by.items()
         }
+        for name, change in changes.items():
+            amount = getattr(change.amount, "magnitude", change.amount)
+            if name in self.held and np.ndim(amount):
+                msg = f"{self.target.key}: {name} changes by one number, not an array"
+                raise ValueError(msg)
         if self.options["scale"] == "ignore":
             # Written as the value itself: a salinity of 35 by 1, not by 1 g/kg.
             for name, change in changes.items():
-                if change.way == "added":
+                if change.way == "added" and name in self.inputs:
                     _check_given(self.target.key, self._variable(name), change.amount)
         return changes
+
+    def _check_name(self, name: str) -> None:
+        """Refuse what is neither an input nor a coefficient that may change."""
+        if name in self.inputs:
+            return
+        key = self.target.key
+        if name in self.held:
+            if why := self.held[name].refused:
+                msg = f"{key}: {name} is held fixed: {why}"
+                raise ValueError(msg)
+            return
+        # A coefficient under its identifier alone, or a constant.
+        same = [one.name for one in self.held.values() if one.item.identifier == name]
+        if same:
+            msg = f"{key}: {name} is no input; write {' or '.join(same)}"
+            raise ValueError(msg)
+        msg = (
+            f"{key}: {name} is not an input, a coefficient nor a constant of it; "
+            f"its inputs are {', '.join(self.inputs)}, and a coefficient is "
+            "named by its formulation, 'sonntag1990_magnus.A'"
+        )
+        raise ValueError(msg)
 
     def _variable(self, name: str) -> Variable:
         if isinstance(self.target, System):
             return self.target.variable(name)
         return next(v for v in self.target.inputs if v.identifier == name)
 
-    def _evaluate(self, values: Mapping[str, Any], outside: Outside) -> Any:
-        return self.target.evaluate(outside=outside, **self.options, **values)
+    def results(
+        self, values: Mapping[str, Any], others: Mapping[str, float] | None = None
+    ) -> dict[str, _Result]:
+        """Every output wanted, with where it is outside a domain or missing;
+        with other values of some coefficients, by name."""
+        target = changed(self.target, others or {})
 
-    def results(self, values: Mapping[str, Any]) -> dict[str, _Result]:
-        """Every output wanted, with where it is outside a domain or missing."""
-        found = self._evaluate(values, self.outside)
+        def evaluate(outside: Outside) -> Any:
+            return target.evaluate(outside=outside, **self.options, **values)
+
+        found = evaluate(self.outside)
         given = {name: self._taken(found, name) for name in self.outputs}
         kept = self.outside in ("warn", "ignore")
         # With the values left out, and without: what tells them from those
@@ -563,15 +613,15 @@ class _Run:
         # outside a domain, or is reached through a division by zero.
         other = None
         if kept:
-            other = self._evaluate(values, "nan")
+            other = evaluate("nan")
         elif self.outside == "nan" and any(
             np.isnan(value.magnitude).any() for value in given.values()
         ):
-            other = self._evaluate(values, "ignore")
+            other = evaluate("ignore")
         unsolved: Any = np.False_
         if isinstance(self.target, System):
             unsolved = np.isin(found.status, (NOT_CONVERGED, SINGULAR))
-        several = self._several(values)
+        several = self._several(target, values)
         results = {}
         for name, value in given.items():
             inside = anyway = np.asarray(value.magnitude, dtype=float)
@@ -596,16 +646,15 @@ class _Run:
     def _taken(self, found: Any, name: str) -> Any:
         return found[name] if isinstance(self.target, System) else found
 
-    def _several(self, values: Mapping[str, Any]) -> Any:
+    def _several(self, inverse: Any, values: Mapping[str, Any]) -> Any:
         """Where a numerical inverse has more solutions than the one it gives."""
-        if not isinstance(self.target, NumericalInverse):
+        if not isinstance(inverse, NumericalInverse):
             return np.False_
         # Two solutions are found only within a step back, or on a plateau.
-        verdict = self.target._verdict
+        verdict = inverse._verdict
         if not verdict.steps and not verdict.plateaus:
             return np.False_
         name, value = next(iter(values.items()))
-        inverse = self.target
 
         def states(some: Any) -> Any:
             targets: dict[str, Any] = {name: Q_(some, value.units)}
@@ -763,29 +812,13 @@ def _checked_groups(
             msg = f"{key}: {label}: no change given in by for {', '.join(unknown)}"
             raise ValueError(msg)
         if len(names) < 2 or len(set(names)) != len(names):
-            msg = f"{key}: {label}: a group is two different inputs or more"
+            msg = f"{key}: {label}: a group is two different names or more"
             raise ValueError(msg)
         if label in changes:
             msg = f"{key}: the group {label} has the name of an input"
             raise ValueError(msg)
         groups[label] = names
     return groups
-
-
-def _formulations(target: Any) -> Iterator[Formulation]:
-    """The formulations of the catalog a target evaluates."""
-    if isinstance(target, Formulation):
-        yield target
-    elif isinstance(target, Partial):
-        yield from _formulations(target.formulation)
-    elif isinstance(target, Composition):
-        for part in (target.outer, *target.inner.values()):
-            yield from _formulations(part)
-    elif isinstance(target, NumericalInverse):
-        yield target.source
-    elif isinstance(target, System):
-        for equation in target.equations:
-            yield equation.formulation
 
 
 def _fixed(target: Any) -> Iterator[str]:
@@ -801,21 +834,6 @@ def _fixed(target: Any) -> Iterator[str]:
                 yield from (f"{inner.formulation.key}.{name}" for name in inner.values)
                 inner = inner.formulation
             yield from _fixed(inner)
-
-
-def _held(target: Any) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
-    """The inputs fixed by ``partial``, the coefficients and the constants."""
-    fixed = tuple(dict.fromkeys(_fixed(target)))
-    found = list(_formulations(target))
-    names = [
-        tuple(
-            dict.fromkeys(
-                f"{f.key}.{held.identifier}" for f in found for held in getattr(f, what)
-            )
-        )
-        for what in ("coefficients", "constants")
-    ]
-    return fixed, names[0], names[1]
 
 
 def _two_temperatures(
