@@ -786,7 +786,7 @@ def test_concurrent_systems_change_no_warning_filter() -> None:
 
 
 def test_scale_slopes_near_the_bounds_of_a_scale() -> None:
-    from nomogram.systems import _back, _link
+    from nomogram._gradients import _back, _link
 
     bundled = catalog().formulations
     taken = bundled["weiss_price1980_vapour_pressure"].inputs[0]
@@ -804,7 +804,7 @@ def test_scale_slopes_near_the_bounds_of_a_scale() -> None:
 
 
 def test_the_slope_of_a_conversion_at_both_ends_of_its_bounds() -> None:
-    from nomogram.systems import _slope
+    from nomogram._gradients import _slope
 
     def square(value: np.ndarray) -> np.ndarray:
         return np.where((value >= 1.0) & (value <= 3.0), value**2, np.nan)

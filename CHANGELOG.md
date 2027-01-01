@@ -438,6 +438,27 @@ and this project adheres to
   `Catalog.special_cases_of` and `Catalog.formulations_supposing` tell the
   formulas that come from an equation from those that suppose it; the
   search field `general_equation` finds the former.
+- `nomogram.sensitivity`: the effect on a result of changes the caller gives
+  for its inputs, one at a time or together, for a formulation, a
+  composition, a numerical inverse or a system. A change is added, relative
+  or a factor (`Change`); the result is computed again, never approximated,
+  and remarks say where a side leaves a domain or has no solution. A
+  coefficient changes when named by its formulation
+  (`"sonntag1990_magnus.A"`), wherever the target uses it, and so do the
+  constants that are properties of matter; those of the SI and the
+  conventions stay fixed. The derivatives are exact, through compositions,
+  numerical inverses and systems, and a remark says where an effect is far
+  from the derivative times the change. Over a range (`over`), it gives the
+  lowest and the highest result and where they are. Guide: `docs/sensitivity.md`.
+- `nomogram.uncertainty`: the uncertainty budget of a result whose inputs carry
+  an uncertainty (`propagate`), by the law of propagation of the GUM, with
+  correlations, effective degrees of freedom and the correlations of the outputs
+  of a system, or by a Monte Carlo method. The first order is checked against
+  the formula each time. An `Uncertainty` says what it is: standard, expanded,
+  an interval or limits. Guide: `docs/uncertainty.md`.
+- `nomogram.sobol.sobol_indices`: the share of the variance of a result that
+  each input explains, alone and with the others, over ranges where two to six
+  inputs or coefficients vary together.
 
 ### Changed
 

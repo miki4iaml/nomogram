@@ -139,6 +139,8 @@ references. The guides:
 | [Rosetta](docs/rosetta.md) | the vocabulary across QUDT, SI, pint, SymPy, CF, OM |
 | [Shared vocabularies](docs/shared-vocabularies.md) | QUDT, CF, Wikidata: what nomogram takes and gives back |
 | [Displaying formulas](docs/display.md) | notebooks, Markdown, plots |
+| [When the inputs change](docs/sensitivity.md) | the effect of chosen changes of the inputs on a result |
+| [The uncertainty of a result](docs/uncertainty.md) | uncertainty budgets: first order of the GUM, and Monte Carlo |
 | [Graphs of kinds and systems](docs/graphs.md) | the tree of kinds and the equations of a system, with their sources and the driver of a loop, as JSON in the format protee draws |
 | **Case studies** | |
 | [Sea water](docs/sea-water.md) | salinity scales, the 2 % lowering of vapour pressure, density, speed of sound, stratification |
