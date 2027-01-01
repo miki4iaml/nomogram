@@ -89,15 +89,6 @@ url = "https://arxiv.org/abs/0901.1863"
 status = "verified"
 note = "Read in the arXiv version 2, pp. 14-15: equations 60 to 63, the maximum of the Planck function by frequency, nu/T = x k/h with x = 2.8214, the same in the wavenumber domains, as opposed to the one by wavelength."
 
-[references.stull2017]
-authors = "Stull, R."
-year = 2017
-title = "Practical Meteorology: An Algebra-based Survey of Atmospheric Science"
-container = "University of British Columbia, version 1.02b, chapter 8: Satellites and Radar"
-url = "https://www.eoas.ubc.ca/books/Practical_Meteorology/"
-status = "verified"
-note = "Read: equation 8.2 (p. 224), the brightness temperature, 'the temperature of a hypothetical blackbody that produces the same radiance as the measured radiance', and its example, 1.1 W m-2 um-1 sr-1 at 6.7 um, about 239 K. CC BY-NC-SA 4.0."
-
 [references.nicodemus1977]
 authors = "Nicodemus, F. E.; Richmond, J. C.; Hsia, J. J.; Ginsberg, I. W.; Limperis, T."
 year = 1977

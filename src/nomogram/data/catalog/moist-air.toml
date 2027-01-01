@@ -135,6 +135,18 @@ matches = [
   { target = "http://www.wikidata.org/entity/Q3055058", relation = "exact", verified = 2026-10-26 },
 ]
 
+[kinds.PseudoEquivalentPotentialTemperature]
+label = "Pseudo-Equivalent Potential Temperature"
+specialization_of = "PotentialTemperature"
+description = "Temperature a parcel of air would reach if it rose until all its water vapour had condensed, the water dropping out as soon as it forms, and then came down dry to the reference pressure. Many works name it the equivalent potential temperature without more; that of a reversible ascent, which keeps its water (EquivalentPotentialTemperature), differs by up to some kelvins."
+cf_standard_names = [{ name = "air_pseudo_equivalent_potential_temperature", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.WetBulbPotentialTemperature]
+label = "Wet-Bulb Potential Temperature"
+specialization_of = "PotentialTemperature"
+description = "Temperature a parcel of air would reach if it rose to its condensation level and then came down, kept saturated, to the reference pressure. All the saturated states of one pseudo-adiabat share it."
+cf_standard_names = [{ name = "wet_bulb_potential_temperature", relation = "exact", verified = 2027-01-01 }]
+
 # The densities of dry and of moist air are QUDT's (3.5.4), siblings
 # under Density: neither feeds an input of the other. The partial
 # density of dry air within moist air, its mass per volume of moist
@@ -278,6 +290,13 @@ category = "regime"
 definition = "The entropy of the parcel does not change, as in a reversible adiabatic transformation."
 sources = [{ reference = "bechtold2015", section = "section 8, and equation 29, p. 5" }]
 keywords = ["reversible adiabatic"]
+
+[assumptions.pseudoadiabatic]
+label = "Pseudo-adiabatic ascent"
+category = "idealization"
+definition = "The saturated parcel exchanges no heat, and the water that condenses leaves it as soon as it forms: the heat this water would have kept is left out, and no ice forms."
+sources = [{ reference = "bolton1980", section = "section 4, p. 1049" }]
+keywords = ["irreversible moist adiabatic", "saturated adiabatic"]
 
 # --- Physical constants -----------------------------------------------
 
@@ -2672,6 +2691,198 @@ note = "The same form, with C = 6.112 hPa rather than e_0 = 611.21 Pa."
 
 # MetPy 1.7.1: Ambaum (2020) equation 13 with MetPy's constants, and its
 # psychrometric vapour pressure.
+
+# --- Bolton (1980): condensation level, potential temperatures ----------
+
+[formulations.bolton1980_lcl_temperature_dew_point]
+label = "Temperature of the lifting condensation level from the temperature and the dew point (Bolton 1980)"
+expression = "1 / (1 / (T_d - a) + ln(T / T_d) / b) + a"
+fixed_units = true
+note = "Within a tenth of a degree of the integral it replaces (equation 14). At saturation the level is that of the parcel."
+output = { identifier = "T_L", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the lifting condensation level", scale = "ipts68", scale_basis = "inferred-from-date" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the departure level", scale = "ipts68", scale_basis = "inferred-from-date" },
+  { identifier = "T_d", kind = "DewPointTemperature", unit = "K", description = "Dew point at the departure level", scale = "ipts68", scale_basis = "inferred-from-date" },
+]
+coefficients = { a = 56.0, b = 800.0 }
+keywords = ["lifting condensation level", "LCL", "convection", "Bolton"]
+assumptions = [
+  { text = "The parcel rises without phase change up to the level, an ideal gas at constant potential temperature, with the gas constant and the specific heat of dry air.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat", "dry_air_specific_heat", "no_phase_change"], status = "deduced" },
+]
+
+[[formulations.bolton1980_lcl_temperature_dew_point.citations]]
+reference = "bolton1980"
+equation = "15"
+note = "p. 1048; table 2 (p. 1049) prints its deviations."
+notation = { T = 'T_K', T_d = 'T_D', T_L = 'T_L' }
+
+[formulations.bolton1980_lcl_temperature_vapour_pressure]
+label = "Temperature of the lifting condensation level from the temperature and the vapour pressure (Bolton 1980)"
+expression = "a / (b * ln(T) - ln(e) - c) + d"
+fixed_units = true
+note = "Correct to 0.1 K (p. 1049). The vapour pressure is in hectopascals; the formula rests on equation 12, fitted from -35 to 35 degC."
+output = { identifier = "T_L", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the lifting condensation level", scale = "ipts68", scale_basis = "inferred-from-date" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the departure level", scale = "ipts68", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure at the departure level" },
+]
+coefficients = { a = 2840.0, b = 3.5, c = 4.805, d = 55.0 }
+keywords = ["lifting condensation level", "LCL", "convection", "Bolton"]
+assumptions = [
+  { text = "The parcel rises without phase change up to the level, an ideal gas at constant potential temperature, with the gas constant and the specific heat of dry air.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat", "dry_air_specific_heat", "no_phase_change"], status = "deduced" },
+]
+
+[[formulations.bolton1980_lcl_temperature_vapour_pressure.citations]]
+reference = "bolton1980"
+equation = "21"
+note = "p. 1048; table 2 (p. 1049) prints its deviations."
+notation = { T = 'T_K', T_L = 'T_L' }
+
+[formulations.bolton1980_lcl_temperature_relative_humidity]
+label = "Temperature of the lifting condensation level from the temperature and the relative humidity (Bolton 1980)"
+expression = "1 / (1 / (T - a) - ln(U / 100) / b) + a"
+fixed_units = true
+note = "Correct to 0.1 K (p. 1049). The relative humidity is over liquid water, at any temperature; the formula rests on equation 12, fitted from -35 to 35 degC."
+output = { identifier = "T_L", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the lifting condensation level", scale = "ipts68", scale_basis = "inferred-from-date" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the departure level", scale = "ipts68", scale_basis = "inferred-from-date" },
+  { identifier = "U", kind = "RelativeHumidity", unit = "PERCENT", description = "Relative humidity at the departure level" },
+]
+coefficients = { a = 55.0, b = 2840.0 }
+keywords = ["lifting condensation level", "LCL", "convection", "Bolton"]
+assumptions = [
+  { text = "The parcel rises without phase change up to the level, an ideal gas at constant potential temperature, with the gas constant and the specific heat of dry air.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat", "dry_air_specific_heat", "no_phase_change"], status = "deduced" },
+]
+
+[[formulations.bolton1980_lcl_temperature_relative_humidity.citations]]
+reference = "bolton1980"
+equation = "22"
+note = "p. 1048; table 2 (p. 1049) prints its deviations."
+notation = { T = 'T_K', T_L = 'T_L' }
+
+[formulations.bolton1980_potential_temperature_moist_air]
+label = "Potential temperature of moist air (Bolton 1980)"
+expression = "T * (p_0 / p) ** (kappa * (1 - a * r))"
+fixed_units = true
+note = "The mixing ratio is in g/kg. Up to 0.2 K of error for the variation of the specific heat of dry air (p. 1047)."
+output = { identifier = "theta", kind = "PotentialTemperature", unit = "K", description = "Potential temperature of moist air" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Pressure" },
+  { identifier = "r", kind = "MassRatioOfWaterVapourToDryGas", unit = "GM-PER-KiloGM", description = "Mixing ratio" },
+]
+coefficients = { p_0 = 1000.0, kappa = 0.2854, a = 0.28e-3 }
+keywords = ["potential temperature", "adiabatic", "humidity", "Bolton"]
+assumptions = [
+  { text = "An adiabatic transformation of moist air, an ideal gas, without phase change, with one specific heat.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat", "no_phase_change"], status = "deduced" },
+]
+
+[[formulations.bolton1980_potential_temperature_moist_air.citations]]
+reference = "bolton1980"
+equation = "7"
+note = "p. 1047."
+notation = { T = 'T_K', theta = '\theta' }
+
+[formulations.bolton1980_equivalent_potential_temperature]
+label = "Pseudo-equivalent potential temperature, recommended form (Bolton 1980)"
+expression = "T * (p_0 / p) ** (kappa * (1 - a * r)) * exp((b / T_L - c) * r * (1 + d * r))"
+fixed_units = true
+note = "Temperature, pressure and mixing ratio (g/kg) at the departure level. The fit itself is within 0.05 K of the numerical integration (table 3); with the other approximations, 0.3 K at most (p. 1052). The temperatures are on the scale of 1980, IPTS-68, less than 0.01 K from ITS-90 between -35 and 35 degC: no conversion is made."
+output = { identifier = "theta_E", kind = "PseudoEquivalentPotentialTemperature", unit = "K", description = "Pseudo-equivalent potential temperature" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the departure level" },
+  { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Pressure at the departure level" },
+  { identifier = "r", kind = "MassRatioOfWaterVapourToDryGas", unit = "GM-PER-KiloGM", description = "Mixing ratio" },
+  { identifier = "T_L", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the lifting condensation level" },
+]
+coefficients = { p_0 = 1000.0, kappa = 0.2854, a = 0.28e-3, b = 3.376, c = 0.00254, d = 0.81e-3 }
+keywords = ["equivalent potential temperature", "theta-e", "latent heat", "convection", "Bolton"]
+
+[[formulations.bolton1980_equivalent_potential_temperature.citations]]
+reference = "bolton1980"
+equation = "43"
+note = "p. 1052, equation 38 with the potential temperature of equation 7."
+notation = { T = 'T_K', T_L = 'T_L', theta_E = '\theta_E' }
+assumptions = [
+  { text = "A pseudo-adiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049); heat kept by the water, or ice, would change the result by several degrees (p. 1052).", names = ["pseudoadiabatic"] },
+  { text = "The specific heat of dry air keeps one value, which may cost up to 0.2 K (p. 1052).", names = ["constant_gas_specific_heat"] },
+]
+
+[formulations.bolton1980_equivalent_potential_temperature_dry]
+label = "Pseudo-equivalent potential temperature from the potential temperature of the dry air (Bolton 1980)"
+expression = "T * (p_0 / (p - p * r / (epsilon + r))) ** kappa * (T / T_L) ** (a * r) * exp((b / T_L - c) * r * (1 + d * r))"
+fixed_units = true
+note = "The form Bolton suggests for very accurate work, within 0.02 K of the numerical integration (table 3); equation 24 gives the potential temperature of the dry air at the condensation level, equation 16 the vapour pressure. The form of MetPy 1.7.1. The mixing ratio is in g/kg."
+output = { identifier = "theta_E", kind = "PseudoEquivalentPotentialTemperature", unit = "K", description = "Pseudo-equivalent potential temperature" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the departure level" },
+  { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Pressure at the departure level" },
+  { identifier = "r", kind = "MassRatioOfWaterVapourToDryGas", unit = "GM-PER-KiloGM", description = "Mixing ratio" },
+  { identifier = "T_L", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the lifting condensation level" },
+]
+coefficients = { p_0 = 1000.0, epsilon = 622.0, kappa = 0.2854, a = 0.28e-3, b = 3.036, c = 0.00178, d = 0.448e-3 }
+keywords = ["equivalent potential temperature", "theta-e", "latent heat", "convection", "Bolton"]
+
+[[formulations.bolton1980_equivalent_potential_temperature_dry.citations]]
+reference = "bolton1980"
+equation = "39"
+note = "p. 1052, with equations 24 (p. 1049) and 16 (p. 1048)."
+notation = { T = 'T_K', T_L = 'T_L', theta_E = '\theta_E', epsilon = '\epsilon' }
+assumptions = [
+  { text = "A pseudo-adiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049); heat kept by the water, or ice, would change the result by several degrees (p. 1052).", names = ["pseudoadiabatic"] },
+  { text = "The specific heat of dry air keeps one value, which may cost up to 0.2 K (p. 1052).", names = ["constant_gas_specific_heat"] },
+]
+
+[formulations.bolton1980_saturated_equivalent_potential_temperature]
+label = "Pseudo-equivalent potential temperature of saturated air (Bolton 1980)"
+expression = "theta(T=T, p=p, r=epsilon * C * exp(A * (T - T_0) / (T - T_0 + B)) / (p - C * exp(A * (T - T_0) / (T - T_0 + B))), T_L=T)"
+calls = { theta = "bolton1980_equivalent_potential_temperature" }
+fixed_units = true
+note = "Equation 43 for air already saturated, whose condensation level is its own: T_L = T, and the mixing ratio is that of saturation, of equation 10 (bolton1980). The quantity table 3 tabulates. Bolton writes it at 1000 hPa (equations 40 and 41); nomogram writes it at any pressure. No value where the saturation vapour pressure reaches the pressure."
+output = { identifier = "theta_E", kind = "PseudoEquivalentPotentialTemperature", unit = "K", description = "Pseudo-equivalent potential temperature" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the saturated air" },
+  { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Pressure" },
+]
+coefficients = { epsilon = 622.0, A = 17.67, B = 243.5, C = 6.112, T_0 = 273.15 }
+keywords = ["equivalent potential temperature", "theta-e", "latent heat", "saturation", "convection", "Bolton"]
+
+[[formulations.bolton1980_saturated_equivalent_potential_temperature.citations]]
+reference = "bolton1980"
+equation = "43"
+note = "p. 1052, with equations 10 and 41 for the saturated air."
+notation = { T = 'T_L', theta_E = '\theta_E', epsilon = '\epsilon' }
+assumptions = [
+  { text = "A pseudo-adiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049); heat kept by the water, or ice, would change the result by several degrees (p. 1052).", names = ["pseudoadiabatic"] },
+  { text = "The specific heat of dry air keeps one value, which may cost up to 0.2 K (p. 1052).", names = ["constant_gas_specific_heat"] },
+]
+
+[formulations.bolton1980_wet_bulb_potential_temperature]
+label = "Wet-bulb potential temperature from the pseudo-equivalent potential temperature (Bolton 1980)"
+expression = "theta_E == theta_es(T=theta_w, p=p_0)"
+calls = { theta_es = "bolton1980_saturated_equivalent_potential_temperature" }
+fixed_units = true
+note = "The temperature at which saturated air at 1000 hPa has the pseudo-equivalent potential temperature theta_E; solved numerically."
+output = { identifier = "theta_w", kind = "WetBulbPotentialTemperature", unit = "K", description = "Wet-bulb potential temperature" }
+inputs = [
+  { identifier = "theta_E", kind = "PseudoEquivalentPotentialTemperature", unit = "K", description = "Pseudo-equivalent potential temperature" },
+]
+coefficients = { p_0 = 1000.0 }
+keywords = ["wet-bulb potential temperature", "pseudo-adiabat", "air mass", "Bolton"]
+
+[[formulations.bolton1980_wet_bulb_potential_temperature.domains]]
+bounds = { theta_w = [100, 371] }
+criterion = "Water boils at 1000 hPa above 371 K by equation 10: air cannot be saturated there. Below, the branch of equation 10 that falls as the temperature rises is left out."
+
+[[formulations.bolton1980_wet_bulb_potential_temperature.citations]]
+reference = "bolton1980"
+equation = "40"
+note = "p. 1052, with equation 41, the saturation mixing ratio at 1000 hPa."
+notation = { theta_E = '\theta_E', theta_w = '\theta_W' }
+assumptions = [
+  { text = "A pseudo-adiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049); heat kept by the water, or ice, would change the result by several degrees (p. 1052).", names = ["pseudoadiabatic"] },
+  { text = "The specific heat of dry air keeps one value, which may cost up to 0.2 K (p. 1052).", names = ["constant_gas_specific_heat"] },
+]
 
 [formulations.metpy171_saturation_vapour_pressure]
 label = "Saturation vapour pressure over water of MetPy, Ambaum (2020) equation 13 with MetPy constants"

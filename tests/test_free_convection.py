@@ -107,7 +107,10 @@ def test_the_free_convection_velocity_and_wind_of_the_ifs() -> None:
 
 def test_the_free_convection_entries_are_found() -> None:
     scales = {f.key for f in CATALOG.formulations_of("ConvectiveVelocityScale")}
-    assert scales == {"ecmwf_ifs_free_convection_velocity_scale"}
+    assert scales == {
+        "ecmwf_ifs_free_convection_velocity_scale",
+        "deardorff_velocity",
+    }
     gustiness = {f.key for f in CATALOG.formulations_of("GustinessVelocity")}
     assert gustiness == {"coare36_convective_gust", "fairall1996_gustiness_velocity"}
     found = CATALOG.search("gustiness").refs
@@ -116,6 +119,7 @@ def test_the_free_convection_entries_are_found() -> None:
     assert fluxes == {
         "ecmwf_ifs_virtual_temperature_flux",
         "coare36_virtual_temperature_flux",
+        "entrained_heat_flux",
     }
     assert "kinds.ConvectiveVelocityScale" in CATALOG.search("convective").refs
 

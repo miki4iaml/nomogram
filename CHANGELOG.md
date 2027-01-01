@@ -348,6 +348,16 @@ and this project adheres to
 - The convection in the sea: the buoyancy it loses with its heat, its
   Obukhov length and its convective velocity scale; the Bowen ratio of a
   wet surface.
+- Family `convection`: the lapse rates of saturated air, the height of the
+  condensation level, the temperature of a saturated parcel that rises, its
+  buoyancy, the energy it gains across a layer and the upper bound of the
+  updraught; the K, Vertical, Cross and Total Totals, Showalter and lifted
+  indices; the precipitable water of a layer; the Deardorff velocity and the
+  entrainment at the top of the mixed layer.
+- In `moist-air`, the formulas of Bolton (1980): the temperature of the
+  condensation level, the potential temperature of moist air, the
+  pseudo-equivalent potential temperature, a kind of its own, and the
+  wet-bulb potential temperature.
 - Family `sediment`: the shear stress that moves the grains of a river bed
   (Shields) and the scour of a contracted channel, the bedload (Meyer-Peter and
   Müller, Wong and Parker), the width, depth and velocity of a river from its
