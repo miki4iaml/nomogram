@@ -74,6 +74,8 @@ quantity marked "downward" is positive downward, in the file and in nomogram.
 | 140234 | `shww` | significant height of the wind sea | `m` | instant | none | `SpectralSignificantWaveHeight` |
 | 140237 | `shts` | significant height of the whole swell | `m` | instant | none | `SpectralSignificantWaveHeight` |
 | 140231 | `pp1d` | period at the peak of the spectrum | `s` | instant | none | `PeakWavePeriod` |
+| 140232 | `mwp` | mean period, of the energy | `s` | instant | none | `WaveEnergyPeriod` |
+| 140112 | `wefxm` | energy flux of the waves, per length of crest | `W m**-1` | instant | none | `WaveEnergyFlux` |
 | 140219 | `wmb` | depth of the sea in the wave model | `m` | fixed | none | `WaterDepth` |
 | 140245 | `wind` | neutral wind at 10 m, as the waves take it | `m s**-1` | instant | none | `EquivalentNeutralWindSpeed` |
 | 140233 | `cdww` | drag coefficient with waves, neutral | `dimensionless` | instant | none | `NeutralSurfaceDragCoefficientForMomentum` |
@@ -104,8 +106,8 @@ solar = Q_(3.6e6, "J/m**2") / Q_(1, "hour")  # ssrd of an hour: 1000 W/m2
   gauge.
 - `swh` is the height from the spectrum, Hm0, not the mean of the highest third
   of the waves, H1/3, about 5 % lower.
-- `mwp` is a mean period: a formula that takes the period at the peak, `pp1d`,
-  does not take it.
+- `mwp` is the mean period of the energy, Tm-1,0: a formula that takes the
+  period at the peak, `pp1d`, does not take it.
 - Over the sea, `skt` is a `SeaSurfaceSkinTemperature`: the scheme of the IFS
   counts the cooling of the skin, which is not to be subtracted again; Kang et
   al. (2024, p. 8562) find little of it in ERA5. In ERA5, `sst` is the

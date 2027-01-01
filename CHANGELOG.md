@@ -269,6 +269,9 @@ and this project adheres to
   its freezing temperature, the speed of sound (Chen and Millero 1977), the
   change of temperature with the pressure, the depth from the pressure, and the
   square of the buoyancy frequency between two levels (TEOS-10).
+- Family `wind-sea`: the spectra of Pierson and Moskowitz (1964) and of
+  JONSWAP, the growth of the waves with the fetch and the duration of the
+  wind, the energy flux of a sea and the height above which a wave breaks.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - Family `snow`: the snow in the precipitation of a month, the probability
