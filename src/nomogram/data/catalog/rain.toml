@@ -321,7 +321,7 @@ year = 2013
 title = "Science Documentation: Revised Universal Soil Loss Equation, Version 2 (RUSLE2)"
 url = "https://soils.uga.edu/files/2016/08/RUSLE2_Science_Doc.pdf"
 status = "verified"
-note = "Read on the kinetic energy of rain, equation 3.14 (p. 45); for the model of May 2008."
+note = "Read on the kinetic energy of rain, equation 3.14 (p. 45), and on the soil loss, p. 4, 5, 7 to 9 and 122 to 125; for the model of May 2008."
 
 [references.marshall_palmer1948]
 authors = "Marshall, J. S.; Palmer, W. McK."

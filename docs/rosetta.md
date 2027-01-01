@@ -322,6 +322,11 @@ defines one, a sibling of the look-alikes
 | crop coefficient, Kc | evapotranspiration of a crop over that of short grass; made for a tall reference (alfalfa), it is smaller; the basal coefficient, Kcb, counts mainly the transpiration, with the little evaporation of a soil whose surface is dry | agrometeorology, irrigation | `CropCoefficient`, `BasalCropCoefficient` | 1 | Pereira et al. 2025, eq. 5.1 and 7.1 |
 | available water, soil water reserve | between field capacity and wilting point over the depth of the roots (total), or the part that a crop takes without stress (readily available); the French RU and RFU | agronomy | `TotalAvailableSoilWater`, `ReadilyAvailableSoilWater` | mm | Pereira et al. 2025, eq. 8.3 and 8.4; RU and RFU, common usage |
 | depletion | of the root zone, a depth of water missing; the depletion fraction is a part of the available water; the management allowed depletion also counts the management and the costs | irrigation | `RootZoneDepletion`, `DepletionFraction` | mm; 1 | Pereira et al. 2025, eq. 8.4 and 8.6 |
+| Shields parameter, Shields number, θ, τ* | shear stress on a bed over the submerged weight of the grains; with the whole stress, or with the part that the friction of the grains takes | river engineering | `ShieldsParameter`, `GrainShieldsParameter` for the second, `CriticalShieldsParameter` at the start of the motion | 1 | HEC-18 (2012), eq. 4.6; Meyer-Peter and Müller 1948, eq. 26 |
+| bedload | grains that roll, slide or leap along the bed, without those that the water holds in suspension; a volume, a mass, or a weight, dry or under water, per time | river engineering | `VolumetricBedloadRate`, per width, `DimensionlessBedloadRate` | m²/s; 1 | Meyer-Peter and Müller 1948, eq. 26 |
+| soil loss | what a slope loses, as a mean of many years or in one storm; not the sediment that reaches the river, its yield | soil conservation | `MeanAnnualSoilLoss`, `StormSoilLoss` | t/(ha·a); t/ha | RUSLE2 (2013), eq. 2.1 and 2.3 |
+| K factor, soil erodibility | soil lost per unit of rainfall erosivity: its number depends on the unit of the erosivity | soil conservation | `SoilErodibility`, `AnnualRainfallErosivity`, `StormRainfallErosivity` | t·ha·h/(ha·MJ·mm), written as a pure number | RUSLE2 (2013), eq. 2.1 |
+| slope (of a hillside) | the tangent of its angle, often as a percentage, or its sine, as in the equations of RUSLE2 | soil conservation | `HillslopeSteepness`, the tangent | 1 | RUSLE2 (2013), p. 9 and 124 |
 | mean diameter (of raindrops) | weighted by the mass, D_m, or the diameter that halves the water, D₀; 9 % apart for an exponential distribution | cloud physics, radar | `RaindropMassWeightedMeanDiameter`, `RaindropMedianVolumeDiameter` | mm | Steiner et al. (2004), eq. 9 and 10 |
 | VIL, vertically integrated liquid | rain water of a column, from the reflectivity of a radar; not the liquid water path of a cloud, whose droplets such a radar does not see | radar meteorology | `VerticallyIntegratedLiquid` | kg/m² | Stumpf et al. (2004), eq. 1 |
 | phase angle | deviation of a scattered ray, 0 forward | scattering | `ScatteringAngle` | rad | Henyey and Greenstein (1941), p. 76 |
@@ -994,4 +999,11 @@ qualifier P9758 *symbol represents*).
 - Urumović, K. and Urumović, K., Sr. (2016), *The referential grain size and
   effective porosity in the Kozeny-Carman model*, Hydrology and Earth System
   Sciences, 20, 1669-1680. <https://doi.org/10.5194/hess-20-1669-2016>
+- Arneson, L. A. et al. (2012), *Evaluating Scour at Bridges*, Hydraulic
+  Engineering Circular No. 18, fifth edition, FHWA-HIF-12-003.
+- Meyer-Peter, E. and Müller, R. (1948), *Formulas for bed-load transport*,
+  Second Meeting of the International Association for Hydraulic Structures
+  Research, Stockholm, 39-64.
+- USDA Agricultural Research Service (2013), *Science Documentation: Revised
+  Universal Soil Loss Equation, Version 2 (RUSLE2)*.
 - ASTEE (2017), *Mémento technique 2017*.
