@@ -47,7 +47,7 @@ In exchange, its dry adiabats are straight.
 |---|---|
 | Isobars, isotherms | none: they are the coordinates |
 | Dry adiabats | `metpy171_temperature_from_potential_temperature` |
-| Saturated pseudoadiabats | `temperature_of_rising_saturated_parcel` |
+| Saturated pseudoadiabats | `temperature_on_pseudoadiabat` |
 | Saturation mixing ratio | `metpy171_dew_point_from_mixing_ratio` |
 
 Another formula changes the lines, and nothing else in the script.
@@ -100,6 +100,28 @@ heat:
 A CAPE is therefore compared with its method. The file of IGRA gives
 3267 J/kg for this sounding, by a method its format document does not
 describe.
+
+## The wind: the hodograph
+
+A hodograph joins the ends of the wind vectors, level after level: the
+distance between two points is the difference of two winds, which forecasters
+call shear. `wind_vector_difference` gives it.
+
+![Hodograph of the sounding, from the ground to 6 km](images/hodograph.png)
+
+| Lowest 6 km | Value |
+|---|---|
+| From the ground to 6 km, m/s | 9.1 |
+| Sum over six layers of 1 km, m/s | 14.3 |
+| From the mean wind of 0-500 m to that of 0-6 km, m/s | 5.1 |
+| Bulk Richardson number, with this CAPE | 208 |
+
+- **Three differences, three values**: a threshold holds only for the one it
+  was set on.
+- **The number is that of a thunderstorm**, the CAPE over half the square of
+  the third difference (`thunderstorm_bulk_richardson_number`). Above 50, Stull
+  (2017, table 14-2, p. 521) gives multicell storms. It is not the bulk
+  Richardson number of a turbulent layer.
 
 The whole computation is in
 [examples/thermodynamic_diagrams.py](examples/thermodynamic_diagrams.py).

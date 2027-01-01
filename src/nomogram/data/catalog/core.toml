@@ -121,7 +121,7 @@ title = "Practical Meteorology: An Algebra-based Survey of Atmospheric Science"
 container = "University of British Columbia, version 1.02b"
 url = "https://www.eoas.ubc.ca/books/Practical_Meteorology/"
 status = "verified"
-note = "Read: equation 8.2 (p. 224), the brightness temperature, 'the temperature of a hypothetical blackbody that produces the same radiance as the measured radiance', and its example, 1.1 W m-2 um-1 sr-1 at 6.7 um, about 239 K. Read on the page images: equation 3.39 (p. 69), the Deardorff velocity; 4.16a (p. 93), the lifting condensation level; 4.37a (p. 101), the saturated adiabatic lapse rate; 5.3a and 5.3b (p. 135), the buoyancy; 14.7 and 14.8 (p. 508), the updraught; 14.24 (p. 523), the convective inhibition; table 14-6 (p. 531), the stability indices; 18.6 to 18.9 (p. 698), the entrainment. CC BY-NC-SA 4.0."
+note = "Read: equation 8.2 (p. 224), the brightness temperature, 'the temperature of a hypothetical blackbody that produces the same radiance as the measured radiance', and its example, 1.1 W m-2 um-1 sr-1 at 6.7 um, about 239 K. Read on the page images: equations 1.3 and 1.4 (p. 3), the components of the wind; 3.39 (p. 69), the Deardorff velocity; 4.16a (p. 93), the lifting condensation level; 4.37a (p. 101), the saturated adiabatic lapse rate; 5.3a and 5.3b (p. 135), the buoyancy; 14.7 and 14.8 (p. 508), the updraught; 14.17 (p. 515) and 14.20 to 14.23 (p. 521), the shear and the bulk Richardson number; 14.24 (p. 523), the convective inhibition; table 14-6 (p. 531), the stability indices; 18.6 to 18.9 (p. 698), the entrainment. CC BY-NC-SA 4.0."
 
 [references.reno2012]
 authors = "Reno, M. J.; Hansen, C. W.; Stein, J. S."
