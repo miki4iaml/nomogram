@@ -14,8 +14,8 @@ import pytest
 
 from nomogram.catalog import catalog
 from nomogram.comparison import compose
-from nomogram.sensitivity import RemarkKind
-from nomogram.sobol import _checked_levels, _solves, sobol_indices
+from nomogram.sensitivity import RemarkKind, _solves
+from nomogram.sobol import _checked_levels, sobol_indices
 from nomogram.units import Q_
 
 F = catalog().formulations
@@ -185,3 +185,50 @@ def test_the_levels_follow_the_cost() -> None:
 def test_what_is_refused(over: Any, at: Any, error: type[Exception], said: str) -> None:
     with pytest.raises(error, match=said):
         sobol_indices(HA, over, at)
+
+
+@pytest.mark.parametrize("width", [0.01, 0.1, 0.3])
+def test_coefficients_alone(width: float) -> None:
+    magnus = F["sonntag1990_magnus"]
+    over = {
+        f"sonntag1990_magnus.{c.identifier}": (
+            Q_((1 - width) * c.value, ""),
+            Q_((1 + width) * c.value, ""),
+        )
+        for c in magnus.coefficients
+        if c.identifier in "AB"
+    }
+    found = sobol_indices(magnus, over, {"t": Q_(20, "degC")})
+    (only,) = found.outputs.values()
+    assert only.settled is True
+    assert sum(only.total_order.values()) >= 1
+
+
+def test_five_factors_of_a_smooth_result() -> None:
+    model = Model(lambda a, b, c, d, e: np.exp(a + b + c + d + e), 5)
+    found = sobol_indices(model, unit(5))
+    assert found.outputs["y"].variance_ratio == pytest.approx(1, abs=0.02)
+    # A product: the relative variance of each factor is known.
+    v = (math.e**2 - 1) / 2 / (math.e - 1) ** 2 - 1
+    alone = v / ((1 + v) ** 5 - 1)
+    assert list(found.first_order.values()) == pytest.approx([alone] * 5, rel=1e-4)
+
+
+def test_a_result_that_does_not_vary() -> None:
+    found = sobol_indices(Model(lambda a, b: 3 + 0 * a * b, 2), unit(2))
+    only = found.outputs["y"]
+    assert only.mean.magnitude == pytest.approx(3)
+    assert only.standard_deviation.magnitude == 0
+    assert "Does not vary" in str(found)
+    assert "Not settled" not in str(found)
+
+
+def test_ranges_keep_their_shape_and_cannot_change() -> None:
+    ends = (Q_([0.0], ""), Q_([1.0], ""))
+    found = sobol_indices(Model(lambda a, b: a + b, 2), {**unit(2), "b": ends})
+    assert np.shape(found.first_order["a"]) == (1,)
+    with pytest.raises(ValueError, match="read-only"):
+        found.over["b"][0].magnitude[0] = 5
+    wrong: Any = 5.0
+    with pytest.raises(TypeError, match="whole number"):
+        sobol_indices(Model(lambda a, b: a + b, 2), unit(2), levels=wrong)

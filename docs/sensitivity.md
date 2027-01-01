@@ -149,7 +149,8 @@ shares = sobol_indices(
   the derivatives or the effects, and keep those that matter.
 - Two checks are made, with one level less and with other points. Where they
   fail, `settled` is false and there is no share: a jump, a narrow peak, or a
-  combination without a result.
+  combination without a result. They are checks, not a proof: a jump close to
+  the end of a range may escape them.
 - A coefficient takes one calculation for each of its values: on a large system,
   count a minute for two or three of them.
 

@@ -554,3 +554,85 @@ def test_the_guide_gives_the_values_it_states(
     assert cold.validated() is False
     assert f"{grams(only.standard):.1f} g/m³" in text
     assert grams(only.value - only.mean) == pytest.approx(2, abs=0.1)
+
+
+def test_correlated_inputs_are_checked_within_their_uncertainty() -> None:
+    """(a + b)^2 with r = 1 is the same problem as (2 a)^2."""
+    u = standard(Q_(0.03, ""))
+    one = propagate(Model(lambda a: (2 * a) ** 2, "", a=""), {"a": Q_(1, "")}, {"a": u})
+    two = propagate(
+        Model(lambda a, b: (a + b) ** 2, "", a="", b=""),
+        dict.fromkeys("ab", Q_(1, "")),
+        dict.fromkeys("ab", u),
+        correlation={("a", "b"): 1},
+    )
+    gaps = [found.outputs["y"].departure.magnitude for found in (one, two)]
+    assert gaps[0] == pytest.approx(gaps[1], rel=1e-6)
+    assert one.outputs["y"].linear == two.outputs["y"].linear
+
+
+def test_errors_that_cancel_are_linear() -> None:
+    found = propagate(
+        Model(lambda a, b: a - b, "", a="", b=""),
+        dict.fromkeys("ab", Q_(1, "")),
+        dict.fromkeys("ab", standard(Q_(0.3, ""))),
+        correlation={("a", "b"): 1},
+        method="monte-carlo",
+    )
+    assert found.outputs["y"].linear is True
+    assert found.validated() is True
+
+
+@pytest.mark.parametrize("u", [1.0, 5.5, 8.8])
+def test_a_line_is_validated_by_default(u: float) -> None:
+    same = Model(lambda a: 1 * a, "", a="")
+    given = {"a": standard(Q_(u, ""))}
+    found = propagate(same, {"a": Q_(0, "")}, given, method="monte-carlo")
+    assert found.outputs["y"].stable is True
+    assert found.validated() is True
+
+
+def test_no_more_draws_are_made_when_none_would_help() -> None:
+    ice = F["sonntag1990_ice"]
+    at = {"T": Q_([272.96, np.nan], "K")}
+    given = {"T": standard(Q_(0.3, "K"))}
+    found = propagate(ice, at, given, method="monte-carlo")
+    assert found.draws is not None
+    assert found.draws < 500_000
+    assert "more draws" not in str(found)
+
+
+def test_infinite_draws_are_remarked() -> None:
+    def far(a: Any) -> Any:
+        return np.where(a > 3, np.inf, a)
+
+    found = propagate(
+        Model(far, "", a=""),
+        {"a": Q_(0, "")},
+        {"a": standard(Q_(1, ""))},
+        method="monte-carlo",
+        draws=20_000,
+    )
+    assert RemarkKind.INFINITE in {r.kind for r in found.outputs["y"].remarks}
+
+
+def test_a_probability_close_to_one() -> None:
+    # Cauchy's distribution: tan(pi p / 2), or 2 / (pi (1 - p)).
+    factor = module._coverage(1 - 1e-9, 1)
+    assert factor == pytest.approx(2 / math.pi / 1e-9, rel=1e-6)
+
+
+@pytest.mark.parametrize(
+    ("distribution", "freedom"), [("normal", 5), ("student", math.inf)]
+)
+def test_degrees_of_freedom_are_those_of_student(
+    distribution: Any, freedom: float
+) -> None:
+    with pytest.raises(ValueError, match="Student's distribution"):
+        Uncertainty(Q_(1, "K"), distribution, freedom)
+
+
+def test_numbers_of_draws_are_whole() -> None:
+    wrong: Any = 2e5
+    with pytest.raises(TypeError, match="whole number"):
+        propagate(HA, ROOM, INSTRUMENTS, method="monte-carlo", draws=wrong)

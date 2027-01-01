@@ -49,6 +49,7 @@ from nomogram.comparison import (
 from nomogram.inversion import InversionError, NumericalInverse
 from nomogram.model import (
     Basis,
+    Formulation,
     Outside,
     PhysicalConstant,
     ScaleConversion,
@@ -1044,6 +1045,17 @@ def _end_to_end(blocks: list[tuple[int, _Result]], shape: tuple[int, ...]) -> _R
         Q_(joined(lambda one: one.value.magnitude), first.value.units),
         {kind: joined(operator.methodcaller("mark", kind)) for kind in first.marks},
     )
+
+
+def _solves(target: Any) -> bool:
+    """Whether each result takes a search."""
+    if isinstance(target, Formulation):
+        return bool(target.implicit)
+    if isinstance(target, Partial):
+        return _solves(target.formulation)
+    if isinstance(target, Composition):
+        return any(map(_solves, (target.outer, *target.inner.values())))
+    return isinstance(target, (NumericalInverse, System))
 
 
 def _stacked(results: list[_Result]) -> _Result:

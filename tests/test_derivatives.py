@@ -373,3 +373,19 @@ def test_no_warning_filter_is_changed() -> None:
     finally:
         sys.setswitchinterval(interval)
     assert list(warnings.filters) == filters
+
+
+def test_blocks_of_a_long_array_give_the_same(monkeypatch: pytest.MonkeyPatch) -> None:
+    target, at = CASES["loop"]
+    speeds: Any = [[2.0, 5.0, 8.0], [9.0, 12.0, 15.0]]
+    winds = {**at, "U": Q_(speeds, "m/s")}
+
+    def slopes() -> dict[str, Any]:
+        found = sensitivity(target, winds, wrt="all", output="u_s")
+        return {n: one.value.magnitude for n, one in found.derivatives.items()}
+
+    whole = slopes()
+    monkeypatch.setattr("nomogram._flows._BLOCK", 4)
+    for name, values in slopes().items():
+        assert np.shape(values) == (2, 3)
+        np.testing.assert_allclose(values, whole[name], rtol=1e-12)

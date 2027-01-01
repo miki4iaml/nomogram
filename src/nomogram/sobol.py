@@ -26,9 +26,8 @@ from typing import Any
 
 import numpy as np
 
-from nomogram.comparison import Composition, Evaluable, Partial
-from nomogram.inversion import NumericalInverse
-from nomogram.model import Basis, Formulation, Outside, ScaleConversion
+from nomogram.comparison import Evaluable
+from nomogram.model import Basis, Outside, ScaleConversion
 from nomogram.sensitivity import (
     Remark,
     RemarkKind,
@@ -38,6 +37,7 @@ from nomogram.sensitivity import (
     _Run,
     _scalar,
     _shown,
+    _solves,
 )
 from nomogram.systems import System
 from nomogram.units import Q_
@@ -57,6 +57,9 @@ _EXPLICIT, _SOLVED, _COEFFICIENTS = 20_000, 4_096, 1_296
 
 #: The points, and of the coefficients among them, the variance is checked at.
 _CHECKED, _CHECKED_COEFFICIENTS = 4_096, 256
+
+#: A standard deviation below this share of the mean is rounding.
+_ROUNDING = 1e-12
 
 #: The most an index may change with one level less, and the variance differ
 #: from that of other points.
@@ -79,16 +82,18 @@ class OutputIndices:
         does together with others. They add up to more than 1 when inputs
         act together.
     mean : pint.Quantity
-        The mean of the result over the ranges.
+        The mean of the result over the ranges; NaN where the checks fail.
     standard_deviation : pint.Quantity
-        The square root of its variance.
+        The square root of its variance; 0 for a result that does not vary,
+        which has no indices.
     change : float or numpy.ndarray
         The most an index changed with one level less: 0.01 at most.
     variance_ratio : float or numpy.ndarray
         The variance over that of other points, spread evenly: 1 within 0.05.
         A narrow peak between the levels shows here.
     settled : bool or numpy.ndarray of bool
-        Whether both checks pass.
+        Whether both checks pass. They are checks, not a proof: a jump close
+        to the end of a range may escape them.
     remarks : tuple of Remark
         Why some combinations have no result.
     """
@@ -117,9 +122,13 @@ class OutputIndices:
         for name, one in self.first_order.items():
             shares = (_share(one), _share(self.total_order[name]))
             lines.append(f"{name:{width}}  {shares[0]}  {shares[1]}".rstrip())
-        if not np.all(self.settled):
+        constant = np.asarray(self.standard_deviation.magnitude) == 0
+        if np.any(constant):
+            lines.append(f"Does not vary for {int(np.sum(constant))} of {size}.")
+        unsettled = int(np.sum(~np.asarray(self.settled) & ~constant))
+        if unsettled:
             lines.append(
-                f"Not settled for {size - int(np.sum(self.settled))} of {size}: "
+                f"Not settled for {unsettled} of {size}: "
                 "a jump, a narrow peak or a missing result; take narrower ranges."
             )
         lines.extend(f"{remark}." for remark in self.remarks)
@@ -263,8 +272,8 @@ def sobol_indices(
     grids = run.checked_ranges(over, values, 2)
     ends = {
         name: (
-            Q_(one.magnitude[0].reshape(_trimmed(one)), one.units),
-            Q_(one.magnitude[1].reshape(_trimmed(one)), one.units),
+            Q_(_end(one, 0, ranges[name]), one.units),
+            Q_(_end(one, 1, ranges[name]), one.units),
         )
         for name, one in grids.items()
     }
@@ -285,7 +294,7 @@ def sobol_indices(
         }
         for n in (levels, levels - 1)
     )
-    spread = problem.spread(marks)
+    spread, weights = problem.spread(marks)
     outputs = {}
     for name in run.outputs:
         first, total, mean, variance = fine[name]
@@ -294,9 +303,16 @@ def sobol_indices(
             change = np.abs(
                 np.stack([first - coarse[name][0], total - coarse[name][1]])
             ).max(axis=(0, 1))
-            other = np.asarray(result.magnitude, dtype=float).var(axis=0)
+            others_found = np.asarray(result.magnitude, dtype=float)
+            middle = np.tensordot(weights, others_found, axes=1)
+            other = np.tensordot(weights, (others_found - middle) ** 2, axes=1)
             ratio = variance / other
             settled = (change <= _SETTLED) & (np.abs(ratio - 1) <= _SAME_VARIANCE)
+            constant = np.sqrt(np.maximum(variance, other)) <= _ROUNDING * abs(mean)
+            settled &= ~constant
+            known = settled | constant
+            mean = np.where(known, mean, np.nan)
+            variance = np.where(known, np.where(constant, 0.0, variance), np.nan)
         shares = [
             {
                 one: _scalar(np.where(settled, some[k], np.nan))
@@ -369,22 +385,36 @@ class _Problem:
             marks,
         )
 
-    def spread(self, marks: dict[str, set[RemarkKind]]) -> dict[str, _Result]:
-        """Other points, as evenly spread as can be: each a fixed step from
-        the one before."""
+    def spread(
+        self, marks: dict[str, set[RemarkKind]]
+    ) -> tuple[dict[str, _Result], Any]:
+        """Other points, as evenly spread as can be, each a fixed step from
+        the one before, and their weights.
+
+        The range is crossed up and down, and the first and last points weigh
+        less: the sums of a smooth result then converge much faster.
+        """
         count = len(self.moving) + len(self.others)
         ratio = 2.0
         for _ in range(60):  # the root of x ** (count + 1) = x + 1
             ratio = (1 + ratio) ** (1 / (count + 1))
         steps = ratio ** -np.arange(1.0, count + 1)
-        points = (0.5 + np.arange(1, _CHECKED + 1)[:, None] * steps) % 1
         runs = _CHECKED_COEFFICIENTS if self.others else 1
+        each = _CHECKED // runs if self.moving else 1
+        points = (0.5 + np.arange(1, runs * each + 1)[:, None] * steps) % 1
+        points = 1 - np.abs(2 * points - 1)
+        # One run holds one value of each coefficient, and the inputs at
+        # every runs-th point.
+        rows = np.arange(runs * each).reshape(each, runs).T
         blocks = []
-        for some in np.split(points, runs):
-            moved = {n: self.place(n, some[:, k]) for k, n in enumerate(self.moving)}
-            numbers = self.numbers(some[0, len(self.moving) :])
-            blocks.append((len(some) if moved else 1, moved, numbers))
-        return self._joined(blocks, marks)
+        for some in rows:
+            moved = {
+                n: self.place(n, points[some, k]) for k, n in enumerate(self.moving)
+            }
+            numbers = self.numbers(points[some[0], len(self.moving) :])
+            blocks.append((each, moved, numbers))
+        weights = np.outer(_window(runs), _window(each)).ravel()
+        return self._joined(blocks, marks), weights
 
     def _joined(
         self,
@@ -402,6 +432,12 @@ class _Problem:
                 kind for kind, where in joined[name].marks.items() if np.any(where)
             }
         return joined
+
+
+def _window(count: int) -> Any:
+    """Weights that rise, then fall, and add up to 1."""
+    rising = 1 - np.abs((2 * np.arange(count) + 1) / count - 1)
+    return rising / rising.sum()
 
 
 def _combined(nodes: Any, count: int) -> Any:
@@ -440,7 +476,7 @@ def _indices(
 
 
 def _checked_levels(
-    key: str, levels: int | None, inputs: int, coefficients: int, solves: bool
+    key: str, levels: Any, inputs: int, coefficients: int, solves: bool
 ) -> int:
     most = _SOLVED if solves else _EXPLICIT
     least, largest = _LEVELS
@@ -449,6 +485,9 @@ def _checked_levels(
         together = int(n ** (inputs + coefficients))
         return together <= most and int(n**coefficients) <= _COEFFICIENTS
 
+    if levels is not None and not isinstance(levels, int):
+        msg = f"{key}: levels are a whole number, not {levels!r}"
+        raise TypeError(msg)
     if levels is None:
         return max(n for n in range(least, largest + 1) if n == least or fits(n))
     if not least <= levels <= largest:
@@ -460,23 +499,11 @@ def _checked_levels(
     return levels
 
 
-def _solves(target: Any) -> bool:
-    """Whether each result takes a search."""
-    if isinstance(target, Formulation):
-        return bool(target.implicit)
-    if isinstance(target, Partial):
-        return _solves(target.formulation)
-    if isinstance(target, Composition):
-        return any(map(_solves, (target.outer, *target.inner.values())))
-    return isinstance(target, (NumericalInverse, System))
-
-
-def _trimmed(grid: Any) -> tuple[int, ...]:
-    """The shape of one end of a range, without the axes added in front."""
-    shape = list(np.shape(grid.magnitude)[1:])
-    while shape and shape[0] == 1:
-        shape.pop(0)
-    return tuple(shape)
+def _end(grid: Any, which: int, pair: Any) -> Any:
+    """One end of a range, without the axes added in front of its own."""
+    depth = max(np.ndim(one.magnitude) for one in pair)
+    shape = np.shape(grid.magnitude)
+    return _scalar(grid.magnitude[which].reshape(shape[len(shape) - depth :]))
 
 
 def _share(one: Any) -> str:

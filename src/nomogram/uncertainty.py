@@ -54,6 +54,7 @@ from nomogram.sensitivity import (
     _Run,
     _scalar,
     _shown,
+    _solves,
     _step,
 )
 from nomogram.systems import System
@@ -76,8 +77,12 @@ _BLOCK = 10_000
 #: The blocks that give the contribution of each input alone.
 _ALONE = 2
 
-#: The most draws kept, over the values given and the outputs: 400 MB.
-_MOST_KEPT = 50_000_000
+#: The most results kept, over the values given and the outputs: 160 MB, and
+#: several times that while they are sorted.
+_MOST_KEPT = 20_000_000
+
+#: The most draws by default: of a formula, and where each takes a search.
+_DRAWS, _DRAWS_SOLVED = 2_000_000, 100_000
 
 
 @dataclass(frozen=True)
@@ -117,8 +122,12 @@ class Uncertainty:
         if self.distribution not in get_args(Distribution):
             msg = f"a distribution is one of {', '.join(get_args(Distribution))}, not {self.distribution!r}"
             raise ValueError(msg)
-        if not self.degrees_of_freedom >= 1:
-            msg = f"degrees of freedom are 1 or more, not {self.degrees_of_freedom!r}"
+        _check_freedom(self.degrees_of_freedom)
+        if math.isfinite(self.degrees_of_freedom) != (self.distribution == "student"):
+            msg = (
+                "degrees of freedom are those of Student's distribution, and of "
+                f"no other: not {self.degrees_of_freedom!r} for {self.distribution}"
+            )
             raise ValueError(msg)
         amount = type(amount)(_fixed_array(amount.magnitude), amount.units)
         object.__setattr__(self, "standard_uncertainty", amount)
@@ -146,6 +155,7 @@ class Uncertainty:
     ) -> Uncertainty:
         """The half-width of an interval that holds the value with a
         probability: 0.2 K at 0.95."""
+        _check_freedom(degrees_of_freedom)
         k = _coverage(_checked_probability(probability), degrees_of_freedom)
         stated = f"{100 * probability:g} %"
         return cls._normal(amount, k, degrees_of_freedom, stated)
@@ -243,7 +253,8 @@ class OutputUncertainty:
         The share of the draws without a result, for this reason or another:
         beyond half of what the interval leaves out, there is no interval.
     stable : bool, numpy.ndarray or None
-        Whether more draws would leave the digits kept as they are.
+        Whether more draws would leave the digits kept as they are; of what
+        has a value, where too many draws are lost for an interval.
     remarks : tuple of Remark
         What to know about the value given, and about the others.
     """
@@ -329,7 +340,9 @@ class OutputUncertainty:
                 )
             if not np.all(self.stable):
                 moving = ~np.asarray(self.stable)
-                lines.append(f"Not stable yet{_count(moving)}: take more draws.")
+                lines.append(
+                    f"Not stable yet{_count(moving)}: take more draws, or fewer values at once."
+                )
         lines.extend(f"{remark}." for remark in self.remarks)
         return "\n".join(lines)
 
@@ -430,7 +443,13 @@ class UncertaintyBudget:
             np.abs(np.asarray(one.magnitude) - np.asarray(other.magnitude))
             for one, other in ((here.low, there.low), (here.high, there.high))
         ]
-        near = np.maximum(*gaps) <= np.asarray(here.tolerance.magnitude)
+        parts = np.stack(
+            [np.asarray(one.standard.magnitude) for one in there.contributions.values()]
+        )
+        accepted = np.maximum(
+            here.tolerance.magnitude, _rounding(here.value.magnitude, parts)
+        )
+        near = np.maximum(*gaps) <= accepted
         return _scalar(near & np.asarray(here.stable))
 
     def __str__(self) -> str:
@@ -468,7 +487,7 @@ def propagate(
     correlation: Mapping[tuple[str, str], float] | None = None,
     probability: float = 0.95,
     method: Method = "first-order",
-    draws: int = 200_000,
+    draws: int | None = None,
     seed: int = 0,
     output: str | Iterable[str] | None = None,
     outside: Outside = "nan",
@@ -498,8 +517,10 @@ def propagate(
     method : {"first-order", "monte-carlo"}, optional
         The law of propagation of the GUM, or draws of the inputs.
     draws : int, optional
-        For a Monte Carlo method, the most draws. They are made by blocks of
-        10 000, until two digits of the standard uncertainty hold.
+        For a Monte Carlo method, the most draws: 2 000 000 by default, and
+        100 000 where an equation is solved for each; fewer for long arrays,
+        by the memory they take. They are made by blocks of 10 000, until two
+        digits of the standard uncertainty hold.
     seed : int, optional
         What the draws start from: the same one gives the same result.
     output : str or iterable of str, optional
@@ -550,6 +571,8 @@ def propagate(
     problem = _Problem(
         run, values, dict(uncertainty), steps, related, probability, tuple(steps)
     )
+    if draws is None:
+        draws = _DRAWS_SOLVED if _solves(target) else _DRAWS
     if method == "monte-carlo":
         problem.check_draws(draws)
     budget = _first_order(problem, correlation or {})
@@ -591,8 +614,11 @@ class _Problem:
             moved[name] = Q_(one.magnitude + step, one.units)
         return self.run.rows(moved, self.values, self.shape)
 
-    def check_draws(self, draws: int) -> None:
+    def check_draws(self, draws: Any) -> None:
         key = self.run.target.key
+        if not isinstance(draws, int):
+            msg = f"{key}: draws are a whole number, not {draws!r}"
+            raise TypeError(msg)
         if draws < 2 * _BLOCK:
             msg = f"{key}: {2 * _BLOCK} draws or more, not {draws!r}"
             raise ValueError(msg)
@@ -635,7 +661,9 @@ def _first_order(
     }
     base = run.results(full)
     flows = run.flows(full, names)
+    # Correlated errors add up: none goes beyond one standard uncertainty.
     directions = problem.root @ _directions(len(names)).T
+    directions = directions / np.maximum(np.abs(directions).max(axis=0), 1.0)
     around = problem.results(directions.T)
     outputs, brought = {}, {}
     for name in run.outputs:
@@ -661,8 +689,7 @@ def _first_order(
         with np.errstate(invalid="ignore"):
             gap = np.abs(np.asarray(found.value.magnitude) - value - line)
             departure = gap.max(axis=0)
-            rounding = _ROUNDING * np.abs(value)
-            linear = departure <= np.maximum(tolerance, rounding)
+            linear = departure <= np.maximum(tolerance, _rounding(value, parts))
         freedom = _effective_freedom(
             parts, standard, [one.degrees_of_freedom for one in problem.given.values()]
         )
@@ -716,7 +743,8 @@ def _monte_carlo(
     size = math.prod(problem.shape) * len(run.outputs)
     most = min(draws, _MOST_KEPT // max(1, size)) // _BLOCK
     generator = np.random.default_rng(seed)
-    kept: dict[str, list[_Result]] = {name: [] for name in run.outputs}
+    kept: dict[str, list[Any]] = {name: [] for name in run.outputs}
+    marks: dict[str, list[dict[RemarkKind, Any]]] = {name: [] for name in run.outputs}
     parts: dict[str, list[Any]] = {name: [] for name in run.outputs}
     alone: dict[str, list[Any]] = {name: [] for name in names}
     for _ in range(most):
@@ -729,27 +757,27 @@ def _monte_carlo(
                 only[:, k] = drawn[:, k]
                 alone[name].append(problem.results(only))
         for name, result in problem.results(drawn @ problem.root.T).items():
-            kept[name].append(result)
-            parts[name].append(_summary(result, problem.probability))
-        if len(kept[name]) > 1 and all(
-            np.all(_stable(parts[n]) | np.isnan(_standard(kept[n])))
-            for n in run.outputs
+            results = np.asarray(result.value.magnitude, dtype=float)
+            kept[name].append(results)
+            marks[name].append({k: w.mean(axis=0) for k, w in result.marks.items()})
+            parts[name].append(np.stack(_summary_of(results, problem.probability)))
+        if len(marks[name]) > 1 and all(
+            np.all(_stable(parts[n], problem.probability)) for n in run.outputs
         ):
             break
     outputs, centred = {}, {}
     for name in run.outputs:
         before = first.outputs[name]
         unit, points = before.standard.units, before.value.units
-        results = np.concatenate([np.asarray(r.value.magnitude) for r in kept[name]])
+        results = np.concatenate(kept.pop(name))
         mean, standard, low, high, lost = _summary_of(results, problem.probability)
-        apart = np.concatenate(
-            [r.marks[RemarkKind.OUTSIDE_DOMAIN] for r in kept[name]]
-        ).mean(axis=0)
+        apart = np.mean([m[RemarkKind.OUTSIDE_DOMAIN] for m in marks[name]], axis=0)
         shares = np.stack(
             [_standard([block[name] for block in alone[n]]) for n in names]
         )
         slopes = {n: before.contributions[n].derivative for n in names}
-        centred[name] = results - mean
+        with np.errstate(invalid="ignore"):
+            centred[name] = results - mean
         outputs[name] = OutputUncertainty(
             name,
             before.value,
@@ -764,8 +792,8 @@ def _monte_carlo(
             Q_(_scalar(mean), points),
             _scalar(apart),
             _scalar(lost),
-            _scalar(_stable(parts[name])),
-            before.remarks,
+            _scalar(_stable(parts[name], problem.probability)),
+            (*before.remarks, *_of_draws(marks[name])),
         )
     between = {}
     for one, other in itertools.combinations(run.outputs, 2):
@@ -787,7 +815,7 @@ def _monte_carlo(
         first.constants,
         MappingProxyType(between),
         first,
-        len(kept[run.outputs[0]]) * _BLOCK,
+        len(marks[run.outputs[0]]) * _BLOCK,
         seed,
     )
 
@@ -824,6 +852,11 @@ def _somewhere(found: _Result) -> tuple[Remark, ...]:
         found.value,
         {kind: np.any(where, axis=0) for kind, where in found.marks.items()},
     ).remarks("range")
+
+
+def _rounding(value: Any, parts: Any) -> Any:
+    """What is rounding, by the size of a result and of its contributions."""
+    return _ROUNDING * (np.abs(value) + np.abs(parts).sum(axis=0))
 
 
 def _tolerance(standard: Any) -> Any:
@@ -879,6 +912,12 @@ def _effective_freedom(parts: Any, standard: Any, freedoms: list[float]) -> Any:
         return np.where(lost > 0, standard**4 / lost, np.inf)
 
 
+def _check_freedom(freedom: float) -> None:
+    if not freedom >= 1:
+        msg = f"degrees of freedom are 1 or more, not {freedom!r}"
+        raise ValueError(msg)
+
+
 def _checked_probability(probability: float) -> float:
     if not 0 < probability < 1:
         msg = f"a probability lies between 0 and 1, not {probability!r}"
@@ -901,10 +940,15 @@ def _coverage(probability: float, freedom: float) -> float:
             + (z**3 + z) / (4 * freedom)
             + (5 * z**5 + 16 * z**3 + 3 * z) / (96 * freedom**2)
         )
+    with mpmath.workdps(40):
+        return _student(mpmath, probability, freedom)
+
+
+def _student(mpmath: Any, probability: float, freedom: float) -> float:
     half, other = mpmath.mpf(1) / 2, mpmath.mpf(freedom) / 2
     low, high = mpmath.mpf(0), mpmath.mpf(1)
     # The share x = t^2 / (freedom + t^2) that leaves the probability below it.
-    for _ in range(60):
+    for _ in range(110):
         middle = (low + high) / 2
         if mpmath.betainc(half, other, 0, middle, regularized=True) < probability:
             low = middle
@@ -989,9 +1033,15 @@ def _summary_of(results: Any, probability: float) -> tuple[Any, Any, Any, Any, A
     return mean, standard, low, high, lost
 
 
-def _summary(result: _Result, probability: float) -> Any:
-    found = _summary_of(np.asarray(result.value.magnitude), probability)
-    return np.stack([np.asarray(one, dtype=float) for one in found[:4]])
+def _of_draws(marks: list[dict[RemarkKind, Any]]) -> tuple[Remark, ...]:
+    """What some draws have to say, beside those outside a domain, counted."""
+    kinds = (RemarkKind.NO_VALUE, RemarkKind.NOT_CONVERGED, RemarkKind.INFINITE)
+    some = {kind: np.any([one[kind] for one in marks], axis=0) for kind in kinds}
+    return tuple(
+        Remark(kind, "range", _scalar(where))
+        for kind, where in some.items()
+        if np.any(where)
+    )
 
 
 def _standard(blocks: list[_Result]) -> Any:
@@ -999,13 +1049,18 @@ def _standard(blocks: list[_Result]) -> Any:
     return _summary_of(results, 0.95)[1]
 
 
-def _stable(parts: list[Any]) -> Any:
+def _stable(parts: list[Any], probability: float) -> Any:
     """Where the averages of the blocks are known within the tolerance
     (JCGM 101, 7.9.4)."""
     found = np.stack(parts)
     with np.errstate(all="ignore"):
         doubt = 2 * found.std(axis=0, ddof=1) / math.sqrt(len(parts))
-        return (doubt <= _tolerance(found[:, 1].mean(axis=0))).all(axis=0)
+        sure = doubt[:4] <= _tolerance(found[:, 1].mean(axis=0))
+        lost = found[:, 4].mean(axis=0)
+        # No number of draws will give an interval, nor a value.
+        sure[2:] |= lost - 2 * doubt[4] > (1 - probability) / 2
+        sure |= lost == 1
+    return sure.all(axis=0)
 
 
 def _checked_steps(
