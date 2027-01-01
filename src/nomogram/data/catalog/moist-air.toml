@@ -144,7 +144,7 @@ cf_standard_names = [{ name = "air_pseudo_equivalent_potential_temperature", rel
 [kinds.WetBulbPotentialTemperature]
 label = "Wet-Bulb Potential Temperature"
 specialization_of = "PotentialTemperature"
-description = "Temperature a parcel of air would reach if it rose to its condensation level and then came down, kept saturated, to the reference pressure. All the saturated states of one pseudo-adiabat share it."
+description = "Temperature a parcel of air would reach if it rose to its condensation level and then came down, kept saturated, to the reference pressure. All the saturated states of one pseudoadiabat share it."
 cf_standard_names = [{ name = "wet_bulb_potential_temperature", relation = "exact", verified = 2027-01-01 }]
 
 # The densities of dry and of moist air are QUDT's (3.5.4), siblings
@@ -292,7 +292,7 @@ sources = [{ reference = "bechtold2015", section = "section 8, and equation 29, 
 keywords = ["reversible adiabatic"]
 
 [assumptions.pseudoadiabatic]
-label = "Pseudo-adiabatic ascent"
+label = "Pseudoadiabatic ascent"
 category = "idealization"
 definition = "The saturated parcel exchanges no heat, and the water that condenses leaves it as soon as it forms: the heat this water would have kept is left out, and no ice forms."
 sources = [{ reference = "bolton1980", section = "section 4, p. 1049" }]
@@ -2804,7 +2804,7 @@ equation = "43"
 note = "p. 1052, equation 38 with the potential temperature of equation 7."
 notation = { T = 'T_K', T_L = 'T_L', theta_E = '\theta_E' }
 assumptions = [
-  { text = "A pseudo-adiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049); heat kept by the water, or ice, would change the result by several degrees (p. 1052).", names = ["pseudoadiabatic"] },
+  { text = "A pseudoadiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049); heat kept by the water, or ice, would change the result by several degrees (p. 1052).", names = ["pseudoadiabatic"] },
   { text = "The specific heat of dry air keeps one value, which may cost up to 0.2 K (p. 1052).", names = ["constant_gas_specific_heat"] },
 ]
 
@@ -2829,7 +2829,7 @@ equation = "39"
 note = "p. 1052, with equations 24 (p. 1049) and 16 (p. 1048)."
 notation = { T = 'T_K', T_L = 'T_L', theta_E = '\theta_E', epsilon = '\epsilon' }
 assumptions = [
-  { text = "A pseudo-adiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049); heat kept by the water, or ice, would change the result by several degrees (p. 1052).", names = ["pseudoadiabatic"] },
+  { text = "A pseudoadiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049); heat kept by the water, or ice, would change the result by several degrees (p. 1052).", names = ["pseudoadiabatic"] },
   { text = "The specific heat of dry air keeps one value, which may cost up to 0.2 K (p. 1052).", names = ["constant_gas_specific_heat"] },
 ]
 
@@ -2853,7 +2853,7 @@ equation = "43"
 note = "p. 1052, with equations 10 and 41 for the saturated air."
 notation = { T = 'T_L', theta_E = '\theta_E', epsilon = '\epsilon' }
 assumptions = [
-  { text = "A pseudo-adiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049); heat kept by the water, or ice, would change the result by several degrees (p. 1052).", names = ["pseudoadiabatic"] },
+  { text = "A pseudoadiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049); heat kept by the water, or ice, would change the result by several degrees (p. 1052).", names = ["pseudoadiabatic"] },
   { text = "The specific heat of dry air keeps one value, which may cost up to 0.2 K (p. 1052).", names = ["constant_gas_specific_heat"] },
 ]
 
@@ -2880,7 +2880,7 @@ equation = "40"
 note = "p. 1052, with equation 41, the saturation mixing ratio at 1000 hPa."
 notation = { theta_E = '\theta_E', theta_w = '\theta_W' }
 assumptions = [
-  { text = "A pseudo-adiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049); heat kept by the water, or ice, would change the result by several degrees (p. 1052).", names = ["pseudoadiabatic"] },
+  { text = "A pseudoadiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049); heat kept by the water, or ice, would change the result by several degrees (p. 1052).", names = ["pseudoadiabatic"] },
   { text = "The specific heat of dry air keeps one value, which may cost up to 0.2 K (p. 1052).", names = ["constant_gas_specific_heat"] },
 ]
 

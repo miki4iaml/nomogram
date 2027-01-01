@@ -141,7 +141,7 @@ description = "Speed at which the mixed layer takes in the air above it, by the 
 label = "Lapse rate of saturated air, approximate form"
 expression = "g_n * (1 + L_v * r_s / (R_d * T)) / (c_pd + L_v ** 2 * r_s * epsilon / (R_d * T ** 2))"
 fixed_units = false
-note = "Close to the pseudo-adiabatic lapse rate, which it exceeds by 1 % at 10 degC and 700 hPa and by 2 % at 30 degC and 1000 hPa. The sources leave the constants open; those of Bechtold (2015) are taken."
+note = "Close to the pseudoadiabatic lapse rate, which it exceeds by 1 % at 10 degC and 700 hPa and by 2 % at 30 degC and 1000 hPa. The sources leave the constants open; those of Bechtold (2015) are taken."
 output = { identifier = "Gamma_m", kind = "LapseRate", unit = "K-PER-M", description = "Lapse rate of the saturated air" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
@@ -166,11 +166,11 @@ note = "Page 101."
 notation = { Gamma_m = '\Gamma_s', c_pd = 'C_p', g_n = 'g' }
 
 [formulations.pseudoadiabatic_lapse_rate]
-label = "Lapse rate of saturated air whose condensate drops out (pseudo-adiabatic)"
+label = "Lapse rate of saturated air whose condensate drops out (pseudoadiabatic)"
 expression = "g_n * (1 + r_s) * (1 + L_v * r_s / (R_d * T)) / (c_pd + r_s * c_pv + L_v ** 2 * r_s * (epsilon + r_s) / (R_d * T ** 2))"
 fixed_units = false
 note = "The source leaves the constants open; those of Bechtold (2015) are taken."
-output = { identifier = "Gamma_ps", kind = "LapseRate", unit = "K-PER-M", description = "Pseudo-adiabatic lapse rate" }
+output = { identifier = "Gamma_ps", kind = "LapseRate", unit = "K-PER-M", description = "Pseudoadiabatic lapse rate" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
   { identifier = "r_s", kind = "SaturationMixingRatioOverWater", unit = "KiloGM-PER-KiloGM", description = "Saturation mixing ratio" },
@@ -185,7 +185,7 @@ assumptions = [
 [[formulations.pseudoadiabatic_lapse_rate.citations]]
 reference = "ams_glossary_pseudoadiabatic_lapse_rate"
 notation = { Gamma_ps = '\Gamma_{ps}', r_s = 'r_v', R_d = 'R', g_n = 'g' }
-assumptions = [{ text = "A pseudo-adiabatic process.", names = ["pseudoadiabatic"] }]
+assumptions = [{ text = "A pseudoadiabatic process.", names = ["pseudoadiabatic"] }]
 
 # --- The parcel -------------------------------------------------------
 
@@ -238,7 +238,7 @@ reference = "bolton1980"
 equation = "38, 40, 41"
 note = "Pages 1051 and 1052: the formula, and the case of 1000 hPa. The source does not print the general case."
 notation = { T_L = 'T_L', p_L = 'p_L' }
-assumptions = [{ text = "A pseudo-adiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049).", names = ["pseudoadiabatic"] }]
+assumptions = [{ text = "A pseudoadiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049).", names = ["pseudoadiabatic"] }]
 
 [formulations.parcel_buoyancy]
 label = "Buoyancy of a parcel of air from the virtual temperatures"

@@ -1042,3 +1042,63 @@ def test_contrails_guide_lists_the_references_of_its_formulations(
         "Schumann, U. (1996)",
     ):
         assert any(line.startswith(f"- {author}") for line in listed), author
+
+
+COLUMN = ROOT / "docs" / "examples" / "sounding_column.py"
+COLUMN_GUIDE = ROOT / "docs" / "sounding-column.md"
+
+
+@pytest.fixture(scope="module")
+def column() -> Any:
+    spec = importlib.util.spec_from_file_location("sounding_column", COLUMN)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_sounding_guide_shows_lines_of_its_script() -> None:
+    script = code_lines(COLUMN.read_text(encoding="utf-8"))
+    blocks = python_blocks(COLUMN_GUIDE)
+    assert len(blocks) == 3
+    for block in blocks:
+        for line in code_lines(block):
+            assert any(line in candidate for candidate in script), line
+
+
+def test_sounding_guide_gives_the_values_it_states(
+    column: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    found = column.compute()
+    table = {
+        name: (round(c["cape"]), round(c["cin"], 1), round(c["water"], 1))
+        for name, c in found.items()
+        if "cin" in c
+    }
+    assert table == {
+        "fine": (2445, -43.4, 26.4),
+        "sounding": (2440, -42.8, 26.5),
+        "sounding, not cut": (2440, -42.3, 26.5),
+        "standard": (2362, -29.4, 30.2),
+        "standard, not cut": (2351, -20.4, 30.2),
+    }
+    text = COLUMN_GUIDE.read_text(encoding="utf-8")
+    for name in ("fine", "sounding", "standard", "standard, not cut"):
+        assert "| {} | {} | {} |".format(*table[name]) in text
+    fine, coarse = found["fine"], found["standard"]
+    assert round(100 * (coarse["cape"] / fine["cape"] - 1)) == -3
+    assert round(100 * (coarse["water"] / fine["water"] - 1)) == 14
+    assert round(fine["p_lcl"]) == 915
+    assert round(fine["w_max"]) == 70
+    by_theta = found["theta-e"]["cape"]
+    assert round(by_theta) == 3446
+    assert round(100 * (by_theta / fine["cape"] - 1)) == 41
+    # MetPy 1.7.1, surface_based_cape_cin and precipitable_water.
+    here = found["sounding"]
+    assert here["cape"] == pytest.approx(2470.5, rel=0.015)
+    assert here["cin"] == pytest.approx(-41.4, rel=0.04)
+    assert here["water"] == pytest.approx(26.72, rel=0.01)
+    monkeypatch.setattr(column, "compute", lambda: found)
+    column.main()
+    assert capsys.readouterr().out.count("\n") == len(found)

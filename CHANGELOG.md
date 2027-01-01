@@ -354,6 +354,8 @@ and this project adheres to
   updraught; the K, Vertical, Cross and Total Totals, Showalter and lifted
   indices; the precipitable water of a layer; the Deardorff velocity and the
   entrainment at the top of the mixed layer.
+- A guide, `docs/sounding-column.md`: the precipitable water, the CAPE and the
+  CIN of a sounding, summed over its layers.
 - In `moist-air`, the formulas of Bolton (1980): the temperature of the
   condensation level, the potential temperature of moist air, the
   pseudo-equivalent potential temperature, a kind of its own, and the
