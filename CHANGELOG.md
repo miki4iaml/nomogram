@@ -256,6 +256,25 @@ and this project adheres to
   temperature within the layer the sun warms (Kang et al. 2024, the IFS,
   COARE 3.6). The system `coare36_surface_layer_cool_skin` solves the loop of
   COARE 3.6 from the temperature below the skin, as its code does by default.
+- Guide [The evaporation duct over a young sea, a developed sea and a
+  swell](docs/duct-sea-state.md): what the waves and the cool skin change to
+  the height of the duct, by four laws of the roughness and three ways to
+  the height.
+- Family `tides`: the mean longitudes of the Moon, of the Sun, of their
+  perigees and of the lunar node (IERS Conventions 2010), the argument of a
+  constituent from its Doodson multipliers, its height at a port, the nodal
+  corrections of M2, the equilibrium tide of the Moon and of the Sun, and
+  the tidal coefficient. Not for navigation.
+- Family `sea-water-state`: the density of sea water under pressure (EOS-80),
+  its freezing temperature, the speed of sound (Chen and Millero 1977), the
+  change of temperature with the pressure, the depth from the pressure, and the
+  square of the buoyancy frequency between two levels (TEOS-10).
+- Family `wind-sea`: the spectra of Pierson and Moskowitz (1964) and of
+  JONSWAP, the growth of the waves with the fetch and the duration of the
+  wind, the energy flux of a sea and the height above which a wave breaks.
+- Family `hydrography`: the reduction of a sounding to the datum, and the
+  uncertainties of depths and positions, those of a survey and those the
+  standard S-44 of the IHO accepts.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - Family `snow`: the snow in the precipitation of a month, the probability

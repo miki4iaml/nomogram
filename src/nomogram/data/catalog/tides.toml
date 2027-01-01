@@ -1,0 +1,528 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Tides: the mean longitudes of the Moon and the Sun, the equilibrium tide,
+# the argument and the height of a constituent at a port, the nodal
+# corrections of M2 and the tidal coefficient of Laplace.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "tides"
+label = "Tides"
+format = 2
+requires = ["sun-moon-geometry"]
+keywords = ["tide", "tidal", "oceanography", "hydrography", "marée"]
+
+# --- References -------------------------------------------------------
+
+[references.simon2007]
+authors = "Simon, B."
+year = 2007
+title = "La marée océanique côtière"
+container = "Institut océanographique, Paris; IHO Publication C-33"
+url = "https://iho.int/iho_pubs/CB/C-33/C-33_maree_simon_fr.pdf"
+status = "verified"
+note = "In French. Read: pp. 18, 76 to 84, 101 to 103, 106, 108 to 109, 115 to 118, 121, 128 to 129, 216 to 217, 366 to 369."
+
+[references.iho_tidal_constituents2017]
+authors = "International Hydrographic Organization, Tides, Water Level and Currents Working Group"
+year = 2017
+title = "Standard List of Tidal Constituents"
+url = "https://iho.int/en/standards-in-force"
+status = "verified"
+note = "List of 8 May 2017, prepared by B. Simon (SHOM) and J. Page (UKHO). Read: annex A, p. 13, the nodal corrections. It says it is not intended to produce accurate predictions."
+
+[references.woodworth_hibbert2018]
+authors = "Woodworth, P. L. and Hibbert, A."
+year = 2018
+title = "The nodal dependence of long-period ocean tides in the Drake Passage"
+container = "Ocean Science, 14, 711-730"
+doi = "10.5194/os-14-711-2018"
+status = "verified"
+note = "CC BY 4.0. Read: p. 711, equations 1 to 3."
+
+# --- Quantity kinds: astronomical arguments ---------------------------
+
+[kinds.MeanLongitudeOfTheMoon]
+label = "Mean Longitude of the Moon"
+specialization_of = "PlaneAngle"
+description = "Ecliptic longitude the Moon would have if it moved uniformly, from the mean equinox of the date, s in the tables of tides. The Moon departs from it by up to about 8 degrees. Counted without reduction to one turn."
+
+[kinds.MeanLongitudeOfTheSun]
+label = "Mean Longitude of the Sun"
+specialization_of = "PlaneAngle"
+description = "Ecliptic longitude the Sun would have if it moved uniformly, from the mean equinox of the date, h in the tables of tides. Counted without reduction to one turn."
+
+[kinds.MeanLongitudeOfLunarPerigee]
+label = "Mean Longitude of the Lunar Perigee"
+specialization_of = "PlaneAngle"
+description = "Mean longitude of the point of its orbit where the Moon is nearest to the Earth, p in the tables of tides: a turn in 8.85 years. Counted without reduction to one turn."
+
+[kinds.MeanLongitudeOfLunarAscendingNode]
+label = "Mean Longitude of the Lunar Ascending Node"
+specialization_of = "PlaneAngle"
+description = "Mean longitude of the point where the Moon crosses the ecliptic northward, N in the tables of tides: a turn backwards in 18.6 years. Doodson and the tables after him count N' = -N, which increases. Counted without reduction to one turn."
+
+[kinds.MeanLongitudeOfSolarPerigee]
+label = "Mean Longitude of the Solar Perigee"
+specialization_of = "PlaneAngle"
+description = "Mean longitude of the Sun where the Earth is nearest to it, p1 or ps in the tables of tides: 1.7 degrees in a century. Counted without reduction to one turn."
+
+[kinds.MeanLunarTime]
+label = "Mean Lunar Time, as an Angle"
+specialization_of = "PlaneAngle"
+description = "Hour angle of the mean Moon plus half a turn, tau in the tables of tides: a turn in a mean lunar day of 24 h 50 min. Counted without reduction to one turn."
+
+[kinds.DoodsonMultiplier]
+label = "Multiplier of an Astronomical Argument"
+specialization_of = "DimensionlessRatio"
+description = "Integer that multiplies one of the astronomical arguments of a tidal constituent. The Doodson number writes each of them, but the first, with 5 added."
+
+[kinds.TidalConstituentArgument]
+label = "Astronomical Argument of a Tidal Constituent"
+specialization_of = "PlaneAngle"
+description = "Phase, at an instant, of a constituent of the potential that raises the tides, V. Counted without reduction to one turn."
+
+# --- Quantity kinds: the tide -----------------------------------------
+
+[kinds.EquilibriumTideHeight]
+label = "Equilibrium Tide Height"
+specialization_of = "Length"
+description = "Height of the surface of an ocean that would follow at each instant the attraction of the Moon or of the Sun: a few decimetres, counted from the surface the sea would have without them. Not the tide of a port, which depends on the basins and the coasts."
+
+[kinds.TidalConstituentHeight]
+label = "Height of a Tidal Constituent"
+specialization_of = "Length"
+description = "Part of the height of the tide due to one constituent, positive or negative. The tide of a place adds its constituents to its mean level."
+
+[kinds.TidalConstituentAmplitude]
+label = "Amplitude of a Tidal Constituent"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "An amplitude, never negative." }
+description = "Amplitude of a constituent of the tide at a place, before its nodal correction, drawn from measurements or a model: a harmonic constant of the place."
+
+[kinds.TidalConstituentPhaseLag]
+label = "Phase Lag of a Tidal Constituent"
+specialization_of = "PlaneAngle"
+description = "Lag of a constituent of the tide at a place behind its astronomical argument, a harmonic constant of the place. It goes with the time and the meridian of that argument: G for Greenwich and Universal Time, kappa for the local meridian, g for the time zone. One does not replace another."
+
+[kinds.NodalAmplitudeFactor]
+label = "Nodal Amplitude Factor"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of amplitudes, never negative." }
+description = "Factor of the amplitude of a lunar constituent over the 18.6 years of the lunar node, f, near 1."
+
+[kinds.NodalPhaseCorrection]
+label = "Nodal Phase Correction"
+specialization_of = "PlaneAngle"
+description = "Angle added to the argument of a lunar constituent over the 18.6 years of the lunar node, u."
+
+[kinds.RelativeParallax]
+label = "Relative Parallax"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of distances, never negative." }
+description = "Mean distance of a celestial body from the Earth over its distance at an instant: up to about 1.08 for the Moon, 1.017 for the Sun."
+
+[kinds.SemidiurnalSolarLunarTideRatio]
+label = "Ratio of the Solar to the Lunar Semidiurnal Tide"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of amplitudes, never negative." }
+description = "Mean amplitude of the semidiurnal tide the Sun raises at a port over that the Moon raises."
+
+[kinds.HighWaterHeight]
+label = "High Water Height"
+specialization_of = "Length"
+description = "Height of the sea surface at high water, above the datum of the heights."
+
+[kinds.MidTideLevel]
+label = "Mid-Tide Level"
+specialization_of = "Length"
+description = "Level halfway between high and low water, above the datum of the heights."
+
+[kinds.TidalUnitOfHeight]
+label = "Tidal Unit of Height"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "Half a tidal range, never negative." }
+description = "Mean half-range of the spring tides that follow the new or the full Moon nearest to an equinox, at a port."
+
+[kinds.TidalCoefficient]
+label = "Tidal Coefficient"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of half-ranges, never negative." }
+description = "Half-range of a semidiurnal tide over the unit of height of the port, times 100, in use in France, for Brest: 95 for mean spring tides, 45 for mean neap tides."
+
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.equilibrium_tide]
+label = "Equilibrium tide"
+category = "idealization"
+definition = "At each instant the surface of the sea takes the shape of equilibrium under the attraction of the Moon or of the Sun: no inertia of the water, no coasts."
+sources = [{ reference = "simon2007", section = "p. 18" }]
+keywords = ["static tide", "Newton", "Bernoulli"]
+
+# --- Trade terms ------------------------------------------------------
+
+[trade_terms.tidal_coefficient]
+term = "coefficient de marée"
+language = "fr"
+
+[[trade_terms.tidal_coefficient.meanings]]
+community = "hydrography"
+kind = "TidalCoefficient"
+definition = "Half-range of the tide at Brest over its unit of height, times 100."
+sources = ["simon2007"]
+
+# --- Mean longitudes --------------------------------------------------
+
+[formulations.iers2010_mean_longitude_of_lunar_node]
+label = "Mean longitude of the ascending node of the Moon (IERS Conventions 2010)"
+expression = "N_0 + (N_1 * (n / 36525) + N_2 * (n / 36525) ** 2) / 3600"
+fixed_units = true
+note = "The source goes to the fourth power of the time, in Julian centuries and in seconds of arc; the terms left out stay below 0.05 seconds of arc for a century on either side of 2000. From the mean equinox of the date. Not reduced to one turn."
+output = { identifier = "N", kind = "MeanLongitudeOfLunarAscendingNode", unit = "DEG", description = "Mean longitude of the ascending node" }
+inputs = [
+  { identifier = "n", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0" },
+]
+coefficients = { N_0 = 125.04455501, N_1 = -6962890.5431, N_2 = 7.4722 }
+keywords = ["N", "nodal cycle", "18.6 years", "astronomical argument"]
+
+[[formulations.iers2010_mean_longitude_of_lunar_node.citations]]
+reference = "iers_tn36"
+equation = "5.43"
+note = "Page 67, F5."
+notation = { N = '\Omega' }
+
+[formulations.iers2010_mean_longitude_of_moon]
+label = "Mean longitude of the Moon (IERS Conventions 2010)"
+expression = "F_0 + N_0 + ((F_1 + N_1) * (n / 36525) + (F_2 + N_2) * (n / 36525) ** 2) / 3600"
+fixed_units = true
+note = "L = F + Omega, where F is the argument of latitude. The source goes to the fourth power of the time, in Julian centuries and in seconds of arc; the terms left out stay below 0.05 seconds of arc for a century on either side of 2000. From the mean equinox of the date. Not reduced to one turn."
+output = { identifier = "s", kind = "MeanLongitudeOfTheMoon", unit = "DEG", description = "Mean longitude of the Moon" }
+inputs = [
+  { identifier = "n", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0" },
+]
+coefficients = { F_0 = 93.27209062, F_1 = 1739527262.8478, F_2 = -12.7512, N_0 = 125.04455501, N_1 = -6962890.5431, N_2 = 7.4722 }
+keywords = ["s", "astronomical argument"]
+
+[[formulations.iers2010_mean_longitude_of_moon.citations]]
+reference = "iers_tn36"
+equation = "5.43"
+note = "Page 67, F3 = L - Omega and F5."
+notation = { s = 'L' }
+
+[formulations.iers2010_mean_longitude_of_sun]
+label = "Mean longitude of the Sun (IERS Conventions 2010)"
+expression = "F_0 + N_0 - D_0 + ((F_1 + N_1 - D_1) * (n / 36525) + (F_2 + N_2 - D_2) * (n / 36525) ** 2) / 3600"
+fixed_units = true
+note = "That of the Moon less the mean elongation D of the Moon from the Sun. The source goes to the fourth power of the time, in Julian centuries and in seconds of arc; the terms left out stay below 0.05 seconds of arc for a century on either side of 2000. From the mean equinox of the date. Not reduced to one turn."
+output = { identifier = "h", kind = "MeanLongitudeOfTheSun", unit = "DEG", description = "Mean longitude of the Sun" }
+inputs = [
+  { identifier = "n", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0" },
+]
+coefficients = { F_0 = 93.27209062, F_1 = 1739527262.8478, F_2 = -12.7512, N_0 = 125.04455501, N_1 = -6962890.5431, N_2 = 7.4722, D_0 = 297.85019547, D_1 = 1602961601.2090, D_2 = -6.3706 }
+keywords = ["h", "astronomical argument"]
+
+[[formulations.iers2010_mean_longitude_of_sun.citations]]
+reference = "iers_tn36"
+equation = "5.43"
+note = "Page 67, F3, F4 and F5."
+
+[formulations.iers2010_mean_longitude_of_lunar_perigee]
+label = "Mean longitude of the perigee of the Moon (IERS Conventions 2010)"
+expression = "F_0 + N_0 - l_0 + ((F_1 + N_1 - l_1) * (n / 36525) + (F_2 + N_2 - l_2) * (n / 36525) ** 2) / 3600"
+fixed_units = true
+note = "The mean longitude of the Moon less its mean anomaly l. The source goes to the fourth power of the time, in Julian centuries and in seconds of arc; the terms left out stay below 0.05 seconds of arc for a century on either side of 2000. From the mean equinox of the date. Not reduced to one turn."
+output = { identifier = "p", kind = "MeanLongitudeOfLunarPerigee", unit = "DEG", description = "Mean longitude of the perigee of the Moon" }
+inputs = [
+  { identifier = "n", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0" },
+]
+coefficients = { F_0 = 93.27209062, F_1 = 1739527262.8478, F_2 = -12.7512, N_0 = 125.04455501, N_1 = -6962890.5431, N_2 = 7.4722, l_0 = 134.96340251, l_1 = 1717915923.2178, l_2 = 31.8792 }
+keywords = ["p", "astronomical argument"]
+
+[[formulations.iers2010_mean_longitude_of_lunar_perigee.citations]]
+reference = "iers_tn36"
+equation = "5.43"
+note = "Page 67, F1, F3 and F5."
+
+[formulations.iers2010_mean_longitude_of_solar_perigee]
+label = "Mean longitude of the perigee of the Sun (IERS Conventions 2010)"
+expression = "F_0 + N_0 - D_0 - M_0 + ((F_1 + N_1 - D_1 - M_1) * (n / 36525) + (F_2 + N_2 - D_2 - M_2) * (n / 36525) ** 2) / 3600"
+fixed_units = true
+note = "The mean longitude of the Sun less its mean anomaly l', written M here. The source goes to the fourth power of the time, in Julian centuries and in seconds of arc; the terms left out stay below 0.05 seconds of arc for a century on either side of 2000. From the mean equinox of the date. Not reduced to one turn."
+output = { identifier = "p_1", kind = "MeanLongitudeOfSolarPerigee", unit = "DEG", description = "Mean longitude of the perigee of the Sun" }
+inputs = [
+  { identifier = "n", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0" },
+]
+coefficients = { F_0 = 93.27209062, F_1 = 1739527262.8478, F_2 = -12.7512, N_0 = 125.04455501, N_1 = -6962890.5431, N_2 = 7.4722, D_0 = 297.85019547, D_1 = 1602961601.2090, D_2 = -6.3706, M_0 = 357.52910918, M_1 = 129596581.0481, M_2 = -0.5532 }
+keywords = ["p1", "ps", "perihelion", "astronomical argument"]
+
+[[formulations.iers2010_mean_longitude_of_solar_perigee.citations]]
+reference = "iers_tn36"
+equation = "5.43"
+note = "Page 67, F2, F3, F4 and F5."
+
+[formulations.mean_lunar_time]
+label = "Mean lunar time, as an angle"
+expression = "W * t_UT + h - s + lamda_E"
+fixed_units = true
+note = "The source counts tau from the lower transit of the mean Moon, half a turn after its hour angle. With a longitude of 0, tau is that of Greenwich, which goes with the phase lags G. h and s are those of the same instant as t_UT, not of 0 h: the count of days from J2000.0 starts at noon and includes the fraction of the day."
+output = { identifier = "tau", kind = "MeanLunarTime", unit = "DEG", description = "Mean lunar time" }
+inputs = [
+  { identifier = "t_UT", kind = "UniversalTimeOfDay", unit = "HR", description = "Universal Time of the day" },
+  { identifier = "h", kind = "MeanLongitudeOfTheSun", unit = "DEG", description = "Mean longitude of the Sun" },
+  { identifier = "s", kind = "MeanLongitudeOfTheMoon", unit = "DEG", description = "Mean longitude of the Moon" },
+  { identifier = "lamda_E", kind = "Longitude", unit = "DEG", description = "Longitude, positive eastward" },
+]
+coefficients = { W = 15 }
+keywords = ["tau", "lunar day", "Doodson", "astronomical argument"]
+
+[[formulations.mean_lunar_time.citations]]
+reference = "simon2007"
+equation = "5.6"
+note = "Page 115, in the local civil time; page 128 in Universal Time, with the longitude G."
+notation = { lamda_E = 'G', t_UT = 't_0' }
+
+[formulations.tidal_constituent_argument]
+label = "Astronomical argument of a tidal constituent, from its Doodson multipliers"
+expression = "m_tau * tau + m_s * s + m_h * h + m_p * p - m_N * N + m_p1 * p_1 + m_90 * pi / 2"
+fixed_units = false
+note = "M2: 2, 0, 0, 0, 0, 0. S2: 2, 2, -2, 0, 0, 0. N2: 2, -1, 0, 1, 0, 0. K2: 2, 2, 0, 0, 0, 0. K1: 1, 1, 0, 0, 0, 0. O1: 1, -1, 0, 0, 0, 0. P1: 1, 1, -2, 0, 0, 0. Q1: 1, -2, 0, 1, 0, 0. The multiplier of the node is that of N' = -N, as in the Doodson numbers. The last one, a number of quarters of a turn, is 0 for these semidiurnal constituents, 1 for K1 and -1 for O1, P1 and Q1, by the phase codes of Simon. The derivative in time gives the speed of the constituent."
+output = { identifier = "V", kind = "TidalConstituentArgument", unit = "RAD", description = "Argument of the constituent" }
+inputs = [
+  { identifier = "m_tau", kind = "DoodsonMultiplier", unit = "UNITLESS", description = "Multiplier of the mean lunar time: 1 diurnal, 2 semidiurnal" },
+  { identifier = "m_s", kind = "DoodsonMultiplier", unit = "UNITLESS", description = "Multiplier of the mean longitude of the Moon" },
+  { identifier = "m_h", kind = "DoodsonMultiplier", unit = "UNITLESS", description = "Multiplier of the mean longitude of the Sun" },
+  { identifier = "m_p", kind = "DoodsonMultiplier", unit = "UNITLESS", description = "Multiplier of the lunar perigee" },
+  { identifier = "m_N", kind = "DoodsonMultiplier", unit = "UNITLESS", description = "Multiplier of N' = -N" },
+  { identifier = "m_p1", kind = "DoodsonMultiplier", unit = "UNITLESS", description = "Multiplier of the solar perigee" },
+  { identifier = "m_90", kind = "DoodsonMultiplier", unit = "UNITLESS", description = "Number of quarters of a turn" },
+  { identifier = "tau", kind = "MeanLunarTime", unit = "RAD", description = "Mean lunar time" },
+  { identifier = "s", kind = "MeanLongitudeOfTheMoon", unit = "RAD", description = "Mean longitude of the Moon" },
+  { identifier = "h", kind = "MeanLongitudeOfTheSun", unit = "RAD", description = "Mean longitude of the Sun" },
+  { identifier = "p", kind = "MeanLongitudeOfLunarPerigee", unit = "RAD", description = "Mean longitude of the perigee of the Moon" },
+  { identifier = "N", kind = "MeanLongitudeOfLunarAscendingNode", unit = "RAD", description = "Mean longitude of the ascending node of the Moon" },
+  { identifier = "p_1", kind = "MeanLongitudeOfSolarPerigee", unit = "RAD", description = "Mean longitude of the perigee of the Sun" },
+]
+keywords = ["Doodson number", "harmonic method", "M2", "S2", "N2", "K2", "K1", "O1", "P1", "Q1"]
+
+[[formulations.tidal_constituent_argument.citations]]
+reference = "simon2007"
+equation = "5.7"
+note = "Page 118, the argument of the cosine, with N' = -N (p. 115). Page 121 gives the Doodson numbers and the phase codes, pages 366 to 369 the list of the constituents."
+notation = { N = "\\left(-N'\\right)", m_N = "m_{N'}", m_90 = 'm_{\pi/2}', m_tau = 'm_\tau' }
+
+# --- Equilibrium tide -------------------------------------------------
+
+[formulations.equilibrium_tide_of_moon]
+label = "Equilibrium tide of the Moon on a rigid Earth"
+expression = "3 / 4 * mu * a * (a / Delta) ** 3 * (3 * (sin(phi_c) ** 2 - 1 / 3) * (sin(delta) ** 2 - 1 / 3) + sin(2 * phi_c) * sin(2 * delta) * cos(h) + cos(phi_c) ** 2 * cos(delta) ** 2 * cos(2 * h))"
+fixed_units = false
+note = "The potential of the source divided by g: its three terms are the long-period, the diurnal and the semidiurnal tides. The term of degree 2 alone; the next one is smaller by the radius of the Earth over the distance, 1/60."
+output = { identifier = "zeta_L", kind = "EquilibriumTideHeight", unit = "M", description = "Height of the equilibrium tide of the Moon" }
+inputs = [
+  { identifier = "phi_c", kind = "GeocentricLatitude", unit = "RAD", description = "Geocentric latitude" },
+  { identifier = "delta", kind = "Declination", unit = "RAD", description = "Declination of the Moon" },
+  { identifier = "h", kind = "HourAngle", unit = "RAD", description = "Hour angle of the Moon" },
+  { identifier = "Delta", kind = "EarthMoonDistance", unit = "M", description = "Distance from the centre of the Earth to that of the Moon" },
+]
+coefficients = { mu = 0.0123000371, a = 6378136.6 }
+keywords = ["static tide", "tide-generating potential", "Laplace", "spring tide", "neap tide"]
+
+[[formulations.equilibrium_tide_of_moon.domains]]
+bounds = { Delta = [0, inf] }
+criterion = "The formula divides by the distance."
+excluded = { Delta = "low" }
+
+[[formulations.equilibrium_tide_of_moon.citations]]
+reference = "simon2007"
+equation = "3.28"
+note = "Page 84, with C_A = 3 chi g a / 4 (p. 83), chi = (m_A / m_T) (a / r_0)^3 and i = r_0 / r (3.13 and 3.14, p. 76), divided by g."
+notation = { phi_c = 'L', Delta = 'r_A', h = 'AH', mu = '\left(m_A / m_T\right)', a = 'a_T' }
+assumptions = [
+  { text = "The sea follows the potential at each instant (p. 18).", names = ["equilibrium_tide"] },
+]
+
+[[formulations.equilibrium_tide_of_moon.citations]]
+reference = "iers_tn36"
+equation = "table 1.1"
+note = "Page 18: the mass ratio of the Moon to the Earth and the equatorial radius."
+units = { a = "M" }
+
+[formulations.equilibrium_tide_of_sun]
+label = "Equilibrium tide of the Sun on a rigid Earth"
+expression = "3 / 4 * GM_S / GM_E * a * (a / Delta) ** 3 * (3 * (sin(phi_c) ** 2 - 1 / 3) * (sin(delta) ** 2 - 1 / 3) + sin(2 * phi_c) * sin(2 * delta) * cos(h) + cos(phi_c) ** 2 * cos(delta) ** 2 * cos(2 * h))"
+fixed_units = false
+note = "The potential of the source divided by g, as for the Moon; 2.18 times weaker on average (p. 78)."
+output = { identifier = "zeta_S", kind = "EquilibriumTideHeight", unit = "M", description = "Height of the equilibrium tide of the Sun" }
+inputs = [
+  { identifier = "phi_c", kind = "GeocentricLatitude", unit = "RAD", description = "Geocentric latitude" },
+  { identifier = "delta", kind = "Declination", unit = "RAD", description = "Declination of the Sun" },
+  { identifier = "h", kind = "HourAngle", unit = "RAD", description = "Hour angle of the Sun" },
+  { identifier = "Delta", kind = "SunEarthDistance", unit = "M", description = "Distance from the centre of the Earth to that of the Sun" },
+]
+coefficients = { GM_S = 1.32712442099e20, GM_E = 3.986004418e14, a = 6378136.6 }
+keywords = ["static tide", "tide-generating potential", "Laplace", "spring tide", "neap tide"]
+
+[[formulations.equilibrium_tide_of_sun.domains]]
+bounds = { Delta = [0, inf] }
+criterion = "The formula divides by the distance."
+excluded = { Delta = "low" }
+
+[[formulations.equilibrium_tide_of_sun.citations]]
+reference = "simon2007"
+equation = "3.28"
+note = "Page 84, with C_A = 3 chi g a / 4 (p. 83), chi = (m_A / m_T) (a / r_0)^3 and i = r_0 / r (3.13 and 3.14, p. 76), divided by g."
+notation = { phi_c = 'L', Delta = 'r_A', h = 'AH', GM_S = 'm_A', GM_E = 'm_T', a = 'a_T' }
+assumptions = [
+  { text = "The sea follows the potential at each instant (p. 18).", names = ["equilibrium_tide"] },
+]
+
+[[formulations.equilibrium_tide_of_sun.citations]]
+reference = "iers_tn36"
+equation = "table 1.1"
+note = "Page 18: the gravitational constants of the Sun and of the Earth and the equatorial radius."
+units = { GM_S = "M3-PER-SEC2", GM_E = "M3-PER-SEC2", a = "M" }
+
+[formulations.equilibrium_tide_elastic_earth]
+label = "Equilibrium tide of the Moon and the Sun on an Earth that yields"
+expression = "(1 + k_2 - h_2) * (zeta_L + zeta_S)"
+fixed_units = false
+note = "Above the bottom, which the tide raises too: 0.69 times the tide of a rigid Earth. The source applies the factor to the long-period tides, those the ocean follows best."
+output = { identifier = "zeta", kind = "EquilibriumTideHeight", unit = "M", description = "Height of the equilibrium tide above the bottom" }
+inputs = [
+  { identifier = "zeta_L", kind = "EquilibriumTideHeight", unit = "M", description = "Height of the equilibrium tide of the Moon on a rigid Earth" },
+  { identifier = "zeta_S", kind = "EquilibriumTideHeight", unit = "M", description = "Height of the equilibrium tide of the Sun on a rigid Earth" },
+]
+coefficients = { k_2 = 0.29525, h_2 = 0.6078 }
+keywords = ["Love numbers", "earth tide", "static tide"]
+assumptions = [
+  { text = "The sea follows the potential at each instant.", names = ["equilibrium_tide"], status = "deduced" },
+]
+
+[[formulations.equilibrium_tide_elastic_earth.citations]]
+reference = "iers_tn36"
+equation = "section 6.3.2"
+note = "Page 92: the factor 1 + k2 - h2 and the Love numbers."
+
+# --- Tide at a port ---------------------------------------------------
+
+[formulations.tidal_constituent_height]
+label = "Height of a tidal constituent at a port"
+expression = "f * H * cos(V + u - G)"
+fixed_units = false
+note = "The height of the tide is the mean level plus the sum of the constituents, a few tens of them for a prediction. The amplitude and the phase lag are those of the port, drawn from measurements; f is to be taken from the source the amplitude was corrected with. Without the effect of the weather: not for navigation."
+output = { identifier = "eta", kind = "TidalConstituentHeight", unit = "M", description = "Height due to the constituent" }
+inputs = [
+  { identifier = "f", kind = "NodalAmplitudeFactor", unit = "UNITLESS", description = "Nodal factor of the amplitude, 1 for a solar constituent" },
+  { identifier = "H", kind = "TidalConstituentAmplitude", unit = "M", description = "Amplitude at the port" },
+  { identifier = "V", kind = "TidalConstituentArgument", unit = "RAD", description = "Astronomical argument, at the time and the meridian of the phase lag" },
+  { identifier = "u", kind = "NodalPhaseCorrection", unit = "RAD", description = "Nodal correction of the phase, 0 for a solar constituent" },
+  { identifier = "G", kind = "TidalConstituentPhaseLag", unit = "RAD", description = "Phase lag at the port" },
+]
+keywords = ["harmonic method", "harmonic constants", "tide prediction", "tidal prediction"]
+
+[[formulations.tidal_constituent_height.citations]]
+reference = "woodworth_hibbert2018"
+equation = "2"
+note = "Page 711."
+notation = { V = '\left(\omega t + A\right)' }
+
+[[formulations.tidal_constituent_height.citations]]
+reference = "simon2007"
+equation = "5.1"
+note = "Page 106, for the potential; page 129 for the height at a place, with f and u, above the mean level."
+
+[formulations.iho2017_m2_nodal_factor]
+label = "Nodal factor of the amplitude of M2 (IHO)"
+expression = "a_0 - a_1 * cos(N) + a_2 * cos(2 * N)"
+fixed_units = false
+note = "Also for N2, 2N2, mu2 and nu2. Not for K1, O1, Q1, K2 or L2, which the list corrects otherwise: K2 and O1 are the larger when M2 is the smaller."
+output = { identifier = "f", kind = "NodalAmplitudeFactor", unit = "UNITLESS", description = "Nodal factor of the amplitude of M2" }
+inputs = [
+  { identifier = "N", kind = "MeanLongitudeOfLunarAscendingNode", unit = "RAD", description = "Mean longitude of the ascending node of the Moon" },
+]
+coefficients = { a_0 = 1.0007, a_1 = 0.0373, a_2 = 0.0002 }
+keywords = ["M2", "nodal correction", "18.6 years"]
+
+[[formulations.iho2017_m2_nodal_factor.citations]]
+reference = "iho_tidal_constituents2017"
+note = "Annex A, p. 13."
+
+[[formulations.iho2017_m2_nodal_factor.citations]]
+reference = "woodworth_hibbert2018"
+equation = "3"
+note = "Page 711: 1.0 - 0.037 cos N, the first terms only."
+
+[formulations.iho2017_m2_nodal_phase]
+label = "Nodal correction of the phase of M2 (IHO)"
+expression = "-u_1 * sin(N)"
+fixed_units = false
+note = "Also for N2, 2N2, mu2 and nu2. Not for K1, O1, Q1, K2 or L2."
+output = { identifier = "u", kind = "NodalPhaseCorrection", unit = "DEG", description = "Nodal correction of the phase of M2" }
+inputs = [
+  { identifier = "N", kind = "MeanLongitudeOfLunarAscendingNode", unit = "RAD", description = "Mean longitude of the ascending node of the Moon" },
+]
+coefficients = { u_1 = { value = 2.14, unit = "DEG", unit_basis = "added", note = "In degrees: the list gives its angles so." } }
+keywords = ["M2", "nodal correction", "18.6 years"]
+
+[[formulations.iho2017_m2_nodal_phase.citations]]
+reference = "iho_tidal_constituents2017"
+note = "Annex A, p. 13."
+
+[[formulations.iho2017_m2_nodal_phase.citations]]
+reference = "woodworth_hibbert2018"
+equation = "3"
+note = "Page 711: 2.1 degrees."
+
+# --- Tidal coefficient ------------------------------------------------
+
+[formulations.laplace_tidal_coefficient]
+label = "Tidal coefficient, by the formula of Laplace"
+expression = "100 * sqrt((i_L ** 3 * cos(delta_L) ** 2) ** 2 + m ** 2 * (i_S ** 3 * cos(delta_S) ** 2) ** 2 + 2 * m * (i_L ** 3 * cos(delta_L) ** 2) * (i_S ** 3 * cos(delta_S) ** 2) * cos(2 * (alpha_L - alpha_S))) / (A + m)"
+fixed_units = false
+note = "The positions are those of the Moon and the Sun before the high water by the age of the tide, about a day and a half at Brest. For semidiurnal tides; not in shallow waters nor estuaries (p. 103). Not the coefficient the French hydrographic service publishes, computed from the harmonic constituents. 1.025 is the cube of the mean parallax of the Moon at a new or full Moon."
+output = { identifier = "C", kind = "TidalCoefficient", unit = "UNITLESS", description = "Tidal coefficient" }
+inputs = [
+  { identifier = "i_L", kind = "RelativeParallax", unit = "UNITLESS", description = "Mean distance of the Moon over its distance" },
+  { identifier = "delta_L", kind = "Declination", unit = "RAD", description = "Declination of the Moon" },
+  { identifier = "alpha_L", kind = "RightAscension", unit = "RAD", description = "Right ascension of the Moon" },
+  { identifier = "i_S", kind = "RelativeParallax", unit = "UNITLESS", description = "Mean distance of the Sun over its distance" },
+  { identifier = "delta_S", kind = "Declination", unit = "RAD", description = "Declination of the Sun" },
+  { identifier = "alpha_S", kind = "RightAscension", unit = "RAD", description = "Right ascension of the Sun" },
+  { identifier = "m", kind = "SemidiurnalSolarLunarTideRatio", unit = "UNITLESS", description = "Ratio of the solar to the lunar semidiurnal tide at the port" },
+]
+coefficients = { A = 1.025 }
+keywords = ["coefficient de marée", "Brest", "spring tide", "neap tide"]
+
+[[formulations.laplace_tidal_coefficient.citations]]
+reference = "simon2007"
+note = "Page 102, the last relation, after 4.30; m is 4.28, p. 101. Page 217: computed for Brest only, in use on the Atlantic coast of France."
+notation = { i_L = 'i_\mathrm{L}', i_S = 'i_\mathrm{S}' }
+
+[[formulations.laplace_tidal_coefficient.citations.domains]]
+bounds = { m = [0, 1] }
+criterion = "The solar tide is the smaller of the two: m < 1 under 4.28, p. 101."
+
+[formulations.tidal_coefficient_from_high_water]
+label = "Tidal coefficient, by its definition"
+nature = "definition"
+expression = "100 * (h_pm - N_mm) / U"
+fixed_units = false
+note = "With the semidiurnal constituents only, and for Brest in practice."
+output = { identifier = "C", kind = "TidalCoefficient", unit = "UNITLESS", description = "Tidal coefficient" }
+inputs = [
+  { identifier = "h_pm", kind = "HighWaterHeight", unit = "M", description = "Height of the high water" },
+  { identifier = "N_mm", kind = "MidTideLevel", unit = "M", description = "Mid-tide level, above the same datum" },
+  { identifier = "U", kind = "TidalUnitOfHeight", unit = "M", description = "Unit of height of the port" },
+]
+keywords = ["coefficient de marée", "Brest", "tidal range"]
+
+[[formulations.tidal_coefficient_from_high_water.domains]]
+bounds = { U = [0, inf] }
+criterion = "The formula divides by the unit of height."
+excluded = { U = "low" }
+
+[[formulations.tidal_coefficient_from_high_water.citations]]
+reference = "simon2007"
+note = "Pages 101 and 216."

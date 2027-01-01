@@ -1,0 +1,553 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Waves raised by the wind: spectra, growth with the fetch and the duration
+# of the wind, power, height of breaking.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "wind-sea"
+label = "Wind sea"
+format = 2
+requires = ["ocean-waves", "boundary-layer"]
+keywords = ["oceanography", "waves", "wind sea", "sea state"]
+
+# --- References -------------------------------------------------------
+
+[references.hasselmann1973]
+authors = "Hasselmann, K.; Barnett, T. P.; Bouws, E.; Carlson, H.; Cartwright, D. E.; Enke, K.; Ewing, J. A.; Gienapp, H.; Hasselmann, D. E.; Kruseman, P.; Meerburg, A.; Müller, P.; Olbers, D. J.; Richter, K.; Sell, W.; Walden, H."
+year = 1973
+title = "Measurements of wind-wave growth and swell decay during the Joint North Sea Wave Project (JONSWAP)"
+container = "Ergänzungsheft zur Deutschen Hydrographischen Zeitschrift, Reihe A (8), Nr. 12"
+url = "https://hdl.handle.net/21.11116/0000-0007-DD3C-E"
+status = "verified"
+note = "Read on the page images: p. 32, the form of the spectrum; pp. 37 and 38, its mean parameters and their growth with the fetch."
+
+[references.hwang2006]
+authors = "Hwang, P. A."
+year = 2006
+title = "Duration- and fetch-limited growth functions of wind-generated waves parameterized with three different scaling wind velocities"
+container = "Journal of Geophysical Research, 111, C02005"
+doi = "10.1029/2005JC003180"
+status = "verified"
+note = "Not subject to U.S. copyright. Read on the page images: pp. 1 to 3, and appendix A, p. 8, eleven laws of growth."
+
+[references.cem2015_wave_growth]
+authors = "U.S. Army Corps of Engineers"
+year = 2015
+title = "Coastal Engineering Manual, EM 1110-2-1100, Part II, Chapter 2: Meteorology and Wave Climate"
+status = "verified"
+note = "Read: pp. II-2-47 to II-2-49, growth with the fetch and the duration. Change 4, 30 September 2015. The period of II-2-36 is not in the catalogue: its coefficient, 0.651, gives 5.8 s for the example II-2-9, worked with 0.751 to 6.7 s."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.WaveVarianceSpectralDensity]
+label = "Wave Variance Spectral Density"
+specialization_of = "AreaTime"
+bounds = { low = 0, high = inf, unit = "M2-PER-HZ", criterion = "A density of variance, never negative." }
+description = "Variance of the elevation of the sea surface per unit of frequency, all directions together: its integral over the frequency in hertz is m0. Over the angular frequency the density is smaller by 2 pi."
+cf_standard_names = [{ name = "sea_surface_wave_variance_spectral_density", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.PeakWaveFrequency]
+label = "Peak Wave Frequency"
+specialization_of = "Frequency"
+bounds = { low = 0, high = inf, unit = "HZ", criterion = "A frequency, never negative." }
+description = "Frequency at the maximum of the wave variance spectrum, fp."
+cf_standard_names = [{ name = "sea_surface_wave_frequency_at_variance_spectral_density_maximum", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.PhillipsParameter]
+label = "Phillips Parameter"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A level of variance, never negative." }
+description = "Level, alpha, of the part of the wave spectrum that falls as the fifth power of the frequency, above the peak: 0.0081 for a fully developed sea, more for a young one."
+
+[kinds.PeakEnhancementFactor]
+label = "Peak Enhancement Factor"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of variance densities, never negative." }
+description = "Maximum of a wave spectrum over that of the Pierson-Moskowitz spectrum of the same peak frequency and Phillips parameter, gamma: 1 for the latter, 3.3 in the mean of JONSWAP."
+
+[kinds.Fetch]
+label = "Fetch"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A distance, never negative." }
+description = "Distance over the water the wind has blown along, from the upwind shore."
+
+[kinds.WindDuration]
+label = "Wind Duration"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A duration, never negative." }
+description = "Time for which a wind of steady speed and direction has blown over the water."
+
+[kinds.WaveEnergyPeriod]
+label = "Wave Energy Period"
+specialization_of = "Period"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A duration, never negative." }
+description = "Moment of order -1 of the wave variance spectrum over its moment of order 0, Tm-1,0. About 0.86 of the peak period for a Pierson-Moskowitz spectrum."
+cf_standard_names = [{ name = "sea_surface_wave_mean_period_from_variance_spectral_density_inverse_frequency_moment", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.WaveEnergyFlux]
+label = "Wave Energy Flux"
+specialization_of = "LineicPower"
+description = "Mean power the waves carry across a vertical plane, per unit of length of the crests."
+cf_standard_names = [{ name = "sea_surface_wave_energy_flux", relation = "close", verified = 2027-01-01 }]
+
+[kinds.LimitingWaveHeight]
+label = "Limiting Wave Height"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A height, never negative." }
+description = "Height above which one wave of a length, over a depth, breaks. For one wave, not a significant height."
+
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.fully_developed_sea]
+label = "Fully developed sea"
+category = "regime"
+definition = "The waves have reached the equilibrium they tend to when neither the fetch nor the duration of the wind limits them."
+sources = [{ reference = "wmo702_2018", section = "p. 20" }]
+keywords = ["fully arisen sea", "Pierson-Moskowitz"]
+
+[assumptions.fetch_limited_sea]
+label = "Sea limited by the fetch"
+category = "regime"
+definition = "A steady wind has blown from the shore for long enough: the waves no longer change with time, and depend on the distance to the shore."
+sources = [{ reference = "wmo702_2018", section = "p. 21" }, { reference = "cem2015_wave_growth", section = "p. II-2-47" }]
+criterion = "A duration of the wind longer than that of cem2015_duration_for_fetch_limited_sea."
+keywords = ["fetch-limited", "stationary growth"]
+
+# --- Spectra ----------------------------------------------------------
+
+[formulations.pierson_moskowitz1964_spectrum]
+label = "Spectrum of a fully developed sea (Pierson and Moskowitz 1964)"
+expression = "alpha * g ** 2 / ((2 * pi) ** 4 * f ** 5) * exp(-beta * (g / (2 * pi * U * f)) ** 4)"
+fixed_units = false
+note = "The wind is that at 19.5 m, not at 10 m: about 7.5 % more, says the guide. Hasselmann et al. (1973, footnote of p. 32) write the same 0.74 with the wind at 10 m; the height of 1.45 agrees with 19.5 m. From records of British weather ships of 1955 to 1960."
+output = { identifier = "E", kind = "WaveVarianceSpectralDensity", unit = "M2-PER-HZ", description = "Spectral density of the variance" }
+inputs = [
+  { identifier = "f", kind = "Frequency", unit = "HZ", description = "Frequency of the waves" },
+  { identifier = "U", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 19.5 m above the sea" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+coefficients = { alpha = 0.0081, beta = 0.74 }
+keywords = ["Pierson-Moskowitz", "fully developed sea", "wave spectrum"]
+
+[[formulations.pierson_moskowitz1964_spectrum.domains]]
+bounds = { f = [0, inf], U = [0, inf] }
+criterion = "The formula divides by the frequency and by the wind."
+excluded = { f = "low", U = "low" }
+
+[[formulations.pierson_moskowitz1964_spectrum.citations]]
+reference = "wmo702_2018"
+equation = "1.43"
+note = "Page 20."
+notation = { U = 'u' }
+assumptions = [
+  { text = "An equilibrium reached when the duration and the fetch are unlimited (p. 20).", names = ["fully_developed_sea"] },
+]
+
+[formulations.pierson_moskowitz1964_peak_frequency]
+label = "Peak frequency of a fully developed sea (Pierson and Moskowitz 1964)"
+expression = "a * g / (2 * pi * U)"
+fixed_units = false
+note = "The wind is that at 19.5 m."
+output = { identifier = "f_p", kind = "PeakWaveFrequency", unit = "HZ", description = "Peak frequency" }
+inputs = [
+  { identifier = "U", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 19.5 m above the sea" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+coefficients = { a = 0.877 }
+keywords = ["Pierson-Moskowitz", "fully developed sea"]
+
+[[formulations.pierson_moskowitz1964_peak_frequency.domains]]
+bounds = { U = [0, inf] }
+criterion = "The formula divides by the wind."
+excluded = { U = "low" }
+
+[[formulations.pierson_moskowitz1964_peak_frequency.citations]]
+reference = "wmo702_2018"
+equation = "1.44"
+note = "Page 20."
+notation = { U = 'u' }
+assumptions = [
+  { text = "An equilibrium reached when the duration and the fetch are unlimited (p. 20).", names = ["fully_developed_sea"] },
+]
+
+[formulations.wmo2018_fully_developed_wave_height]
+label = "Significant height of a fully developed sea (WMO)"
+expression = "a * U_10 ** 2"
+fixed_units = true
+note = "The integral of the Pierson-Moskowitz spectrum, the wind at 19.5 m being divided by 1.075 to come down to 10 m."
+output = { identifier = "H_m0", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant wave height" }
+inputs = [
+  { identifier = "U_10", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 10 m above the sea" },
+]
+coefficients = { a = 0.0246 }
+keywords = ["Hs", "Hm0", "SWH", "Pierson-Moskowitz", "fully developed sea"]
+
+[[formulations.wmo2018_fully_developed_wave_height.citations]]
+reference = "wmo702_2018"
+equation = "1.45"
+note = "Pages 20 and 21."
+notation = { U_10 = 'u' }
+assumptions = [
+  { text = "Valid for a fully developed sea only (p. 21).", names = ["fully_developed_sea"] },
+]
+
+[formulations.jonswap_spectrum]
+label = "Spectrum of a growing wind sea (JONSWAP)"
+expression = "alpha * g ** 2 / ((2 * pi) ** 4 * f ** 5) * exp(-5 / 4 * (f_p / f) ** 4) * gamma ** exp(-(f - f_p) ** 2 / (2 * piecewise((sigma_a, f <= f_p), (sigma_b, f > f_p)) ** 2 * f_p ** 2))"
+fixed_units = false
+note = "The mean spectrum of the source takes gamma = 3.3 and the widths 0.07 and 0.09. With gamma = 1 it is the Pierson-Moskowitz spectrum. Measured in the North Sea, off Sylt, under winds from the shore."
+output = { identifier = "E", kind = "WaveVarianceSpectralDensity", unit = "M2-PER-HZ", description = "Spectral density of the variance" }
+inputs = [
+  { identifier = "f", kind = "Frequency", unit = "HZ", description = "Frequency of the waves" },
+  { identifier = "f_p", kind = "PeakWaveFrequency", unit = "HZ", description = "Peak frequency" },
+  { identifier = "alpha", kind = "PhillipsParameter", unit = "UNITLESS", description = "Phillips parameter" },
+  { identifier = "gamma", kind = "PeakEnhancementFactor", unit = "UNITLESS", description = "Peak enhancement factor" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+coefficients = { sigma_a = 0.07, sigma_b = 0.09 }
+keywords = ["wave spectrum", "fetch-limited"]
+
+[[formulations.jonswap_spectrum.domains]]
+bounds = { f = [0, inf], f_p = [0, inf] }
+criterion = "The formula divides by both frequencies."
+excluded = { f = "low", f_p = "low" }
+
+[[formulations.jonswap_spectrum.citations]]
+reference = "hasselmann1973"
+equation = "2.4.1, 2.4.5"
+note = "Pages 32 and 37."
+notation = { f_p = 'f_\mathrm{m}', sigma_a = '\sigma_\mathrm{a}', sigma_b = '\sigma_\mathrm{b}' }
+assumptions = [
+  { text = "The sea is stationary, limited by the fetch (pp. 32 and 37).", names = ["fetch_limited_sea"] },
+]
+
+[[formulations.jonswap_spectrum.citations]]
+reference = "wmo702_2018"
+equation = "1.47"
+note = "Page 21, where the ratio f/fp of the exponential is printed to the power 4: equation 1.43, from which it comes, gives the power -4."
+assumptions = [
+  { text = "A growing sea, limited by the fetch, under a steady wind from the shore (p. 21).", names = ["fetch_limited_sea"] },
+]
+
+# --- Growth with the fetch and the duration ---------------------------
+
+[formulations.hasselmann1973_peak_frequency]
+label = "Peak frequency of a wind sea from the fetch (JONSWAP)"
+expression = "a * g / U_10 * (g * X / U_10 ** 2) ** b"
+fixed_units = false
+note = "For a steady wind blowing from the shore for long enough. Beyond about 20000 for the dimensionless fetch g X / U10^2 the sea nears its full development, and the law gives too low a frequency (fig. 2.6, p. 34)."
+output = { identifier = "f_p", kind = "PeakWaveFrequency", unit = "HZ", description = "Peak frequency" }
+inputs = [
+  { identifier = "U_10", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 10 m above the sea" },
+  { identifier = "X", kind = "Fetch", unit = "M", description = "Fetch" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+coefficients = { a = 3.5, b = -0.33 }
+keywords = ["fetch-limited", "wave growth"]
+
+[[formulations.hasselmann1973_peak_frequency.domains]]
+bounds = { U_10 = [0, inf], X = [0, inf] }
+criterion = "The formula divides by the wind and by the fetch."
+excluded = { U_10 = "low", X = "low" }
+
+[[formulations.hasselmann1973_peak_frequency.citations]]
+reference = "hasselmann1973"
+equation = "2.4.3"
+note = "Page 37."
+notation = { f_p = 'f_\mathrm{m}', X = 'x' }
+assumptions = [
+  { text = "The sea is stationary, limited by the fetch (pp. 32 and 37).", names = ["fetch_limited_sea"] },
+]
+
+[formulations.hasselmann1973_phillips_parameter]
+label = "Phillips parameter from the fetch (JONSWAP)"
+expression = "a * (g * X / U_10 ** 2) ** b"
+fixed_units = false
+note = "Chosen by the source for its scaling, over field and tank data together; it finds an exponent of -0.4 closer to the mean slope of its own data. At long fetches the parameter stops falling, as the sea nears its full development (fig. 2.7)."
+output = { identifier = "alpha", kind = "PhillipsParameter", unit = "UNITLESS", description = "Phillips parameter" }
+inputs = [
+  { identifier = "U_10", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 10 m above the sea" },
+  { identifier = "X", kind = "Fetch", unit = "M", description = "Fetch" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+coefficients = { a = 0.076, b = -0.22 }
+keywords = ["fetch-limited", "wave growth"]
+
+[[formulations.hasselmann1973_phillips_parameter.domains]]
+bounds = { U_10 = [0, inf], X = [0, inf] }
+criterion = "The formula divides by the wind and by the fetch."
+excluded = { U_10 = "low", X = "low" }
+
+[[formulations.hasselmann1973_phillips_parameter.citations]]
+reference = "hasselmann1973"
+equation = "2.4.4"
+note = "Page 37."
+notation = { X = 'x' }
+assumptions = [
+  { text = "The sea is stationary, limited by the fetch (pp. 32 and 37).", names = ["fetch_limited_sea"] },
+]
+
+[formulations.hasselmann1973_wave_variance]
+label = "Variance of a wind sea from the fetch (JONSWAP)"
+expression = "a * U_10 ** 2 * X / g"
+fixed_units = false
+note = "The JONSWAP spectrum with the peak frequency and the Phillips parameter of the same source has the same variance at a dimensionless fetch g X / U10^2 of 100, 23 % more at 1000 and 55 % more at 10000. Beyond 10000 the sea nears its full development, and a power law gives too much (Hwang 2006, p. 2)."
+output = { identifier = "m_0", kind = "VarianceOfSeaSurfaceElevation", unit = "M2", description = "Variance of the elevation of the sea surface" }
+inputs = [
+  { identifier = "U_10", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 10 m above the sea" },
+  { identifier = "X", kind = "Fetch", unit = "M", description = "Fetch" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+coefficients = { a = 1.6e-7 }
+keywords = ["fetch-limited", "wave growth"]
+
+[[formulations.hasselmann1973_wave_variance.citations]]
+reference = "hasselmann1973"
+equation = "2.4.7"
+note = "Page 38."
+notation = { m_0 = '\mathcal{E}', X = 'x' }
+assumptions = [
+  { text = "The sea is stationary, limited by the fetch (pp. 32 and 37).", names = ["fetch_limited_sea"] },
+]
+
+[formulations.hwang_wang2004_wave_variance]
+label = "Variance of a wind sea from the fetch (Hwang and Wang 2004)"
+expression = "a * U_10N ** 4 / g ** 2 * (g * X / U_10N ** 2) ** b"
+fixed_units = false
+note = "From five sets of measurements under steady winds. The power law holds from about 100 to 10000 for the dimensionless fetch g X / U10^2; beyond, it gives too much."
+output = { identifier = "m_0", kind = "VarianceOfSeaSurfaceElevation", unit = "M2", description = "Variance of the elevation of the sea surface" }
+inputs = [
+  { identifier = "U_10N", kind = "EquivalentNeutralWindSpeed", unit = "M-PER-SEC", description = "Equivalent neutral wind speed at 10 m above the sea" },
+  { identifier = "X", kind = "Fetch", unit = "M", description = "Fetch" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+coefficients = { a = 6.1910e-7, b = 0.8106 }
+keywords = ["fetch-limited", "wave growth"]
+
+[[formulations.hwang_wang2004_wave_variance.domains]]
+bounds = { U_10N = [0, inf] }
+criterion = "The formula divides by the wind."
+excluded = { U_10N = "low" }
+
+[[formulations.hwang_wang2004_wave_variance.citations]]
+reference = "hwang2006"
+equation = "A12"
+note = "Page 8, in the dimensionless numbers of equation 3, p. 2."
+notation = { m_0 = '\sigma^2', U_10N = 'U_{10}', X = 'x' }
+assumptions = [
+  { text = "Deep water and a wind that has blown long enough: the sea is limited by the fetch (p. 2).", names = ["fetch_limited_sea", "deep_water"] },
+]
+
+[formulations.hwang_wang2004_peak_frequency]
+label = "Peak frequency of a wind sea from the fetch (Hwang and Wang 2004)"
+expression = "a / (2 * pi) * g / U_10N * (g * X / U_10N ** 2) ** b"
+fixed_units = false
+note = "The source gives the angular frequency, 2 pi times this one. The power law holds from about 100 to 10000 for the dimensionless fetch g X / U10^2; beyond, it gives too low a frequency."
+output = { identifier = "f_p", kind = "PeakWaveFrequency", unit = "HZ", description = "Peak frequency" }
+inputs = [
+  { identifier = "U_10N", kind = "EquivalentNeutralWindSpeed", unit = "M-PER-SEC", description = "Equivalent neutral wind speed at 10 m above the sea" },
+  { identifier = "X", kind = "Fetch", unit = "M", description = "Fetch" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+coefficients = { a = 11.86, b = -0.2368 }
+keywords = ["fetch-limited", "wave growth"]
+
+[[formulations.hwang_wang2004_peak_frequency.domains]]
+bounds = { U_10N = [0, inf], X = [0, inf] }
+criterion = "The formula divides by the wind and by the fetch."
+excluded = { U_10N = "low", X = "low" }
+
+[[formulations.hwang_wang2004_peak_frequency.citations]]
+reference = "hwang2006"
+equation = "A12"
+note = "Page 8, in the dimensionless numbers of equation 3, p. 2."
+notation = { U_10N = 'U_{10}', X = 'x' }
+assumptions = [
+  { text = "Deep water and a wind that has blown long enough: the sea is limited by the fetch (p. 2).", names = ["fetch_limited_sea", "deep_water"] },
+]
+
+[formulations.cem2015_fetch_limited_wave_height]
+label = "Significant height of a wind sea from the fetch and the friction velocity (CEM)"
+expression = "a * u_star ** 2 / g * (g * X / u_star ** 2) ** (1 / 2)"
+fixed_units = false
+note = "Up to the fully developed sea, where g Hm0 / u*^2 = 211.5 (II-2-37). For a wind that has not blown long enough, the fetch is the equivalent one of its duration."
+output = { identifier = "H_m0", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant wave height" }
+inputs = [
+  { identifier = "u_star", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "X", kind = "Fetch", unit = "M", description = "Fetch, in a straight line" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+coefficients = { a = 4.13e-2 }
+keywords = ["Hs", "Hm0", "SWH", "fetch-limited", "wave growth", "Coastal Engineering Manual"]
+
+[[formulations.cem2015_fetch_limited_wave_height.domains]]
+bounds = { u_star = [0, inf] }
+criterion = "The formula divides by the friction velocity."
+excluded = { u_star = "low" }
+
+[[formulations.cem2015_fetch_limited_wave_height.citations]]
+reference = "cem2015_wave_growth"
+equation = "II-2-36"
+note = "Page II-2-48."
+notation = { u_star = 'u_*' }
+assumptions = [
+  { text = "Steady wind, blowing for long enough over the fetch (p. II-2-47).", names = ["fetch_limited_sea"] },
+  { text = "Deep water; at any depth as long as the peak period does not exceed 9.78 (d/g)^(1/2), d being the depth (II-2-39, p. II-2-49).", names = ["deep_water"] },
+]
+
+[formulations.cem2015_equivalent_fetch]
+label = "Fetch equivalent to a duration of the wind (CEM)"
+expression = "a * u_star ** 2 / g * (g * t / u_star) ** (3 / 2)"
+fixed_units = false
+note = "To be used when it is shorter than the actual fetch. The source asks for caution: a sea limited by the duration alone is rare."
+output = { identifier = "X", kind = "Fetch", unit = "M", description = "Equivalent fetch" }
+inputs = [
+  { identifier = "u_star", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "t", kind = "WindDuration", unit = "SEC", description = "Duration of the wind" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+coefficients = { a = 5.23e-3 }
+keywords = ["duration-limited", "wave growth", "Coastal Engineering Manual"]
+
+[[formulations.cem2015_equivalent_fetch.domains]]
+bounds = { u_star = [0, inf] }
+criterion = "The formula divides by the friction velocity."
+excluded = { u_star = "low" }
+
+[[formulations.cem2015_equivalent_fetch.citations]]
+reference = "cem2015_wave_growth"
+equation = "II-2-38"
+note = "Page II-2-48."
+notation = { u_star = 'u_*' }
+assumptions = [
+  { text = "A wind that rises very quickly, far from any shore (p. II-2-47)." },
+  { text = "Deep water; at any depth as long as the peak period does not exceed 9.78 (d/g)^(1/2), d being the depth (II-2-39, p. II-2-49).", names = ["deep_water"] },
+]
+
+[formulations.cem2015_duration_for_fetch_limited_sea]
+label = "Duration of the wind for a sea limited by the fetch (CEM)"
+expression = "a * X ** 0.67 / (U_10 ** 0.34 * g ** 0.33)"
+fixed_units = false
+note = "With a shorter duration the sea is still growing. From the JONSWAP law of the peak frequency, the waves crossing the fetch at 0.85 of the group speed of the peak."
+output = { identifier = "t", kind = "WindDuration", unit = "SEC", description = "Duration of the wind" }
+inputs = [
+  { identifier = "X", kind = "Fetch", unit = "M", description = "Fetch" },
+  { identifier = "U_10", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 10 m above the sea" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+coefficients = { a = 77.23 }
+keywords = ["duration-limited", "fetch-limited", "wave growth", "Coastal Engineering Manual"]
+
+[[formulations.cem2015_duration_for_fetch_limited_sea.domains]]
+bounds = { U_10 = [0, inf] }
+criterion = "The formula divides by the wind."
+excluded = { U_10 = "low" }
+
+[[formulations.cem2015_duration_for_fetch_limited_sea.citations]]
+reference = "cem2015_wave_growth"
+equation = "II-2-35"
+note = "Page II-2-47."
+notation = { U_10 = 'u', t = 't_{x,u}' }
+assumptions = [
+  { text = "A wind of nearly constant direction (p. II-2-47)." },
+  { text = "Deep water; at any depth as long as the peak period does not exceed 9.78 (d/g)^(1/2), d being the depth (II-2-39, p. II-2-49).", names = ["deep_water"] },
+]
+
+[formulations.hasselmann1976_wave_height_from_peak_frequency]
+label = "Significant height of a growing wind sea from its peak frequency (WMO)"
+expression = "a * (f_p * U_10) ** (1 / 3) / f_p ** 2"
+fixed_units = true
+note = "For waves that still grow, not for a fully developed sea. The guide also prints it solved for the frequency, 0.148 Hm0^-0.6 u^0.2."
+output = { identifier = "H_m0", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant wave height" }
+inputs = [
+  { identifier = "f_p", kind = "PeakWaveFrequency", unit = "HZ", description = "Peak frequency" },
+  { identifier = "U_10", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 10 m above the sea" },
+]
+coefficients = { a = 0.0414 }
+keywords = ["Hs", "Hm0", "SWH", "wave growth", "Hasselmann"]
+
+[[formulations.hasselmann1976_wave_height_from_peak_frequency.domains]]
+bounds = { f_p = [0, inf] }
+criterion = "The formula divides by the frequency."
+excluded = { f_p = "low" }
+
+[[formulations.hasselmann1976_wave_height_from_peak_frequency.citations]]
+reference = "wmo702_2018"
+equation = "1.48"
+note = "Page 21, after Hasselmann et al. (1976)."
+notation = { U_10 = 'u' }
+assumptions = [
+  { text = "Waves that still grow (p. 21)." },
+]
+
+[formulations.peak_wave_period_from_frequency]
+label = "Peak wave period from the peak frequency"
+nature = "definition"
+expression = "1 / f_p"
+fixed_units = false
+output = { identifier = "T_p", kind = "PeakWavePeriod", unit = "SEC", description = "Peak period" }
+inputs = [
+  { identifier = "f_p", kind = "PeakWaveFrequency", unit = "HZ", description = "Peak frequency" },
+]
+keywords = ["Tp", "peak period"]
+
+[[formulations.peak_wave_period_from_frequency.domains]]
+bounds = { f_p = [0, inf] }
+criterion = "The formula divides by the frequency."
+excluded = { f_p = "low" }
+
+[[formulations.peak_wave_period_from_frequency.citations]]
+reference = "wmo702_2018"
+note = "Page 19, in words: the period that corresponds to fp, printed \"fp - 1\" for its power -1."
+
+# --- Power, breaking --------------------------------------------------
+
+[formulations.deep_water_wave_energy_flux]
+label = "Energy flux of a sea, per length of crest, deep water"
+expression = "rho_w * g ** 2 / (64 * pi) * T_e * H_m0 ** 2"
+fixed_units = false
+note = "With the energy period, Tm-1,0: which is 0.857 of the peak period for a Pierson-Moskowitz spectrum and 0.90 for the mean JONSWAP one: the peak period itself gives 17 % and 11 % too much. With the density of sea water, 0.49 kW/m for 1 m and 1 s (WMO-No. 702, p. 19)."
+output = { identifier = "P", kind = "WaveEnergyFlux", unit = "KiloW-PER-M", description = "Energy flux per length of crest" }
+inputs = [
+  { identifier = "H_m0", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant wave height" },
+  { identifier = "T_e", kind = "WaveEnergyPeriod", unit = "SEC", description = "Energy period" },
+  { identifier = "rho_w", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the water" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["wave power", "wave energy", "wefxm"]
+
+[[formulations.deep_water_wave_energy_flux.citations]]
+reference = "ecmwf_ifs_cy50r1_part7"
+equation = "10.15"
+note = "Page 93."
+notation = { H_m0 = 'H_\mathrm{s}', T_e = 'T_{\mathrm{m}-1}', rho_w = '\rho_\mathrm{w}' }
+assumptions = [
+  { text = "Deep water (p. 93).", names = ["deep_water"] },
+]
+
+[formulations.miche1944_limiting_wave_height]
+label = "Height above which a wave breaks (Miche 1944)"
+expression = "a * L * tanh(2 * pi * d / L)"
+fixed_units = false
+note = "In deep water, about a seventh of the wavelength (Michell 1893). For a wave that travels without changing its form, not for one that shoals on a beach."
+output = { identifier = "H_max", kind = "LimitingWaveHeight", unit = "M", description = "Limiting height" }
+inputs = [
+  { identifier = "L", kind = "Wavelength", unit = "M", description = "Length of the wave at this depth" },
+  { identifier = "d", kind = "WaterDepth", unit = "M", description = "Depth of the water at rest" },
+]
+coefficients = { a = 0.142 }
+keywords = ["breaking", "steepness", "Michell"]
+
+[[formulations.miche1944_limiting_wave_height.domains]]
+bounds = { L = [0, inf] }
+criterion = "The formula divides by the wavelength."
+excluded = { L = "low" }
+
+[[formulations.miche1944_limiting_wave_height.citations]]
+reference = "cem2008_part2"
+equation = "II-1-72"
+note = "Page II-1-35, for depths less than half the deep-water wavelength; II-1-71 is its limit in deep water."
+notation = { H_max = 'H_\mathrm{max}' }

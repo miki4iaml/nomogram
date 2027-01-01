@@ -26,7 +26,7 @@ title = "IERS Conventions (2010)"
 container = "IERS Technical Note 36, Verlag des Bundesamts für Kartographie und Geodäsie, Frankfurt am Main"
 url = "https://www.iers.org/IERS/EN/Publications/TechnicalNotes/tn36.html"
 status = "verified"
-note = "Read: sections 5.5.3 and 5.5.7 and chapter 9 in part."
+note = "Read: table 1.1, sections 5.5.3, 5.5.7, 5.7.2 (5.43) and 6.3.2, and chapter 9 in part."
 
 [references.cf_standard_names_95]
 authors = "CF Conventions"
@@ -339,7 +339,10 @@ description = "Height over which the pressure of an isothermal atmosphere decrea
 label = "Square of Brunt-Vaisala Frequency"
 specialization_of = "InverseSquareTime"
 description = "Square of the Brunt-Vaisala frequency, also called the buoyancy frequency, a measure of the vertical stratification of a fluid, air or sea water (CF). Its formulas give it negative where the stratification is unstable: the square is the quantity, not the frequency."
-cf_standard_names = [{ name = "square_of_brunt_vaisala_frequency_in_air", relation = "narrow", verified = 2026-11-04 }]
+cf_standard_names = [
+  { name = "square_of_brunt_vaisala_frequency_in_air", relation = "narrow", verified = 2026-11-04 },
+  { name = "square_of_brunt_vaisala_frequency_in_sea_water", relation = "narrow", verified = 2027-01-01 },
+]
 
 [kinds.DryStaticEnergy]
 label = "Dry Static Energy"

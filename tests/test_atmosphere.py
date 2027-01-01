@@ -882,7 +882,10 @@ def test_the_square_of_the_brunt_vaisala_frequency() -> None:
     assert n2.output.kind == "SquareOfBruntVaisalaFrequency"
     assert feeds("SquareOfBruntVaisalaFrequency", "InverseSquareTime")
     kind = CATALOG.kinds["SquareOfBruntVaisalaFrequency"]
-    assert kind.cf_standard_names == ("square_of_brunt_vaisala_frequency_in_air",)
+    assert kind.cf_standard_names == (
+        "square_of_brunt_vaisala_frequency_in_air",
+        "square_of_brunt_vaisala_frequency_in_sea_water",
+    )
 
 
 def test_the_critical_lapse_rate_of_the_stability_tropopause() -> None:

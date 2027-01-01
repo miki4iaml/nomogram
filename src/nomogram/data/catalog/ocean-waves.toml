@@ -22,14 +22,14 @@ year = 2018
 title = "Guide to Wave Analysis and Forecasting (WMO-No. 702)"
 doi = "10.25607/OBP-1523.2"
 status = "verified"
-note = "Read: pp. 2-19, simple waves, heights and periods of a record and of a spectrum; p. 60, swell against the wind sea; p. 140, heights of sea and swell. The equations of the 1998 edition have other numbers."
+note = "Read: pp. 2-19, simple waves, heights and periods of a record and of a spectrum; pp. 20 and 21, spectra of a wind sea; p. 60, swell against the wind sea; p. 140, heights of sea and swell. The equations of the 1998 edition have other numbers."
 
 [references.cem2008_part2]
 authors = "U.S. Army Corps of Engineers"
 year = 2008
 title = "Coastal Engineering Manual, EM 1110-2-1100, Part II, Chapter 1: Water Wave Mechanics"
 status = "verified"
-note = "Read: pp. II-1-4 to II-1-26, linear theory; pp. II-1-65 to II-1-88, heights of irregular waves. Change 2, 1 August 2008."
+note = "Read: pp. II-1-4 to II-1-26, linear theory; p. II-1-35, height of breaking; pp. II-1-65 to II-1-88, heights of irregular waves. Change 2, 1 August 2008."
 
 [references.ecmwf_ifs_cy49r1_part7]
 authors = "ECMWF"
@@ -47,7 +47,7 @@ title = "IFS Documentation CY50R1 - Part 7: ECMWF Wave Model"
 doi = "10.21957/d8a284ca2a"
 url = "https://www.ecmwf.int/en/elibrary/81737-ifs-documentation-cy50r1-part-7-ecmwf-wave-model"
 status = "verified"
-note = "CC BY 4.0. Section 3.2 read (pp. 14-19): z_o = z_b / (1 - tau_w/tau_a)^(1/2) (3.9); z_b = alpha^ u_*^2/g until CY49R1 (3.11), alpha^ = 0.0095 before CY38R1 and 0.0060 from CY38R1 to CY46R1 (3.23, 3.24), a function of the wind at 10 m from CY47R1 (3.15, 3.25); the Charnock parameter alpha = alpha^ / (1 - tau_w/tau_a)^(1/2) (3.13), 'not constant'; for old wind sea its mean, 0.0165, agrees with the observations collected by Wu (1982). DOI checked with DataCite on 2026-11-07."
+note = "CC BY 4.0. Page 93 read, energy flux; section 3.2 read (pp. 14-19): z_o = z_b / (1 - tau_w/tau_a)^(1/2) (3.9); z_b = alpha^ u_*^2/g until CY49R1 (3.11), alpha^ = 0.0095 before CY38R1 and 0.0060 from CY38R1 to CY46R1 (3.23, 3.24), a function of the wind at 10 m from CY47R1 (3.15, 3.25); the Charnock parameter alpha = alpha^ / (1 - tau_w/tau_a)^(1/2) (3.13), 'not constant'; for old wind sea its mean, 0.0165, agrees with the observations collected by Wu (1982). DOI checked with DataCite on 2026-11-07."
 
 # --- Quantity kinds ---------------------------------------------------
 

@@ -61,6 +61,10 @@ NEEDED = {
     ("dilley_obrien1998_clear_sky", "w_0"),
     # The ratio of the molar masses, a pure number, divided by it.
     ("coare36_surface_humidity_of_cool_skin", "R_a"),
+    # A length times the cube of its ratio to a distance.
+    ("equilibrium_tide_of_moon", "a"),
+    # A polynomial in J/kg: one of its numbers must carry the unit.
+    ("unesco1983_depth_from_pressure", "D_0"),
     # Three numbers of a homogeneous quotient.
     ("pickering2002_air_mass", "b"),
     # Temperatures appear in ratios only: one must be declared.

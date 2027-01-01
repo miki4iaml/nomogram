@@ -1,0 +1,300 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# State of sea water: density (EOS-80), freezing temperature, speed of
+# sound, adiabatic change of temperature, depth from pressure and
+# stratification.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "sea-water-state"
+label = "State of sea water"
+format = 2
+requires = ["sea-water", "atmosphere"]
+keywords = ["oceanography", "sea water", "equation of state", "EOS-80"]
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.SeaPressure]
+label = "Sea Pressure"
+specialization_of = "ForcePerArea"
+description = "Absolute pressure in the sea less one standard atmosphere, 101325 Pa (TEOS-10 Manual, 2.2): 0 at the surface, about 1 dbar more for each metre of depth. Not the absolute pressure, which is 10.1325 dbar higher."
+cf_standard_names = [{ name = "sea_water_pressure_due_to_sea_water", relation = "close", verified = 2027-01-01 }]
+
+[kinds.SeaPressureDifference]
+label = "Sea Pressure Difference"
+specialization_of = "ForcePerArea"
+description = "Pressure at the lower of two levels of the sea less the pressure at the upper one: positive."
+bounds = { low = 0, high = inf, unit = "PA", criterion = "The lower level less the upper one, by its definition." }
+
+[kinds.SeaWaterDensity]
+label = "Sea Water Density"
+specialization_of = "Density"
+bounds = { low = 0, high = inf, unit = "KiloGM-PER-M3", criterion = "A density, never negative by its definition." }
+description = "Density of sea water at its own temperature, salinity and pressure. Not the density anomaly, sigma, 1000 kg/m3 lower, nor the density at atmospheric pressure, up to 45 kg/m3 lower in the deep sea."
+cf_standard_names = [{ name = "sea_water_density", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.SeaWaterDensityAtAtmosphericPressure]
+label = "Sea Water Density at Atmospheric Pressure"
+specialization_of = "Density"
+bounds = { low = 0, high = inf, unit = "KiloGM-PER-M3", criterion = "A density, never negative by its definition." }
+description = "Density sea water of a salinity has at a sea pressure of 0 and at a temperature: that of the place (sigma-t, plus 1000 kg/m3), or the potential temperature (sigma-theta, plus 1000 kg/m3)."
+
+[kinds.SecantBulkModulusOfSeaWater]
+label = "Secant Bulk Modulus of Sea Water"
+specialization_of = "ForcePerArea"
+bounds = { low = 0, high = inf, unit = "PA", criterion = "The sea water yields to the pressure: positive." }
+description = "Sea pressure over the relative decrease of the volume it causes at constant temperature and salinity: a mean between the surface and that pressure. Not the bulk modulus, a derivative at one pressure."
+
+[kinds.SeaWaterPotentialDensity]
+label = "Sea Water Potential Density"
+specialization_of = "Density"
+description = "Density sea water takes when it is brought to a reference pressure, to be stated, without exchange of heat or salt. Not the density of the place, whose increase with the depth comes mostly from the pressure."
+
+[kinds.FreezingTemperatureOfSeaWater]
+label = "Freezing Temperature of Sea Water"
+specialization_of = "Temperature"
+description = "Temperature at which ice begins to form in sea water of a salinity, at a pressure."
+cf_standard_names = [{ name = "freezing_temperature_of_sea_water", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.SeaWaterPotentialTemperature]
+label = "Sea Water Potential Temperature"
+specialization_of = "Temperature"
+description = "Temperature sea water takes when it is brought to a reference pressure without exchange of heat or salt. The reference is a sea pressure of 0 unless it is stated. Not the Conservative Temperature of TEOS-10."
+
+# --- References -------------------------------------------------------
+
+[references.unesco1983_tp44]
+authors = "Fofonoff, N. P.; Millard, R. C."
+year = 1983
+title = "Algorithms for computation of fundamental properties of seawater"
+container = "UNESCO Technical Papers in Marine Science 44"
+doi = "10.25607/OBP-1450"
+url = "https://www.vliz.be/imisdocs/publications/ocrd/122840.pdf"
+status = "verified"
+note = "Read on the page images: equations 7 and 13 to 19 (density), 24 and 25 (depth), the freezing point (p. 29), 31 and 32 (adiabatic lapse rate, potential temperature) and 33 to 37 (speed of sound), with their check values."
+
+# --- Density ----------------------------------------------------------
+
+[formulations.eos80_density_at_atmospheric_pressure]
+label = "Density of sea water at atmospheric pressure (EOS-80)"
+expression = "a_0 + a_1 * t + a_2 * t ** 2 + a_3 * t ** 3 + a_4 * t ** 4 + a_5 * t ** 5 + (b_0 + b_1 * t + b_2 * t ** 2 + b_3 * t ** 3 + b_4 * t ** 4) * S + (c_0 + c_1 * t + c_2 * t ** 2) * S ** (3 / 2) + d_0 * S ** 2"
+fixed_units = true
+note = "TEOS-10 replaced EOS-80 in 2010; EOS-80 remains in data and models of before. Below a Practical Salinity of 2, out of PSS-78, the conversion of the salinity is undefined; scale='ignore' evaluates the formula as written."
+output = { identifier = "rho_0", kind = "SeaWaterDensityAtAtmosphericPressure", unit = "KiloGM-PER-M3", description = "Density of sea water at a sea pressure of 0" }
+inputs = [
+  { identifier = "S", kind = "SeaWaterSalinity", unit = "UNITLESS", description = "Practical Salinity" },
+  { identifier = "t", kind = "Temperature", unit = "DEG_C", description = "Temperature, or potential temperature" },
+]
+coefficients = { a_0 = 999.842594, a_1 = 6.793952e-2, a_2 = -9.095290e-3, a_3 = 1.001685e-4, a_4 = -1.120083e-6, a_5 = 6.536332e-9, b_0 = 8.24493e-1, b_1 = -4.0899e-3, b_2 = 7.6438e-5, b_3 = -8.2467e-7, b_4 = 5.3875e-9, c_0 = -5.72466e-3, c_1 = 1.0227e-4, c_2 = -1.6546e-6, d_0 = 4.8314e-4 }
+keywords = ["sigma-t", "sigma-theta", "international equation of state"]
+
+[[formulations.eos80_density_at_atmospheric_pressure.citations]]
+reference = "unesco1983_tp44"
+equation = "13, 14"
+notation = { rho_0 = '\rho(S,t,0)' }
+scales = { t = "ipts68_saunders1990", S = "pss78" }
+
+[[formulations.eos80_density_at_atmospheric_pressure.citations.domains]]
+bounds = { S = [0.0, 42.0], t = [-2.0, 40.0] }
+criterion = "Validity of EOS-80 given on page 19."
+
+[formulations.eos80_secant_bulk_modulus]
+label = "Secant bulk modulus of sea water (EOS-80)"
+expression = "e_0 + e_1 * t + e_2 * t ** 2 + e_3 * t ** 3 + e_4 * t ** 4 + (f_0 + f_1 * t + f_2 * t ** 2 + f_3 * t ** 3) * S + (g_0 + g_1 * t + g_2 * t ** 2) * S ** (3 / 2) + (h_0 + h_1 * t + h_2 * t ** 2 + h_3 * t ** 3 + (i_0 + i_1 * t + i_2 * t ** 2) * S + j_0 * S ** (3 / 2)) * p + (k_0 + k_1 * t + k_2 * t ** 2 + (m_0 + m_1 * t + m_2 * t ** 2) * S) * p ** 2"
+fixed_units = true
+note = "The pressure is in bars, as the routine of the source takes it after a division by 10; the text writes decibars. Below a Practical Salinity of 2, as for the density at atmospheric pressure."
+output = { identifier = "K", kind = "SecantBulkModulusOfSeaWater", unit = "BAR", description = "Secant bulk modulus" }
+inputs = [
+  { identifier = "S", kind = "SeaWaterSalinity", unit = "UNITLESS", description = "Practical Salinity" },
+  { identifier = "t", kind = "Temperature", unit = "DEG_C", description = "Temperature at this pressure, not the potential temperature" },
+  { identifier = "p", kind = "SeaPressure", unit = "BAR", description = "Sea pressure" },
+]
+coefficients = { e_0 = 19652.21, e_1 = 148.4206, e_2 = -2.327105, e_3 = 1.360477e-2, e_4 = -5.155288e-5, f_0 = 54.6746, f_1 = -0.603459, f_2 = 1.09987e-2, f_3 = -6.1670e-5, g_0 = 7.944e-2, g_1 = 1.6483e-2, g_2 = -5.3009e-4, h_0 = 3.239908, h_1 = 1.43713e-3, h_2 = 1.16092e-4, h_3 = -5.77905e-7, i_0 = 2.2838e-3, i_1 = -1.0981e-5, i_2 = -1.6078e-6, j_0 = 1.91075e-4, k_0 = 8.50935e-5, k_1 = -6.12293e-6, k_2 = 5.2787e-8, m_0 = -9.9348e-7, m_1 = 2.0816e-8, m_2 = 9.1697e-10 }
+
+[[formulations.eos80_secant_bulk_modulus.citations]]
+reference = "unesco1983_tp44"
+equation = "15 to 19"
+scales = { t = "ipts68_saunders1990", S = "pss78" }
+
+[[formulations.eos80_secant_bulk_modulus.citations.domains]]
+bounds = { S = [0.0, 42.0], t = [-2.0, 40.0], p = [0.0, 1000.0] }
+criterion = "Validity of EOS-80 given on page 19, up to 10000 dbar."
+
+[formulations.sea_water_density_from_secant_bulk_modulus]
+label = "Density of sea water under pressure, from its secant bulk modulus"
+expression = "rho_0 / (1 - p / K)"
+fixed_units = false
+output = { identifier = "rho", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of sea water" }
+inputs = [
+  { identifier = "rho_0", kind = "SeaWaterDensityAtAtmosphericPressure", unit = "KiloGM-PER-M3", description = "Density at a sea pressure of 0 and the same temperature" },
+  { identifier = "p", kind = "SeaPressure", unit = "BAR", description = "Sea pressure" },
+  { identifier = "K", kind = "SecantBulkModulusOfSeaWater", unit = "BAR", description = "Secant bulk modulus" },
+]
+
+[[formulations.sea_water_density_from_secant_bulk_modulus.citations]]
+reference = "unesco1983_tp44"
+equation = "7"
+notation = { rho_0 = '\rho(S,t,0)' }
+
+[formulations.eos80_sea_water_density]
+label = "Density of sea water (EOS-80)"
+composition = { outer = "sea_water_density_from_secant_bulk_modulus", inner = { rho_0 = "eos80_density_at_atmospheric_pressure", K = "eos80_secant_bulk_modulus" } }
+keywords = ["international equation of state", "in situ density", "potential density"]
+note = "With the temperature of the place, the density of the place; with the temperature brought to a reference pressure and that pressure, the potential density. A potential temperature with the pressure of the place gives neither: 0.09 kg/m3 too much at 5000 dbar."
+
+# --- Freezing, sound --------------------------------------------------
+
+[formulations.millero_leung1976_freezing_temperature]
+label = "Freezing temperature of sea water (Millero and Leung 1976)"
+expression = "a_0 * S + a_1 * S ** (3 / 2) + a_2 * S ** 2 + b * p"
+fixed_units = true
+note = "The error is estimated at 0.003 degC down to 500 dbar; the coefficient of the pressure was found not to depend on the salinity from 27 to 35."
+output = { identifier = "t_f", kind = "FreezingTemperatureOfSeaWater", unit = "DEG_C", description = "Freezing temperature" }
+inputs = [
+  { identifier = "S", kind = "SeaWaterSalinity", unit = "UNITLESS", description = "Practical Salinity" },
+  { identifier = "p", kind = "SeaPressure", unit = "DeciBAR", description = "Sea pressure" },
+]
+coefficients = { a_0 = -0.0575, a_1 = 1.710523e-3, a_2 = -2.154996e-4, b = -7.53e-4 }
+keywords = ["freezing point", "sea ice"]
+
+[[formulations.millero_leung1976_freezing_temperature.citations]]
+reference = "unesco1983_tp44"
+note = "Page 29, not numbered."
+scales = { t_f = "ipts68", S = "pss78" }
+
+[[formulations.millero_leung1976_freezing_temperature.citations.domains]]
+bounds = { S = [4.0, 40.0], p = [0.0, 500.0] }
+criterion = "Salinity given on page 29, at atmospheric pressure; pressure to which the error is estimated."
+
+[formulations.chen_millero1977_speed_of_sound]
+label = "Speed of sound in sea water (Chen and Millero 1977)"
+fixed_units = true
+note = "The pressure is in bars, as the routine of the source takes it after a division by 10; the text writes decibars. Standard deviation: 0.19 m/s. Below a Practical Salinity of 2, out of PSS-78, the conversion of the salinity is undefined; scale='ignore' evaluates the formula as written."
+output = { identifier = "U", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound" }
+inputs = [
+  { identifier = "S", kind = "SeaWaterSalinity", unit = "UNITLESS", description = "Practical Salinity" },
+  { identifier = "t", kind = "Temperature", unit = "DEG_C", description = "Temperature at this pressure, not the potential temperature" },
+  { identifier = "p", kind = "SeaPressure", unit = "BAR", description = "Sea pressure" },
+]
+keywords = ["sound speed", "sonar", "underwater acoustics", "UNESCO equation"]
+expression = "C_00 + C_01 * t + C_02 * t ** 2 + C_03 * t ** 3 + C_04 * t ** 4 + C_05 * t ** 5 + (C_10 + C_11 * t + C_12 * t ** 2 + C_13 * t ** 3 + C_14 * t ** 4) * p + (C_20 + C_21 * t + C_22 * t ** 2 + C_23 * t ** 3 + C_24 * t ** 4) * p ** 2 + (C_30 + C_31 * t + C_32 * t ** 2) * p ** 3 + (A_00 + A_01 * t + A_02 * t ** 2 + A_03 * t ** 3 + A_04 * t ** 4 + (A_10 + A_11 * t + A_12 * t ** 2 + A_13 * t ** 3 + A_14 * t ** 4) * p + (A_20 + A_21 * t + A_22 * t ** 2 + A_23 * t ** 3) * p ** 2 + (A_30 + A_31 * t + A_32 * t ** 2) * p ** 3) * S + (B_00 + B_01 * t + (B_10 + B_11 * t) * p) * S ** (3 / 2) + (D_00 + D_10 * p) * S ** 2"
+
+[formulations.chen_millero1977_speed_of_sound.coefficients]
+C_00 = 1402.388
+C_01 = 5.03711
+C_02 = -5.80852e-2
+C_03 = 3.3420e-4
+C_04 = -1.47800e-6
+C_05 = 3.1464e-9
+C_10 = 0.153563
+C_11 = 6.8982e-4
+C_12 = -8.1788e-6
+C_13 = 1.3621e-7
+C_14 = -6.1185e-10
+C_20 = 3.1260e-5
+C_21 = -1.7107e-6
+C_22 = 2.5974e-8
+C_23 = -2.5335e-10
+C_24 = 1.0405e-12
+C_30 = -9.7729e-9
+C_31 = 3.8504e-10
+C_32 = -2.3643e-12
+A_00 = 1.389
+A_01 = -1.262e-2
+A_02 = 7.164e-5
+A_03 = 2.006e-6
+A_04 = -3.21e-8
+A_10 = 9.4742e-5
+A_11 = -1.2580e-5
+A_12 = -6.4885e-8
+A_13 = 1.0507e-8
+A_14 = -2.0122e-10
+A_20 = -3.9064e-7
+A_21 = 9.1041e-9
+A_22 = -1.6002e-10
+A_23 = 7.988e-12
+A_30 = 1.100e-10
+A_31 = 6.649e-12
+A_32 = -3.389e-13
+B_00 = -1.922e-2
+B_01 = -4.42e-5
+B_10 = 7.3637e-5
+B_11 = 1.7945e-7
+D_00 = 1.727e-3
+D_10 = -7.9836e-6
+
+[[formulations.chen_millero1977_speed_of_sound.citations]]
+reference = "unesco1983_tp44"
+equation = "33 to 37"
+scales = { t = "ipts68_saunders1990", S = "pss78" }
+
+[[formulations.chen_millero1977_speed_of_sound.citations.domains]]
+bounds = { S = [0.0, 40.0], t = [0.0, 40.0], p = [0.0, 1000.0] }
+criterion = "Range of validity given on page 48, up to 10000 dbar."
+
+# --- Adiabatic change, depth, stratification --------------------------
+
+[formulations.bryden1973_sea_water_potential_temperature]
+label = "Temperature of sea water brought adiabatically to a nearby pressure (Bryden 1973)"
+expression = "t + (p_r - p) * (a_0 + a_1 * t + a_2 * t ** 2 + a_3 * t ** 3 + (b_0 + b_1 * t) * (S - S_0) + (c_0 + c_1 * t + c_2 * t ** 2 + c_3 * t ** 3 + (d_0 + d_1 * t) * (S - S_0)) * p + (e_0 + e_1 * t + e_2 * t ** 2) * p ** 2)"
+fixed_units = true
+note = "The adiabatic lapse rate of equation 31 at the place, times the change of pressure: the first step of the integral 32. Near 2 degC it departs from the integral by 0.02 mK over 50 dbar, 9 mK over 1000 dbar and 0.19 K over 5000 dbar: a long path is made of steps, the temperature found entering the next one. The source gives its range as frames in the tables of pages 41 and 45, the salinities from 25 to 40."
+output = { identifier = "theta", kind = "SeaWaterPotentialTemperature", unit = "DEG_C", description = "Temperature at the reference pressure" }
+inputs = [
+  { identifier = "S", kind = "SeaWaterSalinity", unit = "UNITLESS", description = "Practical Salinity" },
+  { identifier = "t", kind = "Temperature", unit = "DEG_C", description = "Temperature of the place" },
+  { identifier = "p", kind = "SeaPressure", unit = "DeciBAR", description = "Sea pressure of the place" },
+  { identifier = "p_r", kind = "SeaPressure", unit = "DeciBAR", description = "Reference sea pressure" },
+]
+coefficients = { S_0 = { value = 35.0, note = "The Practical Salinity of the polynomial" }, a_0 = 3.5803e-5, a_1 = 8.5258e-6, a_2 = -6.8360e-8, a_3 = 6.6228e-10, b_0 = 1.8932e-6, b_1 = -4.2393e-8, c_0 = 1.8741e-8, c_1 = -6.7795e-10, c_2 = 8.7330e-12, c_3 = -5.4481e-14, d_0 = -1.1351e-10, d_1 = 2.7759e-12, e_0 = -4.6206e-13, e_1 = 1.8676e-14, e_2 = -2.1687e-16 }
+keywords = ["potential temperature", "adiabatic lapse rate"]
+
+[[formulations.bryden1973_sea_water_potential_temperature.citations]]
+reference = "unesco1983_tp44"
+equation = "31, 32"
+scales = { t = "ipts68", S = "pss78", theta = "ipts68" }
+
+[formulations.unesco1983_depth_from_pressure]
+label = "Depth in the sea from the pressure (UNESCO 1983)"
+expression = "D_0 * (C_1 * (p / p_0) + C_2 * (p / p_0) ** 2 + C_3 * (p / p_0) ** 3 + C_4 * (p / p_0) ** 4) / (g_e * (1 + k_1 * sin(phi) ** 2 + k_2 * sin(phi) ** 4) + gamma / 2 * (p / p_0))"
+fixed_units = true
+note = "For a sea at 0 degC and a Practical Salinity of 35. The last term of the equation, the geopotential anomaly of the actual sea over 9.8 m/s2, is left out: about 2 m or less, says the source."
+output = { identifier = "z", kind = "Depth", unit = "M", description = "Depth, positive downward" }
+inputs = [
+  { identifier = "p", kind = "SeaPressure", unit = "DeciBAR", description = "Sea pressure" },
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude" },
+]
+coefficients = { C_1 = 9.72659, C_2 = -2.2512e-5, C_3 = 2.279e-10, C_4 = -1.82e-15, g_e = 9.780318, k_1 = 5.2788e-3, k_2 = 2.36e-5, gamma = 2.184e-6, p_0 = { value = 1.0, unit = "DeciBAR", unit_basis = "added", note = "The pressure is in decibars" }, D_0 = { value = 1.0, unit = "J-PER-KiloGM", unit_basis = "added", note = "The polynomial is an energy per mass, in J/kg" } }
+keywords = ["pressure to depth conversion", "CTD"]
+
+[[formulations.unesco1983_depth_from_pressure.citations]]
+reference = "unesco1983_tp44"
+equation = "24, 25"
+units = { g_e = "M-PER-SEC2", gamma = "M-PER-SEC2" }
+notation = { gamma = "\\gamma'", phi = '\phi' }
+
+[[formulations.unesco1983_depth_from_pressure.citations.domains]]
+bounds = { p = [0.0, 10000.0] }
+criterion = "Range over which the formula is said accurate to 0.1 m (p. 25)."
+
+[formulations.teos10_square_of_buoyancy_frequency]
+label = "Square of the buoyancy frequency between two levels of the sea (TEOS-10)"
+expression = "g ** 2 * (rho_l - rho_u) / dP"
+fixed_units = false
+note = "Negative where the sea is unstable. Both parcels are brought adiabatically to the mean of their pressures before their densities are compared. With the densities of the place, a homogeneous sea would look stable, by about 4e-5 s-2."
+output = { identifier = "N__2", kind = "SquareOfBruntVaisalaFrequency", unit = "PER-SEC2", description = "Square of the buoyancy frequency" }
+inputs = [
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+  { identifier = "rho_l", kind = "SeaWaterPotentialDensity", unit = "KiloGM-PER-M3", description = "Potential density of the lower parcel, at the mean pressure" },
+  { identifier = "rho_u", kind = "SeaWaterPotentialDensity", unit = "KiloGM-PER-M3", description = "Potential density of the upper parcel, at the mean pressure" },
+  { identifier = "dP", kind = "SeaPressureDifference", unit = "PA", description = "Pressure at the lower level less that at the upper one" },
+]
+keywords = ["Brunt-Vaisala frequency", "stratification", "N2", "potential density"]
+
+[[formulations.teos10_square_of_buoyancy_frequency.citations]]
+reference = "teos10_manual"
+equation = "3.10.2"
+notation = { N__2 = "N^2", rho_l = '\rho^\Theta_\mathrm{deep}', rho_u = '\rho^\Theta_\mathrm{shallow}', dP = '\Delta P' }
+assumptions = [{ text = "The pressure of the sea is hydrostatic (text under 3.10.2).", names = ["hydrostatic"] }]

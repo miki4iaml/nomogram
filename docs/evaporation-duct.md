@@ -185,6 +185,9 @@ The script that computes these values and draws the figure is
 test checks that the code shown here is its own and that this page gives
 the values it computes.
 
+[The same air over a young sea, a developed sea and a
+swell](duct-sea-state.md) shows what the waves change to this height.
+
 ## What the chain shows
 
 The catalog holds the alternatives side by side (two algorithms of the
