@@ -275,6 +275,10 @@ and this project adheres to
 - Family `hydrography`: the reduction of a sounding to the datum, and the
   uncertainties of depths and positions, those of a survey and those the
   standard S-44 of the IHO accepts.
+- Family `ocean-dynamics`: the Coriolis parameter, the geostrophic currents
+  from the slope of the sea or between two stations, the thermal wind, the
+  heat content of a layer, the steric change of the global sea level, the
+  speed of the internal waves and the radius of deformation.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - Family `snow`: the snow in the precipitation of a month, the probability

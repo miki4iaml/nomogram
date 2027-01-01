@@ -784,6 +784,16 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
         # given with their units, in a quantity equation.
         ("large_yeager2004_sensible_heat_flux", "c_p"): "stated",
         ("large_yeager2004_latent_heat_flux", "Lambda_v"): "stated",
+        # The rotation rate and the radius of the Earth, and the specific heat
+        # of sea water, given with their units, in quantity equations.
+        ("coriolis_parameter", "Omega"): "stated",
+        ("chelton1998_rossby_radius", "Omega"): "stated",
+        ("chelton1998_equatorial_rossby_radius", "Omega"): "stated",
+        ("chelton1998_equatorial_rossby_radius", "R_e"): "stated",
+        ("hallberg2014_rossby_radius", "Omega"): "stated",
+        ("hallberg2014_rossby_radius", "R_e"): "stated",
+        ("griffies2016_heat_content_from_conservative_temperature", "c_p"): "stated",
+        ("griffies2016_heat_content_from_potential_temperature", "c_p"): "stated",
         # alpha and kappa of Fairall et al. (1978) appear only in their product.
         **{
             (f"fairall1978_{key}", name): "stated"

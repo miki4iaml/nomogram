@@ -1,0 +1,497 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Motion, heat and height of the sea at large scale: geostrophic currents,
+# thermal wind, heat content, steric height, radius of deformation.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "ocean-dynamics"
+label = "Ocean dynamics"
+format = 2
+requires = ["sea-water-state", "ocean-waves", "geodesy"]
+keywords = ["oceanography", "ocean currents", "sea level"]
+
+# --- References -------------------------------------------------------
+
+[references.stewart2008]
+authors = "Stewart, R. H."
+year = 2008
+title = "Introduction to Physical Oceanography"
+container = "Texas A&M University, Department of Oceanography"
+status = "verified"
+note = "Read: p. 108, rotation of the Earth; pp. 151 to 170, geostrophic currents, with the example of two stations across the Gulf Stream."
+
+[references.griffies2016]
+authors = "Griffies, S. M. and others"
+year = 2016
+title = "OMIP contribution to CMIP6: experimental and diagnostic protocol for the physical component of the Ocean Model Intercomparison Project"
+container = "Geoscientific Model Development, 9, 3231-3296"
+doi = "10.5194/gmd-9-3231-2016"
+status = "verified"
+note = "CC BY 3.0. Read on the page images: p. 3246, heat content; p. 3258, steric changes of the global mean sea level."
+
+[references.nurser_bacon2014]
+authors = "Nurser, A. J. G.; Bacon, S."
+year = 2014
+title = "The Rossby radius in the Arctic Ocean"
+container = "Ocean Science, 10, 967-975"
+doi = "10.5194/os-10-967-2014"
+status = "verified"
+note = "CC BY 3.0. Read: pp. 967 to 969, the vertical modes and their approximations."
+
+[references.chelton1998]
+authors = "Chelton, D. B.; deSzoeke, R. A.; Schlax, M. G.; El Naggar, K.; Siwertz, N."
+year = 1998
+title = "Geographical variability of the first baroclinic Rossby radius of deformation"
+container = "Journal of Physical Oceanography, 28, 433-460"
+doi = "10.1175/1520-0485(1998)028<0433:GVOTFB>2.0.CO;2"
+status = "verified"
+note = "Read: pp. 433 to 435, section 2, and appendix A, the rotation rate and the radius of the Earth."
+
+[references.hallberg2014_eddies]
+authors = "Hallberg, R."
+year = 2014
+title = "Parameterizing mesoscale eddy effects in large-scale ocean models"
+container = "Slides, US CLIVAR"
+status = "verified"
+note = "Read: slide 3. It cites Hallberg (2013), Ocean Modelling, doi 10.1016/j.ocemod.2013.08.007, not read."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.CoriolisParameter]
+label = "Coriolis Parameter"
+specialization_of = "InverseTime"
+description = "Twice the vertical component of the rotation rate of the Earth: positive in the northern hemisphere, zero at the equator, negative in the southern one."
+cf_standard_names = [{ name = "coriolis_parameter", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.EastwardSeaSurfaceSlope]
+label = "Eastward Slope of the Sea Surface"
+specialization_of = "Gradient"
+description = "Increase, per unit of distance towards the east, of the height of the sea surface above the geoid: not above the ellipsoid, nor the slope of a wave."
+
+[kinds.NorthwardSeaSurfaceSlope]
+label = "Northward Slope of the Sea Surface"
+specialization_of = "Gradient"
+description = "Increase, per unit of distance towards the north, of the height of the sea surface above the geoid: not above the ellipsoid, nor the slope of a wave."
+
+[kinds.SurfaceGeostrophicEastwardCurrent]
+label = "Surface Geostrophic Eastward Current"
+specialization_of = "Velocity"
+description = "Eastward component of the current at the surface that balances the slope of the sea: without the drift the wind causes, nor the tide."
+cf_standard_names = [{ name = "surface_geostrophic_eastward_sea_water_velocity", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.SurfaceGeostrophicNorthwardCurrent]
+label = "Surface Geostrophic Northward Current"
+specialization_of = "Velocity"
+description = "Northward component of the current at the surface that balances the slope of the sea: without the drift the wind causes, nor the tide."
+cf_standard_names = [{ name = "surface_geostrophic_northward_sea_water_velocity", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.GeopotentialAnomalyOfSeaLayer]
+label = "Geopotential Anomaly of a Layer of the Sea"
+specialization_of = "SpecificEnergy"
+description = "Integral over the pressure, from an upper level of the sea down to a lower one, of the specific volume less the one at 0 degC and a Practical Salinity of 35: positive where the water is lighter than that. In m2/s2; divided by 10, in dynamic metres."
+
+[kinds.RelativeGeostrophicVelocity]
+label = "Relative Geostrophic Velocity"
+specialization_of = "Velocity"
+description = "Geostrophic velocity at a level of the sea less that at a deeper reference level, perpendicular to the line of two stations, in the mean between them."
+
+[kinds.VerticalShearOfEastwardCurrent]
+label = "Vertical Shear of the Eastward Current"
+specialization_of = "InverseTime"
+description = "Derivative of the eastward component of the current with the height, positive where it increases upward."
+
+[kinds.VerticalShearOfNorthwardCurrent]
+label = "Vertical Shear of the Northward Current"
+specialization_of = "InverseTime"
+description = "Derivative of the northward component of the current with the height, positive where it increases upward."
+
+[kinds.SeaWaterConservativeTemperature]
+label = "Sea Water Conservative Temperature"
+specialization_of = "Temperature"
+description = "Potential enthalpy of sea water, referred to a sea pressure of 0, over the constant heat capacity of TEOS-10. Not the potential temperature, from which it departs by more than 1 degC in warm fresh water."
+cf_standard_names = [{ name = "sea_water_conservative_temperature", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.SeaLayerThickness]
+label = "Thickness of a Layer of the Sea"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A thickness, never negative." }
+description = "Vertical distance between the top and the bottom of a layer of the sea."
+
+[kinds.HeatContentOfSeaLayer]
+label = "Heat Content of a Layer of the Sea"
+specialization_of = "EnergyPerArea"
+description = "Potential enthalpy of a layer of the sea per unit of area, which the Conservative Temperature gives, and the potential temperature approximately. Counted from 0 degC: negative below. Only its changes, or its differences between two states of the same mass, have a physical meaning."
+cf_standard_names = [
+  { name = "integral_wrt_depth_of_sea_water_conservative_temperature_expressed_as_heat_content", relation = "narrow", verified = 2027-01-01 },
+  { name = "integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content", relation = "narrow", verified = 2027-01-01 },
+]
+
+[kinds.GlobalMeanSeaWaterDensity]
+label = "Global Mean Density of Sea Water"
+specialization_of = "Density"
+bounds = { low = 0, high = inf, unit = "KiloGM-PER-M3", criterion = "A density, never negative by its definition." }
+description = "Mass of the whole ocean over its volume: the mean of the density of the place, weighted by the volume."
+
+[kinds.GlobalMeanStericSeaLevelChange]
+label = "Global Mean Steric Sea Level Change"
+specialization_of = "Length"
+description = "Change, since a reference state, of the global mean height of the sea that comes from the change of its mean density. Not the steric height of a place, the height a column gains from 0 degC and a Practical Salinity of 35 to its own state."
+
+[kinds.OceanVolume]
+label = "Volume of the Ocean"
+specialization_of = "Volume"
+bounds = { low = 0, high = inf, unit = "M3", criterion = "A volume, never negative." }
+description = "Volume of the liquid water of the whole ocean, about 1.3e18 m3."
+
+[kinds.OceanArea]
+label = "Area of the Ocean"
+specialization_of = "Area"
+bounds = { low = 0, high = inf, unit = "M2", criterion = "An area, never negative." }
+description = "Area of the surface of the whole ocean, about 3.6e14 m2."
+
+[kinds.VerticalModeNumber]
+label = "Vertical Mode Number"
+specialization_of = "Count"
+bounds = { low = 1, high = inf, unit = "UNITLESS", criterion = "The baroclinic modes are counted from 1." }
+description = "Rank of a baroclinic mode of the sea, a whole number, 1 for the fastest, which has a single layer of vertical motion."
+
+[kinds.InternalGravityWaveSpeed]
+label = "Speed of Long Internal Gravity Waves"
+specialization_of = "Speed"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "A speed, never negative." }
+description = "Phase speed of the long gravity waves of a baroclinic mode, without rotation: 1 to 3 m/s for the first mode of the open ocean. Not the speed of the waves of the surface."
+
+[kinds.RossbyRadiusOfDeformation]
+label = "Rossby Radius of Deformation"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A length, never negative." }
+description = "Horizontal scale from which the rotation of the Earth counts as much as the stratification, for a baroclinic mode: tens of kilometres at mid-latitudes, for the first one. Not the external radius, that of the depth-mean flow, far larger."
+
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.geostrophic_balance]
+label = "Geostrophic balance"
+category = "approximation"
+definition = "The Coriolis force balances the horizontal gradient of the pressure; friction and acceleration are neglected."
+sources = [{ reference = "stewart2008", section = "pp. 151 to 153" }, { reference = "teos10_manual", section = "3.12, p. 34" }]
+criterion = "More than about 2 degrees from the equator (Stewart 2008, p. 170), away from the layers of friction, over more than about 50 km and a few days (pp. 152 and 170)."
+keywords = ["geostrophy", "geostrophic current", "geostrophic wind"]
+
+# --- Geostrophy -------------------------------------------------------
+
+[formulations.coriolis_parameter]
+label = "Coriolis parameter"
+expression = "2 * Omega * sin(phi)"
+fixed_units = false
+output = { identifier = "f", kind = "CoriolisParameter", unit = "PER-SEC", description = "Coriolis parameter" }
+inputs = [
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude" },
+]
+coefficients = { Omega = 7.292e-5 }
+keywords = ["rotation of the Earth", "rotation rate", "Coriolis force"]
+
+[[formulations.coriolis_parameter.citations]]
+reference = "stewart2008"
+note = "Page 153; the rotation rate, equation 7.11, p. 108."
+notation = { Omega = '\Omega', phi = '\varphi' }
+units = { Omega = "RAD-PER-SEC" }
+
+[formulations.stewart2008_surface_geostrophic_eastward_current]
+label = "Surface geostrophic eastward current from the slope of the sea"
+expression = "-g / f * s_y"
+fixed_units = false
+note = "A slope of 1 m over 100 km, 1e-5, is that of a strong current. Within about 2 degrees of the equator the formula does not apply: it still gives a value, far too large."
+output = { identifier = "u", kind = "SurfaceGeostrophicEastwardCurrent", unit = "M-PER-SEC", description = "Eastward component of the current" }
+inputs = [
+  { identifier = "s_y", kind = "NorthwardSeaSurfaceSlope", unit = "UNITLESS", description = "Slope of the sea surface towards the north" },
+  { identifier = "f", kind = "CoriolisParameter", unit = "PER-SEC", description = "Coriolis parameter" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["altimetry", "dynamic topography", "geostrophic velocity", "sea surface height", "SSH", "Gulf Stream"]
+
+[[formulations.stewart2008_surface_geostrophic_eastward_current.citations]]
+reference = "stewart2008"
+equation = "10.10"
+note = "Page 155. Equation 10.8a, p. 154, has the other sign for u."
+notation = { u = 'u_\mathrm{s}', s_y = '\partial \zeta/\partial y' }
+assumptions = [
+  { text = "Geostrophic balance just below the surface, with a constant density over the first metres (p. 155).", names = ["geostrophic_balance"] },
+]
+
+[formulations.stewart2008_surface_geostrophic_northward_current]
+label = "Surface geostrophic northward current from the slope of the sea"
+expression = "g / f * s_x"
+fixed_units = false
+note = "A slope of 1 m over 100 km, 1e-5, is that of a strong current. Within about 2 degrees of the equator the formula does not apply: it still gives a value, far too large."
+output = { identifier = "v", kind = "SurfaceGeostrophicNorthwardCurrent", unit = "M-PER-SEC", description = "Northward component of the current" }
+inputs = [
+  { identifier = "s_x", kind = "EastwardSeaSurfaceSlope", unit = "UNITLESS", description = "Slope of the sea surface towards the east" },
+  { identifier = "f", kind = "CoriolisParameter", unit = "PER-SEC", description = "Coriolis parameter" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["altimetry", "dynamic topography", "geostrophic velocity", "sea surface height", "SSH", "Gulf Stream"]
+
+[[formulations.stewart2008_surface_geostrophic_northward_current.citations]]
+reference = "stewart2008"
+equation = "10.10"
+note = "Page 155. Equation 10.8a, p. 154, has the other sign for u."
+notation = { v = 'v_\mathrm{s}', s_x = '\partial \zeta/\partial x' }
+assumptions = [
+  { text = "Geostrophic balance just below the surface, with a constant density over the first metres (p. 155).", names = ["geostrophic_balance"] },
+]
+
+[formulations.stewart2008_relative_geostrophic_velocity]
+label = "Geostrophic velocity between two stations, relative to a deeper level"
+expression = "(dPhi_B - dPhi_A) / (f * L)"
+fixed_units = false
+note = "Positive, with A on the left and B on the right, for a current that goes away from the observer: in the northern hemisphere the lighter water is on its right, at B. Within about 2 degrees of the equator the formula does not apply: it still gives a value, far too large."
+output = { identifier = "V", kind = "RelativeGeostrophicVelocity", unit = "M-PER-SEC", description = "Velocity at the upper level relative to the lower one" }
+inputs = [
+  { identifier = "dPhi_A", kind = "GeopotentialAnomalyOfSeaLayer", unit = "M2-PER-SEC2", description = "Geopotential anomaly between the two levels at station A" },
+  { identifier = "dPhi_B", kind = "GeopotentialAnomalyOfSeaLayer", unit = "M2-PER-SEC2", description = "Geopotential anomaly between the two levels at station B" },
+  { identifier = "f", kind = "CoriolisParameter", unit = "PER-SEC", description = "Coriolis parameter" },
+  { identifier = "L", kind = "Distance", unit = "M", description = "Distance between the stations" },
+]
+keywords = ["dynamic height", "dynamic method", "hydrography", "geopotential anomaly"]
+
+[[formulations.stewart2008_relative_geostrophic_velocity.domains]]
+bounds = { L = [0, inf] }
+criterion = "The formula divides by the distance."
+excluded = { L = "low" }
+
+[[formulations.stewart2008_relative_geostrophic_velocity.citations]]
+reference = "stewart2008"
+equation = "10.17"
+note = "Page 163, where f is written 2 Omega sin(phi). In tables 10.2 to 10.4 the geopotential anomalies per layer are in m2/s2, and the sums of table 10.4 are printed ten times too small. Equation 10.16 has its bounds the other way, and 10.13 a minus sign: 10.17 and the tables need the anomaly positive for a lighter water."
+notation = { dPhi_A = '\Delta\Phi_\mathrm{A}', dPhi_B = '\Delta\Phi_\mathrm{B}' }
+assumptions = [
+  { text = "Geostrophic balance, and no velocity on the lower level (p. 162), which is not a useful assumption over a continental shelf (p. 169). Stations tens of kilometres apart (p. 169).", names = ["geostrophic_balance"] },
+]
+
+[formulations.teos10_thermal_wind_eastward]
+label = "Thermal wind in the sea, eastward component"
+expression = "g / (rho * f) * (rho_n - rho_s) / dy"
+fixed_units = false
+note = "The derivative of the current with the height, positive upward. The two densities are those of points at the same pressure, not at the same depth. Within about 2 degrees of the equator the formula does not apply: it still gives a value, far too large."
+output = { identifier = "du_dz", kind = "VerticalShearOfEastwardCurrent", unit = "PER-SEC", description = "Vertical shear of the eastward current" }
+inputs = [
+  { identifier = "rho_n", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density at the northern point" },
+  { identifier = "rho_s", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density at the southern point" },
+  { identifier = "dy", kind = "Distance", unit = "M", description = "Distance between the two points, along the meridian" },
+  { identifier = "rho", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of the sea water" },
+  { identifier = "f", kind = "CoriolisParameter", unit = "PER-SEC", description = "Coriolis parameter" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["thermal wind", "baroclinic", "geostrophic shear"]
+
+[[formulations.teos10_thermal_wind_eastward.domains]]
+bounds = { dy = [0, inf] }
+criterion = "The formula divides by the distance."
+excluded = { dy = "low" }
+
+[[formulations.teos10_thermal_wind_eastward.citations]]
+reference = "teos10_manual"
+equation = "3.12.3"
+note = "Page 34, a vector equation; here its eastward component, the gradient being a difference over a distance."
+notation = { du_dz = '\partial u/\partial z' }
+assumptions = [
+  { text = "Geostrophic balance, and a hydrostatic pressure (p. 34).", names = ["geostrophic_balance"] },
+]
+
+[formulations.teos10_thermal_wind_northward]
+label = "Thermal wind in the sea, northward component"
+expression = "-g / (rho * f) * (rho_e - rho_w) / dx"
+fixed_units = false
+note = "The derivative of the current with the height, positive upward. The two densities are those of points at the same pressure, not at the same depth. Within about 2 degrees of the equator the formula does not apply: it still gives a value, far too large."
+output = { identifier = "dv_dz", kind = "VerticalShearOfNorthwardCurrent", unit = "PER-SEC", description = "Vertical shear of the northward current" }
+inputs = [
+  { identifier = "rho_e", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density at the eastern point" },
+  { identifier = "rho_w", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density at the western point" },
+  { identifier = "dx", kind = "Distance", unit = "M", description = "Distance between the two points, along the parallel" },
+  { identifier = "rho", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of the sea water" },
+  { identifier = "f", kind = "CoriolisParameter", unit = "PER-SEC", description = "Coriolis parameter" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["thermal wind", "baroclinic", "geostrophic shear"]
+
+[[formulations.teos10_thermal_wind_northward.domains]]
+bounds = { dx = [0, inf] }
+criterion = "The formula divides by the distance."
+excluded = { dx = "low" }
+
+[[formulations.teos10_thermal_wind_northward.citations]]
+reference = "teos10_manual"
+equation = "3.12.3"
+note = "Page 34, a vector equation; here its northward component, the gradient being a difference over a distance."
+notation = { dv_dz = '\partial v/\partial z' }
+assumptions = [
+  { text = "Geostrophic balance, and a hydrostatic pressure (p. 34).", names = ["geostrophic_balance"] },
+]
+
+# --- Heat and height --------------------------------------------------
+
+[formulations.griffies2016_heat_content_from_conservative_temperature]
+label = "Heat content of a layer of the sea from the Conservative Temperature"
+expression = "c_p * rho * Theta * dz"
+fixed_units = true
+note = "A Boussinesq model takes its constant reference density (p. 3247), and some models another heat capacity. Counted from 0 degC: compare two states of the same layer. Sum the layers for the heat content of a depth range."
+output = { identifier = "H", kind = "HeatContentOfSeaLayer", unit = "J-PER-M2", description = "Heat content per unit of area" }
+inputs = [
+  { identifier = "Theta", kind = "SeaWaterConservativeTemperature", unit = "DEG_C", description = "Conservative Temperature" },
+  { identifier = "rho", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of the sea water of the layer" },
+  { identifier = "dz", kind = "SeaLayerThickness", unit = "M", description = "Thickness of the layer" },
+]
+coefficients = { c_p = 3991.86795711963 }
+keywords = ["ocean heat content", "OHC", "potential enthalpy"]
+
+[[formulations.griffies2016_heat_content_from_conservative_temperature.citations]]
+reference = "griffies2016"
+equation = "D1, D2, D3"
+note = "Page 3246, for a volume: here per unit of area. The source adds that the heat capacity has no physics beyond about four digits."
+notation = { c_p = 'c_p^\mathrm{o}', Theta = '\Theta' }
+units = { c_p = "J-PER-KiloGM-K" }
+
+[formulations.griffies2016_heat_content_from_potential_temperature]
+label = "Heat content of a layer of the sea from the potential temperature"
+expression = "c_p * rho * theta * dz"
+fixed_units = true
+note = "The practice of the models that carry the potential temperature: the heat capacity of the sea for it varies by 5 % (p. 3247). A Boussinesq model takes its constant reference density (p. 3247), and some models another heat capacity. Counted from 0 degC: compare two states of the same layer. Sum the layers for the heat content of a depth range."
+output = { identifier = "H", kind = "HeatContentOfSeaLayer", unit = "J-PER-M2", description = "Heat content per unit of area" }
+inputs = [
+  { identifier = "theta", kind = "SeaWaterPotentialTemperature", unit = "DEG_C", description = "Potential temperature" },
+  { identifier = "rho", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of the sea water of the layer" },
+  { identifier = "dz", kind = "SeaLayerThickness", unit = "M", description = "Thickness of the layer" },
+]
+coefficients = { c_p = 3991.86795711963 }
+keywords = ["ocean heat content", "OHC"]
+
+[[formulations.griffies2016_heat_content_from_potential_temperature.citations]]
+reference = "griffies2016"
+equation = "D4"
+note = "Page 3246, for a grid cell and the temperature the model carries: here the potential temperature, per unit of area."
+notation = { c_p = 'c_p^\mathrm{o}', theta = '\theta' }
+units = { c_p = "J-PER-KiloGM-K" }
+
+[formulations.griffies2016_global_steric_sea_level_change]
+label = "Steric change of the global mean sea level"
+expression = "V_0 / A * (1 - rho_n / rho_0)"
+fixed_units = false
+note = "For the whole ocean. With a density that changes only through the temperature, the salinity and the pressure keeping their reference values, this is the thermosteric change (H27, p. 3259)."
+output = { identifier = "S", kind = "GlobalMeanStericSeaLevelChange", unit = "M", description = "Change of the global mean sea level since the reference" }
+inputs = [
+  { identifier = "V_0", kind = "OceanVolume", unit = "M3", description = "Volume of the ocean in the reference state" },
+  { identifier = "A", kind = "OceanArea", unit = "M2", description = "Area of the ocean" },
+  { identifier = "rho_n", kind = "GlobalMeanSeaWaterDensity", unit = "KiloGM-PER-M3", description = "Global mean density at the time considered" },
+  { identifier = "rho_0", kind = "GlobalMeanSeaWaterDensity", unit = "KiloGM-PER-M3", description = "Global mean density in the reference state" },
+]
+keywords = ["steric height", "thermosteric", "thermal expansion", "sea level rise"]
+
+[[formulations.griffies2016_global_steric_sea_level_change.citations]]
+reference = "griffies2016"
+equation = "H26"
+note = "Page 3258, where angle brackets mark the global means."
+notation = { S = '\mathcal{S}', V_0 = '\mathcal{V}^0', A = '\mathcal{A}' }
+assumptions = [
+  { text = "The area of the ocean does not change (p. 3258)." },
+]
+
+# --- Vertical modes, radius of deformation ----------------------------
+
+[formulations.nurser_bacon2014_internal_wave_speed]
+label = "Speed of the long internal waves of a mode, for a uniform stratification"
+expression = "sqrt(N__2) * H / (m * pi)"
+fixed_units = false
+note = "When the stratification varies slowly, N H is the integral of N over the depth (equation 5, and Chelton et al. 1998, equation 2.2): 6.5 % too high on average, says the latter."
+output = { identifier = "c_m", kind = "InternalGravityWaveSpeed", unit = "M-PER-SEC", description = "Speed of the waves of the mode" }
+inputs = [
+  { identifier = "N__2", kind = "SquareOfBruntVaisalaFrequency", unit = "PER-SEC2", description = "Square of the buoyancy frequency" },
+  { identifier = "H", kind = "WaterDepth", unit = "M", description = "Depth of the sea" },
+  { identifier = "m", kind = "VerticalModeNumber", unit = "UNITLESS", description = "Rank of the baroclinic mode" },
+]
+keywords = ["baroclinic mode", "internal waves", "WKB"]
+
+[[formulations.nurser_bacon2014_internal_wave_speed.citations]]
+reference = "nurser_bacon2014"
+equation = "6"
+note = "Page 968, after Gill (1982)."
+notation = { c_m = 'c_i', m = 'i' }
+assumptions = [
+  { text = "The buoyancy frequency is uniform over the depth: an order of magnitude (p. 968)." },
+  { text = "Flat bottom, and no vertical velocity at the surface (p. 968)." },
+]
+
+[formulations.chelton1998_rossby_radius]
+label = "Rossby radius of deformation away from the equator"
+expression = "c / (2 * Omega * sqrt(sin(phi) ** 2))"
+fixed_units = false
+note = "The speed over the absolute value of the Coriolis parameter. Nearer than about 5 degrees to the equator it still gives a value, too large: use chelton1998_equatorial_rossby_radius. At 5 degrees the two differ, 212 and 243 km for 2.7 m/s."
+output = { identifier = "lambda_R", kind = "RossbyRadiusOfDeformation", unit = "KiloM", description = "Radius of deformation of the mode" }
+inputs = [
+  { identifier = "c", kind = "InternalGravityWaveSpeed", unit = "M-PER-SEC", description = "Speed of the long internal waves of the mode" },
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude" },
+]
+coefficients = { Omega = 7.29e-5 }
+keywords = ["deformation radius", "Rossby radius", "mesoscale eddies"]
+
+[[formulations.chelton1998_rossby_radius.citations]]
+reference = "chelton1998"
+equation = "2.3a"
+note = "Page 434; the rotation rate, appendix A."
+notation = { lambda_R = '\lambda_m', c = 'c_m', phi = '\theta' }
+assumptions = [
+  { text = "At a latitude of about 5 degrees or more, north or south (p. 434)." },
+]
+units = { Omega = "PER-SEC" }
+
+[formulations.chelton1998_equatorial_rossby_radius]
+label = "Rossby radius of deformation near the equator"
+expression = "sqrt(c * R_e / (4 * Omega * cos(phi)))"
+fixed_units = false
+note = "Written by the source (c / 2 beta)^(1/2), with beta = 2 Omega cos(phi) / R_e, the change of the Coriolis parameter towards the north."
+output = { identifier = "lambda_R", kind = "RossbyRadiusOfDeformation", unit = "KiloM", description = "Radius of deformation of the mode" }
+inputs = [
+  { identifier = "c", kind = "InternalGravityWaveSpeed", unit = "M-PER-SEC", description = "Speed of the long internal waves of the mode" },
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude" },
+]
+coefficients = { Omega = 7.29e-5, R_e = 6371000.0 }
+keywords = ["deformation radius", "Rossby radius", "mesoscale eddies", "equatorial radius"]
+
+[[formulations.chelton1998_equatorial_rossby_radius.citations]]
+reference = "chelton1998"
+equation = "2.3b"
+note = "Page 434; the rotation rate and the radius of the Earth, 6371 km, appendix A."
+notation = { lambda_R = '\lambda_m', c = 'c_m', phi = '\theta' }
+assumptions = [
+  { text = "Within about 5 degrees of the equator (p. 434)." },
+]
+units = { Omega = "PER-SEC", R_e = "M" }
+
+[[formulations.chelton1998_equatorial_rossby_radius.citations.domains]]
+bounds = { phi = [-0.08727, 0.08727] }
+criterion = "Within about 5 degrees of the equator, 0.08727 rad (p. 434)."
+
+[formulations.hallberg2014_rossby_radius]
+label = "Rossby radius of deformation at any latitude"
+expression = "c / sqrt((2 * Omega * sin(phi)) ** 2 + 4 * Omega * cos(phi) * c / R_e)"
+fixed_units = false
+note = "Written by the source c / (f^2 + 2 beta c)^(1/2): at the equator it is the equatorial radius of Chelton et al. (1998), and far from it c over the absolute value of f: 8 % below at 10 degrees, 1 % at 30, for 2.7 m/s. Used to choose where a model resolves the eddies."
+output = { identifier = "lambda_R", kind = "RossbyRadiusOfDeformation", unit = "KiloM", description = "Radius of deformation of the mode" }
+inputs = [
+  { identifier = "c", kind = "InternalGravityWaveSpeed", unit = "M-PER-SEC", description = "Speed of the long internal waves of the mode" },
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude" },
+]
+coefficients = { Omega = 7.29e-5, R_e = 6371000.0 }
+keywords = ["deformation radius", "Rossby radius", "mesoscale eddies"]
+
+[[formulations.hallberg2014_rossby_radius.citations]]
+reference = "hallberg2014_eddies"
+note = "Slide 3."
+notation = { lambda_R = 'L_\mathrm{Def}', c = 'c_\mathrm{g}' }
+
+[[formulations.hallberg2014_rossby_radius.citations]]
+reference = "chelton1998"
+note = "Appendix A, for the rotation rate and the radius of the Earth, 6371 km, only."
+units = { Omega = "PER-SEC", R_e = "M" }
