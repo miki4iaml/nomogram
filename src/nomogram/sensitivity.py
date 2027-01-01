@@ -42,6 +42,7 @@ from nomogram.model import (
     Outside,
     ScaleConversion,
     Variable,
+    _check_given,
     _unmasked,
 )
 from nomogram.systems import NOT_CONVERGED, SINGULAR, System
@@ -58,6 +59,9 @@ __all__ = [
 ]
 
 Side = Literal["value", "minus", "plus", "both"]
+
+#: The logarithmic units a value may change in: a step of 1 is 1 dB.
+_LEVELS = frozenset({"decibel", "dBz"})
 
 #: Below this share of the results, two effects are rounding, and their signs
 #: say nothing.
@@ -82,18 +86,33 @@ class Change:
     way: Literal["added", "relative", "factor"]
     amount: Any
 
+    def __post_init__(self) -> None:
+        amount = _unmasked(self.amount)
+        if self.way == "added":
+            if not isinstance(amount, pint.Quantity):
+                msg = f"a change is added as a quantity, not {self.amount!r}"
+                raise TypeError(msg)
+            _check_finite(amount.magnitude)
+            amount = type(amount)(_fixed_array(amount.magnitude), amount.units)
+        elif self.way in ("relative", "factor"):
+            amount = _number(amount)
+            if self.way == "factor" and not np.all(np.asarray(amount) > 0):
+                msg = f"a factor is positive, not {self.amount!r}"
+                raise ValueError(msg)
+        else:
+            msg = f"a change is added, relative or factor, not {self.way!r}"
+            raise ValueError(msg)
+        object.__setattr__(self, "amount", amount)
+
     @classmethod
     def added(cls, amount: Any) -> Change:
         """Subtract, then add a quantity: 50 % by 5 % gives 45 % and 55 %.
 
         A change of temperature is a difference, in ``K`` or ``delta_degC``,
-        never in ``degC``. A negative amount swaps the two sides, so that an
-        input goes down while the others of its group go up.
+        never in ``degC``; of a level, in ``dB``. A negative amount swaps the
+        two sides, so that an input goes down while the others of its group
+        go up.
         """
-        if not isinstance(amount, pint.Quantity):
-            msg = f"a change is added as a quantity, not {amount!r}"
-            raise TypeError(msg)
-        _check_finite(amount.magnitude)
         return cls("added", amount)
 
     @classmethod
@@ -101,18 +120,14 @@ class Change:
         """Change by a proportion of the value: 0.33 by 0.10 gives 0.297 and 0.363.
 
         The proportion is a number, or a dimensionless quantity
-        (``Q_(10, "percent")``).
+        (``Q_(10, "percent")``). Of a negative value, the two sides swap.
         """
-        return cls("relative", _number(proportion))
+        return cls("relative", proportion)
 
     @classmethod
     def factor(cls, factor: Any) -> Change:
         """Divide the value by a factor, then multiply it, for a positive factor."""
-        number = _number(factor)
-        if not np.all(np.asarray(number) > 0):
-            msg = f"a factor is positive, not {factor!r}"
-            raise ValueError(msg)
-        return cls("factor", number)
+        return cls("factor", factor)
 
     def __str__(self) -> str:
         if np.ndim(getattr(self.amount, "magnitude", self.amount)):
@@ -130,9 +145,10 @@ class RemarkKind(Enum):
     Later versions may add members.
     """
 
-    OUTSIDE_DOMAIN = "outside a validity domain"
+    OUTSIDE_DOMAIN = "outside a validity domain, or at a division by zero"
     NO_VALUE = "no value"
     NOT_CONVERGED = "not converged"
+    INFINITE = "infinite result"
     SEVERAL_SOLUTIONS = "several solutions, one of them given"
     SAME_SIDE = "both changes move the result the same way"
 
@@ -157,7 +173,7 @@ class Remark:
     where: Any
 
     def __str__(self) -> str:
-        mark = {"minus": " (−)", "plus": " (+)"}.get(self.side, "")
+        mark = {"minus": " (-)", "plus": " (+)"}.get(self.side, "")
         count = ""
         if np.ndim(self.where):
             count = f", {int(np.sum(self.where))} of {np.size(self.where)}"
@@ -181,11 +197,11 @@ class Effect:
         NaN where one of them has no value. A difference of temperatures is
         in ``K`` or ``delta_degC``, a difference of levels in ``dB``.
     relative_minus, relative_plus : float, numpy.ndarray or None
-        The effect over the result at the values given (0.01 for 1 %);
-        ``None`` for a point of a scale whose zero is arbitrary (degrees
+        The effect over the result at the values given (0.01 for 1 %),
+        infinite where that result is 0; ``None`` for a point of a scale whose zero is arbitrary (degrees
         Celsius, decibels).
     remarks : tuple of Remark
-        What to know about them.
+        What to know about them, and about the result at the values given.
     """
 
     name: str
@@ -225,7 +241,7 @@ class OutputEffects:
 
     def __str__(self) -> str:
         """The table of the effects; their medians for arrays."""
-        rows = [("", "change", "effect −", "effect +", "remarks")]
+        rows = [("", "change", "effect -", "effect +", "remarks")]
         for effect in self.effects.values():
             rows.append(
                 (
@@ -233,7 +249,11 @@ class OutputEffects:
                     "; ".join(str(change) for change in effect.changes.values()),
                     _shown(effect.minus, "+"),
                     _shown(effect.plus, "+"),
-                    "; ".join(str(remark) for remark in effect.remarks),
+                    "; ".join(
+                        str(remark)
+                        for remark in effect.remarks
+                        if remark.side != "value"  # said once, in the title
+                    ),
                 )
             )
         widths = [max(map(len, column)) for column in zip(*rows, strict=True)]
@@ -267,7 +287,8 @@ class Sensitivity:
         The effects by output: one for a formulation, several for a system.
     fixed : tuple of str
         The inputs without a change, and those a
-        :class:`~nomogram.comparison.Partial` fixes.
+        :class:`~nomogram.comparison.Partial` fixes, as
+        ``"formulation.identifier"`` inside a composition.
     coefficients, constants : tuple of str
         The coefficients and the physical constants of the formulations
         evaluated, all held fixed, as ``"formulation.identifier"``.
@@ -370,12 +391,18 @@ def sensitivity(
     OutOfDomainError
         With ``outside="raise"``, if a value lies outside a domain, before
         or after a change.
+    ScaleConversionError
+        As for :meth:`nomogram.model.Formulation.evaluate`; with
+        ``scale="ignore"``, for a change not written as the scale of its
+        input writes its values.
 
     Notes
     -----
-    The evaluations warn as they do alone: a system not solved after a
-    change gives a :class:`~nomogram.systems.ConvergenceWarning`, and the
-    effect a remark.
+    The evaluations may warn: a system not solved after a change gives a
+    :class:`~nomogram.systems.ConvergenceWarning`, and the effect a remark.
+    Where a value is missing, or with ``outside`` ``"warn"`` or ``"ignore"``,
+    a second evaluation tells a value left out from one that does not exist,
+    and may warn too.
     """
     run = _Run(target, output, outside, basis, scale)
     values = run.checked_values(at)
@@ -457,7 +484,12 @@ class _Run:
         else:
             self.inputs = tuple(v.identifier for v in target.inputs)
             given = (target.output.identifier,)
-        wanted = (output,) if isinstance(output, str) else tuple(output or given)
+        if output is None:
+            output = given
+        wanted = (output,) if isinstance(output, str) else tuple(output)
+        if not wanted:
+            msg = f"{target.key}: no output asked; it gives {', '.join(given)}"
+            raise ValueError(msg)
         unknown = [name for name in wanted if name not in given]
         if unknown:
             msg = (
@@ -480,10 +512,14 @@ class _Run:
             if not isinstance(value, pint.Quantity):
                 msg = f"{self.target.key}: {name} is a quantity, not {at[name]!r}"
                 raise TypeError(msg)
-            values[name] = convert(value, str(value.units))
+            value = convert(value, str(value.units))
+            values[name] = Q_(_fixed_array(value.magnitude), value.units)
         return values
 
     def checked_changes(self, by: Mapping[str, Any]) -> dict[str, Change]:
+        if not self.inputs:
+            msg = f"{self.target.key} has no input to change"
+            raise ValueError(msg)
         if not by:
             msg = (
                 f"{self.target.key}: say by how much at least one input changes: "
@@ -498,10 +534,21 @@ class _Run:
                 "physical constants are held fixed"
             )
             raise ValueError(msg)
-        return {
+        changes = {
             name: change if isinstance(change, Change) else Change.added(change)
             for name, change in by.items()
         }
+        if self.options["scale"] == "ignore":
+            # Written as the value itself: a salinity of 35 by 1, not by 1 g/kg.
+            for name, change in changes.items():
+                if change.way == "added":
+                    _check_given(self.target.key, self._variable(name), change.amount)
+        return changes
+
+    def _variable(self, name: str) -> Variable:
+        if isinstance(self.target, System):
+            return self.target.variable(name)
+        return next(v for v in self.target.inputs if v.identifier == name)
 
     def _evaluate(self, values: Mapping[str, Any], outside: Outside) -> Any:
         return self.target.evaluate(outside=outside, **self.options, **values)
@@ -511,8 +558,9 @@ class _Run:
         found = self._evaluate(values, self.outside)
         given = {name: self._taken(found, name) for name in self.outputs}
         kept = self.outside in ("warn", "ignore")
-        # Within the domains, and beyond them: what tells a value left out
-        # from one that does not exist.
+        # With the values left out, and without: what tells them from those
+        # that do not exist. A value "ignore" gives and "nan" does not lies
+        # outside a domain, or is reached through a division by zero.
         other = None
         if kept:
             other = self._evaluate(values, "nan")
@@ -532,12 +580,14 @@ class _Run:
                 inside, anyway = (taken, anyway) if kept else (inside, taken)
             left_out = np.isnan(inside) & np.isfinite(anyway)
             missing = np.isnan(inside) & ~left_out
+            magnitude = np.asarray(value.magnitude, dtype=float)
             results[name] = _Result(
-                value,
+                Q_(_scalar(magnitude), value.units),
                 {
                     RemarkKind.OUTSIDE_DOMAIN: left_out,
                     RemarkKind.NOT_CONVERGED: missing & unsolved,
                     RemarkKind.NO_VALUE: missing & ~unsolved,
+                    RemarkKind.INFINITE: np.isinf(magnitude),
                     RemarkKind.SEVERAL_SOLUTIONS: several,
                 },
             )
@@ -555,18 +605,23 @@ class _Run:
         if not verdict.steps and not verdict.plateaus:
             return np.False_
         name, value = next(iter(values.items()))
-        flat = np.ravel(value.magnitude)
+        inverse = self.target
+
+        def states(some: Any) -> Any:
+            targets: dict[str, Any] = {name: Q_(some, value.units)}
+            return inverse.solutions(outside="ignore", **self.options, **targets).state
 
         def several(one: Any) -> bool:
             try:
-                sets = self.target.solutions(  # type: ignore[union-attr]
-                    outside="ignore", **self.options, **{name: Q_(one, value.units)}
-                )
+                return states(one) in ("pair", "interval")
             except InversionError:  # more of them than a set represents
                 return True
-            return str(sets.state) in ("pair", "interval")
 
-        return np.reshape([several(one) for one in flat], np.shape(value.magnitude))
+        try:
+            return np.isin(states(value.magnitude), ("pair", "interval"))
+        except InversionError:
+            found = [several(one) for one in np.ravel(value.magnitude)]
+            return np.reshape(found, np.shape(value.magnitude))
 
 
 def _effect(
@@ -577,13 +632,18 @@ def _effect(
     after: tuple[_Result, _Result],
 ) -> Effect:
     minus, plus = (_difference(result.value, base.value) for result in after)
-    remarks = [*after[0].remarks("minus"), *after[1].remarks("plus")]
+    remarks = [
+        *base.remarks("value"),
+        *after[0].remarks("minus"),
+        *after[1].remarks("plus"),
+    ]
     size = np.maximum(
         *(np.abs(_absolute(result.value)) for result in after),
     )
     low, high = (np.asarray(e.magnitude, dtype=float) for e in (minus, plus))
     with np.errstate(invalid="ignore"):
         same = (low * high > 0) & (np.minimum(abs(low), abs(high)) > _NOISE * size)
+    same &= np.isfinite(low) & np.isfinite(high)
     if np.any(same):
         remarks.append(Remark(RemarkKind.SAME_SIDE, "both", _scalar(same)))
     relative: list[Any] = [None, None]
@@ -597,7 +657,8 @@ def _effect(
 
 
 def _difference(after: Any, before: Any) -> Any:
-    """A result less another, in the unit of a difference."""
+    """A result less another, in the unit of a difference; NaN for two
+    infinities of one sign."""
     unit = before.units
     with np.errstate(invalid="ignore"):
         gap = np.asarray(after.to(unit).magnitude, dtype=float) - before.magnitude
@@ -607,6 +668,12 @@ def _difference(after: Any, before: Any) -> Any:
 def _absolute(value: Any) -> Any:
     """Magnitudes whose size compares with a rounding error."""
     return value.to("K").magnitude if _is_temperature_point(value) else value.magnitude
+
+
+def _is_angle(unit: Any) -> bool:
+    if unit.dimensionality or is_offset_unit(unit):
+        return False
+    return str(Q_(1, unit).to_base_units().units) == "radian"
 
 
 def _is_temperature_point(value: Any) -> bool:
@@ -647,9 +714,12 @@ def _step(where: str, value: Any, amount: Any) -> Any:
     """The magnitude of an added change, in the unit of the value's differences."""
     amount = convert(amount, str(amount.units))
     unit = _difference_unit(value.units)
+    levels = is_offset_unit(value.units) and not _is_temperature_point(value)
+    if levels and str(value.units) not in _LEVELS:
+        msg = f"{where} is given in {value.units:~P}: give it in dB to change it in dB"
+        raise ValueError(msg)
     if str(amount.units) == unit:
         return amount.magnitude
-    levels = is_offset_unit(value.units) and not _is_temperature_point(value)
     if is_offset_unit(amount.units) or levels:
         # pint would read 0.5 degC as 273.65 K, 1 dB as a ratio of 1.26, and
         # a bare 1 as 0 dB.
@@ -661,13 +731,22 @@ def _step(where: str, value: Any, amount: Any) -> Any:
             advice = "a change in decibels is a factor: see Change.factor"
         msg = f"{where} changes by {amount:~P}, which is no difference of its values: {advice}"
         raise ValueError(msg)
+    if _is_angle(value.units) != _is_angle(amount.units) and not (
+        value.units.dimensionality or amount.units.dimensionality
+    ):
+        # pint would read 5 % as 0.05 rad.
+        msg = (
+            f"{where}, given in {value.units:~P}, changes by {amount:~P}: give "
+            "both as angles, or neither"
+        )
+        raise ValueError(msg)
     try:
         return convert(amount, unit).magnitude
     except pint.DimensionalityError as error:
         hint = (
-            "; for a proportion of the value, see Change.relative"
-            if amount.dimensionless
-            else ""
+            ""
+            if amount.units.dimensionality
+            else "; for a proportion of the value, see Change.relative"
         )
         msg = f"{where}, given in {value.units:~P}, cannot change by {amount:~P}{hint}"
         raise ValueError(msg) from error
@@ -710,13 +789,18 @@ def _formulations(target: Any) -> Iterator[Formulation]:
 
 
 def _fixed(target: Any) -> Iterator[str]:
-    """The inputs fixed by ``partial``, in a composition too."""
+    """The inputs fixed by ``partial``; with the key of their formulation in a
+    composition, where another may bear the same name."""
     if isinstance(target, Partial):
         yield from target.values
         yield from _fixed(target.formulation)
     elif isinstance(target, Composition):
         for part in (target.outer, *target.inner.values()):
-            yield from _fixed(part)
+            inner = part
+            while isinstance(inner, Partial):
+                yield from (f"{inner.formulation.key}.{name}" for name in inner.values)
+                inner = inner.formulation
+            yield from _fixed(inner)
 
 
 def _held(target: Any) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
@@ -740,30 +824,46 @@ def _two_temperatures(
     groups: Mapping[str, tuple[str, ...]],
 ) -> tuple[str, ...]:
     """A note when a composition takes two temperatures that may be one."""
-    if not isinstance(target, Composition):
+    if isinstance(target, System):
         return ()
+    asked = {v.identifier for v in target.inputs}
+    notes = []
+    for first, second in dict.fromkeys(_pairs_of_temperatures(target)):
+        pair = {first, second}
+        joined = any(pair <= set(names) for names in groups.values())
+        if pair <= asked and pair & set(changes) and not joined:
+            notes.append(
+                f"{first} and {second} are two temperatures, changed apart; if "
+                "they are one, give bind to compose, or together here."
+            )
+    return tuple(notes)
+
+
+def _pairs_of_temperatures(target: Any) -> Iterator[tuple[str, str]]:
+    """The temperatures a composition takes from two of its formulations."""
+    if isinstance(target, Partial):
+        yield from _pairs_of_temperatures(target.formulation)
+    if not isinstance(target, Composition):
+        return
 
     def temperatures(variables: Iterable[Variable]) -> set[str]:
         return {v.identifier for v in variables if v.kind in TEMPERATURE_POINTS}
 
     own = temperatures(target.outer.inputs) - set(target.inner)
     others = temperatures(target.inputs) - own
-    notes = []
-    for first in sorted(own):
-        for second in sorted(others):
-            joined = any({first, second} <= set(names) for names in groups.values())
-            if {first, second} & set(changes) and not joined:
-                notes.append(
-                    f"{first} and {second} are two temperatures, changed apart; if "
-                    "they are one, give bind to compose, or together here."
-                )
-    return tuple(notes)
+    yield from ((first, second) for first in sorted(own) for second in sorted(others))
+    for part in (target.outer, *target.inner.values()):
+        yield from _pairs_of_temperatures(part)
 
 
 def _number(amount: Any) -> Any:
     """A proportion or a factor, as a number."""
     if isinstance(amount, pint.Quantity):
-        if is_offset_unit(amount.units) or not amount.dimensionless:
+        if (
+            is_offset_unit(amount.units)
+            or amount.units.dimensionality
+            or _is_angle(amount.units)
+        ):
             msg = f"a proportion or a factor has no unit, unlike {amount:~P}"
             raise ValueError(msg)
         amount = amount.to("").magnitude
@@ -774,14 +874,23 @@ def _number(amount: Any) -> Any:
 
 def _check_finite(amount: Any) -> None:
     if not np.all(np.isfinite(np.asarray(amount, dtype=float))):
-        msg = "a change is finite"
+        msg = "a change is finite, without masked values"
         raise ValueError(msg)
 
 
 def _scalar(values: Any) -> Any:
-    """A Python scalar for an array without dimension."""
-    values = np.asarray(values)
-    return values.item() if values.ndim == 0 else values
+    """A Python scalar for an array without dimension, else a copy that cannot
+    be modified."""
+    values = np.array(values)
+    if values.ndim == 0:
+        return values.item()
+    values.flags.writeable = False
+    return values
+
+
+def _fixed_array(magnitude: Any) -> Any:
+    """A number as it is, an array as a copy that cannot be modified."""
+    return _scalar(magnitude) if np.ndim(magnitude) else magnitude
 
 
 def _shown(value: Any, sign: str = "") -> str:
@@ -789,6 +898,6 @@ def _shown(value: Any, sign: str = "") -> str:
     magnitude = np.asarray(value.magnitude, dtype=float)
     valued = magnitude[~np.isnan(magnitude)]
     if not valued.size:
-        return "—"
+        return "no value"
     unit = f"{value.units:~P}"
     return f"{float(np.median(valued)):{sign}.4g} {unit}".strip()

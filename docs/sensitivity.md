@@ -54,6 +54,7 @@ inputs depends on the changes chosen. A change is written in one of three ways.
 
 - A change of temperature is in `K` or `delta_degC`. `Q_(0.5, "degC")` is
   refused: it is a temperature, 273.65 K.
+- An angle changes by an angle, a level in decibels by decibels.
 - A proportion or a factor of a value in degrees Celsius or in decibels is
   refused, since the zero of these scales is arbitrary. For the same reason,
   an effect on such a result has no `relative_plus`.
@@ -98,11 +99,12 @@ change is never reduced in silence.
 
 | Remark (`RemarkKind`) | Meaning |
 |---|---|
-| `OUTSIDE_DOMAIN` | the result lies outside a validity domain |
+| `OUTSIDE_DOMAIN` | the result lies outside a validity domain, or comes from a division by zero |
 | `NO_VALUE` | no solution, or none the formula can give |
 | `NOT_CONVERGED` | the solver of a system stopped before the solution |
+| `INFINITE` | the result is infinite, as the Obukhov length of neutral air: its inverse varies smoothly |
 | `SEVERAL_SOLUTIONS` | a numerical inverse has others: the effect may be a jump from one to another |
-| `SAME_SIDE` | both changes move the result the same way, as on each side of a hump |
+| `SAME_SIDE` | both changes move the result the same way, as on each side of a hump, or of north for a direction |
 
 Inputs and changes may be arrays: each remark then says where it holds, and the
 table printed gives medians.
