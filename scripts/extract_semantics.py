@@ -683,7 +683,12 @@ KINDS: dict[str, KindSpec] = {
     # Sutherland (22), the kinematic viscosity (23) and the thermal
     # conductivity (24) of air. CF names the speed of sound by its medium.
     "SpeedOfSound": KindSpec(
-        "ratio", delta=False, cf_standard_names=(("speed_of_sound_in_air", "narrow"),)
+        "ratio",
+        delta=False,
+        cf_standard_names=(
+            ("speed_of_sound_in_air", "narrow"),
+            ("speed_of_sound_in_sea_water", "narrow"),
+        ),
     ),
     "DynamicViscosity": KindSpec(
         "ratio",
@@ -948,8 +953,13 @@ KINDS: dict[str, KindSpec] = {
     "AreaRatio": KindSpec(
         "ratio", delta=False, added_units=("UNITLESS",), checked="2026-12-31"
     ),
-    # The depth of a flow of water.
-    "Depth": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # The depth of a flow of water and of the sea; positive downward (QUDT, CF).
+    "Depth": KindSpec(
+        "ratio",
+        delta=False,
+        cf_standard_names=(("depth", "exact"),),
+        checked="2026-12-31",
+    ),
     # The response of the stomata to dry air.
     "InversePressure": KindSpec("ratio", delta=False, checked="2026-12-31"),
     # The degree-day factor of snowmelt. QUDT gives it no unit.
@@ -964,6 +974,55 @@ KINDS: dict[str, KindSpec] = {
         bounds=(0.0, None, "UNITLESS", _NEVER_NEGATIVE.format(what="Reynolds number")),
         checked="2026-12-31",
     ),
+    # Waves of the sea. The periods of a sea state specialize Period, the
+    # dispersion relation holding for any of them.
+    "Period": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(0.0, None, "SEC", _NEVER_NEGATIVE.format(what="duration of a cycle")),
+        checked="2026-12-31",
+    ),
+    # k = 2 pi / L: QUDT 3.5.5 says the reciprocal of the wavelength in words,
+    # 2 pi / lambda in its LaTeX definition, used here. Wave guides write m-1.
+    "AngularWavenumber": KindSpec(
+        "ratio", delta=False, added_units=("PER-M",), checked="2026-12-31"
+    ),
+    "AngularFrequency": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # The parent of the variance spectral density of the waves. QUDT 3.5.5
+    # leaves m2/Hz without a quantity kind (Unknown).
+    "AreaTime": KindSpec(
+        "ratio", delta=False, added_units=("M2-PER-HZ",), checked="2026-12-31"
+    ),
+    # The parent of the wave energy flux, per metre of crest.
+    "LineicPower": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # Tides: the parent of the speed of a constituent, in degrees per hour;
+    # GM of the Earth, the Moon and the Sun.
+    "AngularVelocity": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    "StandardGravitationalParameter": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "M3-PER-SEC2",
+            _NEVER_NEGATIVE.format(what="mass times a constant"),
+        ),
+        checked="2026-12-31",
+    ),
+    # Sea water: the parent of the sea pressure, 0 at the surface, and of the
+    # secant bulk modulus of the equation of state EOS-80. Neither feeds the
+    # input of an absolute pressure; QUDT makes its GaugePressure a Pressure.
+    "ForcePerArea": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # The thermal expansion of sea water, negative in cold brackish water.
+    "CubicExpansionCoefficient": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # The parent of the heat content of a layer of the ocean.
+    "EnergyPerArea": KindSpec("ratio", delta=False, checked="2027-01-01"),
+    # The parent of the dissipation of turbulent kinetic energy.
+    "SpecificPower": KindSpec("ratio", delta=False, checked="2027-01-01"),
+    # Sea ice: the parent of its compressive strength, and the freezing
+    # degree-days.
+    "ForcePerLength": KindSpec("ratio", delta=False, checked="2027-01-01"),
+    "TimeTemperature": KindSpec("ratio", delta=False, checked="2027-01-01"),
 }
 
 
@@ -1112,6 +1171,17 @@ LOCAL_UNITS: dict[str, LocalUnit] = {
         ucum="hPa-1",
         pint="1/hPa",
         kinds=("InversePressure",),
+    ),
+    # The power of waves per metre of crest (WMO-No. 702, 1998, p. 13: J in
+    # kW/m). QUDT 3.5.5 has W-PER-M.
+    "KiloW-PER-M": LocalUnit(
+        label="Kilowatt per Metre",
+        symbol="kW/m",
+        dimension_vector="A0E0L1I0M1H0T-3D0",
+        multiplier=1000.0,
+        ucum="kW.m-1",
+        pint="kW/m",
+        kinds=("LineicPower",),
     ),
 }
 
@@ -1276,6 +1346,24 @@ UNITS: dict[str, str] = {
     "PER-PA": "1/Pa",
     "TONNE-PER-HA": "tonne/hectare",
     "TONNE-PER-HA-YR": "tonne/hectare/year",
+    # The sea: waves, tides, pressure counted from the surface, heat, ice.
+    "RAD-PER-M": "radian/m",
+    "RAD-PER-SEC": "radian/s",
+    "M2-PER-HZ": "m^2/Hz",
+    "W-PER-M": "W/m",
+    "KiloHZ": "kHz",
+    "DEG-PER-HR": "degree/hour",
+    "M3-PER-SEC2": "m^3/s^2",
+    "BAR": "bar",
+    "DeciBAR": "dbar",
+    "J-PER-M2": "J/m^2",
+    "MegaJ-PER-M2": "MJ/m^2",
+    "GigaJ-PER-M2": "GJ/m^2",
+    "W-PER-KiloGM": "W/kg",
+    "N-PER-M": "N/m",
+    "KiloN-PER-M": "kN/m",
+    "K-DAY": "K*day",
+    "MilliGM-PER-M3": "mg/m^3",
 }
 
 #: Date the links of a unit added after the extraction date of the
@@ -1360,6 +1448,33 @@ UNITS_CHECKED |= dict.fromkeys(
         "TONNE-PER-HA-YR",
     ),
     "2026-12-31",
+)
+UNITS_CHECKED |= dict.fromkeys(
+    (
+        "RAD-PER-M",
+        "RAD-PER-SEC",
+        "M2-PER-HZ",
+        "W-PER-M",
+        "KiloHZ",
+        "DEG-PER-HR",
+        "M3-PER-SEC2",
+        "BAR",
+        "DeciBAR",
+    ),
+    "2026-12-31",
+)
+UNITS_CHECKED |= dict.fromkeys(
+    (
+        "J-PER-M2",
+        "MegaJ-PER-M2",
+        "GigaJ-PER-M2",
+        "W-PER-KiloGM",
+        "N-PER-M",
+        "KiloN-PER-M",
+        "K-DAY",
+        "MilliGM-PER-M3",
+    ),
+    "2027-01-01",
 )
 
 #: CF standard names of conventional scales (catalog `[scales]`), kept
@@ -1527,6 +1642,44 @@ LOCAL_KIND_CF_NAMES: tuple[str, ...] = (
     "water_potential_evaporation_amount",
     "water_potential_evapotranspiration_amount",
     "lwe_thickness_of_canopy_water_amount",
+    # The sea.
+    "sea_surface_wave_significant_height",
+    "sea_surface_wave_mean_height",
+    "sea_surface_wave_mean_height_of_highest_tenth",
+    "sea_surface_wave_maximum_height",
+    "sea_surface_wave_mean_period",
+    "sea_surface_wave_significant_period",
+    "sea_surface_wave_period_at_variance_spectral_density_maximum",
+    "sea_surface_wave_mean_period_from_variance_spectral_density_first_frequency_moment",
+    "sea_surface_wave_mean_period_from_variance_spectral_density_second_frequency_moment",
+    "sea_surface_wave_mean_period_from_variance_spectral_density_inverse_frequency_moment",
+    "sea_surface_wave_frequency_at_variance_spectral_density_maximum",
+    "sea_surface_wave_variance_spectral_density",
+    "sea_surface_wave_energy_flux",
+    "sea_surface_wave_maximum_steepness",
+    "sea_surface_wave_stokes_drift_speed",
+    "sea_floor_depth_below_sea_surface",
+    "sea_water_density",
+    "sea_water_pressure_due_to_sea_water",
+    "freezing_temperature_of_sea_water",
+    "sea_water_conservative_temperature",
+    "square_of_brunt_vaisala_frequency_in_sea_water",
+    "tidal_sea_surface_height_above_lowest_astronomical_tide",
+    "coriolis_parameter",
+    "ocean_vertical_momentum_diffusivity",
+    "ocean_vertical_heat_diffusivity",
+    "richardson_number_in_sea_water",
+    "ocean_mixed_layer_thickness",
+    "specific_turbulent_kinetic_energy_dissipation_in_sea_water",
+    "integral_wrt_depth_of_sea_water_conservative_temperature_expressed_as_heat_content",
+    "integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content",
+    "steric_change_in_sea_surface_height",
+    "surface_geostrophic_eastward_sea_water_velocity",
+    "surface_geostrophic_northward_sea_water_velocity",
+    "mass_concentration_of_chlorophyll_in_sea_water",
+    "secchi_depth_of_sea_water",
+    "sea_ice_thickness",
+    "compressive_strength_of_sea_ice",
 )
 
 #: Labels nomogram displays instead of QUDT's, with the reason.

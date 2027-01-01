@@ -802,6 +802,15 @@ carries it.
     per time in QUDT, not the area per time of a diffusivity;
     `quantitykind:Resistance` is electrical, not the resistance to a
     transfer (s/m).
+34. `quantitykind:AngularWavenumber` is the reciprocal of the wavelength in
+    the words of QUDT, 2π/λ in its formula; nomogram takes 2π/λ, in rad/m or
+    in m⁻¹, as wave guides write it.
+35. QUDT gives m²/Hz no quantity kind; nomogram adds it to
+    `quantitykind:AreaTime`, for the spectrum of the elevation of the sea,
+    and declares the kW/m of the power of waves, which QUDT lacks.
+36. `quantitykind:GaugePressure` is a `Pressure` in QUDT. The pressure of sea
+    water counted from the surface does not feed the input of an absolute
+    pressure: nomogram takes `quantitykind:ForcePerArea` as its parent.
 
 CF table 96 names salinities by their scale: `sea_water_knudsen_salinity`,
 `sea_water_cox_salinity`, `sea_water_practical_salinity`,
