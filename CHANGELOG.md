@@ -438,6 +438,12 @@ and this project adheres to
   `Catalog.special_cases_of` and `Catalog.formulations_supposing` tell the
   formulas that come from an equation from those that suppose it; the
   search field `general_equation` finds the former.
+- `nomogram.sensitivity`: the effect on a result of changes the caller gives
+  for its inputs, one at a time or together, for a formulation, a
+  composition, a numerical inverse or a system. A change is added, relative
+  or a factor (`Change`); the result is computed again, never approximated,
+  and remarks say where a side leaves a domain or has no solution. Guide:
+  `docs/sensitivity.md`.
 
 ### Changed
 

@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from nomogram import relations as relations
     from nomogram import search as search
     from nomogram import semantics as semantics
+    from nomogram import sensitivity as sensitivity
     from nomogram import similarity as similarity
     from nomogram import systems as systems
     from nomogram import units as units
@@ -63,6 +64,7 @@ __all__ = [
     "relations",
     "search",
     "semantics",
+    "sensitivity",
     "similarity",
     "systems",
     "units",
