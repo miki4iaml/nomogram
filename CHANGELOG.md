@@ -356,6 +356,15 @@ and this project adheres to
   entrainment at the top of the mixed layer.
 - A guide, `docs/sounding-column.md`: the precipitable water, the CAPE and the
   CIN of a sounding, summed over its layers.
+- Family `ocean-acoustics`: the speed of sound from the depth (Coppens 1981,
+  Medwin 1975); the angle of a ray, its distance through a layer and its skip
+  distance; the limiting ray, the transition range and the number of modes of
+  a duct; the critical angle of the sea bed; the range of the convergence
+  zone; the absorption of sea water (Thorp, Mellen, Ainslie and McColm), the
+  loss per bounce in a surface duct and the transmission loss.
+- In `radio`, the longest wavelength a radio duct traps (Purves 1974).
+- A kind from QUDT, `Acidity`, for the pH of sea water.
+- A guide, `docs/sound-ducts.md`: the ducts of two profiles of an Argo float.
 - In `moist-air`, the formulas of Bolton (1980): the temperature of the
   condensation level, the potential temperature of moist air, the
   pseudo-equivalent potential temperature, a kind of its own, and the

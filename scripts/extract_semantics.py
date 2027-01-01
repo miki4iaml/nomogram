@@ -1033,6 +1033,17 @@ KINDS: dict[str, KindSpec] = {
     # The parent of the buoyancy of a parcel of air, signed, which must not
     # feed the acceleration of free fall.
     "Acceleration": KindSpec("ratio", delta=False, checked="2027-01-01"),
+    # The parent of the pH of sea water, which the absorption of sound by the
+    # boric acid depends on. An interval scale: pH 0 is no absence of acidity.
+    # QUDT's unit PH is not kept: a pH is a pure number, and pint reads "pH"
+    # as the picohenry.
+    "Acidity": KindSpec(
+        "interval",
+        delta=False,
+        added_units=("UNITLESS",),
+        offset_units=False,
+        checked="2027-01-01",
+    ),
 }
 
 
@@ -1749,6 +1760,8 @@ LOCAL_KIND_CF_NAMES: tuple[str, ...] = (
     "atmosphere_stability_total_totals_index",
     "atmosphere_stability_showalter_index",
     "temperature_difference_between_ambient_air_and_air_lifted_adiabatically",
+    # The absorption of sound in the sea.
+    "sea_water_ph_reported_on_total_scale",
 )
 
 #: Labels nomogram displays instead of QUDT's, with the reason.

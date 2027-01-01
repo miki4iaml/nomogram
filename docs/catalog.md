@@ -98,8 +98,8 @@ scales, notation conventions), **pure** families holding one domain
 `land-surface-temperature`, `clouds`, `rain`, `visibility`,
 `precipitation-frequency`, `ocean-waves`, `wind-sea`,
 `sea-surface-temperature`, `tides`, `hydrography`, `ocean-dynamics`,
-`ocean-models`, `ocean-profiles`, `ocean-optics`, `ocean-numerics`,
-`sea-ice`, `soil-water`, `runoff`, `evapotranspiration`, `crop-water`,
+`ocean-models`, `ocean-profiles`, `ocean-acoustics`, `ocean-optics`,
+`ocean-numerics`, `sea-ice`, `soil-water`, `runoff`, `evapotranspiration`, `crop-water`,
 `surface-resistance`, `soil-heat`, `snow`, `groundwater`,
 `open-channel-flow`, `sediment`, `convection`), and **aggregates**
 holding no entry, only `requires` (`humidity`, `hydrology`). An entry
