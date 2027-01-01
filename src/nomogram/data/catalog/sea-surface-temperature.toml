@@ -274,6 +274,7 @@ inputs = [
   { identifier = "k_w", kind = "ThermalConductivity", unit = "W-PER-M-K", description = "Thermal conductivity of the sea water" },
 ]
 keywords = ["cool skin", "SST", "COARE"]
+special_case_of = [{ equation = "heat_conduction", exact = true, conditions = "a steady flux, the same through the whole skin, which the water crosses by conduction alone" }]
 
 [[formulations.sea_surface_skin_temperature.citations]]
 reference = "kang2024"

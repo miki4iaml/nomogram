@@ -210,10 +210,48 @@ description = "Volume of water the Ekman layer carries, per unit of time and of 
 
 # --- Named assumptions ------------------------------------------------
 
+[general_equations.geostrophic_balance]
+label = "Geostrophic balance"
+equation = "partial_derivative(p, x) == rho * f * v"
+variables = [
+  { identifier = "p", kind = "Pressure", description = "Pressure, at a constant height" },
+  { identifier = "x", kind = "Distance", description = "Distance along a horizontal axis" },
+  { identifier = "rho", kind = "Density", description = "Density of the fluid" },
+  { identifier = "f", kind = "CoriolisParameter", description = "Coriolis parameter" },
+  { identifier = "v", kind = "Velocity", description = "Component of the velocity at a right angle to the left of x" },
+]
+note = "With x eastward, v is the northward velocity; with x southward, the eastward one. Written for the sea by its source; the same equation holds for the wind."
+keywords = ["geostrophy", "geostrophic current", "geostrophic wind", "Coriolis force", "thermal wind"]
+
+[[general_equations.geostrophic_balance.citations]]
+reference = "stewart2008"
+equation = "10.6"
+note = "p. 153, the first of its three equations; the second is the same one for x southward."
+notation = { rho = '\rho' }
+
+[general_equations.ekman_balance]
+label = "Balance of the Coriolis force and of the friction (Ekman)"
+equation = "f * v + A_z * partial_derivative(partial_derivative(u, z), z) == 0"
+variables = [
+  { identifier = "f", kind = "CoriolisParameter", description = "Coriolis parameter" },
+  { identifier = "v", kind = "Velocity", description = "Component of the velocity at a right angle to the left of u" },
+  { identifier = "A_z", kind = "VerticalEddyViscosity", description = "Vertical eddy viscosity, constant" },
+  { identifier = "u", kind = "Velocity", description = "Component of the velocity along a horizontal axis" },
+  { identifier = "z", kind = "Altitude", description = "Height, positive upwards" },
+]
+note = "Steady, without a gradient of pressure. It holds for every horizontal axis: written for two axes at a right angle, it gives the two equations that the two components solve together."
+keywords = ["Ekman spiral", "Ekman layer", "wind-driven current", "Coriolis force", "momentum equation"]
+
+[[general_equations.ekman_balance.citations]]
+reference = "stewart2008"
+equation = "9.8a"
+note = "p. 137; equation 9.8b is the same one for the other axis."
+
 [assumptions.geostrophic_balance]
 label = "Geostrophic balance"
 category = "approximation"
 definition = "The Coriolis force balances the horizontal gradient of the pressure; friction and acceleration are neglected."
+equation = "geostrophic_balance"
 sources = [{ reference = "stewart2008", section = "pp. 151 to 153" }, { reference = "teos10_manual", section = "3.12, p. 34" }]
 criterion = "More than about 2 degrees from the equator (Stewart 2008, p. 170), away from the layers of friction, over more than about 50 km and a few days (pp. 152 and 170)."
 keywords = ["geostrophy", "geostrophic current", "geostrophic wind"]
@@ -258,6 +296,7 @@ inputs = [
   { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
 ]
 keywords = ["altimetry", "dynamic topography", "geostrophic velocity", "sea surface height", "SSH", "Gulf Stream"]
+special_case_of = [{ equation = "geostrophic_balance", exact = true, conditions = "a hydrostatic pressure, the same at the surface everywhere, and a uniform density near the surface", reference = "stewart2008" }]
 
 [[formulations.stewart2008_surface_geostrophic_eastward_current.citations]]
 reference = "stewart2008"
@@ -280,6 +319,7 @@ inputs = [
   { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
 ]
 keywords = ["altimetry", "dynamic topography", "geostrophic velocity", "sea surface height", "SSH", "Gulf Stream"]
+special_case_of = [{ equation = "geostrophic_balance", exact = true, conditions = "a hydrostatic pressure, the same at the surface everywhere, and a uniform density near the surface", reference = "stewart2008" }]
 
 [[formulations.stewart2008_surface_geostrophic_northward_current.citations]]
 reference = "stewart2008"
@@ -303,6 +343,7 @@ inputs = [
   { identifier = "L", kind = "Distance", unit = "M", description = "Distance between the stations" },
 ]
 keywords = ["dynamic height", "dynamic method", "hydrography", "geopotential anomaly"]
+special_case_of = [{ equation = "geostrophic_balance", exact = true, conditions = "a hydrostatic pressure, the lower surface of constant pressure level, and the mean velocity between the two stations, at one value of f", reference = "stewart2008" }]
 
 [[formulations.stewart2008_relative_geostrophic_velocity.domains]]
 bounds = { L = [0, inf] }
@@ -333,6 +374,7 @@ inputs = [
   { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
 ]
 keywords = ["thermal wind", "baroclinic", "geostrophic shear"]
+special_case_of = [{ equation = "geostrophic_balance", exact = true, conditions = "a hydrostatic pressure, and a density that varies linearly between the two points at the same pressure, rho being that of their middle", reference = "teos10_manual" }]
 
 [[formulations.teos10_thermal_wind_eastward.domains]]
 bounds = { dy = [0, inf] }
@@ -363,6 +405,7 @@ inputs = [
   { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
 ]
 keywords = ["thermal wind", "baroclinic", "geostrophic shear"]
+special_case_of = [{ equation = "geostrophic_balance", exact = true, conditions = "a hydrostatic pressure, and a density that varies linearly between the two points at the same pressure, rho being that of their middle", reference = "teos10_manual" }]
 
 [[formulations.teos10_thermal_wind_northward.domains]]
 bounds = { dx = [0, inf] }
@@ -393,6 +436,7 @@ inputs = [
   { identifier = "A_z", kind = "VerticalEddyViscosity", unit = "M2-PER-SEC", description = "Vertical eddy viscosity" },
 ]
 keywords = ["Ekman spiral", "wind-driven current"]
+special_case_of = [{ equation = "ekman_balance", exact = true, conditions = "a deep sea of uniform density, the stress of the wind at the surface and no current far below", reference = "stewart2008" }]
 
 [[formulations.stewart2008_ekman_surface_speed.citations]]
 reference = "stewart2008"
@@ -414,6 +458,7 @@ inputs = [
   { identifier = "f", kind = "CoriolisParameter", unit = "PER-SEC", description = "Coriolis parameter" },
 ]
 keywords = ["Ekman spiral", "Ekman depth"]
+special_case_of = [{ equation = "ekman_balance", exact = true, conditions = "a deep sea of uniform density, the stress of the wind at the surface and no current far below", reference = "stewart2008" }]
 
 [[formulations.stewart2008_ekman_layer_depth.citations]]
 reference = "stewart2008"
@@ -435,6 +480,7 @@ inputs = [
   { identifier = "z", kind = "Depth", unit = "M", description = "Depth below the surface, positive downward" },
 ]
 keywords = ["Ekman spiral", "wind-driven current"]
+special_case_of = [{ equation = "ekman_balance", exact = true, conditions = "a deep sea of uniform density, the stress of the wind at the surface and no current far below", reference = "stewart2008" }]
 
 [[formulations.stewart2008_ekman_current_across_wind.domains]]
 bounds = { D_E = [0, inf], z = [0, inf] }
@@ -461,6 +507,7 @@ inputs = [
   { identifier = "z", kind = "Depth", unit = "M", description = "Depth below the surface, positive downward" },
 ]
 keywords = ["Ekman spiral", "wind-driven current"]
+special_case_of = [{ equation = "ekman_balance", exact = true, conditions = "a deep sea of uniform density, the stress of the wind at the surface and no current far below", reference = "stewart2008" }]
 
 [[formulations.stewart2008_ekman_current_along_wind.domains]]
 bounds = { D_E = [0, inf], z = [0, inf] }
@@ -576,6 +623,7 @@ inputs = [
   { identifier = "f", kind = "CoriolisParameter", unit = "PER-SEC", description = "Coriolis parameter" },
 ]
 keywords = ["upwelling", "Ekman mass transport"]
+special_case_of = [{ equation = "ekman_balance", exact = true, conditions = "integrated over the layer, the stress of the wind at its top and none at its base, a uniform density", reference = "stewart2008" }]
 
 [[formulations.stewart2008_ekman_transport.citations]]
 reference = "stewart2008"

@@ -435,6 +435,452 @@ def from_sensor() -> list[Any]:
     return [formula("sekertekin2020_lst_radiative_transfer", L=seen) - t]
 
 
+# --- Water: stocks, soils and wells ---------------------------------------
+
+
+def uniform_recharge() -> list[Any]:
+    """S = K Q: K dQ/dt = R - Q, from Q_0."""
+    q, t = formula("linear_reservoir_uniform_recharge"), s("t")
+    return [s("K") * q.diff(t) - s("R") + q, q.subs(t, 0) - s("Q_0")]
+
+
+def maillet() -> list[Any]:
+    """A dh/dt = -k s h/l, for h = exp(-t/K)."""
+    t, area, k, section, length = s("t A k s l")
+    level = sympy.exp(-t / formula("maillet_time_constant"))
+    return [area * level.diff(t) + k * section * level / length]
+
+
+#: Time and constant of the reservoirs in series, positive for the integrals.
+TIME, LAG = sympy.symbols("time lag", positive=True)
+
+
+def outflow(n: int) -> Any:
+    """The discharge of the n-th reservoir, for a unit volume put in the first."""
+    return (
+        (TIME / LAG) ** (n - 1)
+        * sympy.exp(-TIME / LAG)
+        / (LAG * sympy.factorial(n - 1))
+    )
+
+
+def test_the_reservoirs_of_these_tests_solve_the_equation() -> None:
+    """k dq_n/dt = q_(n-1) - q_n, each fed by the one above, S = k q."""
+    assert sympy.integrate(LAG * outflow(1).diff(TIME) + outflow(1), TIME) == 0
+    assert LAG * outflow(1).subs(TIME, 0) == 1  # all the water in the first
+    for n in (2, 3, 4):
+        balance = LAG * outflow(n).diff(TIME) - outflow(n - 1) + outflow(n)
+        assert size(balance) < 1e-25
+        assert outflow(n).subs(TIME, 0) == 0
+
+
+def mean_time(n: int) -> Any:
+    return sympy.integrate(TIME * outflow(n), (TIME, 0, sympy.oo))
+
+
+def peak_time(n: int) -> Any:
+    (found,) = sympy.solve(sympy.expand(outflow(n).diff(TIME) / outflow(n)), TIME)
+    return found
+
+
+def cascade(key: str) -> list[Any]:
+    """Each formula against the mean time and the peak of 2 to 4 reservoirs."""
+    expected: dict[str, Callable[[int], list[Any]]] = {
+        "nash1957_lag": lambda n: [formula(key, n=n, k=LAG) - mean_time(n)],
+        "nash_cascade_time_to_peak": lambda n: [
+            formula(key, n=n, k=LAG) - peak_time(n)
+        ],
+        "nash_cascade_time_constant": lambda n: [
+            formula(key, t_L=mean_time(n), t_m=peak_time(n)) - LAG
+        ],
+        "nash_cascade_number_of_reservoirs": lambda n: [
+            formula(key, t_L=mean_time(n), k=LAG) - n
+        ],
+    }
+    return [residual for n in (2, 3, 4) for residual in expected[key](n)]
+
+
+def muskingum() -> list[Any]:
+    """S_2 - S_1 = dt (mean inflow - mean outflow), the means being those of the ends."""
+    k, x, dt, i_1, i_2, o_1 = s("K X dt I_1 I_2 O_1")
+    o_2 = formula("muskingum_routing_step")
+    gained = k * (x * i_2 + (1 - x) * o_2) - k * (x * i_1 + (1 - x) * o_1)
+    return [gained - dt * (i_1 + i_2) / 2 + dt * (o_1 + o_2) / 2]
+
+
+def retention_basin() -> tuple[Any, Any, Any, Any]:
+    """The water held after a rain of duration T, in m3; T, b and the T of most water."""
+    q, c, area, a, t, x = s("Q_f C_a A a T x")
+    b = x / 2  # between 0 and 1
+    rain = a * t ** (1 - b)  # mm, over hectares: 10 m3 each
+    held = 10 * c * area * rain - 0.06 * q * t  # L/s over minutes
+    longest = formula("astee2017_critical_duration", b=b)
+    return held, t, b, longest
+
+
+def critical_duration() -> list[Any]:
+    held, t, _, longest = retention_basin()
+    return [held.diff(t).subs(t, longest)]
+
+
+def storage_volume() -> list[Any]:
+    held, t, b, longest = retention_basin()
+    found = formula("astee2017_storage_volume", b=b, T_m=longest)
+    return [found - held.subs(t, longest)]
+
+
+def infiltrated(key: str) -> list[Any]:
+    """The depth, whose rate is the capacity of the same model."""
+    depth, t = formula(f"{key}_cumulative_infiltration"), s("t")
+    return [
+        depth.diff(t) - formula(f"{key}_infiltration_capacity"),
+        depth.subs(t, 0),
+    ]
+
+
+def green_ampt_depth(key: str, start: Any) -> list[Any]:
+    """The same, where the depth F is given by an equation E(F, t) = 0."""
+    left, right = CATALOG.formulations[key].equation_members
+    depth, t, equation = s("F"), s("t"), left - right
+    rate = -equation.diff(t) / equation.diff(depth)
+    return [
+        rate - formula("green_ampt_infiltration_capacity"),
+        equation.subs({t: 0, depth: start}),
+    ]
+
+
+def ponding_time() -> list[Any]:
+    """F = w t, up to the depth F_p."""
+    t, w = s("t w")
+    depth = w * t
+    return [depth.diff(t) - w, depth.subs(t, formula("time_to_ponding")) - s("F_p")]
+
+
+def wetted(depth: Any) -> Any:
+    """The flux from the surface, at a zero head, to the front at F/dtheta."""
+    z, front = s("z"), depth / s("dtheta")
+    head = -(front + s("h_f")) * z / front
+    return -s("K_s") * head.diff(z)
+
+
+def soil_flux() -> list[Any]:
+    """The head is -psi(theta) - z, z downward, for a power law of the suction."""
+    z, k, a, b, rho = s("z K a b rho_w")
+    theta, x = a + z**2, s("x")
+    suction = x**-b
+    values = {"D": -k * suction.diff(x).subs(x, theta), "dtheta_dz": theta.diff(z)}
+    head = -suction.subs(x, theta) - z
+    found = formula("ecmwf_cy50r1_soil_water_flux", **values)
+    return [found + rho * k * head.diff(z)]
+
+
+def clapp_diffusivity() -> list[Any]:
+    """K(theta) times the slope of the head, minus the suction."""
+    suction = formula("clapp_hornberger1978_suction")
+    conductivity = formula("clapp_hornberger1978_conductivity")
+    found = formula("clapp_hornberger1978_diffusivity")
+    return [found + conductivity * suction.diff(s("theta"))]
+
+
+def largest_infiltration() -> list[Any]:
+    """The flux of the soil, its gradient a difference, saturated diffusivity."""
+    dry, wet, z = s("theta_1 theta_s z_1")
+    flux = formula(
+        "ecmwf_cy50r1_soil_water_flux",
+        K=s("K_s"),
+        D=formula("clapp_hornberger1978_diffusivity", theta=wet),
+        dtheta_dz=(dry - wet) / (z / 2),
+    )
+    return [formula("ecmwf_cy50r1_maximum_infiltration") - flux]
+
+
+def darcy_discharge() -> list[Any]:
+    x, slope, k, area = s("x i K A")
+    head = s("h_0") - slope * x
+    return [formula("darcy1856_groundwater_discharge") + area * k * head.diff(x)]
+
+
+def unconfined_well() -> list[Any]:
+    """Q through every cylinder 2 pi r h, from h_1 at r_1 to h_2 at r_2."""
+    k = formula("thiem1906_unconfined_hydraulic_conductivity")
+    r, r_1, r_2, h_1, h_2, q = s("r r_1 r_2 h_1 h_2 Q")
+    squared = h_1**2 + q / (sympy.pi * k) * sympy.log(r / r_1)
+    head = sympy.sqrt(squared)
+    return [
+        2 * sympy.pi * r * head * k * head.diff(r) - q,
+        squared.subs(r, r_2) - h_2**2,
+    ]
+
+
+def corrected_drawdown() -> list[Any]:
+    """The same K 2 pi r times b ds_c/dr, and times (b - s) ds/dr."""
+    r, b = s("r b")
+    drawdown = s("a") * sympy.log(s("r_0") / r)
+    corrected = formula("jacob1963_corrected_drawdown", s=drawdown)
+    return [
+        b * corrected.diff(r) - (b - drawdown) * drawdown.diff(r),
+        corrected.subs(r, s("r_0")),
+    ]
+
+
+def confined_well() -> list[Any]:
+    """Steady, from s_1 at r_1 to s_2 at r_2, Q through every cylinder."""
+    r, r_1, r_2, s_1, s_2, q = s("r r_1 r_2 s_1 s_2 Q")
+    head = -s_1 + (s_1 - s_2) * sympy.log(r / r_1) / sympy.log(r_2 / r_1)
+    t = formula("thiem1906_confined_transmissivity")
+    return [
+        head.diff(r) / r + head.diff(r, 2),
+        2 * sympy.pi * r * t * head.diff(r) - q,
+        head.subs(r, r_2) + s_2,
+    ]
+
+
+# --- Conduction of heat ---------------------------------------------------
+
+
+def conducted(k: Any, start: Any, end: Any, thickness: Any) -> Any:
+    """The flux through a layer whose temperature goes from start to end."""
+    x = s("x")
+    return -k * (start + (end - start) * x / thickness).diff(x)
+
+
+def growing_ice(key: str, seconds: Any, above: Any) -> list[Any]:
+    """rho L dh = q dt, with theta the sum of the degrees times the days.
+
+    The flux is that through the ice, and through what is above it: the drop
+    of temperature in the ice is the share of its own resistance.
+    """
+    h, theta, k = formula(key), s("theta"), s("k_i")
+    share = h / k / (h / k + above)
+    flux = conducted(k, share, 0, h)  # for a degree in all
+    return [
+        s("rho_i") * s("L_f") * h.diff(theta) - seconds * flux,
+        h.subs(theta, 0),
+    ]
+
+
+def insulance() -> list[Any]:
+    """The whole drop of temperature over the flux."""
+    drop, k, h, air = s("a k_s h_s h_a")
+    flux = conducted(k, drop, 0, h)
+    return [formula("insulance_of_snow_and_air") - (drop + flux / air) / flux]
+
+
+def skin() -> list[Any]:
+    surface = formula("sea_surface_skin_temperature")
+    return [conducted(s("k_w"), s("T_sub"), surface, s("delta")) - s("Q_c")]
+
+
+# --- Adiabatic changes and stability --------------------------------------
+
+
+def potential(key: str, gas: Any, heat: Any) -> list[Any]:
+    """Along a constant theta(T, p): c_p dT/dp = R T/p, and T = theta at p_0."""
+    theta, t, p = formula(key), s("T"), s("p")
+    slope = -theta.diff(p) / theta.diff(t)
+    return [heat * slope - gas * t / p, theta.subs(p, s("p_0")) - t]
+
+
+def condensation_pressure() -> list[Any]:
+    p, t = formula("ecmwf_ifs_lcl_pressure"), s("T_LCL")
+    return [
+        s("c_pd") / p.diff(t) - s("R_d") * t / p,
+        p.subs(t, s("theta")) - s("p_0"),
+    ]
+
+
+def temperature_back() -> list[Any]:
+    t, p = formula("metpy171_temperature_from_potential_temperature"), s("p")
+    return [t.diff(p) - s("kappa") * t / p, t.subs(p, s("p_0")) - s("theta")]
+
+
+def dry_gradient(sign: int, key: str) -> list[Any]:
+    """dT/dz = dT/dp dp/dz, with dp/dz = -g/alpha."""
+    alpha, g, c = s("alpha g c_pd")
+    return [sign * formula(key) - alpha / c * (-g / alpha)]
+
+
+def adiabat(gas: Any, heat: Any) -> Any:
+    """T(p) of an ideal gas at constant entropy."""
+    return s("T_0") * (s("p") / s("p_0")) ** (gas / heat)
+
+
+def test_the_adiabat_of_these_tests_solves_the_equation() -> None:
+    p, gas, heat = s("p R c_p")
+    t = adiabat(gas, heat)
+    assert size(heat * t.diff(p) - gas * t / p) < 1e-25
+
+
+def speed_of_sound() -> list[Any]:
+    """a^2 = dp/drho along the adiabat."""
+    p, gas, kappa = s("p R kappa")
+    t = adiabat(gas, kappa * gas / (kappa - 1))  # c_p / (c_p - R) = kappa
+    density = p / (gas * t)
+    return [formula("iso2533_speed_of_sound", T=t) ** 2 - 1 / density.diff(p)]
+
+
+def stability() -> tuple[Any, Any, Any]:
+    """A hydrostatic column of dry air: T(z), dT/dz and N^2 by the equation."""
+    z, t_0, a, g, gas, c = s("z T_0 a g_n R_d c_pd")
+    t = t_0 + a * z
+    p = s("p_0") * (t / t_0) ** (-g / (gas * a))
+    rho = p / (gas * t)
+    assert size(p.diff(z) + rho * g) < 1e-25
+    sound = c / (c - gas) * gas * t
+    return t, a, -g / rho * (rho.diff(z) - p.diff(z) / sound)
+
+
+def brunt_vaisala(key: str) -> list[Any]:
+    t, a, squared = stability()
+    if key == "ecmwf_ifs_square_of_brunt_vaisala_frequency":
+        return [formula(key, T=t, dTdz=a) - squared]
+    if key == "ecmwf_ifs_square_of_brunt_vaisala_frequency_lapse_rate":
+        return [formula(key, T=t, Gamma=-a) - squared]
+    # The lapse rate for which N^2 is N_0^2.
+    critical = formula(key, T=t, N_0__2=squared)
+    return [critical + a]
+
+
+# --- Rays of sound --------------------------------------------------------
+
+
+def bend(angle: Any, c: Any, z: Any) -> Any:
+    """What is left of the equation along a ray of sound going down.
+
+    With h = -z, phi = -angle and n = 1/c; along the ray, dphi = -ds/r and
+    dh = sin(phi) ds, so that dphi/dh = cot(phi) (dn/dh)/n.
+    """
+    index = 1 / c
+    return angle.diff(z) - sympy.cot(-angle) * -index.diff(z) / index
+
+
+def snell() -> list[Any]:
+    """Any profile of speed: here, of the second degree."""
+    z, c_1, theta_1 = s("z c_1 theta_1")
+    speed = c_1 + s("a") * z / 10 + z**2 / 20
+    theta = formula("snell_sound_ray_angle", c_2=speed)
+    return [bend(theta, speed, z), theta.subs(z, 0) - theta_1]
+
+
+def ray_distance() -> list[Any]:
+    """The angles of this formula are from the vertical."""
+    z, c_1, x = s("z c_1 x")
+    gradient, start = -s("a") / 10, x / 2  # of cosine and sine positive
+    speed = c_1 + gradient * z
+    along = formula("sound_ray_distance_in_layer", c_2=speed, g=gradient, theta_1=start)
+    angle = sympy.acos(speed / c_1 * sympy.sin(start))
+    return [
+        bend(angle, speed, z),
+        along.diff(z) - sympy.cot(angle),
+        sympy.expand(along.subs(z, 0)),
+        angle.subs(z, 0) - (sympy.pi / 2 - start),
+    ]
+
+
+def ray_radius() -> list[Any]:
+    """1/r where the ray starts, then the same all along it, by Snell."""
+    z, c_0, g, theta_0 = s("z c_0 g theta_0")
+    speed = c_0 + g * z
+    cosine = speed / c_0 * sympy.cos(theta_0)
+    index = 1 / speed
+    curvature = -cosine / index * -index.diff(z)
+    return [1 / formula("sound_ray_radius_of_curvature") - curvature]
+
+
+# --- Currents -------------------------------------------------------------
+
+
+def surface_current(key: str, slope: str, left: int) -> list[Any]:
+    """p = rho g (zeta - z), zeta rising along the axis.
+
+    The velocity at the left of the axis is v for x eastward; for y
+    northward, it is that to the west, -u.
+    """
+    x, z, rho, g, f = s("x z rho g f")
+    p = s("p_a") + rho * g * (s(slope) * x - z)
+    return [p.diff(x) - rho * f * left * formula(key)]
+
+
+def relative_velocity() -> list[Any]:
+    """dp/dx at a height is rho dPhi/dx on the surface of constant pressure."""
+    x, length, a, b, f = s("x L dPhi_A dPhi_B f")
+    rise, rho = s("m"), s("rho")
+    # From the one to the other, not evenly; the lower surface is level.
+    phi = a + (b - a) * x / length + rise * x * (length - x)
+    z, p_0, g = s("z p_0 g")
+    p = p_0 + rho * (phi - g * z)
+    assert size(p.subs(z, phi / g) - p_0) < 1e-25
+    velocity = p.diff(x) / (rho * f)
+    mean = sympy.integrate(sympy.expand(velocity), (x, 0, length)) / length
+    return [formula("stewart2008_relative_geostrophic_velocity") - mean]
+
+
+def thermal_wind(key: str, names: str, left: int) -> list[Any]:
+    """The velocity of a hydrostatic sea, differentiated along the vertical.
+
+    On the surface of constant pressure P, at the height Z(x, P), the density
+    is linear in x; 1/rho = -g dZ/dP, and rho f v = dp/dx = rho g dZ/dx.
+    """
+    x, pressure, g, f = s("x P g f")
+    low, high, width = s(names)
+    density = (low + (high - low) * x / width) * (1 + pressure / 10)
+    # Z = -int dP / (rho g), from a level surface at P = 0.
+    along = sympy.log(1 + pressure / 10) * 10 / (low + (high - low) * x / width)
+    height = -along / g
+    assert size(density * g * height.diff(pressure) + 1) < 1e-25
+    velocity = g * height.diff(x) / f
+    shear = velocity.diff(pressure) * -density * g
+    lower, upper, span = names.split()
+    values = {lower: density.subs(x, 0), upper: density.subs(x, width), span: width}
+    found = formula(key, **values, rho=density)
+    return [found.subs(x, width / 2) - left * shear.subs(x, width / 2)]
+
+
+def ekman(hemisphere: int) -> tuple[Any, Any, Any, Any, Any]:
+    """Height, the currents along the wind and to its right, f and A_z.
+
+    The formula for the current across the wind is at the right of the wind
+    in the northern hemisphere, and at its left in the southern.
+    """
+    z, size_of_f, viscosity = s("z F A_z")
+    f = hemisphere * size_of_f
+    values = {
+        "V_0": formula("stewart2008_ekman_surface_speed", f=f),
+        "D_E": formula("stewart2008_ekman_layer_depth", f=f),
+        "z": -z,  # the depth
+    }
+    along = formula("stewart2008_ekman_current_along_wind", **values)
+    across = formula("stewart2008_ekman_current_across_wind", **values)
+    return z, along, hemisphere * across, f, viscosity
+
+
+def ekman_spiral() -> list[Any]:
+    """Both equations, the stress of the wind at the surface, rest far below."""
+    found = []
+    for hemisphere in (1, -1):
+        z, v, u, f, a = ekman(hemisphere)
+        # v lies at the left of u, and -u at the left of v.
+        found += [
+            f * v + a * u.diff(z, 2),
+            -f * u + a * v.diff(z, 2),
+            s("rho") * a * v.diff(z).subs(z, 0) - s("tau"),
+            sympy.expand(u.diff(z).subs(z, 0)),
+        ]
+        for current in (u, v):
+            deep = current.subs({s("F"): 1, a: 1, s("tau"): 1, s("rho"): 1, z: -100})
+            assert abs(float(deep)) < 1e-25
+    return found
+
+
+def ekman_transport() -> list[Any]:
+    """f times the integral of u is the stress over the density."""
+    z, v, u, f, a = ekman(1)
+    total = formula("stewart2008_ekman_transport")
+    # -A_z dv/dz / f is a primitive of u, zero far below.
+    primitive = a * v.diff(z) / f
+    return [primitive.diff(z) - u, primitive.subs(z, 0) - total.subs(s("f"), f)]
+
+
 R = s("R")
 R_USSA = s("R_star") / s("M_0")
 #: By equation, then by formula, what vanishes when the formula solves it.
@@ -584,6 +1030,116 @@ CHECKS: dict[str, dict[str, Callable[[], list[Any]]]] = {
         ),
         "cristobal2018_sensor_radiance": at_sensor,
         "sekertekin2020_lst_radiative_transfer": from_sensor,
+    },
+    "water_storage_balance": {
+        "linear_reservoir_recession": lambda: decay(
+            formula("linear_reservoir_recession"), "t", 1 / s("K"), s("Q_0")
+        ),
+        "linear_reservoir_uniform_recharge": uniform_recharge,
+        "maillet_time_constant": maillet,
+        "nash1957_lag": lambda: cascade("nash1957_lag"),
+        "nash_cascade_time_to_peak": lambda: cascade("nash_cascade_time_to_peak"),
+        "nash_cascade_time_constant": lambda: cascade("nash_cascade_time_constant"),
+        "nash_cascade_number_of_reservoirs": lambda: cascade(
+            "nash_cascade_number_of_reservoirs"
+        ),
+        "muskingum_routing_step": muskingum,
+        "astee2017_critical_duration": critical_duration,
+        "astee2017_storage_volume": storage_volume,
+    },
+    "infiltration": {
+        "horton_cumulative_infiltration": lambda: infiltrated("horton"),
+        "philip_cumulative_infiltration": lambda: infiltrated("philip"),
+        "green_ampt_cumulative_infiltration": lambda: green_ampt_depth(
+            "green_ampt_cumulative_infiltration", 0
+        ),
+        "green_ampt_infiltration_under_ponding": lambda: green_ampt_depth(
+            "green_ampt_infiltration_under_ponding", s("F_s")
+        ),
+        "time_to_ponding": ponding_time,
+    },
+    "darcy": {
+        "green_ampt_infiltration_capacity": lambda: [
+            formula("green_ampt_infiltration_capacity") - wetted(s("F"))
+        ],
+        "green_ampt_infiltration_at_ponding": lambda: [
+            wetted(formula("green_ampt_infiltration_at_ponding")) - s("w")
+        ],
+        "ecmwf_cy50r1_soil_water_flux": soil_flux,
+        "clapp_hornberger1978_diffusivity": clapp_diffusivity,
+        "ecmwf_cy50r1_maximum_infiltration": largest_infiltration,
+        "darcy1856_groundwater_discharge": darcy_discharge,
+        "thiem1906_unconfined_hydraulic_conductivity": unconfined_well,
+        "jacob1963_corrected_drawdown": corrected_drawdown,
+    },
+    "radial_groundwater_flow": {"thiem1906_confined_transmissivity": confined_well},
+    "heat_conduction": {
+        "stefan_ice_thickness": lambda: growing_ice("stefan_ice_thickness", 1, 0),
+        "ice_thickness_under_snow": lambda: growing_ice(
+            "ice_thickness_under_snow", s("d"), s("r_sa")
+        ),
+        "insulance_of_snow_and_air": insulance,
+        "sea_surface_skin_temperature": skin,
+    },
+    "adiabatic_temperature_change": {
+        "bechtold2015_potential_temperature": lambda: potential(
+            "bechtold2015_potential_temperature", s("R_d"), s("c_pd")
+        ),
+        "metpy171_potential_temperature": lambda: potential(
+            "metpy171_potential_temperature", s("kappa"), 1
+        ),
+        "metpy171_temperature_from_potential_temperature": temperature_back,
+        "ecmwf_ifs_lcl_pressure": condensation_pressure,
+        "bechtold2015_potential_temperature_moist_air": lambda: potential(
+            "bechtold2015_potential_temperature_moist_air",
+            s("R_d") + s("r") * s("R_v"),
+            s("c_pd") + s("r") * s("c_pv"),
+        ),
+        "bechtold2015_dry_adiabatic_gradient": lambda: dry_gradient(
+            1, "bechtold2015_dry_adiabatic_gradient"
+        ),
+        "bechtold2015_dry_adiabatic_lapse_rate": lambda: dry_gradient(
+            -1, "bechtold2015_dry_adiabatic_lapse_rate"
+        ),
+        "iso2533_speed_of_sound": speed_of_sound,
+    },
+    "buoyancy_frequency": {
+        "ecmwf_ifs_square_of_brunt_vaisala_frequency": lambda: brunt_vaisala(
+            "ecmwf_ifs_square_of_brunt_vaisala_frequency"
+        ),
+        "ecmwf_ifs_square_of_brunt_vaisala_frequency_lapse_rate": lambda: brunt_vaisala(
+            "ecmwf_ifs_square_of_brunt_vaisala_frequency_lapse_rate"
+        ),
+        "ecmwf_ifs_tropopause_critical_lapse_rate": lambda: brunt_vaisala(
+            "ecmwf_ifs_tropopause_critical_lapse_rate"
+        ),
+    },
+    "ray_curvature": {
+        "snell_sound_ray_angle": snell,
+        "sound_ray_distance_in_layer": ray_distance,
+        "sound_ray_radius_of_curvature": ray_radius,
+    },
+    "geostrophic_balance": {
+        "stewart2008_surface_geostrophic_northward_current": lambda: surface_current(
+            "stewart2008_surface_geostrophic_northward_current", "s_x", 1
+        ),
+        "stewart2008_surface_geostrophic_eastward_current": lambda: surface_current(
+            "stewart2008_surface_geostrophic_eastward_current", "s_y", -1
+        ),
+        "stewart2008_relative_geostrophic_velocity": relative_velocity,
+        "teos10_thermal_wind_northward": lambda: thermal_wind(
+            "teos10_thermal_wind_northward", "rho_w rho_e dx", 1
+        ),
+        "teos10_thermal_wind_eastward": lambda: thermal_wind(
+            "teos10_thermal_wind_eastward", "rho_s rho_n dy", -1
+        ),
+    },
+    "ekman_balance": {
+        "stewart2008_ekman_surface_speed": ekman_spiral,
+        "stewart2008_ekman_layer_depth": ekman_spiral,
+        "stewart2008_ekman_current_along_wind": ekman_spiral,
+        "stewart2008_ekman_current_across_wind": ekman_spiral,
+        "stewart2008_ekman_transport": ekman_transport,
     },
 }
 
@@ -792,6 +1348,244 @@ def test_depth_integrates_the_density_of_the_standard_ocean() -> None:
     assert found == pytest.approx(exact, abs=0.2)
 
 
+def test_rounded_peak_of_the_triangle() -> None:
+    """Against the triangle of the same volume, whose fall lasts 1.67 rises."""
+    peak = value(
+        "nrcs2007_triangular_peak_discharge",
+        "m^3/s",
+        A=Q_(1.0, "km^2"),
+        Q=Q_(1.0, "mm"),
+        T_p=Q_(1.0, "hour"),
+    )
+    volume = peak * 3600 * (1 + 1.67) / 2
+    assert volume / 1000 - 1 == pytest.approx(1.25e-3, rel=0.01)
+
+
+def test_the_means_of_a_routing_step() -> None:
+    """Against the reach fed by an inflow linear in time, solved exactly."""
+    t, x, k = s("t"), sympy.Rational(1, 5), sympy.Integer(2)
+    inflow = 1 + 3 * t
+    exact = inflow - 3 * k + 6 * k * sympy.exp(-t / (k * (1 - x)))
+    balance = k * (x * inflow + (1 - x) * exact).diff(t) - inflow + exact
+    assert size(balance) < 1e-25
+    start = exact.subs(t, 0)
+    step = {"K": k, "X": x, "dt": t, "I_1": 1, "I_2": inflow, "O_1": start}
+    assert order(formula("muskingum_routing_step", **step), exact, t) == 3
+
+
+@pytest.mark.parametrize(("wetness", "excess"), [(0.95, 0.228), (0.8, 0.995)])
+def test_largest_infiltration_against_the_steady_flow(
+    wetness: float, excess: float
+) -> None:
+    """With the conductivity and the diffusivity of every depth (a loam)."""
+    values = {"b": 5.39, "K_s": 7e-6, "h_s": 0.478, "theta_s": 0.451}
+    theta, depth = s("theta"), 0.035
+    dry = wetness * values["theta_s"]
+    diffusivity = formula("clapp_hornberger1978_diffusivity", **values)
+    conductivity = formula(
+        "clapp_hornberger1978_conductivity",
+        **{name: values[name] for name in ("b", "K_s", "theta_s")},
+    )
+    d = sympy.lambdify(theta, diffusivity, "math")
+    k = sympy.lambdify(theta, conductivity, "math")
+
+    def reached(flux: float) -> float:
+        """q = K - D dtheta/dz: the depth where theta is that of the soil."""
+        nodes = np.linspace(dry, values["theta_s"], 2001)
+        return float(np.trapezoid([d(x) / (flux - k(x)) for x in nodes], nodes))
+
+    low, high = 1.0001 * values["K_s"], 1e-2
+    for _ in range(80):
+        middle = math.sqrt(low * high)
+        low, high = (middle, high) if reached(middle) > depth else (low, middle)
+    found = formula(
+        "ecmwf_cy50r1_maximum_infiltration",
+        **values,
+        rho_w=1,
+        theta_1=dry,
+        z_1=2 * depth,
+    )
+    assert float(found) / low - 1 == pytest.approx(excess, rel=0.01)
+
+
+def drawdown(key: str, u: float) -> float:
+    """s, for Q = 4 pi T and a distance and a time that give u."""
+    return value(
+        key,
+        "m",
+        Q=Q_(4 * math.pi * 0.01, "m^3/s"),
+        T=Q_(0.01, "m^2/s"),
+        S=Q_(1e-4, ""),
+        r=Q_(20.0, "m"),
+        t=Q_(20.0**2 * 1e-4 / (4 * 0.01 * u), "s"),
+    )
+
+
+def test_drawdown_around_a_well() -> None:
+    """The exponential integral solves the equation; the formulas are near it."""
+    r, t, storage, transmissivity, q = s("r t S T Q")
+    u = r**2 * storage / (4 * transmissivity * t)
+    exact = q / (4 * sympy.pi * transmissivity) * sympy.expint(1, u)
+    head = -exact
+    left = head.diff(r) / r + head.diff(r, 2)
+    assert size(left - storage / transmissivity * head.diff(t)) < 1e-20
+    # The discharge through a cylinder tends to Q near the well.
+    through = 2 * sympy.pi * r * transmissivity * head.diff(r)
+    assert size(through - q * sympy.exp(-u)) < 1e-20
+    for x in np.geomspace(1e-8, 5.0, 60).tolist():
+        well = float(mpmath.e1(x))
+        kumbhakar = value("kumbhakar2024_well_function", "", u=Q_(x, ""))
+        assert kumbhakar == pytest.approx(well, rel=5.5e-4)
+        assert drawdown("theis1935_drawdown", x) == pytest.approx(well, rel=5.5e-4)
+    for x, error in ((1e-4, -1.16e-5), (0.01, -2.47e-3), (0.1, -0.0535)):
+        found = drawdown("cooper_jacob1946_drawdown", x)
+        assert found / float(mpmath.e1(x)) - 1 == pytest.approx(error, rel=0.03)
+
+
+def test_linear_exponent_of_the_moist_potential_temperature() -> None:
+    """Against the mixture of two gases, from 1000 to 500 hPa."""
+    for ratio, error in ((0.0, -2.2e-4), (20.0, -4.5e-4)):
+        state = {"T": Q_(280.0, "K"), "p": Q_(500.0, "hPa"), "r": Q_(ratio, "g/kg")}
+        exact = value("bechtold2015_potential_temperature_moist_air", "K", **state)
+        found = value("bolton1980_potential_temperature_moist_air", "K", **state)
+        assert found / exact - 1 == pytest.approx(error, rel=0.02)
+
+
+def test_differences_between_two_parcels_of_sea_water() -> None:
+    """N^2 = g^2 drho/dsigma dsigma/dp, for a density of p and of sigma."""
+    p, sigma, dp = s("p sigma x")
+    # Each parcel keeps its sigma, which depends on the depth alone.
+    density = (1 + p / 10) * (1 + sigma / 20)
+    here, g = sympy.Rational(3, 2), sympy.Integer(2)
+    kept = sympy.exp(-p)
+    # The equation, with dz = -dp/(rho g) and 1/c^2 = drho/dp at constant sigma.
+    column = density.subs(sigma, kept)
+    sound = density.diff(p).subs(sigma, kept)
+    squared = -g / column * (column.diff(p) - sound) * -column * g
+    expected = g**2 * density.diff(sigma).subs(sigma, kept) * kept.diff(p)
+    assert size(squared - expected) < 1e-25
+
+    def brought(pressure: Any) -> Any:
+        return density.subs({p: here, sigma: kept.subs(p, pressure)})
+
+    found = formula(
+        "teos10_square_of_buoyancy_frequency",
+        g=g,
+        rho_l=brought(here + dp / 2),
+        rho_u=brought(here - dp / 2),
+        dP=dp,
+    )
+    # Differences at the middle: an error in dP^2; dP, for the value at 0.
+    exact = squared.subs(p, here)
+    assert order(sympy.expand(found * dp), exact * dp, dp) == 3
+
+
+def test_parabolas_for_the_arcs_of_sound_rays() -> None:
+    """On a circle of radius R, horizontal at its top: R (1 - cos), R sin."""
+    angle, radius = 0.1, 80000.0
+    height, along = radius * (1 - math.cos(angle)), radius * math.sin(angle)
+    metres = {"H": Q_(height, "m"), "R": Q_(-radius, "m")}
+    limiting = value("sound_duct_limiting_ray_angle", "rad", d_s=Q_(0, "m"), **metres)
+    assert limiting / angle - 1 == pytest.approx(-(angle**2) / 24, rel=0.01)
+    skip = value("surface_duct_skip_distance", "m", **metres)
+    assert skip / (2 * along) - 1 == pytest.approx(angle**2 / 8, rel=0.01)
+    grazing = Q_(1500.0, "m/s")
+    bottom = value(
+        "colossus1985_bottom_skip_distance",
+        "m",
+        D=Q_(height, "m"),
+        c_m=grazing,
+        g=Q_(-1500.0 / radius, "1/s"),
+    )
+    assert bottom == pytest.approx(skip, rel=1e-12)
+    # Two arcs each way, of different radii, of the same angle at the elbow.
+    below = 3 * radius
+    zone = value(
+        "coppens1979_convergence_zone_range",
+        "m",
+        Z=Q_((radius + below) * (1 - math.cos(angle)), "m"),
+        c_0=grazing,
+        c_e=grazing * math.cos(angle),
+    )
+    exact = 2 * (radius + below) * math.sin(angle)
+    rounded = 2.8 / (2 * math.sqrt(2))
+    assert zone / exact / rounded - 1 == pytest.approx(angle**2 / 8, rel=0.01)
+    # The radius is that of the equation: 1/R = g/c where the ray is horizontal.
+    horizontal = formula("sound_ray_radius_of_curvature", theta_0=0)
+    assert horizontal == -s("c_0") / s("g")
+
+
+#: The radius of the Earth of ITU-R P.453 and P.834, in m.
+EARTH = 6.37e6
+
+
+@pytest.mark.parametrize("gradient", [-300.0, -157.0, -40.0, 0.0, 80.0])
+def test_modified_refractivity_and_the_curvature_of_a_ray(gradient: float) -> None:
+    """1/a - 1/r along a horizontal ray, per million and per km."""
+
+    def modified(height: float) -> float:
+        refractivity = Q_(320.0 + gradient * height, "ppm")
+        key = "itu_r_p453_modified_refractivity"
+        return value(key, "ppm", N=refractivity, h=Q_(height, "km"))
+
+    index = 1 + 320e-6
+    curvature = -1 / index * gradient * 1e-9  # the equation, per m, phi = 0
+    exact = (1 / EARTH - curvature) * 1e9
+    assert modified(1.0) - modified(0.0) == pytest.approx(exact, abs=0.15)
+
+
+@pytest.mark.parametrize("length", [-20.0, 200.0])
+def test_duct_height_where_the_ray_follows_the_earth(length: float) -> None:
+    """The gradient of the index there, put into the equation."""
+    scales = {"q_s": Q_(-0.15, "g/kg"), "T_s": Q_(-0.1, "K"), "L": Q_(length, "m")}
+    for key, phi, turbulent in (
+        ("fairall1978_evaporation_duct_height", "fairall1978", 1.35 * 0.35),
+        ("frederickson1994_evaporation_duct_height", "frederickson1994", 0.4),
+    ):
+        height = value(key, "m", **scales)
+        kind = "heat" if phi == "fairall1978" else "scalar"
+        zeta = Q_(height / length, "")
+        slope = value(f"{phi}_gradient_function_{kind}", "", zeta=zeta)
+        # dN/dz of the surface layer, and that of a hydrostatic air.
+        gradient = (7.2 * -0.15 - 1.3 * -0.1) * slope / (turbulent * height) - 0.032
+        radius = 1 / (-gradient * 1e-6)
+        assert radius == pytest.approx(EARTH, rel=1e-3), key
+
+
+def test_the_radar_beam_over_an_earth_of_four_thirds() -> None:
+    """The ray of the equation over a round Earth, followed step by step."""
+    earth, start, slant = 6374.0, 0.03, 200.0
+    for elevation, height_error, ground_error in ((0.5, 3e-4, 0.02), (3.0, 1e-3, 0.06)):
+        angle = math.radians(elevation)
+        state, steps = np.array([start, 0.0, angle]), 2000
+
+        def change(at: Any, earth: float = earth) -> Any:
+            """Height, angle at the centre of the Earth, angle of the ray."""
+            turn = math.cos(at[2]) / (earth + at[0])
+            curvature = math.cos(at[2]) / (4 * earth)
+            return np.array([math.sin(at[2]), turn, turn - curvature])
+
+        ds = slant / steps
+        for _ in range(steps):
+            state = state + ds * change(state + ds / 2 * change(state))
+        height = value(
+            "rinehart2010_radar_beam_height",
+            "km",
+            r=Q_(slant, "km"),
+            phi=Q_(angle, "rad"),
+            H_0=Q_(start, "km"),
+        )
+        ground = value(
+            "gao2005_radar_ground_distance",
+            "km",
+            r=Q_(slant, "km"),
+            theta=Q_(angle, "rad"),
+            a_e=Q_(4 / 3 * earth, "km"),
+        )
+        assert height == pytest.approx(float(state[0]), abs=height_error)
+        assert ground == pytest.approx(float(earth * state[1]), abs=ground_error)
+
+
 def test_every_link_of_the_catalog_is_checked() -> None:
     numerical = {
         "hydrostatic": {
@@ -807,7 +1601,26 @@ def test_every_link_of_the_catalog_is_checked() -> None:
             "wmo_sea_level_pressure",
             "wmo_sea_level_pressure_log10",
             "unesco1983_depth_from_pressure",
-        }
+        },
+        "water_storage_balance": {"nrcs2007_triangular_peak_discharge"},
+        "radial_groundwater_flow": {
+            "theis1935_drawdown",
+            "kumbhakar2024_well_function",
+            "cooper_jacob1946_drawdown",
+        },
+        "adiabatic_temperature_change": {"bolton1980_potential_temperature_moist_air"},
+        "buoyancy_frequency": {"teos10_square_of_buoyancy_frequency"},
+        "ray_curvature": {
+            "sound_duct_limiting_ray_angle",
+            "surface_duct_skip_distance",
+            "colossus1985_bottom_skip_distance",
+            "coppens1979_convergence_zone_range",
+            "itu_r_p453_modified_refractivity",
+            "fairall1978_evaporation_duct_height",
+            "frederickson1994_evaporation_duct_height",
+            "rinehart2010_radar_beam_height",
+            "gao2005_radar_ground_distance",
+        },
     }
     linked: dict[str, set[str]] = {key: set() for key in EQUATIONS}
     for f in CATALOG.formulations.values():

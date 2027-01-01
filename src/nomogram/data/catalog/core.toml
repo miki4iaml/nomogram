@@ -41,7 +41,7 @@ title = "The international thermodynamic equation of seawater - 2010: Calculatio
 container = "Intergovernmental Oceanographic Commission, Manuals and Guides No. 56, UNESCO"
 url = "https://www.teos-10.org/pubs/TEOS-10_Manual.pdf"
 status = "verified"
-note = "Read: eq. 3.12.3, p. 34 (thermal wind), 2.1.1 and A.1.2 (Saunders conversion, -2 to 40 degC), 2.4.1 and A.3.3 (Reference Salinity, 2 < S_P < 42), A.3.4 (Knudsen), A.4 (historical data)."
+note = "Read: eq. 3.12.3, p. 34 (thermal wind), 3.10.1 and 3.10.2, p. 32 (buoyancy frequency), 2.1.1 and A.1.2 (Saunders conversion, -2 to 40 degC), 2.4.1 and A.3.3 (Reference Salinity, 2 < S_P < 42), A.3.4 (Knudsen), A.4 (historical data)."
 
 [references.fofonoff_bryden1975]
 authors = "Fofonoff, N. P.; Bryden, H."

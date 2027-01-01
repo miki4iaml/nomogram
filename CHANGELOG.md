@@ -427,9 +427,12 @@ and this project adheres to
 - General equations ([the guide](docs/catalog.md#general-equations)): the
   relations written with derivatives that formulas come from, in a section
   of their own (`general_equations`, `nomogram.general`), displayed and
-  searched, never evaluated. Six to begin with: hydrostatic,
+  searched, never evaluated. Sixteen to begin with: hydrostatic,
   Clausius-Clapeyron, the gradients of wind and of potential temperature in
-  the surface layer, radiative transfer, attenuation of a beam. Seventy-three
+  the surface layer, radiative transfer, attenuation of a beam, conduction
+  of heat (Fourier), law of Darcy, radial flow to a well, infiltration,
+  balance of the water stored, adiabatic change of temperature, buoyancy
+  frequency, curvature of rays, geostrophic balance, Ekman balance. 140
   formulations say which one they come from, under which conditions and
   whether exactly (`special_case_of`), each link checked by a computation.
   `Catalog.special_cases_of` and `Catalog.formulations_supposing` tell the

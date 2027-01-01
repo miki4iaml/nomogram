@@ -14,6 +14,35 @@ format = 2
 requires = ["radiation", "sun-moon-geometry"]
 keywords = ["radiation", "surface energy balance", "solar radiation", "thermal radiation"]
 
+# --- References -------------------------------------------------------
+
+[references.zhaka2022]
+authors = "Zhaka, V.; Bridges, R.; Riska, K.; Cwirzen, A."
+year = 2022
+title = "A review of level ice and brash ice growth models"
+container = "Journal of Glaciology, 68, 685-704"
+doi = "10.1017/jog.2021.126"
+status = "verified"
+note = "CC BY 4.0. Read on the page images: p. 688, the law of Fourier, that of Stefan and the conductivity of the ice of Yen (1981), not read; p. 689, the conductivity of the snow of Yen (1981) and the growth of the ice under snow."
+
+[general_equations.heat_conduction]
+label = "Conduction of heat (Fourier)"
+equation = "q == -k * derivative(T, x)"
+variables = [
+  { identifier = "q", kind = "HeatFluxDensity", description = "Flux of heat in the direction of x" },
+  { identifier = "k", kind = "ThermalConductivity", description = "Thermal conductivity of the medium" },
+  { identifier = "T", kind = "ThermodynamicTemperature", description = "Temperature" },
+  { identifier = "x", kind = "Distance", description = "Distance" },
+]
+note = "For a medium that conducts the heat alike in every direction, at rest: ice, snow, the skin of the sea. In a steady state the flux is the same through every layer, whose resistances, thickness over conductivity, add up."
+keywords = ["Fourier's law", "heat flux", "thermal resistance", "flux-gradient"]
+
+[[general_equations.heat_conduction.citations]]
+reference = "zhaka2022"
+equation = "1"
+note = "p. 688, for the ice."
+notation = { q = '\phi_\mathrm{I}', k = 'k_\mathrm{i}', x = 'H' }
+
 # --- Quantity kinds: shortwave ----------------------------------------
 # An irradiance is received, a radiosity leaves (emitted and reflected);
 # a net flux is their difference, signed.

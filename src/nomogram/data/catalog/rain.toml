@@ -1416,6 +1416,7 @@ assumptions = [
   { text = "The vertical gradient of the refractive index is constant, that of a normal atmosphere: the beam is straight over an Earth of 4/3 of its radius (p. 3-17).", status = "stated-by-other", reference = "fmh11_part_b" },
   { text = "The Earth is a sphere.", names = ["spherical_earth"], status = "deduced" },
 ]
+special_case_of = [{ equation = "ray_curvature", exact = false, conditions = "an index near 1 whose gradient is constant, minus a quarter of the curvature of the Earth, a ray at a low angle and heights small beside the radius of the Earth", reference = "itu_r_p834_9" }]
 
 [[formulations.rinehart2010_radar_beam_height.citations]]
 reference = "muller_doppler_formulas"
@@ -1440,6 +1441,7 @@ keywords = ["ground range", "surface range", "4/3 Earth radius", "refraction"]
 assumptions = [
   { text = "The Earth is a sphere.", names = ["spherical_earth"], status = "deduced" },
 ]
+special_case_of = [{ equation = "ray_curvature", exact = false, conditions = "an index near 1 whose gradient is constant, minus a quarter of the curvature of the Earth, a ray at a low angle and heights small beside the radius of the Earth, for an effective radius of 4/3 that of the Earth", reference = "itu_r_p834_9" }]
 
 [[formulations.gao2005_radar_ground_distance.citations]]
 reference = "gao2005"

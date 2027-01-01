@@ -295,6 +295,7 @@ inputs = [
   { identifier = "dP", kind = "SeaPressureDifference", unit = "PA", description = "Pressure at the lower level less that at the upper one" },
 ]
 keywords = ["Brunt-Vaisala frequency", "stratification", "N2", "potential density"]
+special_case_of = [{ equation = "buoyancy_frequency", exact = false, conditions = "a hydrostatic sea, the gradients being differences between two parcels brought without exchange of heat to the mean of their pressures", reference = "teos10_manual" }]
 
 [[formulations.teos10_square_of_buoyancy_frequency.citations]]
 reference = "teos10_manual"

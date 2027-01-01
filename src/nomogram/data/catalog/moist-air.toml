@@ -256,6 +256,24 @@ url = "https://ntrs.nasa.gov/citations/19770009539"
 status = "verified"
 note = "Read on the page images of the scanned report: tables 1 and 2 (p. 2), the adopted constants, among them R* = 8.31432 x 10^3 N m/(kmol K) and g0' = 9.80665 m2/(s2 m'); table 4 (p. 3), the seven layers H_b and L_M,b; equations 20 to 22 (p. 9), M0 = 28.9644 kg/kmol and the molecular-scale temperature T_M = T M0/M; equations 33a and 33b (p. 12), the pressure of a layer of constant gradient and of an isothermal layer. A reference model, identical to the ICAO standard atmosphere up to 32 km; dated, kept to check the formulas."
 
+[general_equations.adiabatic_temperature_change]
+label = "Adiabatic change of temperature of an ideal gas"
+equation = "c_p * derivative(T, p) == alpha"
+variables = [
+  { identifier = "c_p", kind = "SpecificHeatCapacityAtConstantPressure", description = "Specific heat of the gas at constant pressure" },
+  { identifier = "T", kind = "ThermodynamicTemperature", description = "Temperature of the parcel" },
+  { identifier = "p", kind = "Pressure", description = "Pressure" },
+  { identifier = "alpha", kind = "SpecificVolume", description = "Specific volume of the gas" },
+]
+note = "The first law of thermodynamics at constant entropy, without a change of phase. The specific volume is R T / p. In the sea, whose volume hardly depends on the temperature, the right-hand side is multiplied by the temperature and the thermal expansion."
+keywords = ["first law of thermodynamics", "isentropic", "dry adiabatic", "enthalpy", "Poisson equation", "potential temperature"]
+
+[[general_equations.adiabatic_temperature_change.citations]]
+reference = "bechtold2015"
+equation = "26"
+note = "p. 5, its first form, for dry air, written c_pd dT = alpha dp."
+notation = { c_p = 'c_{pd}', alpha = '\alpha' }
+
 [assumptions.dry_air]
 label = "Dry air"
 category = "idealization"
@@ -2091,6 +2109,7 @@ assumptions = [
   { text = "c_pd is constant over the transformation, which integrates equation 27.", names = ["constant_gas_specific_heat"], status = "deduced" },
 ]
 keywords = ["potential temperature", "adiabatic"]
+special_case_of = [{ equation = "adiabatic_temperature_change", exact = true, conditions = "dry air, an ideal gas of constant specific heat, the potential temperature being that at the pressure p_0", reference = "bechtold2015" }]
 
 [[formulations.bechtold2015_potential_temperature.citations]]
 reference = "bechtold2015"
@@ -2116,6 +2135,7 @@ assumptions = [
   { text = "The mixing ratio and the specific heats are constant over the transformation, which integrates equation 34.", names = ["constant_gas_specific_heat"], status = "deduced" },
 ]
 keywords = ["potential temperature", "adiabatic", "humidity"]
+special_case_of = [{ equation = "adiabatic_temperature_change", exact = true, conditions = "moist air whose vapour does not condense, both gases ideal, of constant specific heats, the specific volume and the specific heat being those of the mixture", reference = "bechtold2015" }]
 
 [[formulations.bechtold2015_potential_temperature_moist_air.citations]]
 reference = "bechtold2015"
@@ -2610,6 +2630,7 @@ keywords = ["lifting condensation level", "LCL", "convection", "IFS"]
 assumptions = [
   { text = "A dry adiabatic ascent of an ideal gas, without phase change, up to the condensation level, at constant potential temperature, with the gas constant and the specific heat of dry air.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat", "dry_air_specific_heat", "no_phase_change"], status = "deduced" },
 ]
+special_case_of = [{ equation = "adiabatic_temperature_change", exact = true, conditions = "an ideal gas with the specific heat and the gas constant of dry air, from the temperature theta at p_0 down to that of condensation" }]
 
 [[formulations.ecmwf_ifs_lcl_pressure.citations]]
 reference = "ecmwf_ifs_cy49r1"
@@ -2776,6 +2797,7 @@ keywords = ["potential temperature", "adiabatic", "humidity", "Bolton"]
 assumptions = [
   { text = "An adiabatic transformation of moist air, an ideal gas, without phase change, with one specific heat.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat", "no_phase_change"], status = "deduced" },
 ]
+special_case_of = [{ equation = "adiabatic_temperature_change", exact = false, conditions = "moist air whose vapour does not condense, an ideal gas, the ratio of its gas constant to its specific heat being taken as linear in the mixing ratio" }]
 
 [[formulations.bolton1980_potential_temperature_moist_air.citations]]
 reference = "bolton1980"
@@ -2984,6 +3006,7 @@ assumptions = [
   { text = "Dry air as an ideal gas whose specific heat is constant: kappa is a constant.", names = ["ideal_gas", "constant_gas_specific_heat"], status = "deduced" },
   { text = "The exponent is that of dry air: the water vapour is left out of it.", names = ["dry_air_specific_heat"], status = "deduced" },
 ]
+special_case_of = [{ equation = "adiabatic_temperature_change", exact = true, conditions = "dry air, an ideal gas of constant specific heat, the potential temperature being that at the pressure p_0" }]
 
 [[formulations.metpy171_potential_temperature.citations]]
 reference = "metpy171"
@@ -3006,6 +3029,7 @@ assumptions = [
   { text = "Dry air as an ideal gas whose specific heat is constant: kappa is a constant.", names = ["ideal_gas", "constant_gas_specific_heat"], status = "deduced" },
   { text = "The exponent is that of dry air: the water vapour is left out of it.", names = ["dry_air_specific_heat"], status = "deduced" },
 ]
+special_case_of = [{ equation = "adiabatic_temperature_change", exact = true, conditions = "dry air, an ideal gas of constant specific heat, the potential temperature being that at the pressure p_0" }]
 
 [[formulations.metpy171_temperature_from_potential_temperature.citations]]
 reference = "metpy171"
