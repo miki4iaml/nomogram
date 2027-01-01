@@ -133,3 +133,22 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## Argo float 6901032, November 2012 and January 2013
+
+`argo_6901032.csv` holds the ascending profiles of the cycles 7 (30 November
+2012, 43.38° N, 7.72° E) and 20 (22 January 2013, 42.53° N, 6.40° E) of the
+file `dac/coriolis/6901032/6901032_prof.nc` of the Argo Global Data Assembly
+Centre (<https://doi.org/10.17882/42182>), retrieved on 2027-01-01.
+
+Columns: `cycle`; the adjusted values, in delayed mode and of quality flag 1,
+of the pressure (dbar), the temperature (°C) and the Practical Salinity.
+Changes: the columns were selected, one level in four kept below 200 dbar,
+the values rounded.
+
+Licence: Creative Commons Attribution 4.0 International
+(<https://creativecommons.org/licenses/by/4.0/>). These data were collected
+and made freely available by the International Argo Program and the national
+programs that contribute to it (<https://argo.ucsd.edu>,
+<https://www.ocean-ops.org>). The Argo Program is part of the Global Ocean
+Observing System.

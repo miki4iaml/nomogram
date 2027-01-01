@@ -14,6 +14,15 @@ format = 2
 requires = ["atmosphere"]
 keywords = ["radio propagation", "refractivity", "troposphere"]
 
+[references.purves1974]
+authors = "Purves, C. G."
+year = 1974
+title = "Geophysical Aspects of Atmospheric Refraction"
+container = "Naval Research Laboratory, Washington, NRL Report 7725"
+url = "https://dtic.minsky.ai/index/AD0780433"
+status = "verified"
+note = "Approved for public release. Read on the page images: pp. 1 to 3, the wavelengths a duct traps."
+
 # --- Quantity kinds ---------------------------------------------------
 
 [kinds.RadioRefractivity]
@@ -42,6 +51,17 @@ label = "Modified Radio Refractivity"
 specialization_of = "DimensionlessRatio"
 scale_type = "interval"
 description = "M = N + h/a x 10^6, the radio refractivity corrected for the curvature of the Earth (a: its radius); ITU-R P.453 calls its unit the M-unit. Its zero depends on the origin of heights: an interval scale."
+
+[kinds.RadioDuctThickness]
+label = "Thickness of a Radio Duct"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A thickness, never negative." }
+description = "Thickness of a layer of the air, at the surface or aloft, where the modified refractivity decreases upward, which traps radio waves."
+
+[kinds.LongestTrappedRadioWavelength]
+label = "Longest Trapped Wavelength of Radio Waves"
+specialization_of = "Wavelength"
+description = "Wavelength above which a duct no longer traps radio waves. An order of magnitude: the trapping fades gradually."
 
 # --- Formulations -----------------------------------------------------
 
@@ -340,3 +360,21 @@ formulation = "itu_r_p453_vapour_pressure"
 inputs = { H = 80.0, e_s = 2.875137878622023 }
 value = 2.3001103028976186
 call = "water_vapour_pressure(-10.0, 800.0, 80.0), e_s = saturation_vapour_pressure(-10.0, 800.0)"
+
+[formulations.purves1974_longest_trapped_wavelength]
+label = "Longest wavelength a radio duct traps, from its thickness"
+expression = "a * d ** (3 / 2)"
+fixed_units = true
+note = "From the thickness alone: the gradient of the refractivity, which counts too, is not an input. Read the other way, a wavelength needs at least the thickness that gives it."
+output = { identifier = "lambda_max", kind = "LongestTrappedRadioWavelength", unit = "CentiM", description = "Longest trapped wavelength" }
+inputs = [
+  { identifier = "d", kind = "RadioDuctThickness", unit = "FT", description = "Thickness of the duct" },
+]
+coefficients = { a = 0.014 }
+keywords = ["surface duct", "elevated duct", "cutoff frequency", "trapping"]
+
+[[formulations.purves1974_longest_trapped_wavelength.citations]]
+reference = "purves1974"
+equation = "1a"
+note = "Page 2, after a textbook of 1965. The author compares it with a table of 1954 (16, 80, 400 and 2000 ft for 1, 10, 100 and 1000 cm), finds differences on the order of 20 %, and fits the table by (d/16)^1.43068."
+notation = { lambda_max = '\lambda' }

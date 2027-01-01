@@ -11,6 +11,7 @@ import warnings
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
 matplotlib = pytest.importorskip("matplotlib")
@@ -1102,3 +1103,82 @@ def test_sounding_guide_gives_the_values_it_states(
     monkeypatch.setattr(column, "compute", lambda: found)
     column.main()
     assert capsys.readouterr().out.count("\n") == len(found)
+
+
+DUCTS = ROOT / "docs" / "examples" / "sound_ducts.py"
+DUCTS_GUIDE = ROOT / "docs" / "sound-ducts.md"
+
+
+@pytest.fixture(scope="module")
+def sound_ducts() -> Any:
+    spec = importlib.util.spec_from_file_location("sound_ducts", DUCTS)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_sound_ducts_guide_shows_lines_of_its_script() -> None:
+    script = code_lines(DUCTS.read_text(encoding="utf-8"))
+    blocks = python_blocks(DUCTS_GUIDE)
+    assert len(blocks) == 2
+    for block in blocks:
+        for line in code_lines(block):
+            assert any(line in candidate for candidate in script), line
+
+
+def test_sound_ducts_guide_gives_the_values_it_states(
+    sound_ducts: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    found = sound_ducts.compute()
+    text = DUCTS_GUIDE.read_text(encoding="utf-8")
+    minima = [(round(z), f"{c:.2f}") for z, c in found["minima"]]
+    assert minima == [
+        (6, "1514.48"),
+        (84, "1507.18"),
+        (123, "1507.43"),
+        (151, "1507.73"),
+    ]
+    assert all(f"| {c} m/s |" in text for _, c in minima)
+    assert round(found["levels"]["base"], 2) == 1514.98
+    surface = found["surface"]
+    assert round(surface["thickness"]) == 36
+    assert f"| {surface['gradient']:.4f} s⁻¹ |" in text
+    assert f"| {surface['cutoff']:.0f} Hz |" in text
+    assert f"| {surface['angle']:.2f}° |" in text
+    assert f"| {surface['skip'] / 1000:.1f} km |" in text
+    assert round(surface["transition"], -1) == 750
+    assert round(found["critical"]) == 558
+    assert f"| {found['zone'] / 1000:.1f} km |" in text
+    assert f"| {found['zone by rule'] / 1000:.1f} km |" in text
+    assert round(100 * (1 - found["zone by rule"] / found["zone"])) == 14
+    losses = {f: (round(a, 2), round(loss)) for f, (a, loss) in found["losses"].items()}
+    assert losses == {1.0: (0.07, 79), 10.0: (0.99, 101)}
+    assert [round(z, 1) for z in found["winter"]] == [5.4]
+    assert [round(c, 1) for c in found["winter speeds"]] == [1504.3, 1521.3]
+    assert [round(z, 1) for z in found["warm"]] == [10.5, 83.8, 123.5, 151.1]
+    autumn = sound_ducts.read(7)
+    assert autumn[0].shape == (227,)
+    monkeypatch.setattr(sound_ducts, "compute", lambda: found)
+    sound_ducts.main()
+    assert capsys.readouterr().out.count("\n") == len(found)
+
+
+@pytest.mark.parametrize(("least", "minima"), [(0.1, 6), (0.2, 4), (0.3, 4)])
+def test_sound_ducts_guide_counts_the_minima(
+    sound_ducts: Any, least: float, minima: int
+) -> None:
+    _, c = sound_ducts.sound(*sound_ducts.read(7), 43.38)
+    assert len(sound_ducts.ducts(c, least)) == minima
+
+
+def test_a_profile_of_two_minima_has_two_ducts(sound_ducts: Any) -> None:
+    c = np.array([1510.0, 1505.0, 1508.0, 1503.0, 1507.0, 1520.0])
+    assert sound_ducts.ducts(c) == [(1, 2), (3, 5)]
+    assert sound_ducts.ducts(np.linspace(1520.0, 1500.0, 5)) == []
+    # A very thin warm layer does not hide the duct below the surface.
+    c = np.array([1500.1, 1500.0, 1505.0, 1510.0, 1490.0, 1520.0])
+    assert sound_ducts.ducts(c) == [(1, 3), (4, 5)]

@@ -548,6 +548,10 @@
       "canonical_units": "1e-3",
       "pint": "permille"
     },
+    "sea_water_ph_reported_on_total_scale": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
     "sea_water_potential_temperature": {
       "canonical_units": "K",
       "pint": "K"
@@ -1006,6 +1010,24 @@
       "organized_under": null,
       "scale_type": "ratio",
       "specialization_of": "Acceleration"
+    },
+    "Acidity": {
+      "added_units": [
+        "UNITLESS"
+      ],
+      "applicable_units": [
+        "UNITLESS"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/quantitykind/Acidity",
+      "label": "Acidity",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "interval",
+      "specialization_of": null
     },
     "Altitude": {
       "added_units": [],

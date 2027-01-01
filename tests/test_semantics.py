@@ -115,6 +115,7 @@ def test_offset_units_are_the_qudt_units_with_an_offset(name: str) -> None:
 #: than a unit: multiplicative units (``offset_units=False`` in the extraction).
 SURFACE_ZERO = frozenset(
     {
+        "Acidity",
         "Altitude",
         "CartesianCoordinates",
         "Geopotential",
