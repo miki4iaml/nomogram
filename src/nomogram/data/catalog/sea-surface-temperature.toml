@@ -31,11 +31,13 @@ note = "CC BY 4.0. Read: pp. 8554 to 8556, the errors of units in earlier equati
 label = "Sea Surface Skin Temperature"
 specialization_of = "ThermodynamicTemperature"
 description = "Temperature of the sea at its interface with the air, which sets the fluxes of heat and water vapour and the radiation the sea emits. Not the temperature below the skin, some tenths of a kelvin warmer as a rule."
+cf_standard_names = [{ name = "sea_surface_skin_temperature", relation = "close", verified = 2027-01-01 }]
 
 [kinds.SeaSurfaceSubskinTemperature]
 label = "Sea Surface Subskin Temperature"
 specialization_of = "ThermodynamicTemperature"
 description = "Temperature of the sea at the base of its cool skin, about a millimetre below the surface. On a sunny day with little wind it exceeds the temperature a few metres down, which the SST of a weather model represents."
+cf_standard_names = [{ name = "sea_surface_subskin_temperature", relation = "exact", verified = 2027-01-01 }]
 
 [kinds.FrictionVelocityInWater]
 label = "Friction Velocity in Water"

@@ -74,13 +74,17 @@ label = "Concentration of Chlorophyll in Sea Water"
 specialization_of = "MassConcentration"
 bounds = { low = 0, high = inf, unit = "MilliGM-PER-M3", criterion = "A mass per volume, never negative." }
 description = "Mass of chlorophyll a per volume of sea water, a measure of the phytoplankton."
-cf_standard_names = [{ name = "mass_concentration_of_chlorophyll_in_sea_water", relation = "broad", verified = 2027-01-01 }]
+cf_standard_names = [
+  { name = "mass_concentration_of_chlorophyll_a_in_sea_water", relation = "exact", verified = 2027-01-01 },
+  { name = "mass_concentration_of_chlorophyll_in_sea_water", relation = "broad", verified = 2027-01-01 },
+]
 
 [kinds.DiffuseAttenuationCoefficientOfSeaWater]
 label = "Diffuse Attenuation Coefficient of Sea Water"
 specialization_of = "InverseLength"
 bounds = { low = 0, high = inf, unit = "PER-M", criterion = "The water takes light away, never negative." }
 description = "Rate K_d at which the downward irradiance decreases with the depth, relative to its value: that of the light from the whole sky, which the scattering partly leaves going down. Not the attenuation coefficient of a beam, which is larger."
+cf_standard_names = [{ name = "volume_attenuation_coefficient_of_downwelling_radiative_flux_in_sea_water", relation = "exact", verified = 2027-01-01 }]
 
 [kinds.DiffuseAttenuationCoefficientAt490Nanometres]
 label = "Diffuse Attenuation Coefficient of Sea Water at 490 nm"
@@ -119,18 +123,21 @@ specialization_of = "DimensionlessRatio"
 units = ["PER-SR"]
 bounds = { low = 0, high = inf, unit = "PER-SR", criterion = "A part of the light, never negative." }
 description = "Radiance that leaves the water upward over the downward irradiance, just above the surface: the colour of the sea, without the light the surface reflects."
+cf_standard_names = [{ name = "surface_ratio_of_upwelling_radiance_emerging_from_sea_water_to_downwelling_radiative_flux_in_air", relation = "exact", verified = 2027-01-01 }]
 
 [kinds.AbsorptionCoefficientOfSeaWater]
 label = "Absorption Coefficient of Sea Water"
 specialization_of = "InverseLength"
 bounds = { low = 0, high = inf, unit = "PER-M", criterion = "The water takes light away, never negative." }
 description = "Part of the light of a beam absorbed per length of its path, by the water and by all it holds."
+cf_standard_names = [{ name = "volume_absorption_coefficient_of_radiative_flux_in_sea_water", relation = "exact", verified = 2027-01-01 }]
 
 [kinds.BackscatteringCoefficientOfSeaWater]
 label = "Backscattering Coefficient of Sea Water"
 specialization_of = "InverseLength"
 bounds = { low = 0, high = inf, unit = "PER-M", criterion = "The water takes light away, never negative." }
 description = "Part of the light of a beam scattered backward per length of its path, by the water and by the particles it holds."
+cf_standard_names = [{ name = "volume_backwards_scattering_coefficient_of_radiative_flux_in_sea_water", relation = "exact", verified = 2027-01-01 }]
 
 [kinds.BackscatteringCoefficientOfPureSeaWater]
 label = "Backscattering Coefficient of Pure Sea Water"

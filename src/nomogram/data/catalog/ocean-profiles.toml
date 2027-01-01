@@ -109,7 +109,7 @@ description = "Depth below the axis of the channel where the speed of sound is a
 
 [kinds.RadiusOfCurvatureOfSoundRay]
 label = "Radius of Curvature of a Sound Ray"
-specialization_of = "Length"
+specialization_of = "RadiusOfCurvature"
 description = "Radius of the circle that a ray of sound follows where the speed of sound varies linearly with the depth: negative for a ray that bends towards the surface, positive for one that bends towards the bottom."
 
 [kinds.SoundDuctThickness]

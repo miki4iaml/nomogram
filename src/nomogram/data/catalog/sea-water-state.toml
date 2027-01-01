@@ -62,6 +62,7 @@ cf_standard_names = [{ name = "freezing_temperature_of_sea_water", relation = "e
 label = "Sea Water Potential Temperature"
 specialization_of = "Temperature"
 description = "Temperature sea water takes when it is brought to a reference pressure without exchange of heat or salt. The reference is a sea pressure of 0 unless it is stated. Not the Conservative Temperature of TEOS-10."
+cf_standard_names = [{ name = "sea_water_potential_temperature", relation = "narrow", verified = 2027-01-01 }]
 
 # --- References -------------------------------------------------------
 

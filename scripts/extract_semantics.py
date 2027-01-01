@@ -458,6 +458,8 @@ KINDS: dict[str, KindSpec] = {
     # (catalog), which must not feed an altitude input: the two differ by
     # 19 m at 11 km.
     "Length": KindSpec("ratio", delta=False),
+    # Signed by the side the curve bends to: a ray of sound in the sea.
+    "RadiusOfCurvature": KindSpec("ratio", delta=False, checked="2027-01-01"),
     # The geopotential over the standard acceleration of free fall, in
     # metres, on an interval scale: under Length, not Altitude, which it
     # must not feed. Local kinds of nomogram until QUDT 3.5.4
@@ -1040,9 +1042,33 @@ class LocalUnit(NamedTuple):
 
 
 #: Provisional quantity kinds, by the local name the pull request adding
-#: them to QUDT gives them, with the reason. None since QUDT 3.5.5, which
-#: holds the last two (MixingLineSlope, SaturationVapourPressureSlope).
-LOCAL_KINDS: dict[str, LocalKind] = {}
+#: them to QUDT gives them, with the reason.
+LOCAL_KINDS: dict[str, LocalKind] = {
+    # The aerodynamic and surface resistances of Penman-Monteith (FAO-56,
+    # equation 3), s/m. QUDT declares SEC-PER-M for Pace, a duration per
+    # length travelled, which is none of them.
+    "TransferResistance": LocalKind(
+        label="Transfer Resistance",
+        dimension_vector="A0E0L-1I0M0H0T1D0",
+        scale_type="ratio",
+        delta=False,
+        units=("SEC-PER-M",),
+        pull_request="https://github.com/qudt/qudt-public-repo/pull/1655",
+        opened="2027-01-01",
+    ),
+    # c_p P / (epsilon lambda), a property of the air (FAO-56, equation 8),
+    # kPa/K: added to the slope of the saturation vapour pressure curve, it
+    # is not such a slope.
+    "PsychrometricConstant": LocalKind(
+        label="Psychrometric Constant",
+        dimension_vector="A0E0L-1I0M1H-1T-2D0",
+        scale_type="ratio",
+        delta=False,
+        units=("HectoPA-PER-K", "KiloPA-PER-K", "PA-PER-K"),
+        pull_request="https://github.com/qudt/qudt-public-repo/pull/1656",
+        opened="2027-01-01",
+    ),
+}
 
 #: Units absent from QUDT, declared by nomogram, with the reason; written
 #: as QUDT writes its neighbours (PPM-PER-K, PERCENT-PER-M).
@@ -1286,6 +1312,7 @@ UNITS: dict[str, str] = {
     # The Sun: times, the astronomical unit, and the energy received in a
     # day (FAO-56).
     "SEC": "s",
+    "SEC-PER-M": "s/m",
     "MIN": "min",
     "HR": "h",
     "DAY": "day",
@@ -1680,6 +1707,21 @@ LOCAL_KIND_CF_NAMES: tuple[str, ...] = (
     "secchi_depth_of_sea_water",
     "sea_ice_thickness",
     "compressive_strength_of_sea_ice",
+    "sea_surface_skin_temperature",
+    "sea_surface_subskin_temperature",
+    "sea_water_potential_temperature",
+    "sea_surface_height_above_geoid",
+    "global_average_steric_sea_level_change",
+    "sea_water_speed_due_to_ekman_drift",
+    "ocean_momentum_xy_laplacian_diffusivity",
+    "mass_concentration_of_chlorophyll_a_in_sea_water",
+    "volume_attenuation_coefficient_of_downwelling_radiative_flux_in_sea_water",
+    "volume_absorption_coefficient_of_radiative_flux_in_sea_water",
+    "volume_backwards_scattering_coefficient_of_radiative_flux_in_sea_water",
+    "surface_ratio_of_upwelling_radiance_emerging_from_sea_water_to_downwelling_radiative_flux_in_air",
+    "aerodynamic_resistance",
+    "canopy_resistance_to_evapotranspiration",
+    "stomatal_resistance_to_transpiration_assuming_fully_open",
 )
 
 #: Labels nomogram displays instead of QUDT's, with the reason.

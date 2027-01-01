@@ -149,7 +149,11 @@ def test_the_light_of_the_sea_is_found() -> None:
         ("SecchiDepth", "secchi_depth_of_sea_water"),
         (
             "ChlorophyllConcentrationInSeaWater",
-            "mass_concentration_of_chlorophyll_in_sea_water",
+            "mass_concentration_of_chlorophyll_a_in_sea_water",
+        ),
+        (
+            "DiffuseAttenuationCoefficientOfSeaWater",
+            "volume_attenuation_coefficient_of_downwelling_radiative_flux_in_sea_water",
         ),
     ):
-        assert CATALOG.kinds[kind].cf_standard_names == (name,)
+        assert name in CATALOG.kinds[kind].cf_standard_names

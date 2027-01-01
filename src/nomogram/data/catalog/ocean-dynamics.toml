@@ -140,6 +140,7 @@ description = "Mass of the whole ocean over its volume: the mean of the density 
 label = "Global Mean Steric Sea Level Change"
 specialization_of = "Length"
 description = "Change, since a reference state, of the global mean height of the sea that comes from the change of its mean density. Not the steric height of a place, the height a column gains from 0 degC and a Practical Salinity of 35 to its own state."
+cf_standard_names = [{ name = "global_average_steric_sea_level_change", relation = "exact", verified = 2027-01-01 }]
 
 [kinds.OceanVolume]
 label = "Volume of the Ocean"
@@ -189,6 +190,7 @@ label = "Speed of the Ekman Current at the Surface"
 specialization_of = "Speed"
 bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "A speed, never negative." }
 description = "Speed of the current the wind drives at the surface, without the waves, the tide and the geostrophic current."
+cf_standard_names = [{ name = "sea_water_speed_due_to_ekman_drift", relation = "broad", verified = 2027-01-01 }]
 
 [kinds.EkmanCurrentAcrossWind]
 label = "Ekman Current across the Wind"

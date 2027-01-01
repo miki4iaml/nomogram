@@ -300,6 +300,11 @@ and this project adheres to
 - Family `sea-ice`: the thickness of the ice from the freezing degree
   days, its conductivity, its strength, its albedo with and without
   snow, and the level of the sea without its weight.
+- Two provisional kinds, each with its pull request to QUDT:
+  `TransferResistance` (qudt/qudt-public-repo#1655), in s/m, and
+  `PsychrometricConstant` (#1656), in kPa/K. QUDT's `RadiusOfCurvature`
+  joins the bundled subset, with fifteen CF standard names of the sea and
+  of the resistances to evaporation.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - Family `snow`: the snow in the precipitation of a month, the probability

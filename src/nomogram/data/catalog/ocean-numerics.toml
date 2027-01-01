@@ -53,6 +53,7 @@ description = "Height above the surface of the sea at rest, positive upward: neg
 label = "Elevation of the Surface of the Sea"
 specialization_of = "HeightAboveRestingSea"
 description = "Height of the surface of the sea above that of the sea at rest, by the tide, the wind, the currents or the pressure."
+cf_standard_names = [{ name = "sea_surface_height_above_geoid", relation = "close", verified = 2027-01-01 }]
 
 [kinds.RescaledHeightInSea]
 label = "Rescaled Height in the Sea"
@@ -129,6 +130,7 @@ label = "Horizontal Eddy Viscosity"
 specialization_of = "AreaPerTime"
 bounds = { low = 0, high = inf, unit = "M2-PER-SEC", criterion = "It mixes down the gradient." }
 description = "Rate at which a model mixes the momentum horizontally, for the eddies its grid does not resolve. A property of the grid and of the flow, not of the water."
+cf_standard_names = [{ name = "ocean_momentum_xy_laplacian_diffusivity", relation = "exact", verified = 2027-01-01 }]
 
 [kinds.LargestStableHorizontalMixing]
 label = "Largest Stable Horizontal Mixing Coefficient"
