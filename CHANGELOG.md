@@ -286,6 +286,10 @@ and this project adheres to
 - Family `ocean-models`: simplified equations of state of sea water, the
   vertical mixing from the Richardson number, the friction on the bottom
   and the effect of the current on the stress of the wind.
+- Family `ocean-profiles`: the speed of sound in the profile of Munk, its
+  gradient and its critical depth, the curvature of a sound ray, the
+  cutoff of the sound ducts, the deep thermocline, the deepening by
+  convection, and the mixing and the dissipation of the turbulence.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - Family `snow`: the snow in the precipitation of a month, the probability

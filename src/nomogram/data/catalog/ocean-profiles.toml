@@ -1,0 +1,524 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Profiles of the sea with the depth: the sound and its channels, the deep
+# thermocline, the mixing and the dissipation of the turbulence.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "ocean-profiles"
+label = "Ocean profiles"
+format = 2
+requires = ["ocean-models", "sea-surface-temperature"]
+keywords = ["oceanography", "underwater acoustics", "vertical profile", "mixing"]
+
+# --- References -------------------------------------------------------
+
+[references.porter1992]
+authors = "Porter, M. B."
+year = 1992
+title = "The KRAKEN Normal Mode Program"
+container = "Naval Research Laboratory"
+status = "verified"
+note = "Approved for public release. Read on the page images: p. 22, the profile of Munk; p. 124, a table of its values."
+
+[references.tu2021]
+authors = "Tu, H.; Wang, Y.; Ma, X.; Zhu, X."
+year = 2021
+title = "Applying the Chebyshev-Tau spectral method to solve the parabolic equation model of wide-angle rational approximation in ocean acoustics"
+container = "Journal of Theoretical and Computational Acoustics, 30, 2150013"
+doi = "10.1142/S2591728521500134"
+status = "verified"
+note = "Read in the preprint arXiv:2012.02405: p. 12, the profile of Munk, on the page image."
+
+[references.urick1979]
+authors = "Urick, R. J."
+year = 1979
+title = "Sound Propagation in the Sea"
+container = "U.S. Government Printing Office, Washington"
+status = "verified"
+note = "Approved for public release. Read on the page images: p. 2-6, the curvature of a ray; p. 4-6, the cutoff of the deep channel; pp. 5-5 and 5-6, that of the surface duct; p. 6-1, the critical depth."
+
+[references.vanroekel2018]
+authors = "Van Roekel, L.; Adcroft, A. J.; Danabasoglu, G.; Griffies, S. M.; Kauffman, B.; Large, W.; Levy, M.; Reichl, B. G.; Ringler, T.; Schmidt, M."
+year = 2018
+title = "The KPP boundary layer scheme for the ocean: Revisiting its formulation and benchmarking one-dimensional simulations relative to LES"
+container = "Journal of Advances in Modeling Earth Systems, 10, 2647-2685"
+doi = "10.1029/2018MS001336"
+status = "verified"
+note = "Read in the preprint arXiv:1710.02558: p. 45, on the page image."
+
+[references.gregg2018]
+authors = "Gregg, M. C.; D'Asaro, E. A.; Riley, J. J.; Kunze, E."
+year = 2018
+title = "Mixing Efficiency in the Ocean"
+container = "Annual Review of Marine Science, 10, 443-473"
+doi = "10.1146/annurev-marine-121916-063643"
+status = "verified"
+note = "Read in the version published ahead of print: p. 9.7, the method of Osborn (1980), not read."
+
+[references.cvmix2012]
+authors = "Griffies, S. M. and others"
+year = 2012
+title = "Community Ocean Vertical Mixing (CVMix) Parameterizations"
+container = "Draft of 14 August 2012"
+url = "https://github.com/CVMix/CVMix-description"
+status = "verified"
+note = "Read: pp. 17 to 19, the background diffusivity after Bryan and Lewis (1979), not read."
+
+[references.burgers1996]
+authors = "Burgers, G."
+year = 1996
+title = "Comment on Enhanced TKE Dissipation under Breaking Waves"
+container = "arXiv:physics/9610002"
+url = "https://arxiv.org/abs/physics/9610002"
+status = "verified"
+note = "Read in full; gives the relation of Terray et al. (1996), not read."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.SoundChannelAxisDepth]
+label = "Depth of the Axis of the Sound Channel"
+specialization_of = "Depth"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth, never negative." }
+description = "Depth where the speed of sound is the smallest, towards which the rays bend: the axis of the deep sound channel, or SOFAR channel."
+
+[kinds.SoundChannelScaleDepth]
+label = "Scale Depth of the Sound Channel"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A thickness, never negative." }
+description = "Length B of the profile of Munk: the depth over which the speed of sound varies around the axis of the channel."
+
+[kinds.MunkProfilePerturbation]
+label = "Perturbation Coefficient of the Profile of Munk"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The speed is the smallest at the axis." }
+description = "Number that sets how much the speed of sound departs from that of the axis in the profile of Munk."
+
+[kinds.VerticalGradientOfSoundSpeed]
+label = "Gradient of the Speed of Sound with the Depth"
+specialization_of = "InverseTime"
+description = "Derivative of the speed of sound with the depth, positive where it increases downward."
+
+[kinds.CriticalDepthOfSoundChannel]
+label = "Critical Depth of the Deep Sound Channel"
+specialization_of = "Depth"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth, never negative." }
+description = "Depth below the axis of the channel where the speed of sound is again that of the surface: the lower limit of the channel. Not the critical depth of a flow."
+
+[kinds.RadiusOfCurvatureOfSoundRay]
+label = "Radius of Curvature of a Sound Ray"
+specialization_of = "Length"
+description = "Radius of the circle that a ray of sound follows where the speed of sound varies linearly with the depth: negative for a ray that bends towards the surface, positive for one that bends towards the bottom."
+
+[kinds.SoundDuctThickness]
+label = "Thickness of a Surface Sound Duct"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A thickness, never negative." }
+description = "Thickness of the layer below the surface where the speed of sound increases with the depth, which traps the sound."
+
+[kinds.SoundChannelStrength]
+label = "Strength of a Sound Channel"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The speed is the smallest at the axis." }
+description = "Difference between the speed of sound at the limits of the channel and at its axis, over the speed of sound."
+
+[kinds.LongestTrappedSoundWavelength]
+label = "Longest Trapped Wavelength of Sound"
+specialization_of = "Wavelength"
+description = "Wavelength above which a duct no longer traps the sound, at the cutoff frequency: the speed of sound over this wavelength."
+
+[kinds.ThermoclineScaleDepth]
+label = "Scale Depth of the Thermocline"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A thickness, never negative." }
+description = "Depth over which the difference from the deep temperature falls by a factor e."
+
+[kinds.UpwellingVelocity]
+label = "Upwelling Velocity"
+specialization_of = "Velocity"
+description = "Mean vertical velocity of the water, positive upward."
+
+[kinds.SurfaceBuoyancyFluxOfSea]
+label = "Buoyancy Flux at the Surface of the Sea"
+specialization_of = "SpecificPower"
+description = "Flux of buoyancy the sea loses at its surface, by cooling or by evaporation: positive where it makes the water of the surface denser, in W/kg, which is m2/s3."
+
+[kinds.SeaSurfaceBoundaryLayerDepth]
+label = "Depth of the Surface Boundary Layer of the Sea"
+specialization_of = "Depth"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth, never negative." }
+description = "Depth down to which the exchanges at the surface mix the sea. Not the mixed layer depth of an atlas, a threshold of temperature or density."
+
+[kinds.TurbulentKineticEnergyDissipationRate]
+label = "Dissipation Rate of Turbulent Kinetic Energy"
+specialization_of = "SpecificPower"
+bounds = { low = 0, high = inf, unit = "W-PER-KiloGM", criterion = "The viscosity only takes energy from the turbulence." }
+description = "Turbulent kinetic energy that the viscosity turns into heat, per unit of mass and time."
+cf_standard_names = [{ name = "specific_turbulent_kinetic_energy_dissipation_in_sea_water", relation = "narrow", verified = 2027-01-01 }]
+
+[kinds.TurbulentMixingCoefficient]
+label = "Mixing Coefficient of a Stratified Turbulence"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "In a stable stratification, the turbulence spends energy." }
+description = "Energy a turbulence spends against the stratification over the energy it dissipates: Rf / (1 - Rf), with the flux Richardson number Rf. Often called mixing efficiency, which is Rf itself."
+
+[kinds.WindToWaveEnergyFlux]
+label = "Energy Flux from the Wind to the Waves"
+specialization_of = "PowerPerArea"
+description = "Energy the wind gives to the waves, per unit of area and time: negative where a swell faster than the wind gives it some back."
+
+# --- Sound ------------------------------------------------------------
+
+[formulations.munk_sound_speed_profile]
+label = "Profile of the speed of sound (Munk)"
+expression = "c_1 * (1 + epsilon * (2 * (z - z_1) / B - 1 + exp(-2 * (z - z_1) / B)))"
+fixed_units = false
+note = "An idealized profile of the deep ocean, after Munk (1974), not read: not that of a place on a day."
+output = { identifier = "c", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound" }
+inputs = [
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth, positive downward" },
+  { identifier = "c_1", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound at the axis" },
+  { identifier = "epsilon", kind = "MunkProfilePerturbation", unit = "UNITLESS", description = "Perturbation coefficient" },
+  { identifier = "z_1", kind = "SoundChannelAxisDepth", unit = "M", description = "Depth of the axis" },
+  { identifier = "B", kind = "SoundChannelScaleDepth", unit = "M", description = "Scale depth" },
+]
+keywords = ["SOFAR", "deep sound channel", "Munk profile", "underwater acoustics"]
+
+[[formulations.munk_sound_speed_profile.domains]]
+bounds = { B = [0, inf], z = [0, inf] }
+criterion = "The depth is counted downward from the surface; the formula divides by the scale depth."
+excluded = { B = "low" }
+
+[[formulations.munk_sound_speed_profile.citations]]
+reference = "porter1992"
+equation = "2.70"
+note = "Page 22, with c_1 = 1500 m/s, epsilon = 0.00737, and z_1 = B = 1300 m. Two signs of the copy read are illegible; they are those of the table of page 124, which the formula gives, and of Tu et al. (2021)."
+notation = { z = "z" }
+
+[[formulations.munk_sound_speed_profile.citations]]
+reference = "tu2021"
+equation = "31"
+note = "Page 12, with c_1 = 1500 m/s, epsilon = 0.0073, and z_1 = B = 1300 m."
+
+[formulations.munk_sound_speed_gradient]
+label = "Gradient of the speed of sound in the profile of Munk"
+derivative = { of = "munk_sound_speed_profile", with_respect_to = "z" }
+output = { identifier = "g", kind = "VerticalGradientOfSoundSpeed", unit = "PER-SEC", description = "Gradient of the speed of sound, positive where it increases downward" }
+keywords = ["underwater acoustics", "deep sound channel"]
+
+[formulations.munk_critical_depth]
+label = "Critical depth of the sound channel, in the profile of Munk"
+expression = "c(z=z_c, c_1=c_1, epsilon=epsilon, z_1=z_1, B=B) == c_0"
+calls = { c = "munk_sound_speed_profile" }
+fixed_units = false
+note = "Where the sea is less deep, a source near the surface does not send its sound along the channel. The speed at the surface may differ from that of the profile of Munk; there is no critical depth where it is below that of the axis."
+output = { identifier = "z_c", kind = "CriticalDepthOfSoundChannel", unit = "M", description = "Critical depth" }
+inputs = [
+  { identifier = "c_0", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound at the surface" },
+  { identifier = "c_1", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound at the axis" },
+  { identifier = "epsilon", kind = "MunkProfilePerturbation", unit = "UNITLESS", description = "Perturbation coefficient" },
+  { identifier = "z_1", kind = "SoundChannelAxisDepth", unit = "M", description = "Depth of the axis" },
+  { identifier = "B", kind = "SoundChannelScaleDepth", unit = "M", description = "Scale depth" },
+]
+keywords = ["SOFAR", "deep sound channel", "convergence zone", "underwater acoustics"]
+
+[[formulations.munk_critical_depth.domains]]
+bounds = { B = [0, inf] }
+at_least = { z_c = "z_1" }
+criterion = "Below the axis of the channel; the formula divides by the scale depth."
+excluded = { B = "low" }
+
+[[formulations.munk_critical_depth.citations]]
+reference = "urick1979"
+note = "Chapter 6. Page 6-1, the definition, in words, for any profile."
+notation = { c_0 = 'c_0' }
+
+[formulations.sound_ray_radius_of_curvature]
+label = "Radius of curvature of a sound ray in a linear gradient"
+expression = "-c_0 / (g * cos(theta_0))"
+fixed_units = false
+note = "The same everywhere on the ray, by the law of Snell: the speed over the cosine of the angle does not change along it. Without gradient the ray is straight, and has no radius."
+output = { identifier = "R", kind = "RadiusOfCurvatureOfSoundRay", unit = "M", description = "Radius of curvature" }
+inputs = [
+  { identifier = "c_0", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound where the angle is taken" },
+  { identifier = "g", kind = "VerticalGradientOfSoundSpeed", unit = "PER-SEC", description = "Gradient of the speed of sound, positive where it increases downward" },
+  { identifier = "theta_0", kind = "PlaneAngle", unit = "RAD", description = "Angle of the ray from the horizontal, positive downward" },
+]
+keywords = ["ray tracing", "refraction", "Snell", "underwater acoustics"]
+
+[[formulations.sound_ray_radius_of_curvature.domains]]
+bounds = { theta_0 = [-1.5707963267948966, 1.5707963267948966] }
+criterion = "Less than a right angle on either side: a vertical ray is straight."
+excluded = { theta_0 = "both" }
+
+[[formulations.sound_ray_radius_of_curvature.citations]]
+reference = "urick1979"
+note = "Chapter 2. Page 2-6, as 1/R, for an axis whose positive direction is that of the gradient, here downward."
+notation = { theta_0 = '\theta_0' }
+
+[formulations.urick1979_surface_duct_longest_wavelength]
+label = "Longest wavelength a surface sound duct traps (Urick 1979)"
+expression = "(H / a)**1.5"
+fixed_units = true
+note = "The sound no longer fits in the duct at a longer wavelength. Taken from the radio ducts near the ground, for a smooth surface: the roughness of the sea makes the sound leak too."
+output = { identifier = "lambda_max", kind = "LongestTrappedSoundWavelength", unit = "FT", description = "Longest trapped wavelength" }
+inputs = [
+  { identifier = "H", kind = "SoundDuctThickness", unit = "FT", description = "Thickness of the duct" },
+]
+coefficients = { a = 36 }
+keywords = ["cutoff frequency", "surface duct", "mixed layer", "underwater acoustics"]
+
+[[formulations.urick1979_surface_duct_longest_wavelength.citations]]
+reference = "urick1979"
+note = "Chapter 5. Page 5-5, as H = 36 lambda_max^(1/2): the exponent 2/3, here, is the one of its two examples (10 ft for 160 ft, 100 ft for 770 ft) and of figure 3, which writes lambda_max = 0.0047 H^(3/2)."
+notation = { lambda_max = '\lambda_\mathrm{max}' }
+
+[formulations.urick1979_deep_channel_longest_wavelength]
+label = "Longest wavelength the deep sound channel traps (Urick 1979)"
+expression = "16 / 9 * sqrt(2) * sqrt(s) * d"
+fixed_units = false
+note = "A few hertz: below them, the first mode is no longer trapped."
+output = { identifier = "lambda_max", kind = "LongestTrappedSoundWavelength", unit = "M", description = "Longest trapped wavelength" }
+inputs = [
+  { identifier = "s", kind = "SoundChannelStrength", unit = "UNITLESS", description = "Strength of the channel" },
+  { identifier = "d", kind = "SoundChannelAxisDepth", unit = "M", description = "Depth of the axis" },
+]
+keywords = ["cutoff frequency", "SOFAR", "deep sound channel", "underwater acoustics"]
+
+[[formulations.urick1979_deep_channel_longest_wavelength.citations]]
+reference = "urick1979"
+note = "Chapter 4. Page 4-6, from the radio literature; example: 3000 ft and 0.02 give 1066 ft, 4.69 Hz."
+notation = { lambda_max = '\lambda_\mathrm{max}', s = '(\Delta v/v)' }
+
+# --- Thermocline ------------------------------------------------------
+
+[formulations.munk_deep_thermocline_temperature]
+label = "Temperature of the deep thermocline, exponential with the depth"
+expression = "T_d + (T_0 - T_d) * exp(-(z - z_0) / H)"
+fixed_units = false
+note = "For the deep part of the thermocline, which does not change over decades. Not for the seasonal one."
+output = { identifier = "T", kind = "SeaWaterPotentialTemperature", unit = "K", description = "Potential temperature" }
+inputs = [
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth, positive downward" },
+  { identifier = "z_0", kind = "Depth", unit = "M", description = "Depth of the top of the thermocline" },
+  { identifier = "T_0", kind = "SeaWaterPotentialTemperature", unit = "K", description = "Potential temperature at its top" },
+  { identifier = "T_d", kind = "SeaWaterPotentialTemperature", unit = "K", description = "Potential temperature far below" },
+  { identifier = "H", kind = "ThermoclineScaleDepth", unit = "M", description = "Scale depth" },
+]
+keywords = ["thermocline", "abyssal recipes"]
+
+[[formulations.munk_deep_thermocline_temperature.domains]]
+bounds = { H = [0, inf] }
+at_least = { z = "z_0" }
+criterion = "The profile starts at the top of the thermocline; the formula divides by the scale depth."
+excluded = { H = "low" }
+
+[[formulations.munk_deep_thermocline_temperature.citations]]
+reference = "stewart2008"
+equation = "8.23"
+note = "Page 124, after Munk (1966), not read: T = T_0 exp(z/H), which implies z upward and a temperature counted from that far below. This is the general solution of its equation 8.22, with the two temperatures written."
+notation = { T_0 = 'T_0' }
+assumptions = [{ text = "A steady thermocline: the heat the turbulence mixes downward balances the cold water that rises, with a uniform diffusivity and a uniform upwelling." }]
+
+[formulations.munk_thermocline_diffusivity]
+label = "Vertical diffusivity from the upwelling and the scale of the thermocline"
+expression = "W * H"
+fixed_units = false
+note = "A mean over a basin; the diffusivity measured away from the rough bottoms is about ten times smaller."
+output = { identifier = "K", kind = "VerticalEddyDiffusivity", unit = "M2-PER-SEC", description = "Vertical eddy diffusivity" }
+inputs = [
+  { identifier = "W", kind = "UpwellingVelocity", unit = "M-PER-SEC", description = "Upwelling velocity" },
+  { identifier = "H", kind = "ThermoclineScaleDepth", unit = "M", description = "Scale depth" },
+]
+keywords = ["abyssal recipes", "upwelling", "diapycnal mixing"]
+
+[[formulations.munk_thermocline_diffusivity.domains]]
+bounds = { W = [0, inf] }
+criterion = "The balance needs water that rises."
+
+[[formulations.munk_thermocline_diffusivity.citations]]
+reference = "stewart2008"
+note = "Section 8.4. Page 124, under equation 8.23, as H = A_z / W. Munk (1966), not read, found 1.2 cm/day and 1.3e-4 m2/s in the Pacific."
+notation = { K = 'A_z' }
+assumptions = [{ text = "A steady thermocline: the heat the turbulence mixes downward balances the cold water that rises, with a uniform diffusivity and a uniform upwelling." }]
+
+# --- Mixing and dissipation --------------------------------------------
+
+[formulations.vanroekel2018_convective_deepening]
+label = "Depth of the surface layer a loss of buoyancy mixes, after a time"
+expression = "sqrt(a * B_0 * t / N__2)"
+fixed_units = false
+note = "Without entrainment, the coefficient would be 2."
+output = { identifier = "h", kind = "SeaSurfaceBoundaryLayerDepth", unit = "M", description = "Depth of the surface boundary layer" }
+inputs = [
+  { identifier = "B_0", kind = "SurfaceBuoyancyFluxOfSea", unit = "W-PER-KiloGM", description = "Buoyancy flux at the surface, positive for a loss" },
+  { identifier = "t", kind = "Time", unit = "SEC", description = "Time since the start of the loss" },
+  { identifier = "N__2", kind = "SquareOfBruntVaisalaFrequency", unit = "PER-SEC2", description = "Square of the buoyancy frequency" },
+]
+coefficients = { a = 2.8 }
+keywords = ["convection", "mixed layer depth", "entrainment"]
+
+[[formulations.vanroekel2018_convective_deepening.domains]]
+bounds = { N__2 = [0, inf], B_0 = [0, inf] }
+criterion = "A stable stratification, and a surface that loses buoyancy."
+excluded = { N__2 = "low" }
+
+[[formulations.vanroekel2018_convective_deepening.citations]]
+reference = "vanroekel2018"
+equation = "E.11"
+note = "Page 45 of the preprint."
+notation = { B_0 = "\\overline{w'b'}_\\mathrm{sfc}", N__2 = 'N^2', a = '2.8' }
+assumptions = [
+  { text = "No wind, no current: the convection alone mixes." },
+  { text = "The flux at the surface is constant, and the stratification was uniform at the start." },
+  { text = "The buoyancy flux at the base of the layer is 0.2 of that at the surface." },
+  { text = "The jump of buoyancy at the base is proportional to the square of the buoyancy frequency times the depth." },
+]
+
+[formulations.osborn1980_diffusivity]
+label = "Vertical diffusivity from the dissipation of the turbulence (Osborn 1980)"
+expression = "Gamma * epsilon / N__2"
+fixed_units = false
+note = "A mixing coefficient of 0.2 is usual; for Osborn, it was an upper bound (p. 9.7)."
+output = { identifier = "K", kind = "VerticalEddyDiffusivity", unit = "M2-PER-SEC", description = "Vertical eddy diffusivity" }
+inputs = [
+  { identifier = "Gamma", kind = "TurbulentMixingCoefficient", unit = "UNITLESS", description = "Mixing coefficient" },
+  { identifier = "epsilon", kind = "TurbulentKineticEnergyDissipationRate", unit = "W-PER-KiloGM", description = "Dissipation rate" },
+  { identifier = "N__2", kind = "SquareOfBruntVaisalaFrequency", unit = "PER-SEC2", description = "Square of the buoyancy frequency" },
+]
+keywords = ["diapycnal mixing", "microstructure", "mixing efficiency"]
+
+[[formulations.osborn1980_diffusivity.domains]]
+bounds = { N__2 = [0, inf] }
+criterion = "A stable stratification."
+excluded = { N__2 = "low" }
+
+[[formulations.osborn1980_diffusivity.citations]]
+reference = "gregg2018"
+equation = "11"
+note = "Page 9.7, as Rf / (1 - Rf) epsilon / N^2."
+notation = { K = 'K_\rho', Gamma = '\gamma_{R_\mathrm{f}}', N__2 = 'N^2' }
+assumptions = [{ text = "A steady turbulence: its production balances its dissipation and its work against the stratification." }]
+
+[formulations.bryan_lewis1979_diffusivity_high_latitudes]
+label = "Background diffusivity of Bryan and Lewis (1979), at high latitudes"
+expression = "kappa_1 + kappa_2 / pi * atan((z - z_r) * l)"
+fixed_units = true
+note = "Small above a pivot depth, 2500 m here, larger below it, whatever the current and the stratification. In CM2.1, one profile gives way to the other at a latitude of 35 degrees (p. 18)."
+output = { identifier = "kappa", kind = "VerticalEddyDiffusivity", unit = "M2-PER-SEC", description = "Background diffusivity" }
+inputs = [
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth, positive downward" },
+]
+coefficients = { kappa_1 = 0.75e-4, kappa_2 = 0.95e-4, z_r = 2500, l = 4.5e-3 }
+keywords = ["background diffusivity", "ocean model", "diapycnal mixing"]
+
+[[formulations.bryan_lewis1979_diffusivity_high_latitudes.domains]]
+bounds = { z = [0, inf] }
+criterion = "Counted downward from the surface."
+
+[[formulations.bryan_lewis1979_diffusivity_high_latitudes.citations]]
+reference = "cvmix2012"
+equation = "3.2, 3.7 to 3.10"
+note = "Pages 17 to 19, with the values of the model CM2.1 of the GFDL at high latitudes, in centimetres in the source. Figure 3.1 says 0.3e-4 m2/s at the surface."
+notation = { kappa = '\kappa_\mathrm{Bryan-Lewis}' }
+
+[formulations.bryan_lewis1979_diffusivity_low_latitudes]
+label = "Background diffusivity of Bryan and Lewis (1979), at low latitudes"
+expression = "kappa_1 + kappa_2 / pi * atan((z - z_r) * l)"
+fixed_units = true
+note = "Small above a pivot depth, 2500 m here, larger below it, whatever the current and the stratification. In CM2.1, one profile gives way to the other at a latitude of 35 degrees (p. 18)."
+output = { identifier = "kappa", kind = "VerticalEddyDiffusivity", unit = "M2-PER-SEC", description = "Background diffusivity" }
+inputs = [
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth, positive downward" },
+]
+coefficients = { kappa_1 = 0.65e-4, kappa_2 = 1.15e-4, z_r = 2500, l = 4.5e-3 }
+keywords = ["background diffusivity", "ocean model", "diapycnal mixing"]
+
+[[formulations.bryan_lewis1979_diffusivity_low_latitudes.domains]]
+bounds = { z = [0, inf] }
+criterion = "Counted downward from the surface."
+
+[[formulations.bryan_lewis1979_diffusivity_low_latitudes.citations]]
+reference = "cvmix2012"
+equation = "3.2, 3.11 to 3.14"
+note = "Pages 17 to 19, with the values of the model CM2.1 of the GFDL at low latitudes, in centimetres in the source. Figure 3.1 says 0.1e-4 m2/s at the surface."
+notation = { kappa = '\kappa_\mathrm{Bryan-Lewis}' }
+
+[formulations.wall_layer_dissipation]
+label = "Dissipation of the turbulence by the law of the wall, below the surface"
+expression = "u_s**3 / (k * z)"
+fixed_units = false
+note = "Without waves that break, which increase it near the surface. The source gives no value of k, the von Karman constant; 0.4 is usual."
+output = { identifier = "epsilon", kind = "TurbulentKineticEnergyDissipationRate", unit = "W-PER-KiloGM", description = "Dissipation rate" }
+inputs = [
+  { identifier = "u_s", kind = "FrictionVelocityInWater", unit = "M-PER-SEC", description = "Friction velocity in the water" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth, positive downward" },
+]
+coefficients = { k = 0.4 }
+keywords = ["law of the wall", "turbulence"]
+
+[[formulations.wall_layer_dissipation.domains]]
+bounds = { z = [0, inf] }
+criterion = "The dissipation grows without bound at the surface."
+excluded = { z = "low" }
+
+[[formulations.wall_layer_dissipation.citations]]
+reference = "burgers1996"
+note = "Page 1."
+notation = { u_s = 'u_{*w}', k = '\kappa' }
+
+[formulations.terray1996_breaking_wave_dissipation]
+label = "Dissipation of the turbulence under breaking waves, from the energy they receive"
+expression = "a * F * H_ws / (rho * z**2)"
+fixed_units = false
+conditions = "Depths between 0.5 and 20 times the significant height of the wind sea."
+note = "The source takes the dissipation as constant from the surface down to 0.6 times the height of the wind sea (p. 2). The depths are those it gives for its equation 1, fitted on the same data."
+output = { identifier = "epsilon", kind = "TurbulentKineticEnergyDissipationRate", unit = "W-PER-KiloGM", description = "Dissipation rate" }
+inputs = [
+  { identifier = "F", kind = "WindToWaveEnergyFlux", unit = "W-PER-M2", description = "Energy flux from the wind to the waves" },
+  { identifier = "rho", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of sea water" },
+  { identifier = "H_ws", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant height of the wind sea" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth, positive downward" },
+]
+coefficients = { a = 0.3 }
+keywords = ["wave breaking", "turbulence"]
+
+[[formulations.terray1996_breaking_wave_dissipation.domains]]
+bounds = { z = [0, inf], F = [0, inf] }
+criterion = "The dissipation grows without bound at the surface; the waves receive energy."
+excluded = { z = "low" }
+
+[[formulations.terray1996_breaking_wave_dissipation.citations]]
+reference = "burgers1996"
+note = "Page 1, as epsilon H_ws / F = 0.3 (H_ws / z)^2, where F is the flux over the density of the water, in m3/s3; after Terray et al. (1996), not read."
+notation = { H_ws = 'H_{ws}', F = 'F' }
+assumptions = [{ text = "The waves dissipate the energy they receive from the wind." }]
+
+[formulations.burgers1996_breaking_wave_dissipation]
+label = "Dissipation of the turbulence under breaking waves, from the friction velocity (Burgers 1996)"
+expression = "a * H_ws / z * u_s**3 / (k * z)"
+fixed_units = false
+conditions = "Depths between 0.5 and 20 times the significant height of the wind sea."
+note = "15 times the height of the wind sea over the depth, times the law of the wall; the author calls the uncertainty of the 15 quite large. Constant, in the source, from the surface down to 0.6 times that height (p. 2). Below 15 times that height it falls under the law of the wall, which then applies. The source gives no value of k, the von Karman constant; 0.4 is usual."
+output = { identifier = "epsilon", kind = "TurbulentKineticEnergyDissipationRate", unit = "W-PER-KiloGM", description = "Dissipation rate" }
+inputs = [
+  { identifier = "u_s", kind = "FrictionVelocityInWater", unit = "M-PER-SEC", description = "Friction velocity in the water" },
+  { identifier = "H_ws", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant height of the wind sea" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth, positive downward" },
+]
+coefficients = { a = 15, k = 0.4 }
+keywords = ["wave breaking", "turbulence"]
+
+[[formulations.burgers1996_breaking_wave_dissipation.domains]]
+bounds = { z = [0, inf] }
+criterion = "The dissipation grows without bound at the surface."
+excluded = { z = "low" }
+
+[[formulations.burgers1996_breaking_wave_dissipation.citations]]
+reference = "burgers1996"
+equation = "1"
+note = "Page 1."
+notation = { u_s = 'u_{*w}', H_ws = 'H_{ws}', k = '\kappa' }
+units = { a = "UNITLESS", k = "UNITLESS" }

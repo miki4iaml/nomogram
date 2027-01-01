@@ -63,6 +63,7 @@ def test_bundled_families_are_layered() -> None:
         "hydrography",
         "ocean-dynamics",
         "ocean-models",
+        "ocean-profiles",
     }
     assert families["core"].requires == ()
     assert families["water-vapour"].requires == ("core",)
@@ -90,6 +91,10 @@ def test_bundled_families_are_layered() -> None:
         "geodesy",
     )
     assert families["ocean-models"].requires == ("ocean-dynamics", "sediment")
+    assert families["ocean-profiles"].requires == (
+        "ocean-models",
+        "sea-surface-temperature",
+    )
     assert families["evaporation-duct"].requires == ("boundary-layer", "radio")
     assert families["contrail"].requires == ("moist-air",)
     assert families["radiation"].requires == ("core",)

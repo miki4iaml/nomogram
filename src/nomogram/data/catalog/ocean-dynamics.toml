@@ -22,7 +22,7 @@ year = 2008
 title = "Introduction to Physical Oceanography"
 container = "Texas A&M University, Department of Oceanography"
 status = "verified"
-note = "Read: p. 108, rotation of the Earth; pp. 135 to 144, the Ekman layer; pp. 151 to 170, geostrophic currents, with the example of two stations across the Gulf Stream."
+note = "Read: p. 108, rotation of the Earth; pp. 123 to 125, the vertical mixing and the thermocline; pp. 135 to 144, the Ekman layer; pp. 151 to 170, geostrophic currents, with the example of two stations across the Gulf Stream."
 
 [references.griffies2016]
 authors = "Griffies, S. M. and others"
