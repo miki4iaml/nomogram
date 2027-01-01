@@ -783,6 +783,8 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
         # The specific heat and the latent heat of Large and Yeager (2004),
         # given with their units, in a quantity equation.
         ("large_yeager2004_sensible_heat_flux", "c_p"): "stated",
+        # The diffusivity of the unstable regime, in m2/s in the source.
+        ("large1994_shear_diffusivity", "kappa_0"): "stated",
         ("large_yeager2004_latent_heat_flux", "Lambda_v"): "stated",
         # The rotation rate and the radius of the Earth, and the specific heat
         # of sea water, given with their units, in quantity equations.

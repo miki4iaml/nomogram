@@ -524,7 +524,7 @@ matches = [
 [kinds.GradientRichardsonNumber]
 label = "Gradient Richardson Number"
 specialization_of = "DimensionlessRatio"
-description = "Ratio of buoyancy to wind shear at a height, (g/theta) (dtheta/dz) / (du/dz)^2, from the vertical gradients themselves: z/L Phi_H / Phi_M^2 in the surface layer (Dyer and Hicks 1970). Not the bulk Richardson number, from differences across a layer."
+description = "Square of the buoyancy frequency over the square of the vertical shear of the flow, from the vertical gradients themselves. In the air, (g/theta) (dtheta/dz) / (du/dz)^2: z/L Phi_H / Phi_M^2 in the surface layer (Dyer and Hicks 1970). Not the bulk Richardson number, from differences across a layer."
 
 [kinds.CharnockCoefficient]
 label = "Charnock Coefficient"

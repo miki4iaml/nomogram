@@ -1,0 +1,446 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# What the models of the ocean compute at a point, with the values their
+# manuals print: simplified equations of state, vertical mixing from the
+# Richardson number, friction on the bottom, effect of the current on the
+# stress of the wind. Hand-written, validated when loaded by nomogram.catalog.
+# Entries whose details were not checked against the source carry
+# status = "to-confirm".
+
+[catalog]
+name = "ocean-models"
+label = "Ocean models"
+format = 2
+requires = ["ocean-dynamics", "sediment"]
+keywords = ["oceanography", "ocean model", "NEMO", "parameterization"]
+
+# --- References -------------------------------------------------------
+
+[references.nemo2026]
+authors = "Madec, G. and the NEMO System Team"
+year = 2026
+title = "NEMO Ocean Engine Reference Manual, version 5.0.1"
+container = "Zenodo"
+doi = "10.5281/zenodo.19206664"
+status = "verified"
+note = "CC BY 4.0. Read on the page images: p. 78, the simplified equation of state; p. 150, the mixing from the Richardson number; pp. 165 to 167, the friction on the bottom."
+
+[references.roquet2015_simplified]
+authors = "Roquet, F.; Madec, G.; Brodeau, L.; Nycander, J."
+year = 2015
+title = "Defining a simplified yet realistic equation of state for seawater"
+container = "Journal of Physical Oceanography, 45, 2564-2579"
+doi = "10.1175/JPO-D-15-0080.1"
+status = "verified"
+note = "Read: pp. 2564 to 2569, the equations and their coefficients (table 3), on the page image; pp. 2576 and 2577."
+
+[references.cvmix2015]
+authors = "Griffies, S. M.; Levy, M.; Adcroft, A. J.; Danabasoglu, G.; Hallberg, R. W.; Jacobsen, D.; Large, W.; Ringler, T."
+year = 2015
+title = "Theory and numerics of the Community Ocean Vertical Mixing (CVMix) project"
+container = "Draft of 9 March 2015"
+url = "https://github.com/CVMix/CVMix-description"
+status = "verified"
+note = "Read on the page images: pp. 23 and 24, the mixing by the shear, after Pacanowski and Philander (1981) and Large et al. (1994), neither read."
+
+[references.croco2025]
+authors = "CROCO developers"
+year = 2025
+title = "CROCO documentation, release 2.1.0"
+container = "Zenodo"
+doi = "10.5281/zenodo.15064380"
+status = "verified"
+note = "CC BY 4.0. Read: p. 31, the constants of the mixing of Large et al. (1994); p. 37, the friction on the bottom."
+
+[references.renault2020]
+authors = "Renault, L.; Masson, S.; Arsouze, T.; Madec, G.; McWilliams, J. C."
+year = 2020
+title = "Recipes for how to force oceanic model dynamics"
+container = "Journal of Advances in Modeling Earth Systems, 12, e2019MS001715"
+doi = "10.1029/2019MS001715"
+status = "verified"
+note = "CC BY 4.0. Read: p. 4, the wind relative to the current; pp. 8 and 9, the correction of the stress; p. 24, the winds of scatterometers."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.SimplifiedSeaWaterDensity]
+label = "Density of a Simplified Equation of State"
+specialization_of = "Density"
+description = "Density of sea water by an equation of state that leaves out a function of the depth alone, the compression of the water: about 1026 kg/m3 at any depth. Only the difference between two waters at the same depth has a meaning, not the density of the place."
+
+[kinds.VerticalEddyDiffusivity]
+label = "Vertical Eddy Diffusivity"
+specialization_of = "AreaPerTime"
+bounds = { low = 0, high = inf, unit = "M2-PER-SEC", criterion = "A turbulence mixes down the gradient." }
+description = "Rate at which turbulence mixes the heat, the salt or a tracer vertically. A property of the flow, not of the fluid, unlike the molecular diffusivity."
+cf_standard_names = [{ name = "ocean_vertical_heat_diffusivity", relation = "narrow", verified = 2027-01-01 }]
+
+[kinds.HeightAboveSeaBottom]
+label = "Height above the Bottom of the Sea"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "Counted upward from the bottom." }
+description = "Vertical distance above the bottom of the sea."
+
+[kinds.BottomDragCoefficient]
+label = "Bottom Drag Coefficient"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A stress opposed to the flow." }
+description = "Stress of a current on the bottom over the density of the water and the square of the speed at a height above the bottom, which must be stated. Not the coefficient of the wind on the surface, nor the one of a grain that falls."
+
+[kinds.UnresolvedBottomKineticEnergy]
+label = "Kinetic Energy of the Unresolved Currents at the Bottom"
+specialization_of = "SpecificEnergy"
+bounds = { low = 0, high = inf, unit = "M2-PER-SEC2", criterion = "A kinetic energy, never negative." }
+description = "Square of a speed, not halved, that stands for the tides, the internal waves and the other fast currents a model does not resolve near the bottom, in m2/s2."
+
+[kinds.WindSpeedRelativeToCurrent]
+label = "Wind Speed Relative to the Surface Current"
+specialization_of = "Speed"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "A speed, never negative." }
+description = "Modulus of the difference between the wind at a height and the current at the surface, two vectors: the speed a drag coefficient applies to."
+
+[kinds.SurfaceStressComponent]
+label = "Component of the Stress of the Wind on the Sea"
+specialization_of = "ShearStress"
+description = "Component, along a horizontal axis, of the stress of the wind on the sea, positive towards the direction of the axis."
+
+[kinds.CurrentStressCouplingCoefficient]
+label = "Coupling Coefficient between the Current and the Surface Stress"
+specialization_of = "MassPerAreaTime"
+description = "Slope of a regression between the curl of the stress of the wind on the sea and the vorticity of the current at the surface, over the eddies: the change of the stress per unit of current, along the same axis. Negative, as the current reduces the stress of the wind it follows."
+
+# --- Simplified equations of state ------------------------------------
+
+[formulations.nemo_simplified_density]
+label = "Simplified equation of state of sea water (NEMO)"
+expression = "rho_0 - a_0 * (1 + lambda_1 * (Theta - T_0) / 2 + mu_1 * z) * (Theta - T_0) + b_0 * (1 - lambda_2 * (S_A - S_0) / 2 - mu_2 * z) * (S_A - S_0) - nu * (Theta - T_0) * (S_A - S_0)"
+fixed_units = true
+note = "rho_0 at 10 degC and 35 g/kg. Meant for process studies, not for a simulation of the real ocean (p. 77). Only the differences between two waters at the same depth have a meaning. The source makes no difference between the conservative and the potential temperature, nor between the absolute and the practical salinity."
+output = { identifier = "rho_s", kind = "SimplifiedSeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density, to within a function of the depth" }
+inputs = [
+  { identifier = "Theta", kind = "SeaWaterConservativeTemperature", unit = "DEG_C", description = "Conservative Temperature" },
+  { identifier = "S_A", kind = "SeaWaterSalinity", unit = "GM-PER-KiloGM", description = "Absolute Salinity" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth, positive downward" },
+]
+coefficients = { rho_0 = 1026.0, a_0 = 0.1655, b_0 = 0.76554, lambda_1 = 5.952e-2, lambda_2 = 5.4914e-4, nu = 2.4341e-3, mu_1 = 1.497e-4, mu_2 = 1.109e-5, T_0 = 10.0, S_0 = 35.0 }
+keywords = ["equation of state", "simplified equation of state", "S-EOS", "cabbeling", "thermobaricity"]
+
+[[formulations.nemo_simplified_density.domains]]
+bounds = { z = [0, inf] }
+criterion = "Counted downward from the surface."
+
+[[formulations.nemo_simplified_density.citations]]
+reference = "nemo2026"
+note = "Section 6.8.1. Page 78 and table 6.1, as the relative anomaly d_a = rho/rho_0 - 1; no equation number. The namelist of page 77 gives lambda_2 = 7.4914e-4, which changes the result by 0.002 kg/m3 at 30 g/kg."
+notation = { rho_s = '\rho', Theta = 'T', S_A = 'S' }
+
+[formulations.roquet2015_linear_density]
+label = "Linear equation of state of sea water (Roquet et al. 2015)"
+expression = "rho_r + R_100 * (S_A - S_r) + R_010 * (Theta - Theta_r)"
+fixed_units = true
+note = "The thermal expansion is the same everywhere: too large in cold water, too small in warm water. The density of the reference water comes from a measurement or from a complete equation of state. The expansion does not depend on the salinity, unlike that of a brackish sea such as the Baltic (p. 2577). Meant for idealized studies, not as a better equation of state (p. 2567)."
+output = { identifier = "rho", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of sea water" }
+inputs = [
+  { identifier = "Theta", kind = "SeaWaterConservativeTemperature", unit = "DEG_C", description = "Conservative Temperature" },
+  { identifier = "S_A", kind = "SeaWaterSalinity", unit = "GM-PER-KiloGM", description = "Absolute Salinity" },
+  { identifier = "rho_r", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of a reference water, at the same depth" },
+  { identifier = "Theta_r", kind = "SeaWaterConservativeTemperature", unit = "DEG_C", description = "Conservative Temperature of the reference water" },
+  { identifier = "S_r", kind = "SeaWaterSalinity", unit = "GM-PER-KiloGM", description = "Absolute Salinity of the reference water" },
+]
+coefficients = { R_100 = 0.7718, R_010 = -0.1775 }
+keywords = ["equation of state", "simplified equation of state", "linear"]
+
+[[formulations.roquet2015_linear_density.citations]]
+reference = "roquet2015_simplified"
+equation = "12"
+note = "Page 2569 and table 3, line lin, for a density known to within a function of the depth: here, as the difference between two waters at the same depth, the only one it defines (p. 2567)."
+notation = { Theta_r = '\Theta_\mathrm{r}', S_r = 'S_\mathrm{r}', rho_r = '\rho_\mathrm{r}' }
+
+[formulations.roquet2015_cabbeling_density]
+label = "Equation of state of sea water with cabbeling (Roquet et al. 2015)"
+expression = "rho_r + R_100 * (S_A - S_r) + R_010 * (Theta - Theta_r) + R_020 * (Theta**2 - Theta_r**2)"
+fixed_units = true
+note = "The thermal expansion grows with the temperature: two waters of the same density mix into a denser one. The density of the reference water comes from a measurement or from a complete equation of state. The expansion does not depend on the salinity, unlike that of a brackish sea such as the Baltic (p. 2577). Meant for idealized studies, not as a better equation of state (p. 2567)."
+output = { identifier = "rho", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of sea water" }
+inputs = [
+  { identifier = "Theta", kind = "SeaWaterConservativeTemperature", unit = "DEG_C", description = "Conservative Temperature" },
+  { identifier = "S_A", kind = "SeaWaterSalinity", unit = "GM-PER-KiloGM", description = "Absolute Salinity" },
+  { identifier = "rho_r", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of a reference water, at the same depth" },
+  { identifier = "Theta_r", kind = "SeaWaterConservativeTemperature", unit = "DEG_C", description = "Conservative Temperature of the reference water" },
+  { identifier = "S_r", kind = "SeaWaterSalinity", unit = "GM-PER-KiloGM", description = "Absolute Salinity of the reference water" },
+]
+coefficients = { R_100 = 0.7718, R_010 = -8.44e-2, R_020 = -4.561e-3 }
+keywords = ["equation of state", "simplified equation of state", "cabbeling"]
+
+[[formulations.roquet2015_cabbeling_density.citations]]
+reference = "roquet2015_simplified"
+equation = "13"
+note = "Page 2569 and table 3, line cab, for a density known to within a function of the depth: here, as the difference between two waters at the same depth, the only one it defines (p. 2567)."
+notation = { Theta_r = '\Theta_\mathrm{r}', S_r = 'S_\mathrm{r}', rho_r = '\rho_\mathrm{r}' }
+
+[formulations.roquet2015_cabbeling_thermobaric_density]
+label = "Equation of state of sea water with cabbeling and thermobaricity (Roquet et al. 2015)"
+expression = "rho_r + R_100 * (S_A - S_r) + R_010 * (Theta - Theta_r) + R_020 * (Theta**2 - Theta_r**2) + R_011 * (Theta - Theta_r) * z"
+fixed_units = true
+note = "The thermal expansion grows with the temperature and with the depth. The density of the reference water comes from a measurement or from a complete equation of state. The expansion does not depend on the salinity, unlike that of a brackish sea such as the Baltic (p. 2577). Meant for idealized studies, not as a better equation of state (p. 2567)."
+output = { identifier = "rho", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of sea water" }
+inputs = [
+  { identifier = "Theta", kind = "SeaWaterConservativeTemperature", unit = "DEG_C", description = "Conservative Temperature" },
+  { identifier = "S_A", kind = "SeaWaterSalinity", unit = "GM-PER-KiloGM", description = "Absolute Salinity" },
+  { identifier = "rho_r", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of a reference water, at the same depth" },
+  { identifier = "Theta_r", kind = "SeaWaterConservativeTemperature", unit = "DEG_C", description = "Conservative Temperature of the reference water" },
+  { identifier = "S_r", kind = "SeaWaterSalinity", unit = "GM-PER-KiloGM", description = "Absolute Salinity of the reference water" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth, positive downward" },
+]
+coefficients = { R_100 = 0.7718, R_010 = -6.51e-2, R_020 = -5.027e-3, R_011 = -2.5681e-5 }
+keywords = ["equation of state", "simplified equation of state", "cabbeling", "thermobaricity"]
+
+[[formulations.roquet2015_cabbeling_thermobaric_density.domains]]
+bounds = { z = [0, inf] }
+criterion = "Counted downward from the surface."
+
+[[formulations.roquet2015_cabbeling_thermobaric_density.citations]]
+reference = "roquet2015_simplified"
+equation = "14"
+note = "Page 2569 and table 3, line cab-therm, for a density known to within a function of the depth: here, as the difference between two waters at the same depth, the only one it defines (p. 2567). The source writes Z, a geopotential depth, 1 m for 1 dbar (p. 2564)."
+notation = { Theta_r = '\Theta_\mathrm{r}', S_r = 'S_\mathrm{r}', rho_r = '\rho_\mathrm{r}', z = 'Z' }
+
+[formulations.roquet2015_freezing_density]
+label = "Equation of state of sea water fitted near the freezing point (Roquet et al. 2015)"
+expression = "rho_r + R_100 * (S_A - S_r) + R_010 * (Theta - Theta_r) + R_020 * (Theta**2 - Theta_r**2) + R_011 * (Theta - Theta_r) * z"
+fixed_units = true
+note = "As the one with cabbeling and thermobaricity, with a thermal expansion of 0.028 kg/(m3 K) imposed at the surface at -1.9 degC. The density of the reference water comes from a measurement or from a complete equation of state. The expansion does not depend on the salinity, unlike that of a brackish sea such as the Baltic (p. 2577). Meant for idealized studies, not as a better equation of state (p. 2567)."
+output = { identifier = "rho", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of sea water" }
+inputs = [
+  { identifier = "Theta", kind = "SeaWaterConservativeTemperature", unit = "DEG_C", description = "Conservative Temperature" },
+  { identifier = "S_A", kind = "SeaWaterSalinity", unit = "GM-PER-KiloGM", description = "Absolute Salinity" },
+  { identifier = "rho_r", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of a reference water, at the same depth" },
+  { identifier = "Theta_r", kind = "SeaWaterConservativeTemperature", unit = "DEG_C", description = "Conservative Temperature of the reference water" },
+  { identifier = "S_r", kind = "SeaWaterSalinity", unit = "GM-PER-KiloGM", description = "Absolute Salinity of the reference water" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth, positive downward" },
+]
+coefficients = { R_100 = 0.7718, R_010 = -4.91e-2, R_020 = -5.539e-3, R_011 = -3.4977e-5 }
+keywords = ["equation of state", "simplified equation of state", "cabbeling", "thermobaricity", "polar ocean"]
+
+[[formulations.roquet2015_freezing_density.domains]]
+bounds = { z = [0, inf] }
+criterion = "Counted downward from the surface."
+
+[[formulations.roquet2015_freezing_density.citations]]
+reference = "roquet2015_simplified"
+equation = "16"
+note = "Page 2569 and table 3, line 4, for a density known to within a function of the depth: here, as the difference between two waters at the same depth, the only one it defines (p. 2567). The source writes Z, a geopotential depth, 1 m for 1 dbar (p. 2564)."
+notation = { Theta_r = '\Theta_\mathrm{r}', S_r = 'S_\mathrm{r}', rho_r = '\rho_\mathrm{r}', z = 'Z' }
+
+# --- Vertical mixing --------------------------------------------------
+
+[formulations.richardson_number_of_currents]
+label = "Gradient Richardson number from the stratification and the shear of the current"
+expression = "N__2 / (S_u**2 + S_v**2)"
+fixed_units = false
+note = "Below 1/4 a layer of shear can turn turbulent; most schemes take a larger limit (CVMix, pp. 23 and 24). The value depends on the vertical distance over which the differences are taken."
+output = { identifier = "Ri", kind = "GradientRichardsonNumber", unit = "UNITLESS", description = "Gradient Richardson number" }
+inputs = [
+  { identifier = "N__2", kind = "SquareOfBruntVaisalaFrequency", unit = "PER-SEC2", description = "Square of the buoyancy frequency" },
+  { identifier = "S_u", kind = "VerticalShearOfEastwardCurrent", unit = "PER-SEC", description = "Vertical shear of the eastward current" },
+  { identifier = "S_v", kind = "VerticalShearOfNorthwardCurrent", unit = "PER-SEC", description = "Vertical shear of the northward current" },
+]
+keywords = ["Richardson number", "shear instability", "stratification"]
+
+[[formulations.richardson_number_of_currents.citations]]
+reference = "cvmix2015"
+equation = "5.1, 5.2"
+note = "Page 23."
+notation = { N__2 = 'N^2', S_u = '\partial_z u', S_v = '\partial_z v' }
+
+[[formulations.richardson_number_of_currents.citations]]
+reference = "nemo2026"
+note = "Section 11.1.3. Page 150."
+
+[formulations.pacanowski_philander1981_viscosity]
+label = "Vertical eddy viscosity from the Richardson number (Pacanowski and Philander 1981)"
+expression = "nu_0 / (1 + a * Ri)**n + nu_b"
+fixed_units = false
+note = "Written for the equatorial ocean (CVMix, p. 24)."
+output = { identifier = "nu", kind = "VerticalEddyViscosity", unit = "M2-PER-SEC", description = "Vertical eddy viscosity" }
+inputs = [
+  { identifier = "Ri", kind = "GradientRichardsonNumber", unit = "UNITLESS", description = "Gradient Richardson number" },
+  { identifier = "nu_0", kind = "VerticalEddyViscosity", unit = "M2-PER-SEC", description = "Largest viscosity, without stratification" },
+  { identifier = "nu_b", kind = "VerticalEddyViscosity", unit = "M2-PER-SEC", description = "Background viscosity" },
+]
+coefficients = { a = 5.0, n = 2.0 }
+keywords = ["vertical mixing", "Richardson number", "eddy viscosity"]
+
+[[formulations.pacanowski_philander1981_viscosity.domains]]
+bounds = { Ri = [0, inf] }
+criterion = "A stable stratification; where the water is unstable, the sources give the mixing a value apart."
+
+[[formulations.pacanowski_philander1981_viscosity.citations]]
+reference = "nemo2026"
+note = "Section 11.1.3. Page 150, after Pacanowski and Philander (1981), not read. NEMO keeps the largest value where Ri is negative. That value is 1e-4 m2/s in the text and 1e-2 m2/s in the namelist."
+notation = { nu = 'A^{vm}', nu_0 = 'A^{vm}_\mathrm{ric}', nu_b = 'A^{vm}_\mathrm{b}' }
+
+[[formulations.pacanowski_philander1981_viscosity.citations]]
+reference = "cvmix2015"
+equation = "5.4"
+note = "Page 24, without the background."
+
+[formulations.pacanowski_philander1981_diffusivity]
+label = "Vertical eddy diffusivity from the Richardson number (Pacanowski and Philander 1981)"
+expression = "nu / (1 + a * Ri) + kappa_b"
+fixed_units = false
+note = "From the viscosity of pacanowski_philander1981_viscosity. Their ratio, the turbulent Prandtl number, grows with the stratification."
+output = { identifier = "kappa", kind = "VerticalEddyDiffusivity", unit = "M2-PER-SEC", description = "Vertical eddy diffusivity" }
+inputs = [
+  { identifier = "nu", kind = "VerticalEddyViscosity", unit = "M2-PER-SEC", description = "Vertical eddy viscosity" },
+  { identifier = "Ri", kind = "GradientRichardsonNumber", unit = "UNITLESS", description = "Gradient Richardson number" },
+  { identifier = "kappa_b", kind = "VerticalEddyDiffusivity", unit = "M2-PER-SEC", description = "Background diffusivity" },
+]
+coefficients = { a = 5.0 }
+keywords = ["vertical mixing", "Richardson number", "eddy diffusivity", "turbulent Prandtl number"]
+
+[[formulations.pacanowski_philander1981_diffusivity.domains]]
+bounds = { Ri = [0, inf] }
+criterion = "A stable stratification; where the water is unstable, the sources give the mixing a value apart."
+
+[[formulations.pacanowski_philander1981_diffusivity.citations]]
+reference = "nemo2026"
+note = "Section 11.1.3. Page 150, after Pacanowski and Philander (1981), not read."
+notation = { kappa = 'A^{vT}', nu = 'A^{vm}', kappa_b = 'A^{vT}_\mathrm{b}' }
+
+[[formulations.pacanowski_philander1981_diffusivity.citations]]
+reference = "cvmix2015"
+equation = "5.5"
+note = "Page 24, without the background."
+
+[formulations.large1994_shear_diffusivity]
+label = "Vertical eddy diffusivity from the shear, below the surface boundary layer (Large et al. 1994)"
+expression = "kappa_0 * max(0, 1 - (max(Ri, 0) / Ri_0)**2)**3"
+fixed_units = false
+note = "Three regimes: kappa_0 in unstable water, nothing from Ri_0 up, a fall between the two. The viscosity takes the same value (CVMix, p. 24). The interior scheme adds the mixing of the internal waves and of the double diffusion."
+output = { identifier = "kappa", kind = "VerticalEddyDiffusivity", unit = "M2-PER-SEC", description = "Vertical eddy diffusivity" }
+inputs = [
+  { identifier = "Ri", kind = "GradientRichardsonNumber", unit = "UNITLESS", description = "Gradient Richardson number" },
+]
+coefficients = { kappa_0 = 5e-3, Ri_0 = 0.7 }
+keywords = ["vertical mixing", "Richardson number", "KPP", "shear instability"]
+
+[[formulations.large1994_shear_diffusivity.citations]]
+reference = "cvmix2015"
+equation = "5.7"
+note = "Page 24, after Large et al. (1994), not read. The documentation of CROCO 2.1.0 (p. 31) prints 1 - (Ri/Ri_0)^3 between the two limits, and another constant in unstable water."
+notation = { kappa = '\kappa_\mathrm{kpp\,shear}', kappa_0 = '\kappa_0', Ri_0 = '\mathrm{Ri}_0' }
+
+[[formulations.large1994_shear_diffusivity.citations]]
+reference = "croco2025"
+note = "Section 1.5. Page 31: kappa_0 and Ri_0."
+units = { kappa_0 = "M2-PER-SEC" }
+
+# --- Friction on the bottom -------------------------------------------
+
+[formulations.log_layer_bottom_drag_coefficient]
+label = "Bottom drag coefficient from the roughness, by the law of the wall"
+expression = "(k / ln(z_b / z_0))**2"
+fixed_units = false
+note = "For a height within the logarithmic layer, of the order of 1 m. The roughness of the bottom, not that of the surface of the sea. NEMO then keeps the value between 1e-3 and 0.1 by default, which is not done here."
+output = { identifier = "C_D", kind = "BottomDragCoefficient", unit = "UNITLESS", description = "Bottom drag coefficient" }
+inputs = [
+  { identifier = "z_b", kind = "HeightAboveSeaBottom", unit = "M", description = "Height above the bottom where the speed is taken" },
+  { identifier = "z_0", kind = "RoughnessLengthForMomentum", unit = "M", description = "Roughness length of the bottom" },
+]
+coefficients = { k = 0.4 }
+keywords = ["bottom friction", "logarithmic layer", "law of the wall", "roughness length"]
+
+[[formulations.log_layer_bottom_drag_coefficient.domains]]
+bounds = { z_0 = [0, inf] }
+at_most = { z_0 = "z_b" }
+criterion = "The speed is taken above the roughness."
+excluded = { z_0 = "low" }
+
+[[formulations.log_layer_bottom_drag_coefficient.citations]]
+reference = "nemo2026"
+note = "Section 11.4.4. Page 167, at half the thickness of the lowest layer, 0.5 e_3b."
+notation = { k = '\kappa', z_b = '0.5\,e_{3b}' }
+
+[[formulations.log_layer_bottom_drag_coefficient.citations]]
+reference = "croco2025"
+note = "Section 1.5.3. Page 37, at the lowest level of the velocity."
+notation = { k = '\kappa' }
+
+[formulations.quadratic_bottom_stress]
+label = "Stress of a current on the bottom, quadratic in the speed"
+expression = "rho * C_D * U * sqrt(U**2 + e_b)"
+fixed_units = false
+note = "The speed is the one at the height of the drag coefficient. With e_b = 0, the stress is rho C_D U^2."
+output = { identifier = "tau_b", kind = "BedShearStress", unit = "PA", description = "Stress on the bottom, in the direction of the current" }
+inputs = [
+  { identifier = "rho", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of the sea water" },
+  { identifier = "C_D", kind = "BottomDragCoefficient", unit = "UNITLESS", description = "Bottom drag coefficient" },
+  { identifier = "U", kind = "Speed", unit = "M-PER-SEC", description = "Speed of the current above the bottom" },
+  { identifier = "e_b", kind = "UnresolvedBottomKineticEnergy", unit = "M2-PER-SEC2", description = "Kinetic energy of the unresolved currents" },
+]
+keywords = ["bottom friction", "bottom drag", "seabed stress"]
+
+[[formulations.quadratic_bottom_stress.citations]]
+reference = "nemo2026"
+note = "Section 11.4.3. Page 167, by component and over the density; C_D = 1e-3 and e_b = 2.5e-3 m2/s2 by default, and e_b small or 0 where the tides are computed."
+notation = { tau_b = '\tau_\mathrm{b}' }
+
+# --- Wind and current -------------------------------------------------
+
+[formulations.wind_speed_relative_to_current]
+label = "Speed of the wind relative to the surface current"
+expression = "sqrt((u_a - u_o)**2 + (v_a - v_o)**2)"
+fixed_units = false
+note = "The axes are the same for the wind and the current. The wind of a scatterometer is already relative to the current."
+output = { identifier = "U_rel", kind = "WindSpeedRelativeToCurrent", unit = "M-PER-SEC", description = "Wind speed relative to the current" }
+inputs = [
+  { identifier = "u_a", kind = "Velocity", unit = "M-PER-SEC", description = "Wind, component along the first axis" },
+  { identifier = "v_a", kind = "Velocity", unit = "M-PER-SEC", description = "Wind, component along the second axis" },
+  { identifier = "u_o", kind = "Velocity", unit = "M-PER-SEC", description = "Surface current, component along the first axis" },
+  { identifier = "v_o", kind = "Velocity", unit = "M-PER-SEC", description = "Surface current, component along the second axis" },
+]
+keywords = ["relative wind", "current feedback"]
+
+[[formulations.wind_speed_relative_to_current.citations]]
+reference = "renault2020"
+equation = "1"
+note = "Page 4, as a vector, at 10 m."
+notation = { U_rel = '|\mathbf{U}_\mathrm{rel}|' }
+
+[formulations.renault2020_coupling_coefficient]
+label = "Coupling coefficient between the current and the stress, from the wind (Renault et al. 2020)"
+expression = "piecewise((s_0, U_10 < 3), (alpha * U_10 + beta, U_10 >= 3))"
+fixed_units = true
+note = "For the wind in the frame of the Earth, not the wind relative to the current. Fitted on a coupled model between 45 degrees south and 45 degrees north, for the eddies of the ocean, over means of 29 days (p. 5); the coefficients are uncertain by about 20 % (p. 9). Below 3 m/s the regression does not hold, and the source sets a constant."
+output = { identifier = "s_tau", kind = "CurrentStressCouplingCoefficient", unit = "KiloGM-PER-M2-SEC", description = "Coupling coefficient" }
+inputs = [
+  { identifier = "U_10", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 10 m, in the frame of the Earth" },
+]
+coefficients = { alpha = -2.9e-3, beta = 0.008, s_0 = -0.0007 }
+keywords = ["current feedback", "eddy killing"]
+
+[[formulations.renault2020_coupling_coefficient.citations]]
+reference = "renault2020"
+equation = "10"
+note = "Page 9, in N s/m3, which is kg/(m2 s); the value below 3 m/s is in the text."
+notation = { s_tau = 's_\tau' }
+
+[formulations.renault2020_stress_with_current]
+label = "Stress of the wind on the sea, corrected for the current (Renault et al. 2020)"
+expression = "tau_0 + s_tau * u_o"
+fixed_units = false
+note = "For a stress computed without the current. Not for one from a scatterometer, which has felt it. One component of the stress, not its modulus."
+output = { identifier = "tau", kind = "SurfaceStressComponent", unit = "PA", description = "Stress, with the effect of the current" }
+inputs = [
+  { identifier = "tau_0", kind = "SurfaceStressComponent", unit = "PA", description = "Stress, without the effect of the current" },
+  { identifier = "s_tau", kind = "CurrentStressCouplingCoefficient", unit = "KiloGM-PER-M2-SEC", description = "Coupling coefficient" },
+  { identifier = "u_o", kind = "Velocity", unit = "M-PER-SEC", description = "Surface current along the same axis" },
+]
+keywords = ["current feedback", "wind stress"]
+
+[[formulations.renault2020_stress_with_current.citations]]
+reference = "renault2020"
+equation = "8, 9"
+note = "Pages 8 and 9, as vectors."

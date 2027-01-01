@@ -283,6 +283,9 @@ and this project adheres to
   the volume it carries; in `ocean-waves`, the velocity of the water
   under a wave, the part of its pressure a depth receives, and the Stokes
   drift with the depth.
+- Family `ocean-models`: simplified equations of state of sea water, the
+  vertical mixing from the Richardson number, the friction on the bottom
+  and the effect of the current on the stress of the wind.
 - Family `hydrology`, an aggregate of the extreme rainfall, the water in the
   soil, the runoff and the evapotranspiration.
 - Family `snow`: the snow in the precipitation of a month, the probability
