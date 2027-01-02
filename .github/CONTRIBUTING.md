@@ -268,8 +268,7 @@ are those of their content.
    format: it becomes the commit message on squash merge.
 4. CI must be green. Required checks:
    - `quality`: the hooks above, on the whole repository;
-   - `tests`: Ubuntu and Windows × Python 3.12 and 3.13, with an 80 %
-     branch coverage floor;
+   - `tests`: Ubuntu and Windows × Python 3.12 and 3.13;
    - `signatures`: every commit of the pull request is signed and
      verified.
 5. The branch must be up to date with `develop` before merging.
@@ -317,7 +316,13 @@ For the maintainer, in this order:
    know: features, examples, the figures and counts they state.
 3. Pull request `develop` → `main`, merged with a merge commit (the
    only exception to squash: `main` must hold the exact history of
-   `develop`, otherwise both branches diverge at every release).
+   `develop`, otherwise both branches diverge at every release). No
+   CI runs for it: the rules of `main` require the checks that the same
+   commit passed on `develop`. Open it as soon as step 2 is merged,
+   while the rehearsal runs, and merge it once both are green. GitHub
+   shows it as out of date until these checks are green: there is
+   nothing to update. Checks count for seven days; after that, run
+   those of `develop` again.
 4. Before tagging, check locally: `uv build` then
    `uvx --from twine twine check --strict dist/*`.
 5. Signed tag `vx.y.z` on `main`, then publish a GitHub release from
@@ -360,7 +365,10 @@ rationale.
   `python-bugfix.yml` workflow: neither required nor run on pull
   requests, it promises nothing and does not grow the CI; it warns
   ahead of the version the matrix will take next, and its failures are
-  looked at with the monthly Dependabot updates.
+  looked at with the monthly Dependabot updates. The matrix runs on
+  every pull request, without coverage, then on `develop` after each
+  merge, with coverage; `main` receives commits already tested on
+  `develop` and runs nothing again.
 - **Contributor signatures**: a squash merge produces a commit signed
   by GitHub, which hides the commits of the pull request; the
   `signatures` CI job therefore requires each of them to be signed and
@@ -380,7 +388,9 @@ rationale.
   pytest-cov); an 80 % floor is enforced in every cell of the CI test
   matrix, the common target (Codecov's usual recommendation; Google's
   guideline rates 75 % commendable, 90 % exemplary). The pre-push hook
-  runs plain pytest to stay fast; CI is authoritative for coverage.
+  and the pull requests run plain pytest to stay fast; coverage is
+  measured on `develop` after each merge, where the floor blocks the
+  next release, since `main` requires these checks.
 
 ## Security
 

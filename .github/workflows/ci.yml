@@ -2,6 +2,12 @@
 # runs the tests on the complete, blocking matrix, Ubuntu and Windows x
 # Python 3.12 and 3.13.
 #
+# Each check runs once where it is needed: pull requests run the tests
+# without coverage; develop runs them again with coverage after each
+# merge, for the badges and for main, whose ruleset requires the checks
+# of the commit it receives. Nothing runs for main: it only receives
+# commits tested on develop (CONTRIBUTING, Releasing).
+#
 # Actions pinned by commit SHA (enforced by the repository); updated by
 # Dependabot. Job names are required checks in the rulesets: renaming
 # one requires updating the rulesets first.
@@ -10,9 +16,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [develop, main, "release/**"]
+    branches: [develop, "release/**"]
   push:
-    branches: [develop, main]
+    branches: [develop]
   # Manual run from the Actions tab.
   workflow_dispatch:
 
@@ -50,8 +56,11 @@ jobs:
         env:
           SKIP: no-commit-to-branch
 
-      - name: pre-commit (pre-push stage, mypy and pytest)
+      # The tests job runs pytest.
+      - name: pre-commit (pre-push stage, mypy)
         run: uv run --frozen pre-commit run --hook-stage pre-push --all-files
+        env:
+          SKIP: pytest
 
   # A squash merge produces a commit signed by GitHub, so the ruleset
   # signature rule never sees the commits of the pull request. This job
@@ -104,20 +113,26 @@ jobs:
 
       - run: uv sync --frozen --all-extras
 
+      - name: Tests
+        if: github.event_name == 'pull_request'
+        run: uv run --frozen pytest
+
       - name: Tests with branch coverage
+        if: github.event_name != 'pull_request'
         run: uv run --frozen coverage run -m pytest
 
       # Fails below the threshold set in [tool.coverage.report].
       - name: Coverage report and threshold
+        if: github.event_name != 'pull_request'
         run: uv run --frozen coverage report
 
       - name: Coverage XML for Codecov
+        if: github.event_name != 'pull_request'
         run: uv run --frozen coverage xml
 
-      # Informational only: the threshold above is the enforced gate. Pull
-      # requests from forks get no OIDC token, so their upload fails
-      # without failing the job.
+      # Informational only: the threshold above is the enforced gate.
       - name: Upload coverage to Codecov
+        if: github.event_name != 'pull_request'
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32  # v7.2.0
         with:
           use_oidc: true

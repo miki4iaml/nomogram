@@ -285,8 +285,7 @@ l'autre soient celles de leur contenu.
    devient le message du commit à la fusion par squash.
 4. La CI doit être verte. Contrôles exigés :
    - `quality` : les hooks ci-dessus, sur tout le dépôt ;
-   - `tests` : Ubuntu et Windows × Python 3.12 et 3.13, avec un plancher
-     de couverture des branches à 80 % ;
+   - `tests` : Ubuntu et Windows × Python 3.12 et 3.13 ;
    - `signatures` : chaque commit de la PR est signé et vérifié.
 5. La branche doit être à jour avec `develop` avant fusion.
 
@@ -336,6 +335,13 @@ Pour le mainteneur, dans cet ordre :
 3. PR `develop` → `main`, fusionnée par un commit de fusion (seule
    exception au squash : `main` doit garder l'historique exact de
    `develop`, sinon les deux branches divergent à chaque version).
+   Aucune CI ne tourne pour elle : les règles de `main` exigent les
+   contrôles que le même commit a passés sur `develop`. L'ouvrir dès
+   que l'étape 2 est fusionnée, pendant la répétition, et la fusionner
+   une fois les deux au vert. GitHub l'affiche en retard tant que ces
+   contrôles ne sont pas verts : il n'y a rien à mettre à jour. Les
+   contrôles comptent pendant sept jours ; au-delà, relancer ceux de
+   `develop`.
 4. Avant le tag, vérifier localement : `uv build` puis
    `uvx --from twine twine check --strict dist/*`.
 5. Tag signé `vx.y.z` sur `main`, puis publication d'une release GitHub
@@ -379,7 +385,10 @@ leurs raisons.
   la demande, par le workflow `python-bugfix.yml` : ni exigé ni lancé
   sur les PR, il ne promet rien et n'alourdit pas la CI ; il prévient
   avant la version que la matrice prendra ensuite, et ses échecs sont
-  examinés avec les mises à jour mensuelles de Dependabot.
+  examinés avec les mises à jour mensuelles de Dependabot. La
+  matrice tourne sur chaque PR, sans couverture, puis sur `develop` après
+  chaque fusion, avec couverture ; `main` reçoit des commits déjà testés
+  sur `develop` et ne relance rien.
 - **Signatures des contributeurs** : une fusion par squash produit un
   commit signé par GitHub, qui masque les commits de la PR ; le job de
   CI `signatures` exige donc que chacun d'eux soit signé et vérifié.
@@ -399,8 +408,10 @@ leurs raisons.
   pytest-cov) ; un plancher de 80 % est imposé dans chaque cellule de la
   matrice de tests de la CI, la cible courante (recommandation usuelle
   de Codecov ; le guide de Google juge 75 % louable, 90 % exemplaire).
-  Le hook de pre-push lance pytest seul, pour rester rapide ; la CI fait
-  foi pour la couverture.
+  Le hook de pre-push et les PR lancent pytest seul, pour rester
+  rapides ; la couverture est mesurée sur `develop` après chaque fusion,
+  où le plancher bloque la version suivante, puisque `main` exige ces
+  contrôles.
 
 ## Sécurité
 
