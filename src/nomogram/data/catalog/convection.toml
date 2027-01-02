@@ -65,6 +65,12 @@ bounds = { low = 0, high = inf, unit = "M", criterion = "Counted upward from the
 description = "Height by which a parcel of air must be lifted, without exchange of heat, for its water vapour to start to condense. Counted from the level the parcel leaves, not from the ground or the sea."
 cf_standard_names = [{ name = "atmosphere_lifting_condensation_level", relation = "close", verified = 2027-01-01 }]
 
+[kinds.LiftingDepositionLevelHeight]
+label = "Height of the Lifting Deposition Level"
+specialization_of = "Height"
+bounds = { low = 0, high = inf, unit = "M", criterion = "Counted upward from the departure level of the parcel." }
+description = "Height by which a parcel of air must be lifted, without exchange of heat, for its water vapour to reach saturation over ice, above which it may form ice crystals. Counted from the level the parcel leaves, not from the ground or the sea."
+
 [kinds.ParcelBuoyancy]
 label = "Buoyancy of a Parcel of Air"
 specialization_of = "Acceleration"
@@ -158,6 +164,42 @@ label = "Entrainment Velocity"
 specialization_of = "Speed"
 bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "The mixed layer takes air in; it does not give any back." }
 description = "Speed at which the mixed layer takes in the air above it, by the turbulence of its top. The layer grows at this speed plus the vertical speed of the air, negative in a subsidence."
+
+# --- Constants of Romps (2017) ----------------------------------------
+
+[constants.R_a_romps2017]
+identifier = "R_a"
+value = "287.04"
+unit = "J-PER-KiloGM-K"
+description = "Specific gas constant of dry air"
+reference = "romps2017"
+nature = "conventional"
+
+[constants.c_va_romps2017]
+identifier = "c_va"
+value = "719"
+unit = "J-PER-KiloGM-K"
+description = "Specific heat of dry air at constant volume"
+reference = "romps2017"
+nature = "conventional"
+
+[constants.c_pa_romps2017]
+identifier = "c_pa"
+value = "1006.04"
+unit = "J-PER-KiloGM-K"
+description = "Specific heat of dry air at constant pressure"
+reference = "romps2017"
+nature = "conventional"
+definition = "c_va + R_a"
+constants = ["c_va_romps2017", "R_a_romps2017"]
+
+[constants.g_romps2017]
+identifier = "g"
+value = "9.81"
+unit = "M-PER-SEC2"
+description = "Acceleration of gravity"
+reference = "romps2017_code"
+nature = "conventional"
 
 # --- Lapse rates of saturated air -------------------------------------
 
@@ -467,6 +509,178 @@ equation = "1.14"
 note = "Page 25."
 notation = { w_max = 'w', E = '\mathrm{CAPE}' }
 
+# --- Lifting condensation and deposition levels (Romps 2017) ----------
+# The temperature of the level is the root of the equation the article
+# prints between 21 and 22; its equation 22a writes that root with the
+# Lambert W function.
+
+[formulations.romps2017_specific_humidity_from_vapour_pressure]
+label = "Specific humidity from vapour pressure (Romps 2017)"
+expression = "R_a * e / (R_v * p + (R_a - R_v) * e)"
+fixed_units = false
+output = { identifier = "q", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity" }
+inputs = [
+  { identifier = "e", kind = "VapourPressure", unit = "PA", description = "Vapour pressure" },
+  { identifier = "p", kind = "Pressure", unit = "PA", description = "Pressure of moist air" },
+]
+constants = ["R_a_romps2017", "R_v_romps2017"]
+keywords = ["humidity", "lifting condensation level"]
+
+[[formulations.romps2017_specific_humidity_from_vapour_pressure.citations]]
+reference = "romps2017"
+note = "Page 3894: p_v = (R_v q_v / R_m) p with equation 16, solved here for q_v."
+notation = { q = 'q_v', e = 'p_v' }
+assumptions = [{ text = "Dry air and water vapour are ideal gases (p. 3894).", names = ["ideal_gas"] }]
+
+[[formulations.romps2017_specific_humidity_from_vapour_pressure.citations]]
+reference = "romps2017_code"
+note = "Written in this form."
+
+[formulations.romps2017_lcl_temperature]
+label = "Temperature of the lifting condensation level (Romps 2017)"
+expression = "1 == RH * (T_LCL / T) ** (((1 - q) * c_pa + q * c_pv) / ((1 - q) * R_a + q * R_v) - (c_pv - c_vl) / R_v) * exp(-(E_0v - (c_vv - c_vl) * T_trip) / (R_v * T) * (1 - T / T_LCL))"
+fixed_units = false
+note = "Solved numerically; the article writes the same root with the Lambert W function (equation 22a). The vapour pressure of the parcel, which falls as it rises, meets the saturation vapour pressure over liquid water."
+output = { identifier = "T_LCL", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the lifting condensation level", scale = "its90", scale_basis = "inferred-from-date" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the departure level", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "q", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity of the parcel" },
+  { identifier = "RH", kind = "RelativeHumidity", unit = "UNITLESS", description = "Relative humidity over liquid water at the departure level" },
+]
+constants = ["R_a_romps2017", "R_v_romps2017", "c_pa_romps2017", "c_pv_romps2017", "c_vv_romps2017", "c_vl_romps2017", "T_trip_romps2017", "E_0v_romps2017"]
+keywords = ["lifting condensation level", "LCL", "cloud base", "convection", "parcel", "Lambert W"]
+
+[[formulations.romps2017_lcl_temperature.domains]]
+at_most = { T_LCL = "T" }
+criterion = "The parcel cools as it rises. The equation has another root, warmer, without physical meaning."
+
+[[formulations.romps2017_lcl_temperature.citations]]
+reference = "romps2017"
+note = "Page 3894, the equation printed between 21 and 22."
+notation = { T_LCL = 'T_\mathrm{LCL}', RH = '\mathrm{RH}_l', q = 'q_v' }
+assumptions = [
+  { text = "The parcel rises without exchange of heat nor phase change: its potential temperature and its specific humidity do not change (p. 3894).", names = ["isentropic", "no_phase_change"] },
+  { text = "Dry air and water vapour are ideal gases, of constant specific heats (pp. 3892 and 3894).", names = ["ideal_gas", "constant_gas_specific_heat"] },
+]
+
+[[formulations.romps2017_lcl_temperature.citations.domains]]
+bounds = { T = [230.0, 330.0], T_LCL = [230.0, 330.0] }
+criterion = "Page 3896: no reliable measurement of the saturation vapour pressure over liquid water below 230 K."
+
+[formulations.romps2017_lcl_pressure]
+label = "Pressure of the lifting condensation or deposition level (Romps 2017)"
+expression = "p * (T_LCL / T) ** (((1 - q) * c_pa + q * c_pv) / ((1 - q) * R_a + q * R_v))"
+fixed_units = false
+note = "The same formula for both levels: give the temperature of the one sought."
+output = { identifier = "p_LCL", kind = "Pressure", unit = "PA", description = "Pressure of the lifting condensation level" }
+inputs = [
+  { identifier = "p", kind = "Pressure", unit = "PA", description = "Pressure at the departure level" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the departure level", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "T_LCL", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the lifting condensation level", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "q", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity of the parcel" },
+]
+constants = ["R_a_romps2017", "R_v_romps2017", "c_pa_romps2017", "c_pv_romps2017"]
+keywords = ["lifting condensation level", "LCL", "cloud base", "convection", "parcel", "Lambert W"]
+
+[[formulations.romps2017_lcl_pressure.citations]]
+reference = "romps2017"
+equation = "22b"
+note = "Page 3894, and equation 23b, page 3895, for the deposition level."
+notation = { p_LCL = 'p_\mathrm{LCL}', T_LCL = 'T_\mathrm{LCL}', q = 'q_v' }
+assumptions = [
+  { text = "The parcel rises without exchange of heat nor phase change: its potential temperature and its specific humidity do not change (p. 3894).", names = ["isentropic", "no_phase_change"] },
+  { text = "Dry air and water vapour are ideal gases, of constant specific heats (pp. 3892 and 3894).", names = ["ideal_gas", "constant_gas_specific_heat"] },
+]
+
+[formulations.romps2017_lcl_height]
+label = "Height of the lifting condensation level (Romps 2017)"
+expression = "((1 - q) * c_pa + q * c_pv) / g * (T - T_LCL)"
+fixed_units = false
+note = "Above the departure level: the article adds the height z of that level."
+output = { identifier = "z_LCL", kind = "LiftingCondensationLevelHeight", unit = "M", description = "Height of the lifting condensation level above the departure level" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the departure level", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "T_LCL", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the lifting condensation level", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "q", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity of the parcel" },
+]
+constants = ["c_pa_romps2017", "c_pv_romps2017", "g_romps2017"]
+keywords = ["lifting condensation level", "LCL", "cloud base", "convection", "parcel", "Lambert W"]
+
+[[formulations.romps2017_lcl_height.citations]]
+reference = "romps2017"
+equation = "22c"
+note = "Page 3894."
+accuracy = "about 5 m, from the uncertainty of the saturation vapour pressure (p. 3896), with the temperature of the level from the same article"
+notation = { z_LCL = 'z_\mathrm{LCL}', T_LCL = 'T_\mathrm{LCL}', q = 'q_v' }
+assumptions = [
+  { text = "The dry static energy of the parcel does not change: exact in a well-mixed layer, very nearly so elsewhere (p. 3894).", names = ["no_phase_change"] },
+  { text = "Dry air and water vapour have constant specific heats (pp. 3892 and 3894).", names = ["constant_gas_specific_heat"] },
+]
+
+[[formulations.romps2017_lcl_height.citations]]
+reference = "romps2017_code"
+note = "g = 9.81 m/s2, which the article does not print."
+
+[formulations.romps2017_ldl_temperature]
+label = "Temperature of the lifting deposition level (Romps 2017)"
+expression = "1 == RH_i * (T_LDL / T) ** (((1 - q) * c_pa + q * c_pv) / ((1 - q) * R_a + q * R_v) - (c_pv - c_vs) / R_v) * exp(-((E_0v + E_0s) - (c_vv - c_vs) * T_trip) / (R_v * T) * (1 - T / T_LDL))"
+fixed_units = false
+note = "Solved numerically; the article writes the same root with the Lambert W function (equation 23a). With the specific heat of ice and the heat of its melting in place of those of liquid water. The vapour pressure of the parcel, which falls as it rises, meets the saturation vapour pressure over ice."
+output = { identifier = "T_LDL", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the lifting deposition level", scale = "its90", scale_basis = "inferred-from-date" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the departure level", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "q", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity of the parcel" },
+  { identifier = "RH_i", kind = "RelativeHumidityWithRespectToIce", unit = "UNITLESS", description = "Relative humidity over ice at the departure level" },
+]
+constants = ["R_a_romps2017", "R_v_romps2017", "c_pa_romps2017", "c_pv_romps2017", "c_vv_romps2017", "c_vs_romps2017", "T_trip_romps2017", "E_0v_romps2017", "E_0s_romps2017"]
+keywords = ["lifting deposition level", "LDL", "cloud base", "convection", "parcel", "Lambert W"]
+
+[[formulations.romps2017_ldl_temperature.domains]]
+at_most = { T_LDL = "T" }
+criterion = "The parcel cools as it rises. The equation has another root, warmer, without physical meaning."
+
+[[formulations.romps2017_ldl_temperature.citations]]
+reference = "romps2017"
+note = "Page 3895, equation 23 written as the equation printed between 21 and 22 (p. 3894)."
+notation = { T_LDL = 'T_\mathrm{LDL}', RH_i = '\mathrm{RH}_s', q = 'q_v' }
+assumptions = [
+  { text = "The parcel rises without exchange of heat nor phase change: its potential temperature and its specific humidity do not change (p. 3894).", names = ["isentropic", "no_phase_change"] },
+  { text = "Dry air and water vapour are ideal gases, of constant specific heats (pp. 3892 and 3894).", names = ["ideal_gas", "constant_gas_specific_heat"] },
+]
+
+[[formulations.romps2017_ldl_temperature.citations.domains]]
+bounds = { T = [180.0, 273.0], T_LDL = [180.0, 273.0] }
+criterion = "Page 3896: no reliable measurement of the saturation vapour pressure over ice below 180 K."
+
+[formulations.romps2017_ldl_height]
+label = "Height of the lifting deposition level (Romps 2017)"
+expression = "((1 - q) * c_pa + q * c_pv) / g * (T - T_LDL)"
+fixed_units = false
+note = "Above the departure level: the article adds the height z of that level."
+output = { identifier = "z_LDL", kind = "LiftingDepositionLevelHeight", unit = "M", description = "Height of the lifting deposition level above the departure level" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the departure level", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "T_LDL", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the lifting deposition level", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "q", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity of the parcel" },
+]
+constants = ["c_pa_romps2017", "c_pv_romps2017", "g_romps2017"]
+keywords = ["lifting deposition level", "LDL", "cloud base", "convection", "parcel", "Lambert W"]
+
+[[formulations.romps2017_ldl_height.citations]]
+reference = "romps2017"
+equation = "23c"
+note = "Page 3895."
+accuracy = "about 5 m, from the uncertainty of the saturation vapour pressure (p. 3896), with the temperature of the level from the same article"
+notation = { z_LDL = 'z_\mathrm{LDL}', T_LDL = 'T_\mathrm{LDL}', q = 'q_v' }
+assumptions = [
+  { text = "The dry static energy of the parcel does not change: exact in a well-mixed layer, very nearly so elsewhere (p. 3894).", names = ["no_phase_change"] },
+  { text = "Dry air and water vapour have constant specific heats (pp. 3892 and 3894).", names = ["constant_gas_specific_heat"] },
+]
+
+[[formulations.romps2017_ldl_height.citations]]
+reference = "romps2017_code"
+note = "g = 9.81 m/s2, which the article does not print."
+
 # --- Stability indices ------------------------------------------------
 
 [formulations.k_index]
@@ -690,3 +904,23 @@ reference = "stull2017"
 equation = "18.9"
 note = "Page 698; its example, 0.2 K m/s and 2 K, gives 0.02 m/s."
 notation = { w_e = 'w_e', F = 'F_{H\,\mathrm{sfc}}', Delta_theta = '\Delta\theta' }
+
+# --- Systems ----------------------------------------------------------
+
+[systems.romps2017_lifting_levels]
+label = "Lifting condensation and deposition levels from the pressure, the temperature and the relative humidity (Romps 2017)"
+equations = [
+  { formulation = "romps2017_saturation_vapour_pressure_liquid", bind = { p_liq = "e_s" } },
+  { formulation = "romps2017_saturation_vapour_pressure_ice" },
+  { formulation = "vapour_pressure_from_relative_humidity" },
+  { formulation = "romps2017_specific_humidity_from_vapour_pressure" },
+  { formulation = "relative_humidity_ice_from_relative_humidity", bind = { U = "RH", p_liq = "e_s" } },
+  { formulation = "romps2017_lcl_temperature" },
+  { formulation = "romps2017_lcl_pressure" },
+  { formulation = "romps2017_lcl_height" },
+  { formulation = "romps2017_ldl_temperature" },
+  { formulation = "romps2017_lcl_pressure", bind = { T_LCL = "T_LDL", p_LCL = "p_LDL" } },
+  { formulation = "romps2017_ldl_height" },
+]
+reference = "romps2017"
+note = "No loop. The levels over ice are given up to 273 K at the departure level, the limit of the source, and where the air there is not already saturated over ice."

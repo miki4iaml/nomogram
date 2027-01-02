@@ -234,6 +234,23 @@ doi = "10.1256/qj.04.94"
 status = "verified"
 note = "Read: equations (7) over ice, T > 110 K, and (10) over liquid water, 123 < T < 332 K, in Pa. Appendix A lists other parametrizations with the ranges their authors state, among them Hyland and Wexler (1983), 173.16 to 273.16 K over ice and 273.15 to 473.15 K over liquid water, valid only above 0 degC (section 4); appendix B, typographical errors in the literature; appendix C, values for checking computer codes."
 
+[references.romps2017]
+authors = "Romps, D. M."
+year = 2017
+title = "Exact expression for the lifting condensation level"
+container = "Journal of the Atmospheric Sciences 74, 3891-3900"
+doi = "10.1175/JAS-D-17-0102.1"
+status = "verified"
+note = "Pages 3892 to 3897 read, equations 4 to 23 on the page images."
+
+[references.romps2017_code]
+authors = "Romps, D. M."
+year = 2021
+title = "lcl.py, version 1.1"
+url = "https://davidromps.com/papers/pubs-2016-lcl.html"
+status = "verified"
+note = "The program of the author: the value of g, which the article does not print, and the check values."
+
 [references.vaisala2013]
 authors = "Vaisala Oyj"
 year = 2013
@@ -283,6 +300,82 @@ title = "Technical Regulations (WMO-No. 49), Volume I: General Meteorological St
 url = "https://library.wmo.int/records/item/35722-technical-regulations-volume-i-general-meteorological-standards-and-recommended-practices"
 status = "verified"
 note = "Read: Part I, 2.2.1.1, 'If the formula for a function or the value of a constant is given in Appendix A, Members shall use that formula or value, when required, for meteorological purposes'. Appendix A, 'under review', section 13: the saturation vapour pressure over water, 0 to 100 degC, in the form of Goff (1957), without naming him; based on data confirmed only from 0 to 100 degC, it 'can be used' over supercooled water from -50 to 0 degC 'with, as far as is known, insignificant error'; over ice, 0 to -100 degC."
+
+# --- Constants of Romps (2017) ----------------------------------------
+
+[constants.R_v_romps2017]
+identifier = "R_v"
+value = "461"
+unit = "J-PER-KiloGM-K"
+description = "Specific gas constant of water vapour, fitted with c_vl and c_vs to the saturation vapour pressures of Wagner"
+reference = "romps2017"
+nature = "conventional"
+
+[constants.c_vv_romps2017]
+identifier = "c_vv"
+value = "1418"
+unit = "J-PER-KiloGM-K"
+description = "Specific heat of water vapour at constant volume"
+reference = "romps2017"
+nature = "conventional"
+
+[constants.c_pv_romps2017]
+identifier = "c_pv"
+value = "1879"
+unit = "J-PER-KiloGM-K"
+description = "Specific heat of water vapour at constant pressure"
+reference = "romps2017"
+nature = "conventional"
+definition = "c_vv + R_v"
+constants = ["c_vv_romps2017", "R_v_romps2017"]
+
+[constants.c_vl_romps2017]
+identifier = "c_vl"
+value = "4119"
+unit = "J-PER-KiloGM-K"
+description = "Specific heat of liquid water"
+reference = "romps2017"
+nature = "conventional"
+
+[constants.c_vs_romps2017]
+identifier = "c_vs"
+value = "1861"
+unit = "J-PER-KiloGM-K"
+description = "Specific heat of ice"
+reference = "romps2017"
+nature = "conventional"
+
+[constants.E_0v_romps2017]
+identifier = "E_0v"
+value = "2.3740e6"
+unit = "J-PER-KiloGM"
+description = "Difference in specific internal energy between water vapour and liquid water at the triple point"
+reference = "romps2017"
+nature = "conventional"
+
+[constants.E_0s_romps2017]
+identifier = "E_0s"
+value = "0.3337e6"
+unit = "J-PER-KiloGM"
+description = "Difference in specific internal energy between liquid water and ice at the triple point"
+reference = "romps2017"
+nature = "conventional"
+
+[constants.p_trip_romps2017]
+identifier = "p_trip"
+value = "611.65"
+unit = "PA"
+description = "Vapour pressure at the triple point of water"
+reference = "romps2017"
+nature = "conventional"
+
+[constants.T_trip_romps2017]
+identifier = "T_trip"
+value = "273.16"
+unit = "K"
+description = "Temperature of the triple point of water"
+reference = "romps2017"
+nature = "conventional"
 
 # --- Formulations -----------------------------------------------------
 
@@ -1217,6 +1310,64 @@ scales = { T = "its90" }
 [[formulations.hardy1998_ice.citations.domains]]
 bounds = { T = [173.15, 273.16] }
 criterion = "The range of the fit, -100 to 0.01 degC, within 0.3 ppm of Wexler's formulation."
+
+[formulations.romps2017_saturation_vapour_pressure_liquid]
+label = "Saturation vapour pressure over liquid water, constant specific heats (Romps 2017)"
+expression = "p_trip * (T / T_trip) ** ((c_pv - c_vl) / R_v) * exp((E_0v - (c_vv - c_vl) * T_trip) / R_v * (1 / T_trip - 1 / T))"
+fixed_units = false
+note = "The form that makes the lifting condensation level exact: see romps2017_lcl_temperature."
+output = { identifier = "p_liq", kind = "SaturationVapourPressureOverWater", unit = "PA", description = "Saturation vapour pressure over liquid water" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Thermodynamic temperature", scale = "its90", scale_basis = "inferred-from-date" },
+]
+constants = ["p_trip_romps2017", "T_trip_romps2017", "c_pv_romps2017", "c_vv_romps2017", "c_vl_romps2017", "E_0v_romps2017", "R_v_romps2017"]
+keywords = ["saturation", "lifting condensation level"]
+assumptions = [
+  { text = "Water vapour is an ideal gas.", names = ["ideal_gas"], status = "deduced" },
+]
+
+[[formulations.romps2017_saturation_vapour_pressure_liquid.citations]]
+reference = "romps2017"
+equation = "4"
+note = "Page 3892."
+accuracy = "within 0.5 %, from 233 to 330 K, of the mean of this formula and those of Sonntag and Heinze (1982), Murphy and Koop (2005) and Wagner and Pruss (2002)"
+notation = { p_liq = 'p_v^{*,l}', c_pv = 'c_{pv}', c_vv = 'c_{vv}', c_vl = 'c_{vl}', T_trip = 'T_\mathrm{trip}', p_trip = 'p_\mathrm{trip}', E_0v = 'E_{0v}' }
+assumptions = [
+  { text = "The specific heats do not change with the temperature (p. 3892).", names = ["constant_gas_specific_heat"] },
+]
+
+[[formulations.romps2017_saturation_vapour_pressure_liquid.citations.domains]]
+bounds = { T = [233.0, 330.0] }
+criterion = "Page 3893: the range of the comparison with the measurements and the other formulas."
+
+[formulations.romps2017_saturation_vapour_pressure_ice]
+label = "Saturation vapour pressure over ice, constant specific heats (Romps 2017)"
+expression = "p_trip * (T / T_trip) ** ((c_pv - c_vs) / R_v) * exp(((E_0v + E_0s) - (c_vv - c_vs) * T_trip) / R_v * (1 / T_trip - 1 / T))"
+fixed_units = false
+note = "The form that makes the lifting condensation level exact: see romps2017_lcl_temperature."
+output = { identifier = "p_ice", kind = "SaturationVapourPressureOverIce", unit = "PA", description = "Saturation vapour pressure over ice" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Thermodynamic temperature", scale = "its90", scale_basis = "inferred-from-date" },
+]
+constants = ["p_trip_romps2017", "T_trip_romps2017", "c_pv_romps2017", "c_vv_romps2017", "c_vs_romps2017", "E_0v_romps2017", "E_0s_romps2017", "R_v_romps2017"]
+keywords = ["saturation", "lifting condensation level"]
+assumptions = [
+  { text = "Water vapour is an ideal gas.", names = ["ideal_gas"], status = "deduced" },
+]
+
+[[formulations.romps2017_saturation_vapour_pressure_ice.citations]]
+reference = "romps2017"
+equation = "5"
+note = "Page 3892."
+accuracy = "within 1 %, from 180 to 273 K, of the mean of this formula and those of Sonntag (1990), Murphy and Koop (2005) and Wagner et al. (2011)"
+notation = { p_ice = 'p_v^{*,s}', c_pv = 'c_{pv}', c_vv = 'c_{vv}', c_vs = 'c_{vs}', T_trip = 'T_\mathrm{trip}', p_trip = 'p_\mathrm{trip}', E_0v = 'E_{0v}', E_0s = 'E_{0s}' }
+assumptions = [
+  { text = "The specific heats do not change with the temperature (p. 3892).", names = ["constant_gas_specific_heat"] },
+]
+
+[[formulations.romps2017_saturation_vapour_pressure_ice.citations.domains]]
+bounds = { T = [180.0, 273.0] }
+criterion = "Page 3893: the range of the comparison with the measurements and the other formulas."
 
 # --- Relations stated by sources ------------------------------------------
 # Alduchov and Eskridge (1996), Table III: maximum relative errors (%) over

@@ -80,6 +80,7 @@ def test_formulations_are_grouped_by_computed_kind() -> None:
         "hardy1998_water",
         "murphy_koop2005_water",
         "paulus1989_saturation_vapour_pressure",
+        "romps2017_saturation_vapour_pressure_liquid",
     }
 
 

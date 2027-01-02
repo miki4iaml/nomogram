@@ -372,6 +372,12 @@ and this project adheres to
   profile of a model on four diagrams (emagram, skewed emagram, tephigram,
   Stüve), what the step of the saturated ascent changes in the CAPE, and the
   hodograph.
+- In `convection`, the lifting condensation level and the lifting deposition
+  level of Romps (2017): temperature, pressure and height, from equations
+  with constant specific heats, solved numerically; the system
+  `romps2017_lifting_levels` gives them from the pressure, the temperature
+  and the relative humidity. In `water-vapour`, the saturation vapour
+  pressures over water and over ice that they use.
 - In `convection`, the temperature of an unsaturated parcel that rises, the
   temperature on a pseudoadiabat at a pressure, the difference of two winds
   that forecasters call shear, the bulk Richardson number of a thunderstorm
