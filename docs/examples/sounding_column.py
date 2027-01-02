@@ -31,7 +31,7 @@ def value(key: str, unit: str, **inputs: Any) -> Any:
 
 def mixing_ratio(dew_point: Any, p: Any) -> Any:
     """Mixing ratio in kg/kg of air of a given dew point, in degC."""
-    e = F["bolton1980"].evaluate(t=Q_(dew_point, "degC"))
+    e = F["bolton1980"].evaluate(t=Q_(dew_point, "degC"), basis="physical")
     return value(
         "bechtold2015_mixing_ratio_from_vapour_pressure", "", e=e, p=Q_(p, "hPa")
     )

@@ -462,6 +462,10 @@ and this project adheres to
 
 ### Changed
 
+- Two formulas of the saturation vapour pressure state their domain, and give
+  NaN outside by default: `bolton1980`, from -35 to 35 degC, and
+  `schumann2012_saturation_vapour_pressure_liquid`, from -100 to 100 degC.
+  `basis="physical"` still computes beyond.
 - **Breaking:** `Citation.assumptions` holds `Assumption` objects, as
   `Formulation.assumptions` does, and no longer texts: read their `text`.
   In `Formulation.assumptions`, a deduced assumption may have names and no

@@ -538,6 +538,10 @@ equation = "10"
 note = "p. 1047; the formulas it is fitted to are extrapolated below 0 degC."
 accuracy = "within 0.3 % of the formulas of Wexler (1976) and of Goff and Gratch (1946) from -35 to 35 degC, within 0.1 % of that of Wexler from -30 degC"
 
+[[formulations.bolton1980.citations.domains]]
+bounds = { t = [-35.0, 35.0] }
+criterion = "p. 1047: within 0.3 % of the formulas of Wexler (1976) and of Goff and Gratch (1946)."
+
 [[formulations.bolton1980.citations]]
 reference = "voemel_vp"
 
@@ -1537,6 +1541,10 @@ reference = "sonntag1994"
 equation = "7"
 note = "The formula Schumann takes, with the temperature on ITS-90."
 accuracy = "from -100 to 100 degC, relative standard deviation < 0.5 % below -50 degC, < 0.3 % from -50 to 0 degC, < 0.005 % above"
+
+[[formulations.schumann2012_saturation_vapour_pressure_liquid.citations.domains]]
+bounds = { T = [173.15, 373.15] }
+criterion = "Equation 7: from -100 to 100 degC."
 
 [formulations.schumann2012_saturation_vapour_pressure_ice]
 label = "Saturation vapour pressure over ice in pascals, Sonntag (1994) as Schumann (2012) writes it"

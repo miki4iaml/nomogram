@@ -56,6 +56,8 @@ Another formula changes the lines, and nothing else in the script.
 
 The parcel is that of the first level, as on the page
 [From a sounding to a column](sounding-column.md), which explains the sums.
+The vapour pressure of the model comes from its relative humidity by
+`bolton1980`, used here also below the -35 °C where its author stops.
 
 ![The sounding and ARPEGE on the skewed emagram](images/thermodynamic-diagrams-model.png)
 
