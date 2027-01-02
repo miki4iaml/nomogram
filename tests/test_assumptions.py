@@ -577,15 +577,20 @@ def test_a_lambertian_surface_is_found_from_satellites_to_solar_panels() -> None
 
 
 def test_the_level_of_the_reflectances_of_an_index_is_stated() -> None:
-    surface = {
-        f.key for f in CATALOG.search(assumption="those of the surface").formulations
-    }
-    above = {
-        f.key for f in CATALOG.search(assumption="top of the atmosphere").formulations
-    }
+    # What an index takes as input is no assumption: its citation notes it.
+    def noted(text: str) -> set[str]:
+        return {
+            key
+            for key, f in CATALOG.formulations.items()
+            if any(text in (c.note or "") for c in f.citations)
+        }
+
+    surface = noted("The reflectances are those of the surface")
+    above = noted("The reflectances are those at the top of the atmosphere")
     assert {"huete2002_evi", "jiang2008_evi2"} <= surface
     assert {"mcfeeters1996_ndwi", "xu2006_mndwi"} <= above
     assert not surface & above
+    assert not CATALOG.search(assumption="reflectances are those").formulations
 
 
 def test_a_reflectivity_factor_from_the_rain_rate_supposes_one_drop_spectrum() -> None:

@@ -89,9 +89,10 @@ note = "2019 edition, downloaded by the user. FM 35 TEMP, Regulations 35.3.1.1 t
 authors = "ECMWF"
 year = 2024
 title = "IFS Documentation CY49R1 - Part III: Dynamics and Numerical Procedures"
+doi = "10.21957/d04fb7a27e"
 url = "https://www.ecmwf.int/en/elibrary/81625-ifs-documentation-cy49r1-part-iii-dynamics-and-numerical-procedures"
 status = "verified"
-note = "Section 2.1, equation 2.6: the geopotential, defined by the hydrostatic equation with the virtual temperature and the gas constant of dry air. Section 2.2.1, equation 2.11: the pressure of the half levels from the surface pressure (p. 6), and on p. 7 that of the full levels, the half sum of the two half levels around; equation 2.20: the discrete analogue of 2.6 between two half levels, the hypsometric equation. The numbering is the same in CY41R2, whose documentation ERA5 follows, and in CY50R1."
+note = "Section 2.1, equation 2.6: the geopotential, defined by the hydrostatic equation with the virtual temperature and the gas constant of dry air. Section 2.2.1, equation 2.11: the pressure of the half levels from the surface pressure (p. 6), and on p. 7 that of the full levels, the half sum of the two half levels around; equation 2.20: the discrete analogue of 2.6 between two half levels, the hypsometric equation. The numbering is the same in CY41R2, whose documentation ERA5 follows, and in CY50R1. DOI checked with DataCite on 2027-01-02."
 
 [references.ecmwf_ifs_cy50r1_part4]
 authors = "ECMWF"

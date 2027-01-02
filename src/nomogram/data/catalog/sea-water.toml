@@ -348,7 +348,7 @@ accuracy = "+/-0.2 % (Sharqawy et al.; Robinson gives no accuracy for this fit)"
 label = "Relative vapour pressure of sea water by Raoult's law (Sharqawy et al. 2010)"
 expression = "1 / (1 + a * S / (S_0 - S))"
 fixed_units = true
-note = "Printed as the inverse ratio, p_w/p_sw = 1 + 0.57357 S/(1000 - S). At ocean salinity, it lowers the vapour pressure about 9 % more than the measurement-based forms (0.9796 against about 0.9813 at S = 35). Sharqawy et al. write S in g/kg with no stated scale; the ITTC writes Absolute Salinity, a scale nomogram cannot convert: evaluate with scale='ignore'."
+note = "Printed as the inverse ratio, p_w/p_sw = 1 + 0.57357 S/(1000 - S). At ocean salinity, it lowers the vapour pressure about 9 % more than the measurement-based forms (0.9796 against about 0.9813 at S = 35). Sharqawy et al. take S on the reference-composition scale (p. 355); the ITTC writes Absolute Salinity, a scale nomogram cannot convert: evaluate with scale='ignore'."
 output = { identifier = "r", kind = "RelativeVapourPressureOfSeaWater", unit = "UNITLESS", description = "Vapour pressure of sea water relative to pure water at the same temperature" }
 inputs = [
   { identifier = "S", kind = "SeaWaterSalinity", unit = "GM-PER-KiloGM", description = "Salinity" },

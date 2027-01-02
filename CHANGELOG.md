@@ -488,6 +488,12 @@ and this project adheres to
   threshold temperature has no solution, instead of NaN for both.
 - An enhancement factor, an emissivity, and the general kinds of radiant and
   luminous fluxes are bounded by their definition.
+- What an entry takes as input, where it is used and what it is fitted on are
+  told in its notes, no longer among its assumptions. The criterion of
+  saturation in the plume and a constant specific heat of the gas are
+  approximations, an isentropic transformation an idealization.
+- The terrain-following coordinate of the ocean models is linked to the CF
+  standard names of the sigma and s coordinates.
 
 ### Fixed
 

@@ -280,6 +280,7 @@ scales they use, followed through the links of the catalog
 - Schumann, U. (2000). *Influence of propulsion efficiency on contrail formation*. Aerospace Science and Technology, 4, 391-401. <https://doi.org/10.1016/S1270-9638(00)01062-2>
 - Schumann, U. (2012). *A contrail cirrus prediction model*. Geoscientific Model Development, 5, 543-580. <https://doi.org/10.5194/gmd-5-543-2012>
 - Smithsonian Institution (1984). *Smithsonian Meteorological Tables*.
+- Sonntag, D. (1994). *Advancements in the field of hygrometry*. Meteorologische Zeitschrift, N.F. 3, 51-66. <https://doi.org/10.1127/metz/3/1994/51>
 - Vömel, H. (n.d.). *Saturation vapor pressure formulations*. NCAR Earth Observing Laboratory (formerly CIRES), web page. <https://cires1.colorado.edu/~voemel/vp.html>
 
 Schmidt (1941), who stated the criterion first with the Mollier diagram

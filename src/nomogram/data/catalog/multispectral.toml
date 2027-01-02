@@ -729,10 +729,7 @@ reference = "huete1988"
 
 [[formulations.huete1988_savi.citations]]
 reference = "usgs_landsat_savi"
-note = "The formula, with l = 0.5."
-assumptions = [
-  "The reflectances are those of the surface, corrected for the atmosphere.",
-]
+note = "The formula, with l = 0.5. The reflectances are those of the surface, corrected for the atmosphere."
 
 [formulations.qi1994_msavi2]
 label = "Modified soil-adjusted vegetation index, second form (Qi et al. 1994)"
@@ -750,10 +747,7 @@ reference = "qi1994"
 
 [[formulations.qi1994_msavi2.citations]]
 reference = "usgs_landsat_msavi"
-note = "The formula, under the name MSAVI."
-assumptions = [
-  "The reflectances are those of the surface, corrected for the atmosphere.",
-]
+note = "The formula, under the name MSAVI. The reflectances are those of the surface, corrected for the atmosphere."
 
 [formulations.huete2002_evi]
 label = "Enhanced vegetation index (Huete et al. 2002)"
@@ -776,9 +770,8 @@ notation = { g = 'G', c_1 = 'C_1', c_2 = 'C_2', l = 'L' }
 [[formulations.huete2002_evi.citations]]
 reference = "huete2002"
 equation = "2"
-note = "Page 196."
+note = "Page 196. The reflectances are those of the surface, corrected for the atmosphere, or at least for the Rayleigh scattering and the ozone (p. 196)."
 assumptions = [
-  "The reflectances are those of the surface, corrected for the atmosphere, or at least for the Rayleigh scattering and the ozone (p. 196).",
   "The effect of the aerosols on the red band follows that on the blue band, more sensitive to them (p. 196).",
 ]
 
@@ -797,10 +790,10 @@ coefficients = { g = 2.5, c = 2.4, l = 1.0 }
 [[formulations.jiang2008_evi2.citations]]
 reference = "jiang2008"
 equation = "15"
+note = "The reflectances are those of the surface, corrected for the atmosphere, over a low quantity of aerosol (section 8)."
 accuracy = "within +/-0.02 of the index with the blue band, where the influence of the atmosphere is insignificant, without snow, ice or cloud"
 assumptions = [
   "The red reflectance is in a steady proportion to the blue one; the formula takes 2.08, the ratio that brings it closest to the index with the blue band. The ratio may differ for the bands of another sensor (sections 5 and 7).",
-  "The reflectances are those of the surface, corrected for the atmosphere, over a low quantity of aerosol (section 8).",
 ]
 
 [formulations.mod13_evi_backup]
@@ -818,9 +811,7 @@ coefficients = { g = 2.5, l = 1.0 }
 [[formulations.mod13_evi_backup.citations]]
 reference = "mod13_guide"
 equation = "3"
-assumptions = [
-  "The reflectances are those of the surface, corrected for the scattering by the molecules, the ozone and the aerosols.",
-]
+note = "The reflectances are those of the surface, corrected for the scattering by the molecules, the ozone and the aerosols."
 
 [formulations.gitelson1996_gndvi]
 label = "Green normalized difference vegetation index (Gitelson et al. 1996)"
@@ -945,10 +936,7 @@ inputs = [
 [[formulations.mcfeeters1996_ndwi.citations]]
 reference = "mcfeeters2013"
 equation = "3"
-note = "Water where it is above 0, after the article of 1996."
-assumptions = [
-  "The reflectances are those at the top of the atmosphere, not corrected for the atmosphere (p. 3549).",
-]
+note = "Water where it is above 0, after the article of 1996. The reflectances are those at the top of the atmosphere, not corrected for the atmosphere (p. 3549)."
 
 [[formulations.mcfeeters1996_ndwi.citations]]
 reference = "mcfeeters1996"
@@ -969,10 +957,7 @@ reference = "xu2006"
 
 [[formulations.xu2006_mndwi.citations]]
 reference = "du2016"
-note = "Equation 3, page 5, after Xu (2006)."
-assumptions = [
-  "The reflectances are those at the top of the atmosphere, not corrected for the atmosphere (p. 6).",
-]
+note = "Equation 3, page 5, after Xu (2006). The reflectances are those at the top of the atmosphere, not corrected for the atmosphere (p. 6)."
 
 [formulations.gao1996_ndwi]
 label = "Normalized difference water index, leaf water (Gao 1996)"
@@ -1007,10 +992,7 @@ reference = "wilson_sader2002"
 
 [[formulations.wilson_sader2002_ndmi.citations]]
 reference = "usgs_landsat_ndmi"
-note = "The formula, with the bands 5 and 6 of Landsat 8."
-assumptions = [
-  "The reflectances are those of the surface, corrected for the atmosphere.",
-]
+note = "The formula, with the bands 5 and 6 of Landsat 8. The reflectances are those of the surface, corrected for the atmosphere."
 
 [formulations.hall1995_ndsi]
 label = "Normalized difference snow index (Hall et al. 1995)"
@@ -1025,10 +1007,7 @@ inputs = [
 [[formulations.hall1995_ndsi.citations]]
 reference = "hall2002"
 equation = "1"
-note = "Bands 4 and 6 of MODIS. The snow map takes NDSI > 0.4, a near infrared above 11 % and a green of at least 10 %, outside dense forests."
-assumptions = [
-  "The reflectances are those at the satellite, not corrected for the atmosphere.",
-]
+note = "Bands 4 and 6 of MODIS. The snow map takes NDSI > 0.4, a near infrared above 11 % and a green of at least 10 %, outside dense forests. The reflectances are those at the satellite, not corrected for the atmosphere."
 
 [[formulations.hall1995_ndsi.citations]]
 reference = "hall1995"

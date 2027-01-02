@@ -65,6 +65,12 @@ label = "Terrain-Following Coordinate"
 specialization_of = "DimensionlessRatio"
 bounds = { low = -1, high = 0, unit = "UNITLESS", criterion = "From the bottom, -1, to the surface, 0." }
 description = "Fraction s, or sigma, of the levels of a model that follows the bottom, counted from the surface: 0 at the surface, -1 at the bottom."
+cf_standard_names = [
+  { name = "ocean_sigma_coordinate", relation = "narrow", verified = 2027-01-02 },
+  { name = "ocean_s_coordinate", relation = "narrow", verified = 2027-01-02 },
+  { name = "ocean_s_coordinate_g1", relation = "narrow", verified = 2027-01-02 },
+  { name = "ocean_s_coordinate_g2", relation = "narrow", verified = 2027-01-02 },
+]
 
 [kinds.VerticalStretching]
 label = "Vertical Stretching of a Model Grid"

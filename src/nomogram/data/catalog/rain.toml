@@ -2122,11 +2122,8 @@ keywords = ["autoconversion", "drizzle", "cloud microphysics", "IFS"]
 [[formulations.khairoutdinov_kogan2000_autoconversion_rate.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
 equation = "7.50"
-note = "Page 134, without the factor F_aut = 1.5 by which the IFS multiplies it for the variations within a grid box; it takes 50 droplets per cm3 over the ocean and 300 over land."
+note = "Page 134, without the factor F_aut = 1.5 by which the IFS multiplies it for the variations within a grid box; it takes 50 droplets per cm3 over the ocean and 300 over land. Taken for every type of cloud, as at least as valid there as the scheme of Sundqvist (p. 134)."
 notation = { S_aut = 'S_\mathrm{aut}' }
-assumptions = [
-  "Taken for every type of cloud, as at least as valid there as the scheme of Sundqvist (p. 134).",
-]
 
 [[formulations.khairoutdinov_kogan2000_autoconversion_rate.citations]]
 reference = "khairoutdinov_kogan2000"
@@ -2153,11 +2150,8 @@ keywords = ["accretion", "collection", "cloud microphysics", "IFS"]
 [[formulations.khairoutdinov_kogan2000_accretion_rate.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
 equation = "7.51"
-note = "Page 134, without the factor F_acc = 3 by which the IFS multiplies it for the variations within a grid box."
+note = "Page 134, without the factor F_acc = 3 by which the IFS multiplies it for the variations within a grid box. Taken for every type of cloud, as at least as valid there as the scheme of Sundqvist (p. 134)."
 notation = { S_acc = 'S_\mathrm{acc}' }
-assumptions = [
-  "Taken for every type of cloud, as at least as valid there as the scheme of Sundqvist (p. 134).",
-]
 
 [[formulations.khairoutdinov_kogan2000_accretion_rate.citations]]
 reference = "khairoutdinov_kogan2000"
