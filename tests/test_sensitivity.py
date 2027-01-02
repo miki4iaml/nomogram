@@ -552,6 +552,8 @@ def test_constants_of_matter_change_when_named_and_conventions_never() -> None:
 def test_every_constant_is_a_convention_or_a_property_of_matter() -> None:
     """A constant added to the catalog is sorted here, or in CONVENTIONS."""
     matter = {
+        "E_0s_romps2017",
+        "E_0v_romps2017",
         "L_f_metpy",
         "L_s0_ecmwf_ifs",
         "L_v0_ecmwf_ifs",
@@ -562,12 +564,18 @@ def test_every_constant_is_a_convention_or_a_property_of_matter() -> None:
         "c_l_metpy",
         "c_pd_bechtold2015",
         "c_pd_ecmwf_ifs",
+        "c_pa_romps2017",
         "c_pd_metpy",
         "c_pv_ecmwf_ifs",
         "c_pv_metpy",
+        "c_pv_romps2017",
         "c_s_ecmwf_ifs",
+        "c_va_romps2017",
         "c_vd_ecmwf_ifs",
+        "c_vl_romps2017",
+        "c_vs_romps2017",
         "c_vv_ecmwf_ifs",
+        "c_vv_romps2017",
         "e_s0_metpy",
         "gamma_d_metpy",
         "gamma_v_metpy",
@@ -577,6 +585,7 @@ def test_every_constant_is_a_convention_or_a_property_of_matter() -> None:
         "kappa_iso2533",
         "kappa_metpy",
         "nu_ecmwf_ifs",
+        "p_trip_romps2017",
     }
     assert not matter & CONVENTIONS
     assert matter | CONVENTIONS == set(catalog().constants)

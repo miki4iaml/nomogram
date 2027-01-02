@@ -802,6 +802,28 @@ def index(catalog: Catalog) -> _Index:
 _SYMBOLIC = frozenset({"output", "input", "variable"})
 
 
+#: Marks around a word that name nothing: "Bolton (1980)", as legends write it.
+_PUNCTUATION = ",;:.\"'"
+
+#: The dashes and apostrophes of typography, as the catalog writes them.
+_TYPOGRAPHY = str.maketrans(
+    {"\u2010": "-", "\u2011": "-", "\u2013": "-", "\u2014": "-", "\u2019": "'"}
+)
+
+
+def _bare(word: str) -> str:
+    """A word without the marks around it; the brackets it holds whole, as
+    the unit g/(kg K) does, are its own."""
+    word = word.strip(_PUNCTUATION)
+    while word[:1] == "(" and (
+        word.count("(") > word.count(")") or (word[-1:] == ")" and "(" not in word[1:])
+    ):
+        word = word[1:].strip(_PUNCTUATION)
+    while word[-1:] == ")" and word.count(")") > word.count("("):
+        word = word[:-1].strip(_PUNCTUATION)
+    return word
+
+
 @lru_cache(maxsize=4096)
 def _terms(pattern: str, symbol: bool = False) -> tuple[str, ...]:
     """The terms of a pattern, folded or in the normal form of a symbol.
@@ -809,7 +831,10 @@ def _terms(pattern: str, symbol: bool = False) -> tuple[str, ...]:
     Cached: a search matches the same pattern against every entry, and
     the normal form of a symbol parses its LaTeX.
     """
-    return tuple(symbol_form(t) if symbol else fold(t) for t in pattern.split())
+    if symbol:
+        return tuple(symbol_form(t) for t in pattern.split())
+    words = (_bare(fold(t.translate(_TYPOGRAPHY))) for t in pattern.split())
+    return tuple(word for word in words if word) or ("*",)
 
 
 def _notation_matches(key: str, pattern: str) -> bool:

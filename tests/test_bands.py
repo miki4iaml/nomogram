@@ -102,12 +102,12 @@ def test_a_band_feeds_only_itself_or_a_formula_for_any_band() -> None:
             + """
 [formulations.red]
 label = "Red"
-expression = "a * b"
+expression = "c * d"
 fixed_units = false
 output = { identifier = "r", kind = "Reflected", unit = "UNITLESS", description = "out", band = "red" }
 inputs = [
-  { identifier = "a", kind = "DimensionlessRatio", unit = "UNITLESS", description = "in" },
-  { identifier = "b", kind = "DimensionlessRatio", unit = "UNITLESS", description = "in" },
+  { identifier = "c", kind = "DimensionlessRatio", unit = "UNITLESS", description = "in" },
+  { identifier = "d", kind = "DimensionlessRatio", unit = "UNITLESS", description = "in" },
 ]
 """
         ]

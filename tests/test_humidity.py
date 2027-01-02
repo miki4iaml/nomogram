@@ -368,12 +368,16 @@ def test_ice_formulations_against_iapws() -> None:
         ICE, IAPWS_ICE, {"ThermodynamicTemperature": grid}, outside="ignore"
     )
     deviations = comparison.relative_deviations
-    # Down to -40 degC, all but four stay within 0.2 % of IAPWS.
+    # Down to -40 degC, all but five stay within 0.2 % of IAPWS.
     rough = {"murray1967_ice", "marti_mauersberger1993"}
     low = {"ecmwf_ifs_saturation_ice", "bechtold2015_magnus_ice"}
     # MetPy's constants put Ambaum's form 0.22 % below at -40 degC, where
     # Ambaum's own constants stay within 0.08 %.
     rough |= {"metpy171_saturation_vapour_pressure_ice"}
+    # So does the form of Romps, with constant specific heats, 0.25 % above.
+    rough |= {"romps2017_saturation_vapour_pressure_ice"}
+    romps = deviations["romps2017_saturation_vapour_pressure_ice"]
+    assert romps[1] == pytest.approx(0.0025, abs=1e-4)
     assert -0.0025 < deviations["metpy171_saturation_vapour_pressure_ice"][1] < -0.002
     for key, values in deviations.items():
         if key not in rough | low:

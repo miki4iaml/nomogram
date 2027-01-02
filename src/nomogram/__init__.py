@@ -10,7 +10,8 @@ light: :mod:`nomogram.units` (pint), :mod:`nomogram.expression`
 :mod:`nomogram.dimensions`, :mod:`nomogram.comparison`,
 :mod:`nomogram.inversion`, :mod:`nomogram.monotonicity`,
 :mod:`nomogram.systems`, :mod:`nomogram.general`, :mod:`nomogram.similarity`,
-:mod:`nomogram.differentiation`,
+:mod:`nomogram.differentiation`, :mod:`nomogram.sensitivity`,
+:mod:`nomogram.uncertainty`, :mod:`nomogram.sobol`,
 :mod:`nomogram.relations`, :mod:`nomogram.graph`,
 :mod:`nomogram.search`, :mod:`nomogram.display` and :mod:`nomogram.plot`.
 

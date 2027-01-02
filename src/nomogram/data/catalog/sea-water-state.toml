@@ -309,7 +309,7 @@ assumptions = [{ text = "The pressure of the sea is hydrostatic (text under 3.10
 label = "Thermal expansion coefficient of sea water (COARE 3.6)"
 expression = "(1 - S / S_0) * (a_0 * (t - t_0) ** 0.82 - b_0) + S / S_0 * a_35 * (t + t_35) ** 0.79"
 fixed_units = true
-note = "Linear in the salinity between fresh water and a Practical Salinity of 35. Below 1 degC the power of fresh water has no real value."
+note = "Linear in the salinity between fresh water and a Practical Salinity of 35. Below 1 degC the power of fresh water has no real value: the code takes the real part of a complex one, this formula none."
 output = { identifier = "alpha_w", kind = "CubicExpansionCoefficient", unit = "PER-K", description = "Thermal expansion coefficient of the sea water" }
 inputs = [
   { identifier = "t", kind = "Temperature", unit = "DEG_C", description = "Temperature of the sea water", scale = "its90", scale_basis = "inferred-from-date" },

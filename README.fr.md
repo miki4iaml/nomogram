@@ -23,7 +23,7 @@
 nomogram ne code pas de fonctions en dur : il catalogue des formules,
 chacune
 
-- **signifiante** : kinds et unités de QUDT, liens vers CF, Wikidata et
+- **signifiante** : genres de grandeur et unités de QUDT, liens vers CF, Wikidata et
   le SI Digital Framework du BIPM, sa source, son domaine de validité
   et ses hypothèses quand ils sont indiqués ;
 - **vérifiée** : dimensions et unités au chargement, équivalences
@@ -172,10 +172,10 @@ et le [guide du catalogue](docs/catalog.md) (en anglais).
 
 ## Sources des données
 
-Les unités de nomogram viennent de QUDT, comme ses natures de grandeur,
-sauf celles que QUDT ne définit pas : nomogram les définit comme
-spécialisations de natures de grandeur QUDT. nomogram relie certaines
-natures de grandeur à des noms standard CF, repris avec leurs unités
+Les unités de nomogram viennent de QUDT, comme ses genres de grandeur,
+sauf ceux que QUDT ne définit pas : nomogram les définit comme
+spécialisations de genres de grandeur QUDT. nomogram relie certains
+genres de grandeur à des noms standard CF, repris avec leurs unités
 canoniques de la table des noms standard CF. Le paquet embarque un
 sous-ensemble de chaque source :
 

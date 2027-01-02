@@ -31,7 +31,8 @@ The unit is the same, not the time over which the value builds up:
 | ERA5, ensemble | 3 hours | divide by 10 800 s |
 | ERA5-Land, hourly | the hours since 00 UTC; it starts again at 01 UTC | subtract the value of the hour before, except at 01 UTC, then divide by 3600 s |
 | open data, forecasts of the IFS | the time since the start of the forecast | subtract the value of an earlier step, then divide by the time between the two |
-| ERA5 and ERA5-Land, monthly means | one day, on average | divide by 86 400 s |
+| ERA5 and ERA5-Land, monthly means of the daily means | one day, on average | divide by 86 400 s |
+| ERA5-Land, monthly means by hour of the day | the hours since 00 UTC, as the hourly data | subtract the value of the hour before, except at 01 UTC, then divide by 3600 s |
 
 An accumulated flux divided by its duration is a **mean** over it, not the
 value of an instant.

@@ -832,6 +832,12 @@ def infer_units(formulation: Formulation) -> Mapping[str, CoefficientUnit]:
             )
         elif name in context.units:
             origin = "inferred"
+            unit = ureg.Unit(context.units[name])
+            if not formulation.fixed_units and unit.dimensionless:
+                # A quantity equation takes an undeclared coefficient as a
+                # pure number: the factor between two units of the formula
+                # (J/MJ) is not its own.
+                context.units[name] = ureg.dimensionless
         citation = next(
             (c.reference for c in formulation.citations if name in c.units), None
         )

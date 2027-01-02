@@ -241,7 +241,9 @@ A violation fails the CI; a warning is counted in the report.
   heat flux in K m/s was one until QUDT 3.5.4 added it; the slope of the
   mixing line of contrail formation, `MixingLineSlope`, and the slope of
   a saturation vapour pressure, `SaturationVapourPressureSlope`, were the
-  last two, until QUDT 3.5.5 (qudt/qudt-public-repo#1621 and #1622).
+  next two, until QUDT 3.5.5 (qudt/qudt-public-repo#1621 and #1622);
+  `PsychrometricConstant` (#1656) and `TransferResistance` (#1655) are
+  provisional today.
 - **For the authors of personal catalogs**: QUDT may adopt a provisional
   kind under another name or definition, as its reviewers improve the
   proposal. nomogram then takes QUDT's kind, and the changelog of that

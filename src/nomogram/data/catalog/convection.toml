@@ -650,7 +650,7 @@ assumptions = [
 
 [[formulations.romps2017_ldl_temperature.citations.domains]]
 bounds = { T = [180.0, 273.0], T_LDL = [180.0, 273.0] }
-criterion = "Page 3896: no reliable measurement of the saturation vapour pressure over ice below 180 K."
+criterion = "Page 3896: no reliable measurement of the saturation vapour pressure over ice below 180 K; the article evaluates it from 180 to 273 K (figure 4)."
 
 [formulations.romps2017_ldl_height]
 label = "Height of the lifting deposition level (Romps 2017)"

@@ -24,6 +24,7 @@ import ast
 import copy
 import dataclasses
 import datetime
+import hashlib
 import math
 import os
 import sys
@@ -55,6 +56,7 @@ from nomogram.expression import (
     _compares_inputs,
     _pieces,
     _split_equation,
+    _variants,
     compile_numeric,
     latex_commands,
     parse_expression,
@@ -99,6 +101,10 @@ from nomogram.model import (
     UnitBasis,
     ValidityDomain,
     Variable,
+    _check_conditions,
+    _check_function_arguments,
+    _check_maxima,
+    _check_sums,
     _origin,
     _qualify,
 )
@@ -503,6 +509,14 @@ def _number(where: str, value: Any) -> float:
     return float(value)
 
 
+def _boolean(where: str, value: Any) -> bool:
+    """true or false of TOML: the text "false" would count as true."""
+    if not isinstance(value, bool):
+        msg = f"{where}: expected true or false, not {value!r}"
+        raise CatalogError(msg)
+    return value
+
+
 def _dimensionality(expression: str) -> Any:
     """The dimension of a unit expression; an offset unit (degC) has that of
     its scale, without the arithmetic pint refuses on it."""
@@ -536,6 +550,23 @@ def _written_names(formulation: Formulation) -> set[str]:
         left, right = formulation.written_members
         return {s.name for s in left.free_symbols | right.free_symbols}
     return {s.name for s in formulation.written_expression.free_symbols}
+
+
+def _check_passed(where: str, expr: Any, names: list[str], values: list[Any]) -> None:
+    """The sums and functions of an expression passed to a call: the numeric
+    function computes on the numbers, so that 10 hPa + 500 Pa would be 510."""
+
+    def unit_of(part: Any) -> Any:
+        with np.errstate(invalid="ignore", divide="ignore", over="ignore"):
+            return Q_(compile_numeric(part, tuple(names))(*values)).units
+
+    import numpy as np
+
+    _check_maxima(where, expr, unit_of)
+    _check_conditions(where, expr, unit_of)
+    for variant in _variants(expr):
+        _check_sums(where, variant, unit_of)
+        _check_function_arguments(where, variant, unit_of)
 
 
 def _check_passed_units(where: str, formulation: Formulation) -> None:
@@ -594,6 +625,10 @@ def _check_passed_units(where: str, formulation: Formulation) -> None:
             except pint.errors.DimensionalityError:
                 msg = f"{w} adds or compares quantities of different dimensions"
                 raise CatalogError(msg) from None
+            try:
+                _check_passed(f"{where}.expression", expr, names, values)
+            except (DimensionError, ExpressionError) as exc:
+                raise CatalogError(str(exc)) from None
             try:
                 same = Q_(1.0, unit).to(expected).magnitude == 1.0
             except pint.errors.DimensionalityError:
@@ -663,7 +698,7 @@ def _check_pieces(where: str, formulation: Formulation) -> None:
 
 
 #: Identifiers a variable cannot take: options of ``Formulation.evaluate``.
-_RESERVED_IDENTIFIERS = ("basis", "outside", "scale", "search")
+_RESERVED_IDENTIFIERS = ("basis", "outside", "scale", "search", "self")
 
 
 def _check_implicit(where: str, formulation: Formulation) -> set[str]:
@@ -736,6 +771,16 @@ def _kind_bounds(kinds: Mapping[str, QuantityKind], name: str) -> KindBounds | N
         parent = kind.specialization_of
         kind = kinds.get(parent) if parent is not None else None
     return None
+
+
+def _is_difference(kinds: Mapping[str, QuantityKind], name: str) -> bool:
+    """Whether a kind is one of differences, or specializes one."""
+    kind = kinds.get(name)
+    while kind is not None:
+        if kind.delta:
+            return True
+        kind = kinds.get(kind.specialization_of or "")
+    return False
 
 
 def _pair(where: str, value: Any, expected: str) -> tuple[float, float]:
@@ -2087,6 +2132,7 @@ class _Builder:
                 basis,
                 kind_bounds=_kind_bounds(self.kinds, kind.name),
                 band=band,
+                is_difference=_is_difference(self.kinds, kind.name),
             )
         return Variable(
             f["identifier"],
@@ -2095,6 +2141,7 @@ class _Builder:
             f["description"],
             kind_bounds=_kind_bounds(self.kinds, kind.name),
             band=band,
+            is_difference=_is_difference(self.kinds, kind.name),
         )
 
     def coefficients(self, where: str, table: Any) -> tuple[Coefficient, ...]:
@@ -2640,7 +2687,7 @@ class _Builder:
             coefficients=_stated_units(f"{where}.citations", coefficients, citations),
             constants=tuple(constants),
             expression=f["expression"],
-            fixed_units=bool(f["fixed_units"]),
+            fixed_units=_boolean(f"{where}.fixed_units", f["fixed_units"]),
             physical_domains=self.domains(
                 f"{where}.domains", f["domains"], inputs, None, output
             ),
@@ -3164,7 +3211,7 @@ class _Builder:
             inputs,
             own if equation else own - {output.identifier},
         )
-        fixed = bool(f["fixed_units"])
+        fixed = _boolean(f"{where}.fixed_units", f["fixed_units"])
         loose = [c.formulation.key for c in calls if c.formulation.fixed_units]
         if loose and not fixed:
             msg = (
@@ -4146,6 +4193,9 @@ class _Builder:
         ) as exc:
             msg = f"{where}: not dimensionally homogeneous: {exc}"
             raise CatalogError(msg) from None
+        except ExpressionError as exc:
+            msg = f"{where}.expression: {exc}"
+            raise CatalogError(msg) from None
         # Every coefficient needs a unit, declared or inferred.
         try:
             units = formulation.coefficient_units
@@ -4262,7 +4312,12 @@ def _read(number: int, source: Source) -> tuple[str, dict[str, Any]]:
     """The name of a document and its content, header removed."""
     if isinstance(source, os.PathLike):
         label = Path(source).name
-        text = Path(source).read_text(encoding="utf-8")
+        try:
+            # Notepad may write a byte order mark, which TOML refuses.
+            text = Path(source).read_text(encoding="utf-8-sig")
+        except UnicodeDecodeError:
+            msg = f"{label}: not encoded in UTF-8"
+            raise CatalogError(msg) from None
     else:
         label, text = f"document {number}", source
     try:
@@ -4655,7 +4710,8 @@ def catalog(*families: str, extra: Iterable[Source] = ()) -> Catalog:
         Personal catalogs, loaded in addition: TOML files with a
         ``[catalog]`` header; their keys must start with their family
         name and a colon (``"mylab:buck1996_corrected"``), and the bundled
-        families they require are loaded too.
+        families they require are loaded too. A file edited since is read
+        again.
 
     Returns
     -------
@@ -4663,11 +4719,20 @@ def catalog(*families: str, extra: Iterable[Source] = ()) -> Catalog:
         Formulations, references, constants, notations, trade terms,
         scales, relations, cross-checks and families.
     """
-    return _catalog(tuple(sorted(set(families))), tuple(os.fspath(p) for p in extra))
+    paths = [Path(p).absolute() for p in extra]
+    return _catalog(
+        tuple(sorted(set(families))),
+        tuple(str(p) for p in paths),
+        tuple(hashlib.sha256(p.read_bytes()).hexdigest() for p in paths),
+    )
 
 
 @lru_cache(maxsize=16)
-def _catalog(families: tuple[str, ...], extra: tuple[str, ...]) -> Catalog:
+def _catalog(
+    families: tuple[str, ...],
+    extra: tuple[str, ...],
+    contents: tuple[str, ...],  # noqa: ARG001 - a file edited since is read again
+) -> Catalog:
     bundled = _bundled()
     personal = [_read(0, Path(path)) for path in extra]
     wanted = set(families) or set(bundled)

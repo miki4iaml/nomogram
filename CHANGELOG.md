@@ -468,6 +468,9 @@ and this project adheres to
 
 ### Changed
 
+- The temperature of the lifting condensation level of the IFS
+  (`ecmwf_ifs_lcl_temperature`) has no value for a dew point above the
+  temperature.
 - Two formulas of the saturation vapour pressure state their domain, and give
   NaN outside by default: `bolton1980`, from -35 to 35 degC, and
   `schumann2012_saturation_vapour_pressure_liquid`, from -100 to 100 degC.
@@ -554,6 +557,31 @@ and this project adheres to
   has coefficients: it did not load.
 - The derivative of an absolute value raises `DerivationError`, which says
   what is not differentiated.
+- A temperature difference given in degrees Celsius (`Q_(2, "degC")`) is
+  refused, for `K` or `delta_degC`: it was read as a temperature, 275.15 K.
+- The units of an exponent, of the sums and functions in the conditions of a
+  piecewise definition and of those passed to a formulation called are
+  checked when the catalog is loaded: percents, or hPa beside Pa, could give
+  a wrong number. No formulation of the catalog was in these cases.
+- `fixed_units` takes `true` or `false` only: the text `"false"` counted as
+  true.
+- `catalog(extra=...)` reads a file again once it is edited, accepts the byte
+  order mark some editors write, and names a file that is not in UTF-8.
+- `compose` refuses two inputs of one name and different quantities, such as
+  a latitude and an elevation both called `phi`: both took one value.
+- A closed-form inverse is kept only if it has a value wherever the source
+  has one: that of a cube gave NaN below zero.
+- A function that jumps while its simplified slope keeps one sign, such as
+  `atan(sin(x) / cos(x))`, is no longer proven monotonic.
+- The inverse of a sum of sines is searched numerically at once: the search
+  for a closed form did not end.
+- The legend of a quantity equation shows a coefficient without a declared
+  unit as the pure number it is: that of the psychrometric constant read
+  0.622 J/MJ.
+- A search ignores the punctuation around a word and takes typographic dashes
+  as hyphens: "Bolton (1980)" finds what "Bolton 1980" does.
+- Piecewise definitions that combine into more than 256 cases are refused;
+  checking them took a time that doubled with each.
 
 ## [0.12.0] - 2026-12-28
 

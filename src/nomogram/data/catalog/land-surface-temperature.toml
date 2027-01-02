@@ -759,7 +759,7 @@ notation = { T_1 = 'T_i', T_2 = 'T_j', epsilon = '\varepsilon_m' }
 label = "Land surface temperature of GOES-R, split window, day, dry air"
 expression = "C + A_1 * T_1 + A_2 * (T_1 - T_2) + A_3 * epsilon + D * (T_1 - T_2) * (1 / cos(theta_v) - 1)"
 fixed_units = true
-note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
+note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2; moist: above. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
 output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
 inputs = [
   { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
@@ -782,7 +782,7 @@ assumptions = [
 label = "Land surface temperature of GOES-R, split window, day, moist air"
 expression = "C + A_1 * T_1 + A_2 * (T_1 - T_2) + A_3 * epsilon + D * (T_1 - T_2) * (1 / cos(theta_v) - 1)"
 fixed_units = true
-note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
+note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2; moist: above. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
 output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
 inputs = [
   { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
@@ -805,7 +805,7 @@ assumptions = [
 label = "Land surface temperature of GOES-R, split window, night, dry air"
 expression = "C + A_1 * T_1 + A_2 * (T_1 - T_2) + A_3 * epsilon + D * (T_1 - T_2) * (1 / cos(theta_v) - 1)"
 fixed_units = true
-note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
+note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2; moist: above. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
 output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
 inputs = [
   { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
@@ -828,7 +828,7 @@ assumptions = [
 label = "Land surface temperature of GOES-R, split window, night, moist air"
 expression = "C + A_1 * T_1 + A_2 * (T_1 - T_2) + A_3 * epsilon + D * (T_1 - T_2) * (1 / cos(theta_v) - 1)"
 fixed_units = true
-note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
+note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2; moist: above. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
 output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
 inputs = [
   { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
