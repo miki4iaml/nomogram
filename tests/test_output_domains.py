@@ -98,7 +98,8 @@ def test_a_physical_bound_on_the_output_with_an_open_end() -> None:
     f = load(formulation(), physical("f", "e = [0, inf]"))["f"]
     t = Q_([-1.0, 1e6], "degC")
     assert np.isnan(values(f, t=t, basis="physical")).tolist() == [True, False]
-    assert not np.isnan(values(f, t=t)).any()  # physical domains on request
+    assert np.isnan(values(f, t=t)).tolist() == [True, False]  # by default too
+    assert not np.isnan(values(f, t=t, outside="ignore")).any()
     assert f.physical_domains[0].bounds["e"] == (0.0, math.inf)
 
 

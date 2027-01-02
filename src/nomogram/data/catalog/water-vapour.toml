@@ -142,8 +142,8 @@ year = 1980
 title = "The computation of equivalent potential temperature"
 container = "Monthly Weather Review 108, 1046-1053"
 doi = "10.1175/1520-0493(1980)108<1046:TCOEPT>2.0.CO;2"
-status = "to-confirm"
-note = "Original not read; formula as quoted by Vömel."
+status = "verified"
+note = "Read on the page images (pp. 1047 to 1052): equation 10, the saturation vapour pressure, fitted to Wexler (1976) within 0.1 % from -30 to 35 degC and to the values of List (1951) too within 0.3 % from -35 degC; equations 7, 15, 21 and 22, 24, 38 to 41 and 43; tables 2 and 3, the temperature of the condensation level and the equivalent potential temperature."
 
 [references.murray1967]
 authors = "Murray, F. W."
@@ -234,6 +234,23 @@ doi = "10.1256/qj.04.94"
 status = "verified"
 note = "Read: equations (7) over ice, T > 110 K, and (10) over liquid water, 123 < T < 332 K, in Pa. Appendix A lists other parametrizations with the ranges their authors state, among them Hyland and Wexler (1983), 173.16 to 273.16 K over ice and 273.15 to 473.15 K over liquid water, valid only above 0 degC (section 4); appendix B, typographical errors in the literature; appendix C, values for checking computer codes."
 
+[references.romps2017]
+authors = "Romps, D. M."
+year = 2017
+title = "Exact expression for the lifting condensation level"
+container = "Journal of the Atmospheric Sciences 74, 3891-3900"
+doi = "10.1175/JAS-D-17-0102.1"
+status = "verified"
+note = "Pages 3892 to 3897 read, equations 4 to 23 on the page images."
+
+[references.romps2017_code]
+authors = "Romps, D. M."
+year = 2021
+title = "lcl.py, version 1.1"
+url = "https://davidromps.com/papers/pubs-2016-lcl.html"
+status = "verified"
+note = "The program of the author: the value of g, which the article does not print, and the check values."
+
 [references.vaisala2013]
 authors = "Vaisala Oyj"
 year = 2013
@@ -283,6 +300,82 @@ title = "Technical Regulations (WMO-No. 49), Volume I: General Meteorological St
 url = "https://library.wmo.int/records/item/35722-technical-regulations-volume-i-general-meteorological-standards-and-recommended-practices"
 status = "verified"
 note = "Read: Part I, 2.2.1.1, 'If the formula for a function or the value of a constant is given in Appendix A, Members shall use that formula or value, when required, for meteorological purposes'. Appendix A, 'under review', section 13: the saturation vapour pressure over water, 0 to 100 degC, in the form of Goff (1957), without naming him; based on data confirmed only from 0 to 100 degC, it 'can be used' over supercooled water from -50 to 0 degC 'with, as far as is known, insignificant error'; over ice, 0 to -100 degC."
+
+# --- Constants of Romps (2017) ----------------------------------------
+
+[constants.R_v_romps2017]
+identifier = "R_v"
+value = "461"
+unit = "J-PER-KiloGM-K"
+description = "Specific gas constant of water vapour, fitted with c_vl and c_vs to the saturation vapour pressures of Wagner"
+reference = "romps2017"
+nature = "conventional"
+
+[constants.c_vv_romps2017]
+identifier = "c_vv"
+value = "1418"
+unit = "J-PER-KiloGM-K"
+description = "Specific heat of water vapour at constant volume"
+reference = "romps2017"
+nature = "conventional"
+
+[constants.c_pv_romps2017]
+identifier = "c_pv"
+value = "1879"
+unit = "J-PER-KiloGM-K"
+description = "Specific heat of water vapour at constant pressure"
+reference = "romps2017"
+nature = "conventional"
+definition = "c_vv + R_v"
+constants = ["c_vv_romps2017", "R_v_romps2017"]
+
+[constants.c_vl_romps2017]
+identifier = "c_vl"
+value = "4119"
+unit = "J-PER-KiloGM-K"
+description = "Specific heat of liquid water"
+reference = "romps2017"
+nature = "conventional"
+
+[constants.c_vs_romps2017]
+identifier = "c_vs"
+value = "1861"
+unit = "J-PER-KiloGM-K"
+description = "Specific heat of ice"
+reference = "romps2017"
+nature = "conventional"
+
+[constants.E_0v_romps2017]
+identifier = "E_0v"
+value = "2.3740e6"
+unit = "J-PER-KiloGM"
+description = "Difference in specific internal energy between water vapour and liquid water at the triple point"
+reference = "romps2017"
+nature = "conventional"
+
+[constants.E_0s_romps2017]
+identifier = "E_0s"
+value = "0.3337e6"
+unit = "J-PER-KiloGM"
+description = "Difference in specific internal energy between liquid water and ice at the triple point"
+reference = "romps2017"
+nature = "conventional"
+
+[constants.p_trip_romps2017]
+identifier = "p_trip"
+value = "611.65"
+unit = "PA"
+description = "Vapour pressure at the triple point of water"
+reference = "romps2017"
+nature = "conventional"
+
+[constants.T_trip_romps2017]
+identifier = "T_trip"
+value = "273.16"
+unit = "K"
+description = "Temperature of the triple point of water"
+reference = "romps2017"
+nature = "conventional"
 
 # --- Formulations -----------------------------------------------------
 
@@ -534,6 +627,13 @@ keywords = ["saturation", "radiosonde"]
 
 [[formulations.bolton1980.citations]]
 reference = "bolton1980"
+equation = "10"
+note = "p. 1047; the formulas it is fitted to are extrapolated below 0 degC."
+accuracy = "within 0.3 % of the formulas of Wexler (1976) and of Goff and Gratch (1946) from -35 to 35 degC, within 0.1 % of that of Wexler from -30 degC"
+
+[[formulations.bolton1980.citations.domains]]
+bounds = { t = [-35.0, 35.0] }
+criterion = "p. 1047: within 0.3 % of the formulas of Wexler (1976) and of Goff and Gratch (1946)."
 
 [[formulations.bolton1980.citations]]
 reference = "voemel_vp"
@@ -714,7 +814,7 @@ inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Thermodynamic temperature" },
 ]
 assumptions = [
-  { text = "0 degC is taken as 273.16 K and the steam point as 373.16 K, a Kelvin temperature of before 1954; the triple point being 273.16 K since 1954, 0 degC is now 273.15 K.", status = "deduced" },
+  { text = "0 degC is taken as 273.16 K, a Kelvin temperature of before 1954; the triple point being 273.16 K since 1954, 0 degC is now 273.15 K.", status = "deduced" },
 ]
 
 [formulations.goff_gratch1946_ice.coefficients]
@@ -1025,12 +1125,17 @@ inputs = [
 ]
 coefficients = { e_s0 = 611.655, T_0 = 273.16, Delta_c = 2180.0, L_0 = 2.501e6, R_v = 461.52 }
 keywords = ["saturation", "Clausius-Clapeyron"]
+special_case_of = [{ equation = "clausius_clapeyron", exact = true, conditions = "the vapour an ideal gas, the volume of the liquid neglected, the latent heat linear in the temperature (constant specific heats)" }]
 
 [[formulations.ambaum2020.citations]]
 reference = "ambaum2020"
 equation = "13"
 notation = { e_s = "e", Delta_c = '\left(c_{\mathrm{pl}} - c_{\mathrm{pv}}\right)' }
-assumptions = ["Water vapour as an ideal gas, so that c_pv is constant, which is 'only approximately valid' from 0 to 100 degC (p. 4254).", "The finite volume of the liquid water is ignored (section 4, p. 4256)."]
+assumptions = [
+  { text = "Water vapour as an ideal gas, so that c_pv is constant, which is 'only approximately valid' from 0 to 100 degC (p. 4254).", names = ["ideal_gas", "constant_gas_specific_heat"] },
+  { text = "The finite volume of the liquid water is ignored (section 4, p. 4256).", names = ["negligible_condensate_volume"] },
+  { text = "The heat capacity of the liquid is taken as constant (section 5, p. 4257).", names = ["constant_condensate_specific_heat"] },
+]
 units = { e_s0 = "PA", T_0 = "K", Delta_c = "J-PER-KiloGM-K", L_0 = "J-PER-KiloGM", R_v = "J-PER-KiloGM-K" }
 
 [[formulations.ambaum2020.citations.domains]]
@@ -1048,12 +1153,17 @@ inputs = [
 ]
 coefficients = { e_s0 = 611.655, T_0 = 273.16, L_0 = 2.501e6, R_v = 461.52 }
 keywords = ["saturation", "Clausius-Clapeyron"]
+special_case_of = [{ equation = "clausius_clapeyron", exact = true, conditions = "the vapour an ideal gas, the volume of the liquid neglected, the latent heat constant" }]
 
 [[formulations.ambaum2020_constant_latent_heat.citations]]
 reference = "ambaum2020"
 equation = "16"
 notation = { e_s = "e" }
-assumptions = ["The specific heats of liquid water and water vapour are taken as equal, so that the latent heat is constant (p. 4254)."]
+assumptions = [
+  { text = "The specific heats of liquid water and water vapour are taken as equal, so that the latent heat is constant (p. 4254).", names = ["constant_latent_heat"] },
+  { text = "Water vapour as an ideal gas (p. 4253), equation 13 being taken with c_pl = c_pv.", names = ["ideal_gas"] },
+  { text = "The finite volume of the liquid water is ignored (section 4, p. 4256).", names = ["negligible_condensate_volume"] },
+]
 units = { e_s0 = "PA", T_0 = "K", L_0 = "J-PER-KiloGM", R_v = "J-PER-KiloGM-K" }
 
 [formulations.ambaum2020_ice]
@@ -1066,6 +1176,7 @@ inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Thermodynamic temperature", scale = "its90", scale_basis = "inferred-from-numbers" },
 ]
 keywords = ["saturation", "Clausius-Clapeyron", "ice"]
+special_case_of = [{ equation = "clausius_clapeyron", exact = true, conditions = "the vapour an ideal gas, the volume of the ice neglected, the latent heat of sublimation linear in the temperature (constant specific heats)" }]
 
 [formulations.ambaum2020_ice.coefficients]
 e_i0 = 611.655
@@ -1078,7 +1189,11 @@ R_v = 461.52
 reference = "ambaum2020"
 equation = "17"
 notation = { e_i = 'e_{\mathrm{i}}', Delta_c = '\left(c_{\mathrm{pi}} - c_{\mathrm{pv}}\right)' }
-assumptions = ["The heat capacity of ice is taken as constant over the temperature range, 'quite a severe approximation' (p. 4256).", "The finite volume of the ice is ignored (section 4, p. 4256)."]
+assumptions = [
+  { text = "The heat capacity of ice is taken as constant over the temperature range, 'quite a severe approximation' (p. 4256).", names = ["constant_condensate_specific_heat"] },
+  { text = "The finite volume of the ice is ignored (section 4, p. 4256).", names = ["negligible_condensate_volume"] },
+  { text = "Water vapour as an ideal gas of constant specific heat: 'the whole derivation above remains valid' (p. 4256).", names = ["ideal_gas", "constant_gas_specific_heat"] },
+]
 units = { e_i0 = "PA", T_0 = "K", Delta_c = "J-PER-KiloGM-K", R_v = "J-PER-KiloGM-K" }
 
 # Vaisala (2013), its conversion formulas: a simplified base-10 form, one
@@ -1195,6 +1310,64 @@ scales = { T = "its90" }
 [[formulations.hardy1998_ice.citations.domains]]
 bounds = { T = [173.15, 273.16] }
 criterion = "The range of the fit, -100 to 0.01 degC, within 0.3 ppm of Wexler's formulation."
+
+[formulations.romps2017_saturation_vapour_pressure_liquid]
+label = "Saturation vapour pressure over liquid water, constant specific heats (Romps 2017)"
+expression = "p_trip * (T / T_trip) ** ((c_pv - c_vl) / R_v) * exp((E_0v - (c_vv - c_vl) * T_trip) / R_v * (1 / T_trip - 1 / T))"
+fixed_units = false
+note = "The form that makes the lifting condensation level exact: see romps2017_lcl_temperature."
+output = { identifier = "p_liq", kind = "SaturationVapourPressureOverWater", unit = "PA", description = "Saturation vapour pressure over liquid water" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Thermodynamic temperature", scale = "its90", scale_basis = "inferred-from-date" },
+]
+constants = ["p_trip_romps2017", "T_trip_romps2017", "c_pv_romps2017", "c_vv_romps2017", "c_vl_romps2017", "E_0v_romps2017", "R_v_romps2017"]
+keywords = ["saturation", "lifting condensation level"]
+assumptions = [
+  { text = "Water vapour is an ideal gas.", names = ["ideal_gas"], status = "deduced" },
+]
+
+[[formulations.romps2017_saturation_vapour_pressure_liquid.citations]]
+reference = "romps2017"
+equation = "4"
+note = "Page 3892."
+accuracy = "within 0.5 %, from 233 to 330 K, of the mean of this formula and those of Sonntag and Heinze (1982), Murphy and Koop (2005) and Wagner and Pruss (2002)"
+notation = { p_liq = 'p_v^{*,l}', c_pv = 'c_{pv}', c_vv = 'c_{vv}', c_vl = 'c_{vl}', T_trip = 'T_\mathrm{trip}', p_trip = 'p_\mathrm{trip}', E_0v = 'E_{0v}' }
+assumptions = [
+  { text = "The specific heats do not change with the temperature (p. 3892).", names = ["constant_gas_specific_heat"] },
+]
+
+[[formulations.romps2017_saturation_vapour_pressure_liquid.citations.domains]]
+bounds = { T = [233.0, 330.0] }
+criterion = "Page 3893: the range of the comparison with the measurements and the other formulas."
+
+[formulations.romps2017_saturation_vapour_pressure_ice]
+label = "Saturation vapour pressure over ice, constant specific heats (Romps 2017)"
+expression = "p_trip * (T / T_trip) ** ((c_pv - c_vs) / R_v) * exp(((E_0v + E_0s) - (c_vv - c_vs) * T_trip) / R_v * (1 / T_trip - 1 / T))"
+fixed_units = false
+note = "The form that makes the lifting condensation level exact: see romps2017_lcl_temperature."
+output = { identifier = "p_ice", kind = "SaturationVapourPressureOverIce", unit = "PA", description = "Saturation vapour pressure over ice" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Thermodynamic temperature", scale = "its90", scale_basis = "inferred-from-date" },
+]
+constants = ["p_trip_romps2017", "T_trip_romps2017", "c_pv_romps2017", "c_vv_romps2017", "c_vs_romps2017", "E_0v_romps2017", "E_0s_romps2017", "R_v_romps2017"]
+keywords = ["saturation", "lifting condensation level"]
+assumptions = [
+  { text = "Water vapour is an ideal gas.", names = ["ideal_gas"], status = "deduced" },
+]
+
+[[formulations.romps2017_saturation_vapour_pressure_ice.citations]]
+reference = "romps2017"
+equation = "5"
+note = "Page 3892."
+accuracy = "within 1 %, from 180 to 273 K, of the mean of this formula and those of Sonntag (1990), Murphy and Koop (2005) and Wagner et al. (2011)"
+notation = { p_ice = 'p_v^{*,s}', c_pv = 'c_{pv}', c_vv = 'c_{vv}', c_vs = 'c_{vs}', T_trip = 'T_\mathrm{trip}', p_trip = 'p_\mathrm{trip}', E_0v = 'E_{0v}', E_0s = 'E_{0s}' }
+assumptions = [
+  { text = "The specific heats do not change with the temperature (p. 3892).", names = ["constant_gas_specific_heat"] },
+]
+
+[[formulations.romps2017_saturation_vapour_pressure_ice.citations.domains]]
+bounds = { T = [180.0, 273.0] }
+criterion = "Page 3893: the range of the comparison with the measurements and the other formulas."
 
 # --- Relations stated by sources ------------------------------------------
 # Alduchov and Eskridge (1996), Table III: maximum relative errors (%) over
@@ -1418,7 +1591,73 @@ title = "A contrail cirrus prediction model"
 container = "Geoscientific Model Development, 5, 543-580"
 doi = "10.5194/gmd-5-543-2012"
 status = "verified"
-note = "Read in the copy of the publisher (CC BY 3.0): section 2.4 (equations 10 to 12, p. 547), appendix A3 (equations A1 and A2, p. 570) and appendix A5 (equations A5 to A19, p. 570-571). Equation A10, dimensionally inconsistent as printed (Pa2/K2 for the second derivative of a pressure in Pa/K2), is not entered."
+note = "Read in the copy of the publisher (CC BY 3.0): section 2.4 (equations 10 to 12, p. 547), section 2.13 (equations 59 to 62, p. 559), section 2.15 in part (equation 67, p. 560), appendix A3 (equations A1 and A2, p. 570) and appendix A5 (equations A5 to A19, p. 570-571). Equation A10, dimensionally inconsistent as printed (Pa2/K2 for the second derivative of a pressure in Pa/K2), is not entered."
+
+[references.iupac_goldbook_ideal_gas]
+authors = "IUPAC"
+title = "Compendium of Chemical Terminology (the Gold Book), ideal gas"
+doi = "10.1351/goldbook.I02935"
+status = "verified"
+
+[references.bechtold2015]
+authors = "Bechtold, P."
+year = 2015
+title = "Atmospheric Thermodynamics"
+container = "ECMWF Meteorological Training Course Lecture Series (June 2009, last update May 2015)"
+url = "https://www.ecmwf.int/en/elibrary/16954-atmospheric-thermodynamics"
+status = "verified"
+note = "ECMWF training lecture notes, without a DOI and not indexed by Crossref or OpenAlex (checked 2026-10-26): a secondary source, cited for what it states. CC BY 4.0 under the ECMWF terms of use, the document carrying no rights notice of its own. Read in full: equations 1 to 59 and Table 1 (pp. 1-15). Constants as printed: R_d = 287.06 and R_v = 461.52 J kg-1 K-1 and epsilon = 0.622 (p. 1), c_pd = 7/2 R_d = 1004.7 J kg-1 K-1 (p. 3), p0 = 1000 hPa (p. 5); c_pv = 1846.1 J kg-1 K-1 (p. 6), c_l = 4218 J kg-1 K-1, L_v(T00) = 2.5008e6 J kg-1 and T00 = 273.16 K (p. 7) are the values of the ECMWF IFS."
+
+[general_equations.clausius_clapeyron]
+label = "Clausius-Clapeyron equation"
+equation = "derivative(e_s, T) == L_v / (T * (alpha_v - alpha_c))"
+variables = [
+  { identifier = "e_s", kind = "SaturationVapourPressure", description = "Saturation vapour pressure" },
+  { identifier = "T", kind = "ThermodynamicTemperature", description = "Temperature" },
+  { identifier = "L_v", kind = "SpecificLatentHeat", description = "Latent heat of the change of phase, a function of the temperature" },
+  { identifier = "alpha_v", kind = "SpecificVolume", description = "Specific volume of the vapour" },
+  { identifier = "alpha_c", kind = "SpecificVolume", description = "Specific volume of the condensed phase" },
+]
+note = "For water alone, without air, in equilibrium with its vapour. Written for the liquid by its source; for the ice, the latent heat is that of sublimation. With the vapour an ideal gas and the volume of the condensed phase neglected, it reads de_s/dT = L_v e_s / (R_v T^2)."
+keywords = ["saturation vapour pressure", "phase equilibrium", "latent heat"]
+
+[[general_equations.clausius_clapeyron.citations]]
+reference = "bechtold2015"
+equation = "52"
+note = "p. 9, its first form; the second neglects the volume of the liquid."
+notation = { e_s = 'p_v', L_v = 'L_v', alpha_v = '\alpha_v', alpha_c = '\alpha_l' }
+
+[assumptions.ideal_gas]
+label = "Ideal gas"
+category = "idealization"
+definition = "The gas, or each gas of a mixture, follows p V = n R T."
+sources = [{ reference = "iupac_goldbook_ideal_gas", section = "I02935" }]
+keywords = ["perfect gas"]
+
+[assumptions.constant_gas_specific_heat]
+label = "Constant specific heat of the gas"
+category = "approximation"
+definition = "The specific heat of the gas, or of each gas of a mixture, does not depend on the temperature."
+sources = [{ reference = "wmo2024", section = "Annex 4.A, p. 195" }]
+
+[assumptions.constant_condensate_specific_heat]
+label = "Constant specific heat of the condensate"
+category = "approximation"
+definition = "The specific heat of the condensed water, liquid or ice as the text says, does not depend on the temperature."
+sources = [{ reference = "ambaum2020", section = "equation 4, p. 4253, and p. 4256" }]
+criterion = "The specific heat of ice goes from about 2.1 to 1.8 kJ kg-1 K-1 between 0 and -40 degC (Ambaum 2020, p. 4256)."
+
+[assumptions.constant_latent_heat]
+label = "Constant latent heat"
+category = "approximation"
+definition = "The latent heat does not depend on the temperature."
+sources = [{ reference = "ambaum2020", section = "p. 4254" }]
+
+[assumptions.negligible_condensate_volume]
+label = "Volume of the condensate neglected"
+category = "approximation"
+definition = "The specific volume of the condensed water, liquid or ice, is neglected beside that of the vapour or of the moist air."
+sources = [{ reference = "ambaum2020", section = "section 4, p. 4256" }, { reference = "murphy_koop2005", section = "p. 1540" }]
 
 [kinds.SaturationVapourPressureSlopeOverWater]
 label = "Slope of the Saturation Vapour Pressure over Water"
@@ -1447,6 +1686,16 @@ reference = "schumann2012"
 equation = "A1"
 note = "Appendix A3, p. 570, 'as in Sonntag (1994)'."
 notation = { p_liq = 'p_{\mathrm{liq}}' }
+
+[[formulations.schumann2012_saturation_vapour_pressure_liquid.citations]]
+reference = "sonntag1994"
+equation = "7"
+note = "The formula Schumann takes, with the temperature on ITS-90."
+accuracy = "from -100 to 100 degC, relative standard deviation < 0.5 % below -50 degC, < 0.3 % from -50 to 0 degC, < 0.005 % above"
+
+[[formulations.schumann2012_saturation_vapour_pressure_liquid.citations.domains]]
+bounds = { T = [173.15, 373.15] }
+criterion = "Equation 7: from -100 to 100 degC."
 
 [formulations.schumann2012_saturation_vapour_pressure_ice]
 label = "Saturation vapour pressure over ice in pascals, Sonntag (1994) as Schumann (2012) writes it"

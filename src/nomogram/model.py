@@ -33,7 +33,7 @@ import math
 import re
 import warnings
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from functools import cached_property, lru_cache
 from types import MappingProxyType
@@ -46,6 +46,7 @@ import sympy
 from nomogram.expression import (
     MAX_SOURCE_LENGTH,
     ExpressionError,
+    _condition_sides,
     _opaque_calls,
     _opaque_members,
     _relations,
@@ -53,6 +54,8 @@ from nomogram.expression import (
     _variants,
     compile_numeric,
     parse_expression,
+    poles,
+    reading,
 )
 from nomogram.semantics import ExternalMatch, KindBounds, _cf_names, semantic_catalog
 from nomogram.units import Q_, convert
@@ -60,10 +63,13 @@ from nomogram.units import Q_, convert
 if TYPE_CHECKING:
     from nomogram.dimensions import CoefficientUnit
     from nomogram.display import Rendering
+    from nomogram.general import SpecialCase
     from nomogram.semantics import QuantityKind
 
 __all__ = [
     "Assumption",
+    "AssumptionCategory",
+    "AssumptionSource",
     "AssumptionStatus",
     "Branch",
     "Call",
@@ -77,6 +83,7 @@ __all__ = [
     "DomainBasis",
     "Formulation",
     "FormulationNature",
+    "NamedAssumption",
     "Notation",
     "OutOfDomainError",
     "Part",
@@ -99,8 +106,13 @@ __all__ = [
 
 #: What :meth:`Formulation.evaluate` does with values outside the domains.
 Outside = Literal["nan", "warn", "raise", "ignore"]
-#: Which validity domains :meth:`Formulation.evaluate` applies.
-Basis = Literal["stated", "physical", "all"]
+#: Which validity domains :meth:`Formulation.evaluate` applies: the physical
+#: ones always, those the sources state unless they are left aside.
+Basis = Literal["all", "physical"]
+#: What a message calls the domains of a basis.
+_DOMAIN: Mapping[Basis, str] = MappingProxyType(
+    {"all": "validity", "physical": "physical"}
+)
 
 #: Whether :meth:`Formulation.evaluate` converts temperatures between scales.
 ScaleConversion = Literal["convert", "ignore"]
@@ -108,6 +120,9 @@ ScaleConversion = Literal["convert", "ignore"]
 #: How left - right crosses zero at the root an implicit equation gives, as
 #: its unknown grows: from below zero to above, or from above to below.
 Crossing = Literal["rising", "falling"]
+
+#: The ends of an interval that a validity domain excludes.
+ExcludedEnd = Literal["low", "high", "both"]
 
 #: Relative tolerance at domain bounds, for rounding in unit conversions.
 BOUND_TOLERANCE = 1e-9
@@ -126,6 +141,12 @@ def _check_options(outside: Any, basis: Any, scale: Any) -> None:
         ("basis", basis, get_args(Basis)),
         ("scale", scale, get_args(ScaleConversion)),
     ):
+        if name == "basis" and value == "stated":
+            msg = (
+                "basis: 'stated' is no longer an option, the physical domains "
+                'always apply; leave basis out, or write basis="all"'
+            )
+            raise ValueError(msg)
         if value not in allowed:
             msg = f"{name}: expected one of {', '.join(allowed)}, not {value!r}"
             raise ValueError(msg)
@@ -187,6 +208,17 @@ def _check_search(key: str, search: Any) -> tuple[float, float]:
     return low, high
 
 
+def _unmasked(quantity: Any) -> Any:
+    """A quantity whose masked values (:mod:`numpy.ma`) are NaN: read
+    without its mask, an array would give the values it hides."""
+    magnitude = getattr(quantity, "magnitude", quantity)
+    if not isinstance(magnitude, np.ma.MaskedArray):
+        return quantity
+    hidden = np.ma.getmaskarray(magnitude)
+    values = np.where(hidden, np.nan, np.asarray(magnitude, dtype=float))
+    return Q_(values, quantity.units) if hasattr(quantity, "units") else values
+
+
 def _on_scale(variable: Variable, quantity: Any, scale: ScaleConversion) -> Any:
     """A quantity as a formulation takes it, and where its scale failed.
 
@@ -195,8 +227,10 @@ def _on_scale(variable: Variable, quantity: Any, scale: ScaleConversion) -> Any:
     one; with where the conversion of scale failed (NaN there), or ``None``
     without one.
     """
+    _check_difference(variable, quantity)
     units = semantic_catalog().units
     unit = units[variable.unit].pint
+    quantity = _unmasked(quantity)
     if scale != "convert" or variable.scale is None or variable.scale.is_reference:
         return np.asarray(convert(quantity, unit).magnitude, dtype=float), None
     variable.scale.check_convertible()
@@ -223,6 +257,28 @@ def _to_reference(variable: Variable, magnitude: Any, scale: ScaleConversion) ->
     return np.asarray(
         convert(Q_(converted, table), unit).magnitude, dtype=float
     ), failed
+
+
+def _check_difference(variable: Variable, value: Any) -> None:
+    """Refuse a difference given in a unit whose zero is arbitrary.
+
+    A difference of 2 degC would be read as the temperature 275.15 K.
+
+    Raises
+    ------
+    ValueError
+        If the variable is a difference and the unit of its value has an
+        offset.
+    """
+    from nomogram.units import is_offset_unit
+
+    unit = getattr(value, "units", None)
+    if variable.is_difference and unit is not None and is_offset_unit(unit):
+        msg = (
+            f"{variable.identifier} is a difference, and {unit:~P} gives points of a "
+            "scale: give it in K or delta_degC"
+        )
+        raise ValueError(msg)
 
 
 def _check_given(key: str, variable: Variable, value: Any) -> None:
@@ -1015,6 +1071,16 @@ class Variable:
         the catalog is loaded; they apply to its values whatever the
         domains selected, a value on a conventional scale other than the
         reference one being carried to the reference scale first.
+    band : str or None
+        The spectral band of the value, for a formulation that takes
+        several, by its common name
+        (:data:`~nomogram.semantics.SPECTRAL_BANDS`): the red and the near
+        infrared reflectances of a vegetation index. ``None`` for a
+        quantity without band, or a formulation that holds in any band.
+    is_difference : bool
+        Whether its quantity kind is one of differences (a temperature
+        difference), set when the catalog is loaded: a value in a unit
+        whose zero is arbitrary (degC) is then refused.
     """
 
     identifier: str
@@ -1024,6 +1090,13 @@ class Variable:
     scale: ConventionalScale | None = None
     scale_basis: ScaleBasis | None = None
     kind_bounds: KindBounds | None = None
+    band: str | None = None
+    is_difference: bool = False
+
+    def same_band(self, other: Variable) -> bool:
+        """Whether two variables may hold one value as to their band: the same
+        band, or no band for one of them, which then holds in any."""
+        return None in (self.band, other.band) or self.band == other.band
 
     def bounds_in_unit(self) -> tuple[float, float] | None:
         """The bounds of its kind in its unit, or ``None`` when none apply.
@@ -1041,21 +1114,30 @@ class Variable:
 
 
 def _beyond(
-    value: Any, low: float, high: float, tolerance: tuple[float, float] = (0.0, 0.0)
+    value: Any,
+    low: float,
+    high: float,
+    tolerance: tuple[float, float] = (0.0, 0.0),
+    excluded: ExcludedEnd | None = None,
 ) -> Any:
-    """Where values lie beyond a closed interval, its finite ends rounded.
+    """Where values lie beyond an interval, its finite ends rounded.
 
     The relative tolerance :data:`BOUND_TOLERANCE` lets a value converted
     between units through at a bound; a source's own tolerance at each end
-    (:attr:`ValidityDomain.tolerance`), when larger, widens that end. NaN
-    is never beyond.
+    (:attr:`ValidityDomain.tolerance`), when larger, widens that end. An
+    end ``excluded`` is beyond, with the values within that rounding of it.
+    NaN is never beyond.
     """
     finite = [abs(b) for b in (low, high) if math.isfinite(b)]
     margin = BOUND_TOLERANCE * max([*finite, 1.0])
     value = np.asarray(value, dtype=float)
-    below = low - max(margin, tolerance[0])
-    above = high + max(margin, tolerance[1])
-    return (value < below) | (value > above)
+    if excluded in ("low", "both"):
+        below = value <= low + margin
+    else:
+        below = value < low - max(margin, tolerance[0])
+    if excluded in ("high", "both"):
+        return below | (value >= high - margin)
+    return below | (value > high + max(margin, tolerance[1]))
 
 
 def _crossed(found: Any, crossing: str) -> tuple[Any, Any]:
@@ -1116,10 +1198,19 @@ def _beyond_relative(value: Any, other: Any, side: str, *, rounded: bool = True)
     of an interval is, unless ``rounded`` is false. NaN is never beyond."""
     value = np.asarray(value, dtype=float)
     other = np.asarray(other, dtype=float)
-    margin = BOUND_TOLERANCE * np.maximum(np.abs(other), 1.0) if rounded else 0.0
+    size = np.where(np.isfinite(other), np.maximum(np.abs(other), 1.0), 0.0)
+    margin = BOUND_TOLERANCE * size if rounded else 0.0
     if side == "most":
         return value > other + margin
     return value < other - margin
+
+
+def _valued(variable: Variable, values: Any) -> Any:
+    """Where values are some: finite, or infinite for a kind that admits it."""
+    values = np.asarray(values, dtype=float)
+    if variable.kind_bounds is not None and variable.kind_bounds.infinite:
+        return ~np.isnan(values)
+    return np.isfinite(values)
 
 
 def _beyond_kind(variable: Variable, values: Any, unit: str | None = None) -> Any:
@@ -1157,7 +1248,8 @@ def _beyond_kind(variable: Variable, values: Any, unit: str | None = None) -> An
 def _converted_bounds(
     low: float, high: float, unit: str, target: str
 ) -> tuple[float, float]:
-    """Bounds converted between units, offsets included (0 K is -273.15 degC)."""
+    """Bounds converted between units, offsets included (0 K is -273.15 degC);
+    0 mm^6/m^3 is -inf dBZ."""
     units = semantic_catalog().units
     source, to = units[unit].pint, units[target].pint
     ends = []
@@ -1165,7 +1257,8 @@ def _converted_bounds(
         if math.isinf(end):
             ends.append(end)
         else:
-            ends.append(float(Q_(end, source).to(to).magnitude))
+            with np.errstate(divide="ignore"):
+                ends.append(float(Q_(end, source).to(to).magnitude))
     return ends[0], ends[1]
 
 
@@ -1246,6 +1339,39 @@ def _check_sums(key: str, expr: Any, unit_of: Callable[[Any], Any]) -> None:
                 raise DimensionError(msg)
 
 
+def _check_maxima(key: str, expr: Any, unit_of: Callable[[Any], Any]) -> None:
+    """Refuse a ``max`` that compares values in two units.
+
+    The numeric function compares the numbers: the largest of 1500 Pa and
+    20 hPa would be 1500. The values share their unit, as the terms of a
+    sum do; 0 has every unit.
+
+    Raises
+    ------
+    DimensionError
+        At the first such comparison.
+    """
+    from nomogram.dimensions import DimensionError
+
+    for node in sympy.preorder_traversal(expr):
+        if not isinstance(node, sympy.Max):
+            continue
+        # A branch 0 of a value has every unit too.
+        values = [v for value in node.args for v in _variants(value) if not v.is_zero]
+        if not values:
+            continue
+        first, *others = (unit_of(v) for v in values)
+        for unit in others:
+            if unit.dimensionality != first.dimensionality or not _same_unit(
+                unit, first
+            ):
+                msg = (
+                    f"{key}: {node} compares {first:~P} with {unit:~P}: write the "
+                    "values of max() in one unit"
+                )
+                raise DimensionError(msg)
+
+
 #: Functions of a pure number: the catalog's exp, ln, log10, sin, cos,
 #: atan and tanh (log10 is a quotient of logarithms in SymPy).
 _FUNCTIONS_OF_PURE_NUMBERS = (
@@ -1261,13 +1387,14 @@ _FUNCTIONS_OF_PURE_NUMBERS = (
 def _check_function_arguments(
     key: str, expr: Any, unit_of: Callable[[Any], Any]
 ) -> None:
-    """Refuse a function of a pure number whose units leave a factor.
+    """Refuse a function, or an exponent, whose units leave a factor.
 
     p/p_0, with p in hPa and p_0 in Pa, is a pure number worth 100 times
     the quotient of their numbers, which the numeric function takes the
     logarithm of: ln(1000 hPa / 100000 Pa) would give -4.6, not 0. A
     power keeps such a factor in the unit of its result, which the factor
-    of the output converts; a function loses it.
+    of the output converts; a function loses it, and so does an exponent:
+    x**r, with r in percent, would take 50 for 0.5.
 
     Raises
     ------
@@ -1277,17 +1404,38 @@ def _check_function_arguments(
     from nomogram.dimensions import DimensionError
 
     for node in sympy.preorder_traversal(expr):
-        if not isinstance(node, _FUNCTIONS_OF_PURE_NUMBERS):
+        if isinstance(node, _FUNCTIONS_OF_PURE_NUMBERS):
+            argument = node.args[0]
+        elif node.is_Pow and not node.exp.is_number:
+            argument = node.exp
+        else:
             continue
-        unit = unit_of(node.args[0])
+        unit = unit_of(argument)
         factor = Q_(1.0, unit).to("dimensionless").magnitude
         if factor != 1.0:
             msg = (
-                f"{key}: {node} takes {node.args[0]} in {unit:~P}, worth "
+                f"{key}: {node} takes {argument} in {unit:~P}, worth "
                 f"{factor:g} times its numbers: write the quantities of the "
                 "argument in units whose ratio is 1"
             )
             raise DimensionError(msg)
+
+
+def _check_conditions(key: str, expr: Any, unit_of: Callable[[Any], Any]) -> None:
+    """The checks of sums and functions, in the conditions of piecewise definitions.
+
+    Those compared with 0 included: p - q < 0 compares the numbers, and
+    10 hPa - 500 Pa would be negative.
+
+    Raises
+    ------
+    DimensionError
+        At the first sum, function or exponent refused.
+    """
+    for side in _condition_sides(expr):
+        for variant in _variants(side):
+            _check_sums(key, variant, unit_of)
+            _check_function_arguments(key, variant, unit_of)
 
 
 @dataclass(frozen=True)
@@ -1446,6 +1594,11 @@ class ValidityDomain:
         equation, a physical one ends the interval its root is sought in.
     at_least : mapping of str to str
         The same, no less than another variable.
+    excluded : mapping of str to {"low", "high", "both"}
+        The ends of a bound that are outside, per identifier, where the
+        formula has no value: the horizon, for a formula divided by the
+        cosine of the zenith angle. Physical domains only; empty for closed
+        intervals.
     """
 
     basis: DomainBasis
@@ -1457,6 +1610,9 @@ class ValidityDomain:
     )
     at_most: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
     at_least: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
+    excluded: Mapping[str, ExcludedEnd] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
 
 
 @dataclass(frozen=True)
@@ -1512,7 +1668,7 @@ class Citation:
         Accuracy the source claims, as stated.
     note : str or None
         Remark on this citation.
-    assumptions : tuple of str
+    assumptions : tuple of Assumption
         Assumptions the source states for the formula, as stated.
     """
 
@@ -1526,7 +1682,7 @@ class Citation:
     )
     accuracy: str | None = None
     note: str | None = None
-    assumptions: tuple[str, ...] = ()
+    assumptions: tuple[Assumption, ...] = ()
 
 
 class AssumptionStatus(Enum):
@@ -1542,24 +1698,108 @@ class AssumptionStatus(Enum):
     SUSPECTED = "suspected"
 
 
+class AssumptionCategory(Enum):
+    """What kind of statement a named assumption makes."""
+
+    #: A state of the world, true or false on a given day (a clear sky).
+    REGIME = "regime"
+    #: An object replaced by a simpler one (an ideal gas).
+    IDEALIZATION = "idealization"
+    #: A term left out, or replaced by another (a small vapour pressure).
+    APPROXIMATION = "approximation"
+    #: Several assumptions that go together (Monin-Obukhov similarity).
+    FRAMEWORK = "framework"
+
+
+@dataclass(frozen=True)
+class AssumptionSource:
+    """Where the definition of a named assumption was read.
+
+    Attributes
+    ----------
+    reference : str
+        Key of the source.
+    section : str or None
+        The page, section or entry of the source.
+    """
+
+    reference: str
+    section: str | None = None
+
+
+@dataclass(frozen=True)
+class NamedAssumption:
+    """An assumption that formulations of the catalog share, under one name.
+
+    Attributes
+    ----------
+    key : str
+        Catalog key.
+    label : str
+        Its name, for example ``"Ideal gas"``.
+    category : AssumptionCategory
+        What kind of statement it makes.
+    definition : str
+        What it states: which object, which quantity, where.
+    sources : tuple of AssumptionSource
+        Where the definition was read.
+    implies : tuple of NamedAssumption
+        Those that hold wherever it holds, without any further assumption.
+    criterion : str or None
+        Where it stops holding, with its source: a remark, never a check.
+    keywords : tuple of str
+        Other names it goes by.
+    matches : tuple of ExternalMatch
+        Links to external vocabularies.
+    equation : str or None
+        Key of the general equation it states
+        (:attr:`nomogram.catalog.Catalog.general_equations`), if it is one.
+    """
+
+    key: str
+    label: str
+    category: AssumptionCategory
+    definition: str
+    sources: tuple[AssumptionSource, ...]
+    implies: tuple[NamedAssumption, ...] = ()
+    criterion: str | None = None
+    keywords: tuple[str, ...] = ()
+    matches: tuple[ExternalMatch, ...] = ()
+    equation: str | None = None
+
+    @property
+    def implied(self) -> tuple[NamedAssumption, ...]:
+        """Those it implies, directly or through others, each given once."""
+        found: dict[str, NamedAssumption] = {}
+        for named in self.implies:
+            found.setdefault(named.key, named)
+            for further in named.implied:
+                found.setdefault(further.key, further)
+        return tuple(found.values())
+
+
 @dataclass(frozen=True)
 class Assumption:
     """An assumption under which a formulation holds.
 
     Attributes
     ----------
-    text : str
-        The assumption.
+    text : str or None
+        The assumption, as stated or noted; ``None`` for one deduced by
+        nomogram that its names state in full.
     status : AssumptionStatus
         How it is known.
     reference : str or None
         Key of the source that states it; ``None`` when deduced or
         suspected.
+    names : tuple of NamedAssumption
+        The named assumptions it amounts to; empty when it has none.
     """
 
-    text: str
+    text: str | None
     status: AssumptionStatus
     reference: str | None = None
+    names: tuple[NamedAssumption, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -1747,8 +1987,8 @@ class Formulation:
         and pressure).
     noted_assumptions : tuple of Assumption
         Assumptions its sources do not state, noted with their status
-        (stated by another source, deduced, suspected); see
-        :attr:`assumptions`.
+        (stated by another source, deduced, suspected); for a formulation
+        derived by nomogram, those of its source; see :attr:`assumptions`.
     root_crossing : {"rising", "falling"} or None
         For an implicit equation with several roots, the one it gives: that
         where left - right, as the equation is written, goes from below zero
@@ -1759,6 +1999,11 @@ class Formulation:
         root only where it has exactly one, a double root counting once. For
         an implicit equation, any other value raises a ``ValueError`` at
         evaluation.
+    special_case_of : tuple of SpecialCase
+        The general equations (:mod:`nomogram.general`) it comes from, each
+        with its conditions; for a formulation nomogram inverted or
+        integrated, those of its source. A formulation made of others does
+        not take those of its parts.
     """
 
     key: str
@@ -1784,6 +2029,7 @@ class Formulation:
     conditions: str | None = None
     noted_assumptions: tuple[Assumption, ...] = ()
     root_crossing: Crossing | None = None
+    special_case_of: tuple[SpecialCase, ...] = ()
 
     @property
     def references(self) -> tuple[str, ...]:
@@ -1798,11 +2044,7 @@ class Formulation:
         holds under the assumptions of what it is built from, at any depth;
         each assumption is given once.
         """
-        found = [
-            Assumption(text, AssumptionStatus.STATED, c.reference)
-            for c in self.citations
-            for text in c.assumptions
-        ]
+        found = [a for c in self.citations for a in c.assumptions]
         found += self.noted_assumptions
         for part in self.parts:
             found += part.formulation.assumptions
@@ -1876,7 +2118,8 @@ class Formulation:
         Raises
         ------
         ExpressionError
-            If the formulation is explicit, or a member is not valid.
+            If the formulation is explicit, a member is not valid, or holds
+            ``max``, whose kink the root search does not follow.
         """
         found = _split_equation(self.expression, self._source_limit)
         if found is None:
@@ -1887,6 +2130,9 @@ class Formulation:
             parse_expression(member, names, limit=self._source_limit)
             for member in found
         )
+        if left.has(sympy.Max) or right.has(sympy.Max):
+            msg = f"{self.key}: an implicit equation holds no max()"
+            raise ExpressionError(msg)
         return left, right
 
     @cached_property
@@ -1955,6 +2201,7 @@ class Formulation:
                 for variant in variants:
                     _check_sums(self.key, variant, unit_of)
                     _check_function_arguments(self.key, variant, unit_of)
+                _check_conditions(self.key, member, unit_of)
             units.append(found[0])
         if len(units) < 2:
             return 1.0
@@ -2231,6 +2478,8 @@ class Formulation:
 
         crossing = self._crossing()
         found = self._every_root(values, search, skip)
+        if search is None and np.any(found.status == NONE):
+            found = self._root_at_infinity(found, values)
         undetermined = (
             UNDETERMINED,
             "a residual undefined inside the bracket of a root",
@@ -2265,6 +2514,38 @@ class Formulation:
             message = f"{self.key}: NaN for " + "; ".join(counted)
             warnings.warn(message, RootWarning, stacklevel=4)
         return roots
+
+    def _root_at_infinity(self, found: Any, values: Mapping[str, Any]) -> Any:
+        """The roots found, with an infinite one where there is none finite
+        and the kind of the output admits it: where the member that depends
+        on it reaches the other, which does not (Ri_b = 0 and z/L = 0, for a
+        neutral atmosphere), at each end where its root is sought, the sign of
+        an infinity having no meaning. Two members that both vary may tend to
+        one limit, or both be infinite, without the equation holding."""
+        from nomogram._roots import NONE, ONE
+
+        bounds = self.output.kind_bounds
+        ends = [end for end in self._search_interval(None) if math.isinf(end)]
+        if bounds is None or not bounds.infinite or not ends or self._relative_ends:
+            return found
+        unknown = sympy.Symbol(self.output.identifier, real=True)
+        if all(unknown in member.free_symbols for member in self.equation_members):
+            return found
+        left, right = self._members_functions
+        arguments: list[Any] = [values[v.identifier] for v in self.inputs]
+        arguments += [c.value for c in self.coefficients]
+        arguments += [k.value for k in self.constants]
+        held = found.status == NONE
+        with np.errstate(all="ignore"):
+            for end in ends:
+                first = left(end, *arguments)
+                held = held & np.isfinite(first)
+                held &= first == self._member_factor * right(end, *arguments)
+        return replace(
+            found,
+            value=np.where(held, ends[-1], found.value),
+            status=np.where(held, ONE, found.status),
+        )
 
     @cached_property
     def written_expression(self) -> Any:
@@ -2344,7 +2625,9 @@ class Formulation:
             different units, a comparison joins two units of one dimension
             (a bound in Pa for an input in hPa), or a sum adds terms in two
             units of one dimension: the numeric function adds the numbers,
-            and 1500 Pa + 15 hPa would give 1515 Pa.
+            and 1500 Pa + 15 hPa would give 1515 Pa. Also if the
+            expression gives a value no factor brings into the output unit:
+            degC for an output in K, mm^6/m^3 for one in dBZ.
         """
         if self.fixed_units:
             return 1.0
@@ -2368,6 +2651,7 @@ class Formulation:
                     raise DimensionError(msg)
             _ = self._member_factor
             return 1.0
+        _check_maxima(self.key, self.sympy_expression, unit_of)
         for relation in _relations(self.sympy_expression):
             left, right = unit_of(relation.lhs), unit_of(relation.rhs)
             if Q_(1.0, left).to(right).magnitude != 1.0:
@@ -2385,10 +2669,21 @@ class Formulation:
         ]
         if not variants:
             return 1.0
-        factors = {
-            float(Q_(1.0, unit_of(variant)).to(target).magnitude)
-            for variant in variants
-        }
+        found = [unit_of(variant) for variant in variants]
+        from nomogram.units import is_offset_unit, ureg
+
+        for unit in found:
+            if (is_offset_unit(unit) or is_offset_unit(target)) and not _same_unit(
+                unit, target
+            ):
+                # No factor brings degC into K, nor mm^6/m^3 into dBZ.
+                msg = (
+                    f"{self.key}: the expression gives {unit:~P}, the output is in "
+                    f"{ureg.Unit(target):~P}, and no factor converts one into the other: "
+                    "write the output in the unit of the expression"
+                )
+                raise DimensionError(msg)
+        factors = {float(Q_(1.0, unit).to(target).magnitude) for unit in found}
         if len(factors) > 1:
             msg = (
                 f"{self.key}: the branches of its piecewise definition give "
@@ -2399,6 +2694,7 @@ class Formulation:
             for variant in variants:
                 _check_sums(self.key, variant, unit_of)
                 _check_function_arguments(self.key, variant, unit_of)
+            _check_conditions(self.key, self.sympy_expression, unit_of)
         return factors.pop()
 
     def latex(self, notation: Notation | None = None, **options: Any) -> str:
@@ -2430,7 +2726,7 @@ class Formulation:
 
         return infer_units(self)
 
-    def outside_mask(self, values: Mapping[str, Any], basis: Basis = "stated") -> Any:
+    def outside_mask(self, values: Mapping[str, Any], basis: Basis = "all") -> Any:
         """Where values fall outside the selected validity domains.
 
         Parameters
@@ -2439,7 +2735,7 @@ class Formulation:
             Input values, by identifier, in the inputs' units; and the
             output's, by its identifier and in its unit, for the domains that
             bound it (left aside when it is not given).
-        basis : {"stated", "physical", "all"}
+        basis : {"all", "physical"}
             Which domains apply.
 
         Returns
@@ -2529,15 +2825,29 @@ class Formulation:
                     if identifier not in arrays:
                         continue  # the output, not given (inputs are checked first)
                     tolerance = domain.tolerance.get(identifier, (0.0, 0.0))
-                    result = result | _beyond(arrays[identifier], low, high, tolerance)
+                    beyond = _beyond(
+                        arrays[identifier],
+                        low,
+                        high,
+                        tolerance,
+                        domain.excluded.get(identifier),
+                    )
+                    if math.isinf(low) or math.isinf(high):
+                        beyond = beyond & ~self._unsigned(
+                            identifier, arrays[identifier]
+                        )
+                    result = result | self._where_read(identifier, beyond, arrays)
                 for identifier, other, side in relative_of(domain, of_output):
                     if (
                         identifier not in arrays or other not in arrays
                     ):  # pragma: no cover - a bound involving the output is written on it
                         continue  # the output, not given
-                    result = result | _beyond_relative(
-                        arrays[identifier], arrays[other], side
-                    )
+                    beyond = _beyond_relative(arrays[identifier], arrays[other], side)
+                    # An infinity whose sign has no meaning bounds nothing.
+                    beyond = beyond & ~self._unsigned(other, arrays[other])
+                    for name in (identifier, other):
+                        beyond = self._where_read(name, beyond, arrays)
+                    result = result | beyond
             return result
 
         def outside_union(of_output: bool) -> Any:
@@ -2555,10 +2865,14 @@ class Formulation:
             return ~inside
 
         outside = self._beyond_kinds(arrays, shape)
-        if basis in ("physical", "all"):
+        composed = self.derivation is not None and (
+            self.derivation.method == "composition"
+        )
+        if basis is not None and not composed:
+            # Those of a composition are its parts', applied below.
             outside |= outside_all(self.physical_domains, of_output=False)
             outside |= outside_all(self.physical_domains, of_output=True)
-        if basis in ("stated", "all"):
+        if basis == "all":
             outside |= outside_union(of_output=False)
             outside |= outside_union(of_output=True)
         if self.parts or self.branches:
@@ -2569,32 +2883,85 @@ class Formulation:
             stated = any(
                 bounding(d, of_output=False) for c in self.citations for d in c.domains
             )
-            if basis not in (None, "physical") and stated and not self.calls:
-                part_basis = "physical" if basis == "all" else None
+            if basis == "all" and stated and not self.calls:
+                part_basis = "physical"
             if self.parts:
                 outside = outside | self._parts_outside(arrays, part_basis)
             if self.branches:
                 outside = outside | self._branches_outside(arrays, part_basis, shape)
         return outside
 
+    def _unsigned(self, identifier: str, values: Any) -> Any:
+        """Where a value is an infinity its kind admits
+        (:attr:`~nomogram.semantics.KindBounds.infinite`): one state, whatever
+        its sign (the neutral atmosphere of an Obukhov length), which a bound
+        with an infinite end holds."""
+        variable = next(
+            v for v in (*self.inputs, self.output) if v.identifier == identifier
+        )
+        return np.isinf(values) & _valued(variable, values)
+
     def _beyond_kinds(self, values: Mapping[str, Any], shape: tuple[int, ...]) -> Any:
         """Where a value of a variable lies beyond the bounds of its kind.
 
         Each value is compared on the reference scale, as
         :func:`_beyond_kind` does; the output is left aside when it is not
-        given.
+        given, and an input where it is not read.
         """
         result = np.zeros(shape, dtype=bool)
         for variable in (*self.inputs, self.output):
             if variable.identifier not in values:
                 continue  # the output, not given (inputs are checked first)
-            result = result | _beyond_kind(variable, values[variable.identifier])
+            beyond = _beyond_kind(variable, values[variable.identifier])
+            result = result | self._where_read(variable.identifier, beyond, values)
         return result
+
+    def _where_read(self, identifier: str, mask: Any, values: Mapping[str, Any]) -> Any:
+        """A mask on a variable, less where an inactive piece of a piecewise
+        definition leaves that input aside.
+
+        An input no piece governs counts everywhere, one the expression
+        simplifies away included. With some variables missing from
+        ``values``, an input that a piece governs is not judged: what is
+        checked once they are known counts it.
+        """
+        if identifier not in self._governed or not np.any(mask):
+            return mask
+        needed = {v.identifier for v in self.inputs}
+        if self.implicit:
+            needed.add(self.output.identifier)
+        if not needed <= set(values):
+            return np.zeros(np.shape(mask), dtype=bool)
+        return mask & self._reads(identifier, values)
+
+    @cached_property
+    def _governed(self) -> frozenset[str]:
+        """The inputs read only where some piece of a piecewise definition holds."""
+        members = self.equation_members if self.implicit else (self.sympy_expression,)
+        if not any(member.has(sympy.Piecewise) for member in members):
+            return frozenset()
+        found = set()
+        for v in self.inputs:
+            reads = {reading(member, v.identifier) for member in members}
+            if sympy.S.One not in reads and reads != {sympy.S.Zero}:
+                found.add(v.identifier)
+        return frozenset(found)
 
     def _branches_outside(
         self, values: Mapping[str, Any], basis: Basis | None, shape: tuple[int, ...]
     ) -> Any:
         """Where the branch whose condition holds is outside its domains."""
+        return self._walk_branches(
+            values, shape, lambda branch, given: branch._outside(given, basis)
+        )
+
+    def _walk_branches(
+        self,
+        values: Mapping[str, Any],
+        shape: tuple[int, ...],
+        rejected: Callable[[Formulation, Mapping[str, Any]], Any],
+    ) -> Any:
+        """Where ``rejected`` marks the branch whose condition holds."""
         arguments: list[Any] = [values[v.identifier] for v in self.inputs]
         arguments += [c.value for c in self.coefficients]
         arguments += [k.value for k in self.constants]
@@ -2608,16 +2975,90 @@ class Formulation:
                 v.identifier: values[v.identifier] for v in branch.formulation.inputs
             }
             own[branch.formulation.output.identifier] = branch.formulation._raw(own)
-            mask = branch.formulation._outside(own, basis)
+            mask = rejected(branch.formulation, own)
             outside |= np.broadcast_to(np.asarray(active, dtype=bool), shape) & mask
         return outside
 
     def _parts_outside(self, values: Mapping[str, Any], basis: Basis | None) -> Any:
         """Where a part receives, or gives, a value outside its domains.
 
+        A value computed outside the domains of its part is NaN for the
+        outer formulation, and counts only where it is used: an inactive
+        piece of a piecewise definition leaves it aside, as in the chain of
+        the parts (:func:`~nomogram.comparison.compose`).
+
         An implicit equation passes its unknown to a call: its parts are
         checked once the root is known, among ``values``.
         """
+        return self._walk_parts(values, lambda part, given: part._outside(given, basis))
+
+    def _valueless(self, values: Mapping[str, Any]) -> Any:
+        """Where there is no value: the result, or one of a part it uses, is
+        NaN or infinite, its kind not admitting an infinity
+        (:attr:`~nomogram.semantics.KindBounds.infinite`).
+
+        ``values`` hold the inputs and the result. The expression of a whole
+        may give a number where a part has none (``exp(-y)`` for y = 1/x at 0,
+        or ``exp(-ln(x))``, which SymPy reduces to 1/x): the chain of the
+        parts does not, and neither does the formulation. Nor does it where
+        its own expression divides by 0 on the way to a number (``1 / ln(x)``
+        at 0).
+        """
+        missing = ~_valued(self.output, values[self.output.identifier])
+        finite = np.isfinite(values[self.output.identifier])
+        missing = missing | (finite & self._at_pole(values))
+        if self.parts:
+            missing = missing | self._walk_parts(values, Formulation._valueless)
+        if self.branches:
+            shape = np.broadcast_shapes(*(np.shape(v) for v in values.values()))
+            missing = missing | self._walk_branches(
+                values, shape, Formulation._valueless
+            )
+        return missing
+
+    def _at_pole(self, values: Mapping[str, Any]) -> Any:
+        """Where the expression divides by 0 or takes the logarithm of 0
+        inside, or a member of an implicit equation at its root; an infinite
+        input left aside: 1/L is 0 in a neutral atmosphere."""
+        given = [np.asarray(values[v.identifier], dtype=float) for v in self.inputs]
+        given += [np.asarray(c.value, dtype=float) for c in self.coefficients]
+        given += [np.asarray(k.value, dtype=float) for k in self.constants]
+        members: tuple[Any, ...]
+        if self.implicit:
+            members = self.equation_members
+            given.append(np.asarray(values[self.output.identifier], dtype=float))
+        else:
+            members = (self.sympy_expression,)
+        names = self._argument_names
+        # numpy raises nothing for an infinity divided by 0.
+        infinite = any(np.any(np.isinf(x)) for x in given)
+        found: Any = False
+        for member in members:
+            try:
+                with np.errstate(all="ignore", divide="raise"):
+                    compile_numeric(member, names)(*given)
+            except FloatingPointError:
+                pass
+            else:
+                if not infinite:
+                    continue
+            # Of one shape: numpy combines conditions of one shape only.
+            arguments = np.broadcast_arrays(*given)
+            for read, pole in poles(member):
+                with np.errstate(all="ignore"):
+                    here = compile_numeric(pole, names)(*arguments) != 0
+                for v in self.inputs:
+                    if v.identifier in read:
+                        here = here & ~np.isinf(values[v.identifier])
+                found = found | here
+        return found
+
+    def _walk_parts(
+        self,
+        values: Mapping[str, Any],
+        rejected: Callable[[Formulation, Mapping[str, Any]], Any],
+    ) -> Any:
+        """Where a value of a part that ``rejected`` marks reaches the result."""
         computed: dict[str, Any] = {}
         outside: Any = False
         if self.implicit and self.output.identifier not in values:
@@ -2625,11 +3066,14 @@ class Formulation:
         for part in self.parts:
             formulation = part.formulation
             if part.computes is None:
+                # The outer formulation, last: a value left out reaches its
+                # result as NaN where it is used.
                 arguments = {
                     v.identifier: computed.get(v.identifier, values.get(v.identifier))
                     for v in formulation.inputs
                 }
                 result = formulation._raw(arguments)
+                outside = outside & np.isnan(result)
             else:
                 arguments = {
                     v.identifier: (
@@ -2641,7 +3085,10 @@ class Formulation:
                 }
                 result = computed[part.computes] = formulation._raw(arguments)
             given = {**arguments, formulation.output.identifier: result}
-            outside = outside | formulation._outside(given, basis)
+            beyond = rejected(formulation, given)
+            outside = outside | beyond
+            if part.computes is not None and np.any(beyond):
+                computed[part.computes] = np.where(beyond, np.nan, result)
         return outside
 
     @cached_property
@@ -2666,13 +3113,15 @@ class Formulation:
         arguments += [k.value for k in self.constants]
         if self.implicit:
             arguments.append(values[self.output.identifier])
-        return np.asarray(self._argument_functions[text](*arguments), dtype=float)
+        with np.errstate(invalid="ignore", divide="ignore", over="ignore"):
+            found = self._argument_functions[text](*arguments)
+        return np.asarray(found, dtype=float)
 
     def _outside_message(
         self, mask: Any, given: Mapping[str, Any], basis: Basis
     ) -> str:
         """How many values lie outside the domains, and beyond the kinds' bounds."""
-        message = f"{self.key}: {int(mask.sum())} value(s) outside its {basis} domain"
+        message = f"{self.key}: {int(mask.sum())} value(s) outside its {_DOMAIN[basis]} domain"
         of_kinds = np.broadcast_to(self._outside(given, None), mask.shape)
         if of_kinds.any():
             message += (
@@ -2701,13 +3150,40 @@ class Formulation:
         arguments += [k.value for k in self.constants]
         with np.errstate(invalid="ignore", divide="ignore", over="ignore"):
             result = np.asarray(self._function(*arguments), dtype=float)
+        for v in self.inputs:
+            # numpy gives 1 for nan**0 and 1**nan: a NaN read is a NaN.
+            missing = np.isnan(values[v.identifier])
+            if np.any(missing) and not np.all(np.isnan(result)):
+                read = self._reads(v.identifier, values)
+                result = np.where(missing & read, np.nan, result)
         return result * self.output_factor
+
+    def _reads(self, identifier: str, values: Mapping[str, Any]) -> Any:
+        """Where the result reads an input, an inactive piece of a piecewise
+        definition leaving it aside; where a condition is undefined, it does.
+        For an implicit equation, ``values`` hold its root."""
+        names = self.names
+        arguments: list[Any] = [values[v.identifier] for v in self.inputs]
+        arguments += [c.value for c in self.coefficients]
+        arguments += [k.value for k in self.constants]
+        members = (
+            (self.sympy_expression,) if not self.implicit else self.equation_members
+        )
+        if self.implicit:
+            names = (self.output.identifier, *names)
+            arguments = [values[self.output.identifier], *arguments]
+        found: Any = False
+        with np.errstate(all="ignore"):
+            for member in members:
+                read = compile_numeric(reading(member, identifier), names)(*arguments)
+                found = found | (np.asarray(read) != 0)
+        return found
 
     def evaluate(
         self,
         *,
         outside: Outside = "nan",
-        basis: Basis = "stated",
+        basis: Basis = "all",
         scale: ScaleConversion = "convert",
         search: tuple[float, float] | None = None,
         **inputs: Any,
@@ -2728,11 +3204,18 @@ class Formulation:
         outside : {"nan", "warn", "raise", "ignore"}
             Behaviour outside the validity domains: NaN there (default),
             compute and warn, raise, or compute silently (comparisons).
+            A result without a finite value (a division by zero, an overflow),
+            or a number the expression reaches through a division by 0 or the
+            logarithm of 0 (``exp(-1 / x)`` at 0), is NaN, except with
+            ``"ignore"``, which gives it as numpy does, and for a kind that
+            admits an infinite value (the Obukhov length of a neutral
+            atmosphere).
             A value beyond the conversion table or the bounds of a scale
             conversion has no value on the other scale: it is NaN whatever
             the option, and ``"warn"`` and ``"raise"`` report it too.
-        basis : {"stated", "physical", "all"}
-            Which domains apply (default: those stated by the sources).
+        basis : {"all", "physical"}
+            Which domains apply: all of them (default), or the physical
+            ones alone, which hold whatever the source states.
         scale : {"convert", "ignore"}
             Inputs are taken on the reference scale of their kind (ITS-90
             for temperatures, Reference Salinity for salinities). With
@@ -2820,6 +3303,9 @@ class Formulation:
                 warnings.warn(message, ValidityWarning, stacklevel=2)
             else:
                 result = np.where(mask, np.nan, result)
+        if outside != "ignore":
+            # A division by zero or an overflow gives no value.
+            result = np.where(self._valueless(given), np.nan, result)
         # A value computed on the formulation's scale goes back to the
         # reference scale, that of inputs and results.
         result, failed = _to_reference(self.output, result, scale)
@@ -2829,6 +3315,38 @@ class Formulation:
             )
         magnitude = result.item() if result.ndim == 0 else result
         return Q_(magnitude, semantic_catalog().units[self.output.unit].pint)
+
+
+#: What stands for the colon of a personal key in an identifier, and what
+#: surrounds the code of another character an identifier cannot hold: two
+#: letters for Python, that no key is expected to contain.
+_COLON, _CODE = "\u02d0", "\u02d1"
+_UNFIT = re.compile(r"[^A-Za-z0-9_]|^_|(?<=_)_|_$")
+_CODED = re.compile(f"{_CODE}([0-9a-f]+){_CODE}")
+
+
+def _qualify(written: str, key: str) -> str:
+    """An identifier qualified by the key of the entry that defines it.
+
+    ``A__sonntag1990_magnus``. A key may hold what an identifier cannot, such
+    as the colon of a personal key: it is coded, and so is an underscore at an
+    end or after another, so that the last ``__`` is always the separator.
+    Two entries never give the same name, and :func:`_unqualified` reads it
+    back.
+    """
+    coded = _UNFIT.sub(
+        lambda m: _COLON if m[0] == ":" else f"{_CODE}{ord(m[0]):x}{_CODE}", key
+    )
+    return f"{written}__{coded}"
+
+
+def _unqualified(identifier: str) -> tuple[str, str] | None:
+    """The identifier as written and the key that qualifies it, if one does."""
+    written, _, coded = identifier.rpartition("__")
+    if not written or coded.isdigit():
+        return None
+    key = _CODED.sub(lambda m: chr(int(m[1], 16)), coded.replace(_COLON, ":"))
+    return written, key
 
 
 def _origin(formulation: Formulation, identifier: str) -> tuple[str, str]:

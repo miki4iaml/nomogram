@@ -11,6 +11,7 @@ import warnings
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
 matplotlib = pytest.importorskip("matplotlib")
@@ -166,7 +167,19 @@ def test_sea_water_guide_code_gives_the_values_it_states() -> None:
                 float(stated), abs=10.0**-digits
             ), lines[statement.lineno - 1]
             checked.append(stated)
-    assert checked == ["34.99997", "0.981205", "0.98", "0.98", "3110.56", "0.351"]
+    assert checked == [
+        "34.99997",
+        "0.981205",
+        "0.98",
+        "0.98",
+        "3110.56",
+        "0.351",
+        "0.03516504",
+        "1036.90",
+        "1499.8",
+        "1974.3",
+        "-1.92",
+    ]
 
 
 def test_catalog_guide_personal_catalog_code_runs(
@@ -450,6 +463,148 @@ def test_evaporation_duct_guide_lists_the_references_of_its_chain(
     assert any("COARE 3.6 bulk flux algorithm" in line for line in listed)
 
 
+SEA_SCRIPT = ROOT / "docs" / "examples" / "duct_sea_state.py"
+SEA_GUIDE = ROOT / "docs" / "duct-sea-state.md"
+
+
+@pytest.fixture(scope="module")
+def sea() -> Any:
+    spec = importlib.util.spec_from_file_location("duct_sea_state", SEA_SCRIPT)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture(scope="module")
+def sea_results(sea: Any) -> dict[str, Any]:
+    """The cases solved once for the module."""
+    results: dict[str, Any] = sea.compute()
+    return results
+
+
+def test_sea_state_guide_shows_lines_of_its_script() -> None:
+    script = code_lines(SEA_SCRIPT.read_text(encoding="utf-8"))
+    (block,) = python_blocks(SEA_GUIDE)
+    ast.parse(block)
+    for line in code_lines(block):
+        assert any(line in candidate for candidate in script), line
+
+
+def test_sea_state_guide_gives_the_tables_it_states(
+    sea: Any, sea_results: dict[str, Any]
+) -> None:
+    """Every row of the four tables, written from the values computed."""
+    text = SEA_GUIDE.read_text(encoding="utf-8")
+    young, developed, swell = 0, -2, -1
+    assert (sea.AGES[0], sea.AGES[-1]) == (0.4, 1.2)
+    rows = []
+    for wind in sea.WINDS:
+        waves = sea_results["seas"][wind]
+        for name, at in (("young", young), ("developed", developed), ("swell", swell)):
+            speed, height = waves["c_p"][at], waves["H_m0"][at]
+            rows.append(
+                f"| {name} | {wind:.0f} | {speed / wind:.1f} | {height:.2f} "
+                f"| {speed:.1f} |"
+            )
+    for law in sea_results["laws"][6.0]:
+        values = [
+            1e3 * sea_results["laws"][wind][law][at]
+            for wind in sea.WINDS
+            for at in (young, developed)
+        ]
+        rows.append(f"| {law} | " + " | ".join(f"{v:.3f}" for v in values) + " |")
+    airs = {
+        "cooler air": "1 K cooler than the sea",
+        "same": "as warm as the sea",
+        "warmer air": "1 K warmer than the sea",
+    }
+    for (wind, name), case in sea_results["cases"].items():
+        where = f"| {wind:.0f} m/s, {airs[name]} | "
+        heights = case["heights"]
+        rows.append(
+            where
+            + " | ".join(
+                f"{heights[way][young]:.1f} → {heights[way][developed]:.1f}"
+                for way in ("minimum of M", "fairall", "frederickson")
+            )
+            + " |"
+        )
+        rows.append(
+            where + f"{heights['minimum of M'][developed]:.1f} "
+            f"| {case['cooler skin'][developed]:.1f} |"
+        )
+    for row in rows:
+        assert row in text, row
+
+
+def test_sea_state_guide_gives_the_values_it_states(
+    sea_results: dict[str, Any],
+) -> None:
+    import numpy as np
+
+    def change(values: Any) -> float:
+        """From the young sea to the developed one, in per cent."""
+        return 100 * float(values[-2] / values[0] - 1)
+
+    for laws in sea_results["laws"].values():
+        for z_0 in laws.values():
+            assert 2 < z_0[0] / z_0[-2] < 5
+    cases = sea_results["cases"]
+    for (_, air), case in cases.items():
+        scales = case["scales"]
+        assert -11 < change(scales["u_s"]) < -8
+        assert 6 < change(scales["q_s"]) < 8.2
+        assert -25.2 < change(scales["L"]) < -21
+        assert 2.5 < scales["z_0M"][0] / scales["z_0M"][-2] < 3.2
+        assert (scales["L"][0] > 0) == (air == "warmer air")
+        if air != "warmer air":
+            assert all(abs(change(h)) < 4.05 for h in case["heights"].values())
+    lowest = {k: c["heights"]["minimum of M"] for k, c in cases.items()}
+    assert round(change(lowest[6.0, "warmer air"])) == 21
+    assert round(change(lowest[10.0, "warmer air"])) == 10
+    # The swell.
+    airs = ("cooler air", "same", "warmer air")
+    assert [round(lowest[6.0, a][-1], 1) for a in airs] == [11.4, 11.6, 34.3]
+    assert [round(lowest[10.0, a][-1], 1) for a in airs] == [14.7, 13.3, 19.4]
+    ages = [
+        sea_results["seas"][wind]["c_p"][-1] / case["scales"]["u_s"][-1]
+        for (wind, _), case in cases.items()
+    ]
+    assert (int(min(ages)), round(max(ages))) == (54, 103)
+    assert max(c["scales"]["z_0M"][-1] for c in cases.values()) < 7e-5
+    # The cooling of the skin in the test cases of COARE 3.6.
+    path = ROOT / "docs" / "examples" / "data" / "coare36_cool_skin_test.csv"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    header, *data = [x.split(",") for x in lines if not x.startswith("#")]
+    cooling = np.array([float(row[header.index("dT_skinx")]) for row in data])
+    assert cooling.size == 10
+    assert f"{cooling.min():.2f} to {cooling.max():.2f} K" in SEA_GUIDE.read_text(
+        encoding="utf-8"
+    )
+
+
+def test_sea_state_example_writes_its_plot(
+    sea: Any,
+    sea_results: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(sea, "compute", lambda: sea_results)
+    output = tmp_path / "plot.png"
+    sea.main(str(output))
+    assert output.read_bytes().startswith(b"\x89PNG")
+
+
+def test_sea_state_guide_lists_the_references_of_its_chain(
+    sea: Any, sea_results: dict[str, Any]
+) -> None:
+    section = SEA_GUIDE.read_text(encoding="utf-8").split("\n## References\n", 1)[1]
+    listed = [line for line in section.splitlines() if line.startswith("- ")]
+    assert listed == sea.duct.bibliography(sea_results["called"])
+
+
 COARE_SCRIPT = ROOT / "docs" / "examples" / "coare_system.py"
 COARE_GUIDE = ROOT / "docs" / "coare-system.md"
 SUPERSCRIPTS = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
@@ -535,6 +690,82 @@ def test_coare_example_writes_its_plot(
     monkeypatch.setattr(coare, "compute", lambda: coare_results)
     output = tmp_path / "plot.png"
     coare.main(str(output))
+    assert output.read_bytes().startswith(b"\x89PNG")
+
+
+RADIATION_SCRIPT = ROOT / "docs" / "examples" / "radiation_day.py"
+RADIATION_GUIDE = ROOT / "docs" / "radiation-day.md"
+
+
+@pytest.fixture(scope="module")
+def radiation() -> Any:
+    spec = importlib.util.spec_from_file_location("radiation_day", RADIATION_SCRIPT)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_radiation_guide_gives_the_values_it_states(radiation: Any) -> None:
+    import numpy as np
+
+    text = RADIATION_GUIDE.read_text(encoding="utf-8")
+    results = radiation.compute()
+    m, lit = results["m"], results["sunlit"]
+    assert m["zen"].size == 144
+    assert int(lit.sum()) == 86
+    # The position of the Sun, with the refraction and without.
+    deviation = {
+        name: np.abs(results["sun"][name].to("degree").magnitude - m["zen"])
+        for name in ("true", "apparent")
+    }
+    assert np.max(deviation["true"][lit]) == pytest.approx(0.33, abs=0.005)
+    assert 0.05 < np.max(deviation["apparent"][lit]) < 0.06
+    assert m["zen"][np.nanargmax(deviation["apparent"])] == 88.0
+    # The solar radiation: its maximum, then the table.
+    shortwave = results["shortwave"]
+    top = int(np.argmax(shortwave))
+    assert (m["hour"][top], m["minute"][top]) == (19, 40)
+    assert round(float(shortwave[top])) == 1052
+    assert round(float(m["zen"][top]), 1) == 13.4
+    irradiance = results["sun"]["irradiance"].magnitude
+    assert {round(float(v)) for v in irradiance} == {1319}
+    for name, values in radiation.solar_deviations(results).items():
+        cells = " | ".join(f"{v:+.1f} %" for v in values).replace("-", "\u2212")
+        assert f"| {name} | `{radiation.SOLAR[name]}` | {cells} |" in text, name
+    # The longwave radiation.
+    vapour = results["vapour_pressure"]
+    assert (round(vapour.min(), 1), round(vapour.max(), 1)) == (3.5, 6.2)
+    assert (round(m["rh"].min()), round(m["rh"].max())) == (7, 16)
+    assert (round(m["dw_ir"].min()), round(m["dw_ir"].max())) == (315, 359)
+    spread = []
+    for name, values in radiation.longwave_deviations(results).items():
+        key = radiation.LONGWAVE[name]
+        humid = "yes" if len(radiation.F[key].inputs) > 1 else "no"
+        cells = " | ".join(f"{v:+.0f}" for v in values).replace("-", "\u2212")
+        assert f"| {name} | `{key}` | {humid} | {cells} |" in text, name
+        spread.append(values[1] - values[0])
+    assert (round(min(spread)), round(max(spread))) == (15, 33)
+    black = 5.670374419e-8 * (m["temp"] + 273.15) ** 4
+    assert round(float(np.ptp(black))) == 111
+    assert round(float(np.ptp(m["dw_ir"]))) == 44
+    # The balance, against that of the station.
+    net = results["net"]
+    assert 0.7 < np.max(np.abs(net - m["totalnet"])) < 0.8
+    assert [round(float(v)) for v in (net.min(), net.max(), net.mean())] == [
+        -132,
+        555,
+        130,
+    ]
+    albedo = results["albedo"].to("").magnitude
+    assert round(100 * float(albedo[top])) == 21
+    assert python_blocks(RADIATION_GUIDE) == []
+
+
+def test_radiation_example_writes_its_plot(radiation: Any, tmp_path: Path) -> None:
+    output = tmp_path / "plot.png"
+    radiation.main(str(output))
     assert output.read_bytes().startswith(b"\x89PNG")
 
 
@@ -812,3 +1043,225 @@ def test_contrails_guide_lists_the_references_of_its_formulations(
         "Schumann, U. (1996)",
     ):
         assert any(line.startswith(f"- {author}") for line in listed), author
+
+
+COLUMN = ROOT / "docs" / "examples" / "sounding_column.py"
+COLUMN_GUIDE = ROOT / "docs" / "sounding-column.md"
+
+
+@pytest.fixture(scope="module")
+def column() -> Any:
+    spec = importlib.util.spec_from_file_location("sounding_column", COLUMN)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_sounding_guide_shows_lines_of_its_script() -> None:
+    script = code_lines(COLUMN.read_text(encoding="utf-8"))
+    blocks = python_blocks(COLUMN_GUIDE)
+    assert len(blocks) == 3
+    for block in blocks:
+        for line in code_lines(block):
+            assert any(line in candidate for candidate in script), line
+
+
+def test_sounding_guide_gives_the_values_it_states(
+    column: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    found = column.compute()
+    table = {
+        name: (round(c["cape"]), round(c["cin"], 1), round(c["water"], 1))
+        for name, c in found.items()
+        if "cin" in c
+    }
+    assert table == {
+        "fine": (2445, -43.4, 26.4),
+        "sounding": (2440, -42.8, 26.5),
+        "sounding, not cut": (2440, -42.3, 26.5),
+        "standard": (2362, -29.5, 30.2),
+        "standard, not cut": (2351, -20.5, 30.2),
+    }
+    text = COLUMN_GUIDE.read_text(encoding="utf-8")
+    for name in ("fine", "sounding", "standard", "standard, not cut"):
+        assert "| {} | {} | {} |".format(*table[name]) in text
+    fine, coarse = found["fine"], found["standard"]
+    assert round(100 * (coarse["cape"] / fine["cape"] - 1)) == -3
+    assert round(100 * (coarse["water"] / fine["water"] - 1)) == 14
+    assert round(fine["p_lcl"]) == 915
+    assert round(fine["w_max"]) == 70
+    by_theta = found["theta-e"]["cape"]
+    assert round(by_theta) == 3446
+    assert round(100 * (by_theta / fine["cape"] - 1)) == 41
+    # MetPy 1.7.1, surface_based_cape_cin and precipitable_water.
+    here = found["sounding"]
+    assert here["cape"] == pytest.approx(2470.5, rel=0.015)
+    assert here["cin"] == pytest.approx(-41.4, rel=0.04)
+    assert here["water"] == pytest.approx(26.72, rel=0.01)
+    monkeypatch.setattr(column, "compute", lambda: found)
+    column.main()
+    assert capsys.readouterr().out.count("\n") == len(found)
+
+
+def test_the_cin_stops_at_the_free_convection(column: Any) -> None:
+    p = np.array([1000.0, 900.0, 800.0, 500.0, 200.0, 100.0])
+    layers = np.array([5.0, -40.0, 300.0, 900.0, -5000.0])
+    assert column.sorted_by_sign(p, layers, 850.0) == (1200.0, -40.0)
+    # No buoyant layer above the condensation level: no free convection.
+    cape, cin = column.sorted_by_sign(p, -np.abs(layers), 850.0)
+    assert cape == 0
+    assert np.isnan(cin)
+
+
+DIAGRAMS = ROOT / "docs" / "examples" / "thermodynamic_diagrams.py"
+DIAGRAMS_GUIDE = ROOT / "docs" / "thermodynamic-diagrams.md"
+
+
+@pytest.fixture(scope="module")
+def diagrams() -> Any:
+    pytest.importorskip("matplotlib")
+    spec = importlib.util.spec_from_file_location("thermodynamic_diagrams", DIAGRAMS)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_diagrams_guide_gives_the_values_it_states(
+    diagrams: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = code_lines(DIAGRAMS.read_text(encoding="utf-8"))
+    for block in python_blocks(DIAGRAMS_GUIDE):
+        for line in code_lines(block):
+            assert any(line in candidate for candidate in script), line
+    text = DIAGRAMS_GUIDE.read_text(encoding="utf-8")
+    found = diagrams.compute()
+    for name, ratios in found["areas"].items():
+        row = next(r for r in text.splitlines() if r.startswith(f"| {name[:8]}"))
+        assert row.endswith("| {:.2f}, {:.2f}, {:.2f}, {:.2f} |".format(*ratios))
+    here, model = found["sounding"], found["model"]
+    for label, key, digits in (
+        ("Condensation level, hPa", "lcl", 0),
+        ("Free convection, hPa", "lfc", 0),
+        ("Equilibrium level, hPa", "el", 0),
+        ("CAPE, J/kg", "cape", 0),
+        ("CIN, J/kg", "cin", 0),
+        ("Precipitable water, kg/m²", "water", 1),
+    ):
+        row = f"| {label} | {here[key]:.{digits}f} | {model[key]:.{digits}f} |"
+        assert row in text
+    assert here["profile"][0].size == 53
+    assert model["profile"][0].size == 23
+    sounded, modelled = found["march"].values()
+    for steps, label in ((16, "16 steps between two levels"), (4, "4 steps")):
+        row = f"| Lapse rate, {label} | {sounded[steps]:.0f} | {modelled[steps]:.0f} |"
+        assert row in text
+    assert f"| Lapse rate, 1 step | {sounded[1]:.0f} | {modelled[1]:.0f} |" in text
+    assert round(100 * (sounded[1] / here["cape"] - 1)) == 9
+    assert round(100 * (modelled[1] / model["cape"] - 1)) == 16
+    assert modelled[16] / model["cape"] == pytest.approx(1.014, abs=5e-4)
+    wind = found["winds"]
+    assert f"| {wind['0-6 km']:.1f} |" in text
+    assert f"| {wind['total']:.1f} |" in text
+    assert f"| {wind['shear']:.1f} |" in text
+    assert f"| {wind['brn']:.0f} |" in text
+    # MetPy 1.7.1: surface_based_cape_cin, el and precipitable_water.
+    for ours, cape, top, water in (
+        (here, 2666.6, 190.0, 41.39),
+        (model, 2802.9, 190.3, 39.23),
+    ):
+        assert ours["cape"] == pytest.approx(cape, rel=0.015)
+        assert ours["el"] == pytest.approx(top, abs=1)
+        assert ours["water"] == pytest.approx(water, rel=0.01)
+    # IGRA 2.2 publishes the pressure of the condensation level: 852.75 hPa.
+    assert here["lcl"] == pytest.approx(852.75, abs=0.3)
+    monkeypatch.setattr(diagrams, "compute", lambda: found)
+    diagrams.main(str(tmp_path))
+    for figure in (
+        "thermodynamic-diagrams",
+        "thermodynamic-diagrams-model",
+        "hodograph",
+    ):
+        assert (tmp_path / f"{figure}.png").read_bytes().startswith(b"\x89PNG")
+
+
+DUCTS = ROOT / "docs" / "examples" / "sound_ducts.py"
+DUCTS_GUIDE = ROOT / "docs" / "sound-ducts.md"
+
+
+@pytest.fixture(scope="module")
+def sound_ducts() -> Any:
+    spec = importlib.util.spec_from_file_location("sound_ducts", DUCTS)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_sound_ducts_guide_shows_lines_of_its_script() -> None:
+    script = code_lines(DUCTS.read_text(encoding="utf-8"))
+    blocks = python_blocks(DUCTS_GUIDE)
+    assert len(blocks) == 2
+    for block in blocks:
+        for line in code_lines(block):
+            assert any(line in candidate for candidate in script), line
+
+
+def test_sound_ducts_guide_gives_the_values_it_states(
+    sound_ducts: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    found = sound_ducts.compute()
+    text = DUCTS_GUIDE.read_text(encoding="utf-8")
+    minima = [(round(z), f"{c:.2f}") for z, c in found["minima"]]
+    assert minima == [
+        (6, "1514.48"),
+        (84, "1507.18"),
+        (123, "1507.43"),
+        (151, "1507.73"),
+    ]
+    assert all(f"| {c} m/s |" in text for _, c in minima)
+    assert round(found["levels"]["base"], 2) == 1514.98
+    surface = found["surface"]
+    assert round(surface["thickness"]) == 36
+    assert f"| {surface['gradient']:.4f} s⁻¹ |" in text
+    assert f"| {surface['cutoff']:.0f} Hz |" in text
+    assert f"| {surface['angle']:.2f}° |" in text
+    assert f"| {surface['skip'] / 1000:.1f} km |" in text
+    assert round(surface["transition"], -1) == 750
+    assert round(found["critical"]) == 558
+    assert f"| {found['zone'] / 1000:.1f} km |" in text
+    assert f"| {found['zone by rule'] / 1000:.1f} km |" in text
+    assert round(100 * (1 - found["zone by rule"] / found["zone"])) == 14
+    losses = {f: (round(a, 2), round(loss)) for f, (a, loss) in found["losses"].items()}
+    assert losses == {1.0: (0.07, 79), 10.0: (0.99, 101)}
+    assert [round(z, 1) for z in found["winter"]] == [5.4]
+    assert [round(c, 1) for c in found["winter speeds"]] == [1504.3, 1521.3]
+    assert [round(z, 1) for z in found["warm"]] == [10.5, 83.8, 123.5, 151.1]
+    autumn = sound_ducts.read(7)
+    assert autumn[0].shape == (227,)
+    monkeypatch.setattr(sound_ducts, "compute", lambda: found)
+    sound_ducts.main()
+    assert capsys.readouterr().out.count("\n") == len(found)
+
+
+@pytest.mark.parametrize(("least", "minima"), [(0.1, 6), (0.2, 4), (0.3, 4)])
+def test_sound_ducts_guide_counts_the_minima(
+    sound_ducts: Any, least: float, minima: int
+) -> None:
+    _, c = sound_ducts.sound(*sound_ducts.read(7), 43.38)
+    assert len(sound_ducts.ducts(c, least)) == minima
+
+
+def test_a_profile_of_two_minima_has_two_ducts(sound_ducts: Any) -> None:
+    c = np.array([1510.0, 1505.0, 1508.0, 1503.0, 1507.0, 1520.0])
+    assert sound_ducts.ducts(c) == [(1, 2), (3, 5)]
+    assert sound_ducts.ducts(np.linspace(1520.0, 1500.0, 5)) == []
+    # A very thin warm layer does not hide the duct below the surface.
+    c = np.array([1500.1, 1500.0, 1505.0, 1510.0, 1490.0, 1520.0])
+    assert sound_ducts.ducts(c) == [(1, 3), (4, 5)]

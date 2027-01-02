@@ -108,7 +108,9 @@ def test_kinds_of_vertical_coordinates() -> None:
     assert height.specialization_of == "Length"
     assert height.scale_type is ScaleType.INTERVAL
     assert height.cf_standard_names == ("geopotential_height",)
-    assert set(height.applicable_units) == {"M", "KiloM", "FT"}
+    lengths = {"M", "KiloM", "FT", "MilliM", "MicroM", "NanoM", "AU", "MI_N"}
+    lengths |= {"CentiM", "IN"}
+    assert set(height.applicable_units) == lengths
     geopotential = kinds["Geopotential"]
     assert "M2-PER-SEC2" in geopotential.applicable_units
     assert kinds["LapseRate"].cf_standard_names == ("air_temperature_lapse_rate",)
@@ -880,7 +882,10 @@ def test_the_square_of_the_brunt_vaisala_frequency() -> None:
     assert n2.output.kind == "SquareOfBruntVaisalaFrequency"
     assert feeds("SquareOfBruntVaisalaFrequency", "InverseSquareTime")
     kind = CATALOG.kinds["SquareOfBruntVaisalaFrequency"]
-    assert kind.cf_standard_names == ("square_of_brunt_vaisala_frequency_in_air",)
+    assert kind.cf_standard_names == (
+        "square_of_brunt_vaisala_frequency_in_air",
+        "square_of_brunt_vaisala_frequency_in_sea_water",
+    )
 
 
 def test_the_critical_lapse_rate_of_the_stability_tropopause() -> None:

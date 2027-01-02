@@ -239,6 +239,17 @@ coefficients = { T_0 = 144.0, a = -0.003 }
         derivative(nested, "H", GRADIENT_OUTPUT)
 
 
+def test_an_absolute_value_is_not_differentiated() -> None:
+    document = SOURCES.replace(
+        "T_0 + a * H + b * H ** 2", "T_0 + ((a * H) ** 2) ** 0.5"
+    )
+    profile = load_catalog(
+        [document.split("[formulations.layers]")[0].replace(", b = 1e-7", "")]
+    ).formulations["profile"]
+    with pytest.raises(DerivationError, match="an absolute value"):
+        derivative(profile, "H", GRADIENT_OUTPUT)
+
+
 ENTRY = """
 [formulations.g]
 label = "G"

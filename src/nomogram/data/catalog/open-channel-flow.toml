@@ -1,0 +1,665 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Rivers, canals and weirs: speed and discharge of a flow with a free
+# surface, its friction, its critical depth, and the discharge over a weir or
+# from the stage of a river.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "open-channel-flow"
+label = "Rivers, canals and weirs"
+format = 2
+requires = ["runoff"]
+keywords = ["river", "stream", "canal", "channel", "hydraulics", "hydrometry", "free-surface flow", "streamflow"]
+
+# --- References -------------------------------------------------------
+
+[references.richardson2001_hds6]
+authors = "Richardson, E. V.; Simons, D. B.; Lagasse, P. F."
+year = 2001
+title = "River Engineering for Highway Encroachments: Highways in the River Environment, Hydraulic Design Series No. 6"
+container = "Federal Highway Administration, FHWA NHI 01-004"
+status = "verified"
+note = "Pages 2.20, 2.21, 2.39, 2.40, 2.42, 2.77 to 2.79, 3.30, 4.10, 4.11, 4.38 and 4.39 read, the equations on the page images. Archived by its publisher, who names later documents in its place."
+
+[references.usbr2001_water_measurement_manual]
+authors = "U.S. Bureau of Reclamation"
+year = 2001
+title = "Water Measurement Manual, third edition, revised reprint"
+container = "Water Resources Technical Publication"
+status = "verified"
+note = "Pages 2-19 and 2-20 read on the page images."
+
+[references.arcement_schneider1989]
+authors = "Arcement, G. J., Jr.; Schneider, V. R."
+year = 1989
+title = "Guide for selecting Manning's roughness coefficients for natural channels and flood plains"
+container = "U.S. Geological Survey Water-Supply Paper 2339"
+url = "https://pubs.usgs.gov/wsp/2339/report.pdf"
+status = "verified"
+note = "Glossary and page 1 read, the equations on the page image."
+
+[references.praks_brkic2020]
+authors = "Praks, P.; Brkić, D."
+year = 2020
+title = "Review of new flow friction equations: Constructing Colebrook's explicit correlations accurately"
+container = "Revista Internacional de Métodos Numéricos para Cálculo y Diseño en Ingeniería 36"
+doi = "10.23967/j.rimni.2020.09.001"
+url = "https://arxiv.org/abs/2005.07021"
+status = "verified"
+note = "Read in the version of arXiv, whose pages are cited."
+
+[references.arneson2012_hec18]
+authors = "Arneson, L. A.; Zevenbergen, L. W.; Lagasse, P. F.; Clopper, P. E."
+year = 2012
+title = "Evaluating Scour at Bridges, Hydraulic Engineering Circular No. 18, fifth edition"
+container = "Federal Highway Administration, FHWA-HIF-12-003"
+url = "https://www.fhwa.dot.gov/engineering/hydraulics/pubs/hif12003.pdf"
+status = "verified"
+note = "Pages 4.10, 6.26 and C.5 to C.7 read on the page images."
+
+[references.kennedy1984]
+authors = "Kennedy, E. J."
+year = 1984
+title = "Discharge ratings at gaging stations"
+container = "U.S. Geological Survey, Techniques of Water-Resources Investigations, book 3, chapter A10"
+url = "https://pubs.usgs.gov/twri/twri3-a10/pdf/TWRI_3-A10.pdf"
+status = "verified"
+note = "Page 6 read."
+
+# --- Constants --------------------------------------------------------
+
+[constants.g_kilgore2024]
+identifier = "g"
+value = 9.81
+unit = "M-PER-SEC2"
+description = "Gravitational acceleration of the hydraulics manuals of the Federal Highway Administration (2024, p. 62)"
+reference = "kilgore2024_hec22"
+nature = "conventional"
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.MeanFlowVelocity]
+label = "Mean Velocity of a Flow"
+specialization_of = "Speed"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "Counted downstream." }
+description = "Discharge over the area of the section that the water crosses."
+
+[kinds.FlowSectionArea]
+label = "Area of the Section of a Flow"
+specialization_of = "Area"
+bounds = { low = 0, high = inf, unit = "M2", criterion = "An area." }
+description = "Area of the water in a section across the flow."
+
+[kinds.HydraulicRadius]
+label = "Hydraulic Radius"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "An area over a length." }
+description = "Area of the section of the flow over its wetted perimeter: a quarter of the diameter for a full pipe, close to the depth for a wide river."
+
+[kinds.EnergySlope]
+label = "Slope of the Energy Line"
+specialization_of = "Gradient"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The flow loses energy downstream." }
+description = "Energy that the friction takes from the flow, as a height, per length of channel; the slope of the bottom where the flow is uniform."
+
+[kinds.ManningRoughnessCoefficient]
+label = "Roughness Coefficient of Manning"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A roughness." }
+description = "Number n of Manning for a channel, a river or a flood plain, written as a pure number: formulas in meters and in feet take the same value, their own factor making up for the units. The coefficient of Strickler is 1/n in meters and seconds. Not that of a sheet flow, larger."
+
+[kinds.Conveyance]
+label = "Conveyance of a Channel"
+specialization_of = "VolumeFlowRate"
+bounds = { low = 0, high = inf, unit = "M3-PER-SEC", criterion = "A discharge over the square root of a slope." }
+description = "Discharge over the square root of the slope of the energy line: what a section can carry, whatever the slope."
+
+[kinds.DarcyWeisbachFrictionFactor]
+label = "Friction Factor of Darcy and Weisbach"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A friction." }
+description = "Eight times the friction on the wall over the density and the square of the mean velocity. The factor of Fanning is a quarter of it."
+
+[kinds.HydraulicDiameterReynoldsNumber]
+label = "Reynolds Number on Four Hydraulic Radii"
+specialization_of = "ReynoldsNumber"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A speed and a length." }
+description = "Reynolds number of the mean velocity and of four times the hydraulic radius, the diameter of a full pipe. Other works on rivers take the hydraulic radius or the depth."
+
+[kinds.HydraulicRelativeRoughness]
+label = "Relative Roughness of a Wall"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "0 for a smooth wall." }
+description = "Height of the roughness of the wall over four times the hydraulic radius, the diameter of a full pipe."
+
+[kinds.MedianGrainDiameter]
+label = "Median Diameter of the Grains of a Bed"
+specialization_of = "Diameter"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A diameter." }
+description = "Diameter D50 than which half of the mass of the bed material is finer."
+
+[kinds.FlowDepth]
+label = "Depth of a Flow"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth of water." }
+description = "Depth of the water of a channel above its bottom."
+
+[kinds.CriticalFlowDepth]
+label = "Critical Depth of a Flow"
+specialization_of = "FlowDepth"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth of water." }
+description = "Depth at which a discharge flows with the least energy, where the Froude number of a rectangular channel is 1."
+
+[kinds.DischargePerUnitWidth]
+label = "Discharge per Unit Width"
+specialization_of = "AreaPerTime"
+bounds = { low = 0, high = inf, unit = "M2-PER-SEC", criterion = "Counted downstream." }
+description = "Discharge of a channel over its width."
+
+[kinds.FlowFroudeNumber]
+label = "Froude Number of a Flow"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two speeds." }
+description = "Mean velocity over the speed of long waves on the same depth. Below 1 the flow is subcritical, or tranquil, above 1 supercritical, or rapid. Some works call Froude number the square of this one."
+
+[kinds.SpecificEnergyHead]
+label = "Specific Energy of a Flow, as a Height"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A height of water." }
+description = "Depth of the flow plus the height that its velocity would reach, counted from the bottom. Also called specific head."
+
+[kinds.HeadOverWeir]
+label = "Head over a Weir"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "The water passes over the crest." }
+description = "Height of the water above the crest of a weir, upstream, where the weir does not yet draw it down."
+
+[kinds.DownstreamHeadOverWeir]
+label = "Downstream Head over a Weir"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "The weir is drowned." }
+description = "Height of the water above the crest of a weir, downstream, where the weir is drowned."
+
+[kinds.WeirCrestLength]
+label = "Length of the Crest of a Weir"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A length." }
+description = "Length of the crest of a weir across the flow, a width for the channel."
+
+[kinds.WeirDischargeCoefficient]
+label = "Discharge Coefficient of a Weir"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The water passes over the crest." }
+description = "Discharge over a weir over the length of its crest times (2 g)^0.5 times the head to the power 1.5: 0.385 for an ideal weir. Works that write 2/3 before it, or put (2 g)^0.5 in it, have other values."
+
+[kinds.GaugeHeight]
+label = "Gauge Height"
+specialization_of = "Length"
+description = "Height of the water surface of a river above the zero of its gauge, any level chosen once. Also called stage. Not the depth of the water."
+
+[kinds.RatingCurveCoefficient]
+label = "Coefficient of a Rating Curve"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The discharge is positive." }
+description = "Discharge of a river, in cubic meters per second, when its stage is 1 m above the scale offset e; its unit depends on the exponent of the curve."
+
+[kinds.RatingCurveExponent]
+label = "Exponent of a Rating Curve"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The discharge grows with the stage." }
+description = "Slope of the rating curve of a river on logarithmic axes."
+
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.steady_uniform_flow]
+label = "Steady and uniform flow"
+category = "regime"
+definition = "The discharge does not change with time, nor the depth along the channel: the energy that the friction takes is what the slope gives."
+sources = [{ reference = "kilgore2024_hec22", section = "p. 63" }]
+implies = ["steady_state"]
+keywords = ["normal depth", "uniform flow"]
+
+[assumptions.rectangular_channel]
+label = "Channel with a rectangular section"
+category = "idealization"
+definition = "The section of the channel is a rectangle, so that each meter of width carries the same discharge."
+sources = [{ reference = "kilgore2024_hec22", section = "p. 62" }]
+keywords = ["unit width"]
+
+# --- Speed and discharge ----------------------------------------------
+
+[formulations.manning_mean_velocity]
+label = "Mean velocity of a flow, formula of Manning"
+expression = "R ** (2 / 3) * sqrt(S) / n"
+fixed_units = true
+note = "Written for meters and seconds. In feet, the sources multiply by 1.486, and n keeps its value. Also called formula of Manning and Strickler, with 1/n for coefficient. For a flow that varies gently, HDS-6 takes the mean slope of the energy line (p. 2.21)."
+output = { identifier = "V", kind = "MeanFlowVelocity", unit = "M-PER-SEC", description = "Mean velocity" }
+inputs = [
+  { identifier = "R", kind = "HydraulicRadius", unit = "M", description = "Hydraulic radius" },
+  { identifier = "S", kind = "EnergySlope", unit = "UNITLESS", description = "Slope of the energy line" },
+  { identifier = "n", kind = "ManningRoughnessCoefficient", unit = "UNITLESS", description = "Roughness coefficient" },
+]
+keywords = ["Manning", "Strickler", "friction", "roughness"]
+assumptions = [
+  { text = "The flow is steady and uniform.", names = ["steady_uniform_flow"], status = "deduced" },
+]
+
+[[formulations.manning_mean_velocity.citations]]
+reference = "richardson2001_hds6"
+equation = "2.83"
+note = "Page 2.21, with K_u = 1 in meters and 1.486 in feet."
+notation = { S = 'S_f' }
+
+[[formulations.manning_mean_velocity.citations]]
+reference = "arcement_schneider1989"
+equation = "1"
+note = "Page 1, in feet, with the factor 1.486. The glossary gives n the unit ft^(1/6)."
+notation = { S = 'S_e' }
+
+[[formulations.manning_mean_velocity.citations]]
+reference = "usbr2001_water_measurement_manual"
+equation = "2-52"
+note = "Page 2-19, in feet, with the factor 1.49. Not accurate for a shallow flow (p. 2-20)."
+notation = { R = 'R_h' }
+
+[formulations.manning_discharge]
+label = "Discharge of a channel, formula of Manning"
+expression = "A * R ** (2 / 3) * sqrt(S) / n"
+fixed_units = true
+note = "Written for meters and seconds. In feet, the source multiplies by 1.486, and n keeps its value."
+output = { identifier = "Q", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge" }
+inputs = [
+  { identifier = "A", kind = "FlowSectionArea", unit = "M2", description = "Area of the section of the flow" },
+  { identifier = "R", kind = "HydraulicRadius", unit = "M", description = "Hydraulic radius" },
+  { identifier = "S", kind = "EnergySlope", unit = "UNITLESS", description = "Slope of the energy line" },
+  { identifier = "n", kind = "ManningRoughnessCoefficient", unit = "UNITLESS", description = "Roughness coefficient" },
+]
+keywords = ["Manning", "Strickler", "friction", "roughness"]
+
+[[formulations.manning_discharge.citations]]
+reference = "kilgore2024_hec22"
+equation = "6.5"
+note = "Page 64."
+notation = { S = 'S_o' }
+assumptions = [
+  { text = "The flow is steady and uniform.", names = ["steady_uniform_flow"] },
+]
+
+[formulations.manning_conveyance]
+label = "Conveyance of a channel, formula of Manning"
+expression = "A * R ** (2 / 3) / n"
+fixed_units = true
+note = "Written for meters and seconds. The source is in feet, with the factor 1.486, and n keeps its value. The discharge is the conveyance times the square root of the slope."
+output = { identifier = "K", kind = "Conveyance", unit = "M3-PER-SEC", description = "Conveyance" }
+inputs = [
+  { identifier = "A", kind = "FlowSectionArea", unit = "M2", description = "Area of the section of the flow" },
+  { identifier = "R", kind = "HydraulicRadius", unit = "M", description = "Hydraulic radius" },
+  { identifier = "n", kind = "ManningRoughnessCoefficient", unit = "UNITLESS", description = "Roughness coefficient" },
+]
+keywords = ["Manning", "Strickler", "roughness"]
+
+[[formulations.manning_conveyance.citations]]
+reference = "arcement_schneider1989"
+equation = "2"
+note = "Page 1, in feet."
+
+[formulations.chezy_mean_velocity]
+label = "Mean velocity of a flow, formula of Chézy"
+expression = "C * sqrt(R * S)"
+fixed_units = true
+note = "Written for meters and seconds: C changes with the units, 1 m^0.5/s being 1.811 ft^0.5/s."
+output = { identifier = "V", kind = "MeanFlowVelocity", unit = "M-PER-SEC", description = "Mean velocity" }
+inputs = [
+  { identifier = "C", kind = "ChezyCoefficient", unit = "UNITLESS", description = "Coefficient of Chézy, for meters and seconds" },
+  { identifier = "R", kind = "HydraulicRadius", unit = "M", description = "Hydraulic radius" },
+  { identifier = "S", kind = "EnergySlope", unit = "UNITLESS", description = "Slope of the energy line" },
+]
+keywords = ["Chezy", "friction", "roughness"]
+assumptions = [
+  { text = "The flow is steady and uniform.", names = ["steady_uniform_flow"], status = "deduced" },
+]
+
+[[formulations.chezy_mean_velocity.citations]]
+reference = "richardson2001_hds6"
+equation = "2.84"
+note = "Page 2.21."
+notation = { S = 'S_f' }
+
+[[formulations.chezy_mean_velocity.citations]]
+reference = "usbr2001_water_measurement_manual"
+equation = "2-51"
+note = "Page 2-19, for feet. Not accurate for a shallow flow, nor corrected for the viscosity (p. 2-20)."
+notation = { R = 'R_h' }
+
+[formulations.darcy_weisbach_mean_velocity]
+label = "Mean velocity of a flow, formula of Darcy and Weisbach"
+expression = "sqrt(8 * g * R * S / f)"
+constants = ["g_kilgore2024"]
+fixed_units = false
+note = "For a pipe that flows full too, with a quarter of its diameter for hydraulic radius. The Bureau of Reclamation asks for a roughness that is a uniform texture of the wall, not large elements beside the depth (p. 2-19)."
+output = { identifier = "V", kind = "MeanFlowVelocity", unit = "M-PER-SEC", description = "Mean velocity" }
+inputs = [
+  { identifier = "f", kind = "DarcyWeisbachFrictionFactor", unit = "UNITLESS", description = "Friction factor" },
+  { identifier = "R", kind = "HydraulicRadius", unit = "M", description = "Hydraulic radius" },
+  { identifier = "S", kind = "EnergySlope", unit = "UNITLESS", description = "Slope of the energy line" },
+]
+keywords = ["Darcy-Weisbach", "friction", "head loss", "pipe"]
+assumptions = [
+  { text = "The flow is steady and uniform.", names = ["steady_uniform_flow"], status = "deduced" },
+]
+
+[[formulations.darcy_weisbach_mean_velocity.citations]]
+reference = "usbr2001_water_measurement_manual"
+equation = "2-53"
+note = "Page 2-19, without a value for g."
+notation = { R = 'R_h' }
+
+# --- Friction ---------------------------------------------------------
+
+[formulations.chezy_coefficient_from_manning]
+label = "Coefficient of Chézy from that of Manning"
+expression = "R ** (1 / 6) / n"
+fixed_units = true
+note = "Written for meters and seconds."
+output = { identifier = "C", kind = "ChezyCoefficient", unit = "UNITLESS", description = "Coefficient of Chézy, for meters and seconds" }
+inputs = [
+  { identifier = "R", kind = "HydraulicRadius", unit = "M", description = "Hydraulic radius" },
+  { identifier = "n", kind = "ManningRoughnessCoefficient", unit = "UNITLESS", description = "Roughness coefficient of Manning" },
+]
+keywords = ["Chezy", "Manning", "roughness"]
+
+[[formulations.chezy_coefficient_from_manning.citations]]
+reference = "richardson2001_hds6"
+equation = "2.85"
+note = "Page 2.21, with K_u = 1 in meters."
+
+[[formulations.chezy_coefficient_from_manning.citations]]
+reference = "usbr2001_water_measurement_manual"
+equation = "2-54"
+note = "Page 2-19, in feet, with the factor 1.49."
+notation = { R = 'R_h' }
+
+[formulations.chezy_coefficient_from_friction_factor]
+label = "Coefficient of Chézy from the friction factor of Darcy and Weisbach"
+expression = "sqrt(8 * g / f)"
+constants = ["g_kilgore2024"]
+fixed_units = true
+note = "Written for meters and seconds, with g = 9.81 m/s2."
+output = { identifier = "C", kind = "ChezyCoefficient", unit = "UNITLESS", description = "Coefficient of Chézy, for meters and seconds" }
+inputs = [
+  { identifier = "f", kind = "DarcyWeisbachFrictionFactor", unit = "UNITLESS", description = "Friction factor" },
+]
+keywords = ["Chezy", "Darcy-Weisbach", "friction", "roughness"]
+
+[[formulations.chezy_coefficient_from_friction_factor.citations]]
+reference = "richardson2001_hds6"
+equation = "2.81"
+note = "Page 2.20."
+
+[[formulations.chezy_coefficient_from_friction_factor.citations]]
+reference = "usbr2001_water_measurement_manual"
+equation = "2-54"
+note = "Page 2-19."
+
+[formulations.flow_reynolds_number]
+label = "Reynolds number of a flow, on four hydraulic radii"
+expression = "4 * R * V / nu"
+fixed_units = false
+output = { identifier = "Re", kind = "HydraulicDiameterReynoldsNumber", unit = "UNITLESS", description = "Reynolds number" }
+inputs = [
+  { identifier = "V", kind = "MeanFlowVelocity", unit = "M-PER-SEC", description = "Mean velocity" },
+  { identifier = "R", kind = "HydraulicRadius", unit = "M", description = "Hydraulic radius" },
+  { identifier = "nu", kind = "KinematicViscosity", unit = "M2-PER-SEC", description = "Kinematic viscosity of the water" },
+]
+keywords = ["turbulence", "viscosity"]
+
+[[formulations.flow_reynolds_number.citations]]
+reference = "usbr2001_water_measurement_manual"
+note = "Page 2-19, in the text after equation 2-53."
+notation = { Re = '\mathrm{Re}', R = 'R_h', nu = '\nu' }
+
+[formulations.colebrook_friction_factor]
+label = "Friction factor of a rough wall, equation of Colebrook"
+expression = "1 / sqrt(f) == -2 * log10(2.51 / (Re * sqrt(f)) + e / 3.71)"
+fixed_units = false
+note = "Made for full pipes. The Bureau of Reclamation takes a channel for a pipe of diameter four times its hydraulic radius (p. 2-19). The size of the roughness is constant for a material when the relative roughness is at most 1/10 and the Reynolds number above 200 000 (p. 2-20). Other works print 3.7 for 3.71. Colebrook (1939) not read."
+output = { identifier = "f", kind = "DarcyWeisbachFrictionFactor", unit = "UNITLESS", description = "Friction factor" }
+inputs = [
+  { identifier = "Re", kind = "HydraulicDiameterReynoldsNumber", unit = "UNITLESS", description = "Reynolds number" },
+  { identifier = "e", kind = "HydraulicRelativeRoughness", unit = "UNITLESS", description = "Relative roughness" },
+]
+keywords = ["Colebrook-White", "Darcy-Weisbach", "Moody diagram", "pipe", "turbulence", "implicit equation"]
+
+[[formulations.colebrook_friction_factor.citations]]
+reference = "praks_brkic2020"
+equation = "1"
+note = "Page 1; the domain p. 3."
+notation = { Re = '\mathrm{Re}', e = '\varepsilon' }
+
+[[formulations.colebrook_friction_factor.citations.domains]]
+bounds = { Re = [4000, 100000000], e = [0, 0.05] }
+criterion = "The turbulent part of the Moody diagram."
+
+[formulations.laursen1963_manning_coefficient_from_grains]
+label = "Coefficient of Manning of a bed of grains, equation of Strickler as given by Laursen"
+expression = "0.041 * D_50 ** (1 / 6)"
+fixed_units = true
+note = "For a bed of coarse grains, whose friction dominates; in a bed of sand, the shape of the bed dominates (HDS-6, p. 3.30, which gives other coefficients: 0.0417 and 0.0482). In feet, the source has 0.034. Laursen (1963) and Strickler not read."
+output = { identifier = "n", kind = "ManningRoughnessCoefficient", unit = "UNITLESS", description = "Roughness coefficient" }
+inputs = [
+  { identifier = "D_50", kind = "MedianGrainDiameter", unit = "M", description = "Median diameter of the grains" },
+]
+keywords = ["Strickler", "bed material", "gravel", "grain roughness"]
+
+[[formulations.laursen1963_manning_coefficient_from_grains.citations]]
+reference = "arneson2012_hec18"
+note = "Page C.6, in the text."
+notation = { D_50 = 'D_{50}' }
+
+# --- Critical flow ----------------------------------------------------
+
+[formulations.froude_number]
+label = "Froude number of a flow in a rectangular channel"
+expression = "V / sqrt(g * y)"
+constants = ["g_kilgore2024"]
+fixed_units = false
+output = { identifier = "Fr", kind = "FlowFroudeNumber", unit = "UNITLESS", description = "Froude number" }
+inputs = [
+  { identifier = "V", kind = "MeanFlowVelocity", unit = "M-PER-SEC", description = "Mean velocity" },
+  { identifier = "y", kind = "FlowDepth", unit = "M", description = "Depth" },
+]
+keywords = ["subcritical", "supercritical", "tranquil flow", "rapid flow", "hydraulic jump"]
+
+[[formulations.froude_number.citations]]
+reference = "kilgore2024_hec22"
+equation = "6.4"
+note = "Page 62."
+notation = { Fr = '\mathrm{Fr}' }
+assumptions = [
+  { text = "The channel is rectangular.", names = ["rectangular_channel"] },
+]
+
+[[formulations.froude_number.citations]]
+reference = "richardson2001_hds6"
+equation = "2.143"
+note = "Page 2.40."
+notation = { Fr = '\mathrm{Fr}' }
+
+[formulations.critical_depth]
+label = "Critical depth of a flow in a rectangular channel"
+expression = "q ** (2 / 3) / g ** (1 / 3)"
+constants = ["g_kilgore2024"]
+fixed_units = false
+output = { identifier = "y_c", kind = "CriticalFlowDepth", unit = "M", description = "Critical depth" }
+inputs = [
+  { identifier = "q", kind = "DischargePerUnitWidth", unit = "M2-PER-SEC", description = "Discharge per unit width" },
+]
+keywords = ["critical flow"]
+assumptions = [
+  { text = "Each meter of width carries the same discharge.", names = ["rectangular_channel"], status = "deduced" },
+]
+
+[[formulations.critical_depth.citations]]
+reference = "kilgore2024_hec22"
+equation = "10.25"
+note = "Page 207."
+notation = { q = 'q_u' }
+
+[[formulations.critical_depth.citations]]
+reference = "richardson2001_hds6"
+equation = "2.140"
+note = "Page 2.40."
+
+[formulations.minimum_specific_energy]
+label = "Least specific energy of a flow in a rectangular channel"
+expression = "3 * y_c / 2"
+fixed_units = false
+note = "The energy of the critical flow: with less, the discharge does not pass."
+output = { identifier = "H_min", kind = "SpecificEnergyHead", unit = "M", description = "Least specific energy, as a height" }
+inputs = [
+  { identifier = "y_c", kind = "CriticalFlowDepth", unit = "M", description = "Critical depth" },
+]
+keywords = ["critical flow", "specific head", "backwater"]
+assumptions = [
+  { text = "Each meter of width carries the same discharge.", names = ["rectangular_channel"], status = "deduced" },
+]
+
+[[formulations.minimum_specific_energy.citations]]
+reference = "kilgore2024_hec22"
+equation = "10.26"
+note = "Page 207."
+notation = { H_min = 'E_c' }
+
+[[formulations.minimum_specific_energy.citations]]
+reference = "richardson2001_hds6"
+equation = "2.144"
+note = "Page 2.40."
+notation = { H_min = 'H_{\mathrm{min}}' }
+
+[formulations.subcritical_depth_from_specific_energy]
+label = "Depth of a subcritical flow from its specific energy"
+expression = "y + q ** 2 / (2 * g * y ** 2) == H"
+constants = ["g_kilgore2024"]
+fixed_units = false
+root = { crossing = "rising" }
+note = "Two depths have the same energy: this one is the deeper, that of the slow flow. Below the least energy there is none, and the result is NaN. Upstream of a sill high enough to raise the water, and without loss of energy, H is the height of the sill plus the least energy (HDS-6, p. 2.78); a lower sill leaves the depth upstream as it was (p. 2.40)."
+output = { identifier = "y", kind = "FlowDepth", unit = "M", description = "Depth" }
+inputs = [
+  { identifier = "H", kind = "SpecificEnergyHead", unit = "M", description = "Specific energy, as a height" },
+  { identifier = "q", kind = "DischargePerUnitWidth", unit = "M2-PER-SEC", description = "Discharge per unit width" },
+]
+keywords = ["alternate depths", "specific head", "backwater", "tranquil flow", "implicit equation"]
+assumptions = [
+  { text = "Each meter of width carries the same discharge.", names = ["rectangular_channel"], status = "deduced" },
+]
+
+[[formulations.subcritical_depth_from_specific_energy.citations]]
+reference = "richardson2001_hds6"
+equation = "2.137"
+note = "Page 2.39."
+
+# --- Weirs and gauging stations ---------------------------------------
+
+[formulations.weir_discharge]
+label = "Discharge over a weir"
+expression = "C_w * sqrt(2 * g) * L * h ** 1.5"
+constants = ["g_kilgore2024"]
+fixed_units = false
+note = "The source gives C_w from 0.27 to 0.38 for a sharp crest without contraction at its ends, 0.37 where nothing more is known, and from 0.29 to 0.41 for a broad crest (p. 209 and 210)."
+output = { identifier = "Q", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge" }
+inputs = [
+  { identifier = "C_w", kind = "WeirDischargeCoefficient", unit = "UNITLESS", description = "Discharge coefficient" },
+  { identifier = "L", kind = "WeirCrestLength", unit = "M", description = "Length of the crest" },
+  { identifier = "h", kind = "HeadOverWeir", unit = "M", description = "Head over the crest" },
+]
+keywords = ["spillway", "sharp-crested weir", "broad-crested weir", "flow measurement"]
+
+[[formulations.weir_discharge.citations]]
+reference = "kilgore2024_hec22"
+equation = "10.32"
+note = "Page 209."
+
+[formulations.ideal_weir_discharge]
+label = "Discharge over an ideal weir"
+expression = "2 / sqrt(27) * sqrt(2 * g) * L * h ** 1.5"
+constants = ["g_kilgore2024"]
+fixed_units = false
+note = "The general formula with a coefficient of 0.385."
+output = { identifier = "Q", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge" }
+inputs = [
+  { identifier = "L", kind = "WeirCrestLength", unit = "M", description = "Length of the crest" },
+  { identifier = "h", kind = "HeadOverWeir", unit = "M", description = "Head over the crest" },
+]
+keywords = ["spillway", "critical flow"]
+
+[[formulations.ideal_weir_discharge.citations]]
+reference = "kilgore2024_hec22"
+equation = "10.31"
+note = "Page 209; the assumptions p. 207 and 208."
+assumptions = [
+  "The flow has no friction.",
+  "The flow is critical on the crest.",
+  "The velocity upstream is much smaller than on the crest.",
+  "The pressure is hydrostatic upstream and on the crest.",
+  "The crest is horizontal.",
+]
+
+[formulations.submerged_weir_discharge]
+label = "Discharge over a submerged sharp-crested weir"
+expression = "Q * (1 - (h_2 / h_1) ** 1.5) ** 0.385"
+fixed_units = false
+note = "After Brater and King (1976), not read."
+output = { identifier = "Q_s", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge of the submerged weir" }
+inputs = [
+  { identifier = "Q", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge of the same weir, with the same upstream head, if it were not submerged" },
+  { identifier = "h_1", kind = "HeadOverWeir", unit = "M", description = "Upstream head over the crest" },
+  { identifier = "h_2", kind = "DownstreamHeadOverWeir", unit = "M", description = "Downstream head over the crest" },
+]
+keywords = ["drowned weir", "tailwater", "sharp-crested weir"]
+
+[[formulations.submerged_weir_discharge.domains]]
+at_least = { h_1 = "h_2" }
+criterion = "The water flows from upstream to downstream."
+
+[[formulations.submerged_weir_discharge.citations]]
+reference = "kilgore2024_hec22"
+equation = "10.34"
+note = "Page 209."
+
+[formulations.kennedy1984_rating_curve]
+label = "Discharge of a river from its stage, rating curve"
+expression = "P * (G - e) ** b"
+fixed_units = true
+note = "The coefficients are those of a gauging station, for a range of stages, and are found from measured discharges. Here P is for meters and cubic meters per second; the source works in feet. The curve can usually be extended upward, but not beyond the stage where the channel changes shape. An exponent above 2 generally indicates that a section controls the stage; below 2, the channel itself is likely to."
+output = { identifier = "Q", kind = "Discharge", unit = "M3-PER-SEC", description = "Discharge" }
+inputs = [
+  { identifier = "G", kind = "GaugeHeight", unit = "M", description = "Gauge height" },
+  { identifier = "e", kind = "GaugeHeight", unit = "M", description = "Gauge height of no flow, or the shift that makes the curve straight on logarithmic axes" },
+  { identifier = "P", kind = "RatingCurveCoefficient", unit = "UNITLESS", description = "Discharge 1 m above e" },
+  { identifier = "b", kind = "RatingCurveExponent", unit = "UNITLESS", description = "Exponent" },
+]
+keywords = ["stage-discharge relation", "gauging station", "gaging station", "hydrometry"]
+
+[[formulations.kennedy1984_rating_curve.domains]]
+at_least = { G = "e" }
+criterion = "The curve starts at e, where its discharge is zero."
+
+[[formulations.kennedy1984_rating_curve.citations]]
+reference = "kennedy1984"
+note = "Page 6, figure 2."
+
+# --- Systems ----------------------------------------------------------
+
+[systems.pipe_or_channel_velocity]
+label = "Velocity in a rough pipe or channel, from its slope"
+equations = [
+  { formulation = "flow_reynolds_number" },
+  { formulation = "colebrook_friction_factor" },
+  { formulation = "darcy_weisbach_mean_velocity" },
+]
+start = { V = "sqrt(8 * 9.81 * R * S / 0.02)" }
+reference = "usbr2001_water_measurement_manual"
+note = "The friction depends on the velocity, which depends on the friction: a loop. The Bureau of Reclamation gives the friction factor in plots; the equation of Colebrook stands for them here. Put together, the three equations have an exact solution (deduced), V = -2 (8 g R S)^0.5 log10(e / 3.71 + 2.51 nu / (4 R (8 g R S)^0.5)). The first guess takes a friction factor of 0.02."

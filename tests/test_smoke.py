@@ -18,6 +18,7 @@ SUBMODULES = [
     "dimensions",
     "display",
     "expression",
+    "general",
     "graph",
     "inversion",
     "model",
@@ -26,8 +27,11 @@ SUBMODULES = [
     "relations",
     "search",
     "semantics",
+    "sensitivity",
     "similarity",
+    "sobol",
     "systems",
+    "uncertainty",
     "units",
 ]
 

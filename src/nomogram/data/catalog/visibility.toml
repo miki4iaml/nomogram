@@ -1,0 +1,1118 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Visibility: range of an object against the sky and of a light, runway
+# visual range, illuminance threshold of the eye, extinction by haze, and
+# attenuation of an optical link by fog, haze, rain and snow.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "visibility"
+label = "Visibility and range of lights"
+format = 2
+requires = ["boundary-layer", "rain"]
+keywords = ["visibility", "fog", "haze", "light", "aviation", "optical link"]
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.MeteorologicalOpticalRange]
+label = "Meteorological Optical Range"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
+description = "Length of the path in the atmosphere that reduces the luminous flux of a collimated beam to 5 % of its value, MOR: a property of the air, without an observer. A black object against the horizon has there a contrast of 0.05. The visibility for a contrast of 0.02 is 1.31 times as long."
+
+[kinds.VisualRangeOfLight]
+label = "Visual Range of a Light"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
+description = "Greatest distance at which a light can be seen, where the illuminance it gives falls to the threshold of the eye. It depends on the light and on the background as well as on the air; the luminous range of a ship's light is one."
+
+[kinds.RunwayVisualRange]
+label = "Runway Visual Range"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
+description = "Range over which the pilot of an aircraft on the centre line of a runway can see its surface markings or its lights, RVR."
+
+[kinds.AeronauticalVisibility]
+label = "Visibility for Aeronautical Purposes"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
+description = "The greater of the distances at which a black object against a bright background, and lights of about 1000 cd against an unlit one, can be seen, in one direction. A METAR reports the prevailing value over the directions, and the lowest under conditions; a SYNOP reports the meteorological optical range, the shortest of the directions, with national exceptions (WMO-No. 306)."
+cf_standard_names = [{ name = "visibility_in_air", relation = "broad", verified = 2026-12-31 }]
+
+[kinds.ObservationDistance]
+label = "Distance of Observation"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
+description = "Distance from the observer to the object or to the light."
+
+[kinds.TransmissometerBaseline]
+label = "Baseline of a Transmissometer"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
+description = "Length of the path along which a transmissometer measures the transmission of the air."
+
+[kinds.PathTransmittance]
+label = "Transmittance of a Path"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of a flux." }
+description = "Part of the luminous flux of a beam left after a path in the atmosphere, also called the transmission factor."
+
+[kinds.AtmosphericTransmissivityPerNauticalMile]
+label = "Atmospheric Transmissivity per Nautical Mile"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of a flux." }
+description = "Transmittance of the air along one nautical mile, the K of the rules on ships' lights: 0.8 for a visibility of about 13 nautical miles."
+
+[kinds.LuminanceContrast]
+label = "Luminance Contrast"
+specialization_of = "DimensionlessRatio"
+bounds = { low = -1, high = inf, unit = "UNITLESS", criterion = "A luminance is never negative." }
+description = "Difference between the luminance of an object and that of the horizon, over that of the horizon: -1 for a black object, positive for one brighter than the horizon."
+
+[kinds.BackgroundLuminance]
+label = "Background Luminance"
+specialization_of = "Luminance"
+description = "Luminance of the sky or of the ground against which a light or a mark is seen."
+
+[kinds.ObjectLuminance]
+label = "Luminance of an Object"
+specialization_of = "Luminance"
+description = "Luminance of an object seen against the horizon."
+
+[kinds.IlluminanceThreshold]
+label = "Illuminance Threshold of the Eye"
+specialization_of = "Illuminance"
+description = "Smallest illuminance a point light has to give at the eye to be seen; it grows with the luminance of the background."
+
+[kinds.IlluminanceFromLight]
+label = "Illuminance from a Light"
+specialization_of = "Illuminance"
+description = "Illuminance a point light gives at a distance."
+
+[kinds.OpticalSpecificAttenuation]
+label = "Specific Attenuation of Light"
+specialization_of = "Log10RatioPerLength"
+bounds = { low = 0, high = inf, unit = "DeciB-PER-KiloM", criterion = "Particles only weaken the beam." }
+description = "Attenuation of a beam of visible or infrared light by the particles of the air per length of its path: ten times the decimal logarithm of the ratio of the powers, over that length. The extinction coefficient takes the natural logarithm: 0.230 times this in the same unit of length."
+
+[kinds.OpticalAttenuationByParticles]
+label = "Specific Attenuation of Light by Particles"
+specialization_of = "OpticalSpecificAttenuation"
+bounds = { low = 0, high = inf, unit = "DeciB-PER-KiloM", criterion = "Particles only weaken the beam." }
+description = "Attenuation of visible or near infrared light by fog, haze and aerosol."
+
+[kinds.MidInfraredAttenuationByParticles]
+label = "Specific Attenuation of Mid-Infrared Light by Particles"
+specialization_of = "OpticalSpecificAttenuation"
+bounds = { low = 0, high = inf, unit = "DeciB-PER-KiloM", criterion = "Particles only weaken the beam." }
+description = "Attenuation by fog and haze in the window of the atmosphere centred at 3.7 um."
+
+[kinds.FarInfraredAttenuationByParticles]
+label = "Specific Attenuation of Far-Infrared Light by Particles"
+specialization_of = "OpticalSpecificAttenuation"
+bounds = { low = 0, high = inf, unit = "DeciB-PER-KiloM", criterion = "Particles only weaken the beam." }
+description = "Attenuation by fog and haze in the window of the atmosphere centred at 10.6 um."
+
+[kinds.OpticalAttenuationByRain]
+label = "Specific Attenuation of Light by Rain"
+specialization_of = "OpticalSpecificAttenuation"
+bounds = { low = 0, high = inf, unit = "DeciB-PER-KiloM", criterion = "Particles only weaken the beam." }
+description = "Attenuation of visible or near infrared light by rain."
+
+[kinds.OpticalAttenuationBySnow]
+label = "Specific Attenuation of Light by Falling Snow"
+specialization_of = "OpticalSpecificAttenuation"
+bounds = { low = 0, high = inf, unit = "DeciB-PER-KiloM", criterion = "Particles only weaken the beam." }
+description = "Attenuation of visible or near infrared light by falling snow."
+
+[kinds.AttenuationWavelengthExponent]
+label = "Wavelength Exponent of the Attenuation"
+specialization_of = "DimensionlessRatio"
+description = "Exponent q of the wavelength in the attenuation by particles, 0 in a dense fog, which weakens all the colours alike, larger where the particles are smaller."
+
+[kinds.GroundContrast]
+label = "Luminance Contrast with the Ground"
+specialization_of = "DimensionlessRatio"
+bounds = { low = -1, high = inf, unit = "UNITLESS", criterion = "A luminance is never negative." }
+description = "Difference between the luminance of a mark and that of the ground around it, over that of the ground: a stripe on a runway has usually 0.5 to 2. With the horizon instead of the ground, it is the luminance contrast of the law of Koschmieder."
+
+[kinds.VisibilityFactor]
+label = "Visibility Factor of an Object"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two distances." }
+description = "Visual range of an object over that of a black object against the horizon sky, seen with the same contrast threshold in the same air: 1 for a black object, less for a grey one, more for an object more than twice as bright as the sky."
+
+[kinds.FlashDuration]
+label = "Duration of a Flash"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A duration." }
+description = "Time during which a flashing light shines, in one flash."
+
+[kinds.EffectiveLuminousIntensity]
+label = "Effective Intensity of a Flashing Light"
+specialization_of = "LuminousIntensity"
+description = "Intensity of the steady light that is just visible at the same distance as the flashing one, in the same air."
+
+[kinds.RelativeTransmittanceError]
+label = "Relative Error of a Transmittance"
+specialization_of = "DimensionlessRatio"
+description = "Error of the transmittance that a transmissometer measures along its baseline, over this transmittance."
+
+[kinds.RelativeVisualRangeError]
+label = "Relative Error of a Visual Range"
+specialization_of = "DimensionlessRatio"
+description = "Error of a visual range, of an object or of a light, over this range."
+
+[kinds.AerosolWaterGrowthFactor]
+label = "Water Growth Factor of the Extinction by an Aerosol"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two extinctions." }
+description = "Extinction by the particles of a salt at the humidity of the air, over their extinction once dry, f(RH): 1 in dry air, larger as the particles take up water."
+
+[kinds.DaytimeVisualRange]
+label = "Daytime Visual Range of a Black Object"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
+description = "Greatest distance at which a black object can be seen against the horizon sky, for the contrast threshold the formulation states. The visibility, for 0.02, and the meteorological optical range, for 0.05, each have a kind."
+
+[kinds.SnowflakeDensityTimesDiameter]
+label = "Density of Snowflakes Times Their Diameter"
+specialization_of = "MassPerArea"
+bounds = { low = 0, high = inf, unit = "KiloGM-PER-M2", criterion = "A mass over an area." }
+description = "Product C_3 of the bulk density of a snowflake and of its diameter, nearly the same for the flakes of all sizes of one type of snow: larger for wet or rimed snow than for dry snow."
+
+[kinds.SnowflakeFallSpeed]
+label = "Terminal Fall Speed of Snowflakes"
+specialization_of = "Speed"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "Counted downward." }
+description = "Mean speed at which the snowflakes fall in still air once the drag balances their weight."
+
+[kinds.DeciviewIndex]
+label = "Deciview Index"
+specialization_of = "DimensionlessRatio"
+description = "Index of the haze, ten times the natural logarithm of the extinction coefficient over 10 Mm-1: 0 for air nearly free of particles, 10 more each time the extinction is multiplied by 2.72. A number, which the regulation counts in deciviews."
+
+# --- References -------------------------------------------------------
+
+[references.rasmussen1999]
+authors = "Rasmussen, R. M.; Vivekanandan, J.; Cole, J.; Myers, B.; Masters, C."
+year = 1999
+title = "The Estimation of Snowfall Rate Using Visibility"
+container = "Journal of Applied Meteorology 38, 1542-1563"
+doi = "10.1175/1520-0450(1999)038<1542:TEOSRU>2.0.CO;2"
+status = "verified"
+note = "Sections 4a and 6 read (pp. 1550 to 1552, 1560 and 1561), equations 2 to 13 and 20 to 25, 13 and 25 on the page images."
+
+[references.faa_e_2772b]
+authors = "Federal Aviation Administration"
+year = 2006
+title = "Specification FAA-E-2772B: Runway Visual Range System"
+url = "https://www.faa.gov/sites/faa.gov/files/about/office_org/headquarters_offices/ato/FAA-E-2772B.pdf"
+status = "verified"
+note = "Pages 6 to 9 read: 3.2.1.3, the computation of the runway visual range."
+
+[references.itu_r_p1814_1]
+authors = "ITU-R"
+year = 2025
+title = "Recommendation ITU-R P.1814-1: Prediction methods required for the design of terrestrial free-space optical links"
+url = "https://www.itu.int/rec/R-REC-P.1814/en"
+status = "verified"
+note = "In force on 2026-12-30. Pages 6 to 10 read, equations 4 to 13 and tables 1 to 4."
+
+[references.us_cfr_33_84_14]
+authors = "United States Coast Guard"
+year = 2014
+title = "33 CFR 84.14: Intensity of lights"
+container = "Code of Federal Regulations, title 33, part 84"
+url = "https://www.ecfr.gov/current/title-33/section-84.14"
+status = "verified"
+note = "Read, with table 84.14(b)."
+
+[references.douglas1977]
+authors = "C. A. Douglas, R. L. Booker"
+year = 1977
+title = "Visual Range: Concepts, Instrumental Determination, and Aviation Applications"
+container = "Federal Aviation Administration, FAA-RD-77-8, also National Bureau of Standards Monograph 159"
+status = "verified"
+note = "Report AD-A041098. Pages 4-6, 4-7, 4-24, 4-25 and 5-8 to 5-11 read: equations 4.14 to 4.16, 4.28a, 5.09b and 5.17, tables 4.3, 5.1 and 5.2."
+
+[references.blondel1911]
+authors = "A. Blondel, J. Rey"
+year = 1911
+title = "Perception of Light Flashes at their Limit of Range"
+container = "Journal de Physique"
+status = "to-confirm"
+note = "Volume 1, page 531, as Douglas and Booker (1977) cite it."
+
+[references.itu_r_f2106_1]
+authors = "ITU-R"
+year = 2010
+title = "Report ITU-R F.2106-1: Fixed service applications using free-space optical links"
+url = "https://www.itu.int/pub/R-REP-F.2106-1-2010"
+status = "verified"
+note = "Pages 15 and 16 read, section 3.4, equations 10 and 11."
+
+[references.us_cfr_40_51_301]
+authors = "United States Environmental Protection Agency"
+title = "40 CFR 51.301: Definitions"
+container = "Code of Federal Regulations, title 40, part 51, subpart P, protection of visibility"
+url = "https://www.ecfr.gov/current/title-40/section-51.301"
+status = "verified"
+note = "Read on 2027-01-01, definitions of the deciview and of the deciview index."
+
+[references.improve_algorithm]
+authors = "Interagency Monitoring of Protected Visual Environments (IMPROVE)"
+title = "The IMPROVE Algorithm"
+url = "https://vista.cira.colostate.edu/Improve/the-improve-algorithm"
+status = "verified"
+note = "Page read on 2027-01-01, the original equation, which it refers to Malm et al. (1994); the later ones split the salts by the size of their particles."
+
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.scattered_light_lost]
+label = "Scattered light lost"
+category = "approximation"
+definition = "The light that a particle takes out of the beam never reaches the receiver."
+sources = [{ reference = "itu_r_p1814_1", section = "p. 11" }]
+
+# --- Objects against the sky ------------------------------------------
+
+[formulations.wmo2024_meteorological_optical_range]
+label = "Meteorological optical range from the extinction coefficient (WMO)"
+expression = "ln(1 / epsilon) / sigma"
+fixed_units = false
+output = { identifier = "P", kind = "MeteorologicalOpticalRange", unit = "M", description = "Meteorological optical range" }
+inputs = [
+  { identifier = "sigma", kind = "AttenuationCoefficient", unit = "PER-M", description = "Extinction coefficient of the air" },
+]
+coefficients = { epsilon = { value = 0.05, note = "Transmission factor of the definition, and contrast threshold." } }
+keywords = ["MOR", "Koschmieder", "fog"]
+special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "a constant coefficient: the distance at which the flux falls to the fraction epsilon, one wavelength, or a coefficient that does not vary over the band" }]
+
+[[formulations.wmo2024_meteorological_optical_range.citations]]
+reference = "wmo2024"
+equation = "9.6"
+note = "Page 356. For fog droplets; to be treated with more care where rain, snow or sand reduces the visibility."
+notation = { sigma = '\sigma' }
+assumptions = [
+  "The law of Bouguer and Lambert, valid for monochromatic light, applies to the whole visible spectrum as a good approximation (p. 356).",
+  { text = "The extinction coefficient does not depend on the distance (p. 354).", names = ["homogeneous_extinction_path"] },
+]
+
+[[formulations.wmo2024_meteorological_optical_range.citations]]
+reference = "wmo2024_vol3"
+equation = "2.4"
+note = "Page 42, the runway visual range by contrast."
+
+[formulations.wmo2024_meteorological_optical_range_transmissometer]
+label = "Meteorological optical range from a transmissometer (WMO)"
+expression = "a * ln(epsilon) / ln(T)"
+fixed_units = false
+output = { identifier = "P", kind = "MeteorologicalOpticalRange", unit = "M", description = "Meteorological optical range" }
+inputs = [
+  { identifier = "T", kind = "PathTransmittance", unit = "UNITLESS", description = "Transmittance along the baseline" },
+  { identifier = "a", kind = "TransmissometerBaseline", unit = "M", description = "Baseline" },
+]
+coefficients = { epsilon = { value = 0.05, note = "Transmission factor of the definition, and contrast threshold." } }
+keywords = ["MOR", "transmissometer", "runway visual range"]
+special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "a coefficient constant over the baseline of the instrument and the optical range, one wavelength, or a coefficient that does not vary over the band" }]
+
+[[formulations.wmo2024_meteorological_optical_range_transmissometer.citations]]
+reference = "wmo2024"
+equation = "9.7"
+note = "Page 356, x for the baseline."
+assumptions = [
+  "The law of Bouguer and Lambert, valid for monochromatic light, applies to the whole visible spectrum as a good approximation (p. 356).",
+  { text = "The extinction coefficient does not depend on the distance (p. 354).", names = ["homogeneous_extinction_path"] },
+]
+
+[[formulations.wmo2024_meteorological_optical_range_transmissometer.citations]]
+reference = "wmo2024_vol3"
+equation = "2.2"
+note = "Page 42, the runway visual range by contrast."
+
+[formulations.itu_r_p1814_visibility_from_optical_range]
+label = "Visibility for a contrast of 0.02 from the meteorological optical range (ITU-R P.1814-1)"
+expression = "ln(epsilon_2) / ln(epsilon_5) * P"
+fixed_units = false
+note = "What the attenuation models of the recommendation take, from what most visibility sensors give."
+output = { identifier = "V", kind = "Visibility", unit = "M", description = "Visibility for a contrast of 0.02" }
+inputs = [
+  { identifier = "P", kind = "MeteorologicalOpticalRange", unit = "M", description = "Meteorological optical range" },
+]
+coefficients = { epsilon_2 = 0.02, epsilon_5 = 0.05 }
+keywords = ["MOR", "visibility sensor", "conversion"]
+assumptions = [
+  { text = "The extinction coefficient is the same all along the path.", names = ["homogeneous_extinction_path"], status = "deduced" },
+]
+
+[[formulations.itu_r_p1814_visibility_from_optical_range.citations]]
+reference = "itu_r_p1814_1"
+equation = "7"
+note = "Page 7, which rounds the ratio to 1.31."
+notation = { V = 'V_{T=0.02}', P = 'V_{T=0.05}', epsilon_2 = '0.02', epsilon_5 = '0.05' }
+
+[formulations.wmo2024_luminance_contrast]
+label = "Contrast of luminance of an object against the horizon (WMO)"
+expression = "(L_b - L_h) / L_h"
+fixed_units = false
+output = { identifier = "C", kind = "LuminanceContrast", unit = "UNITLESS", description = "Contrast" }
+inputs = [
+  { identifier = "L_b", kind = "ObjectLuminance", unit = "CD-PER-M2", description = "Luminance of the object" },
+  { identifier = "L_h", kind = "BackgroundLuminance", unit = "CD-PER-M2", description = "Luminance of the horizon" },
+]
+keywords = ["contrast"]
+
+[[formulations.wmo2024_luminance_contrast.citations]]
+reference = "wmo2024"
+equation = "9.8"
+note = "Page 356."
+
+[formulations.koschmieder1924_apparent_contrast]
+label = "Apparent contrast of a distant object against the horizon (Koschmieder 1924, as WMO quotes it)"
+expression = "C_0 * exp(-sigma * x)"
+fixed_units = false
+output = { identifier = "C_x", kind = "LuminanceContrast", unit = "UNITLESS", description = "Apparent contrast" }
+inputs = [
+  { identifier = "C_0", kind = "LuminanceContrast", unit = "UNITLESS", description = "Inherent contrast, seen from very near" },
+  { identifier = "sigma", kind = "AttenuationCoefficient", unit = "PER-M", description = "Extinction coefficient of the air" },
+  { identifier = "x", kind = "ObservationDistance", unit = "M", description = "Distance" },
+]
+keywords = ["contrast", "Koschmieder"]
+special_case_of = [{ equation = "radiative_transfer", exact = true, conditions = "a horizontal path of constant extinction and constant source function, the object seen against the sky at the horizon, one wavelength, or a coefficient that does not vary over the band" }]
+
+[[formulations.koschmieder1924_apparent_contrast.citations]]
+reference = "wmo2024"
+equation = "9.9"
+note = "Pages 356 and 357."
+notation = { sigma = '\sigma' }
+assumptions = [
+  "The law of Bouguer and Lambert, valid for monochromatic light, applies to the whole visible spectrum as a good approximation (p. 356).",
+  { text = "The extinction coefficient does not depend on the distance (p. 354).", names = ["homogeneous_extinction_path"] },
+  "The scattering coefficient does not depend on the azimuth (p. 357).",
+  "The whole path between the observer, the object and the horizon is lit uniformly (p. 357).",
+]
+
+[[formulations.koschmieder1924_apparent_contrast.citations]]
+reference = "koschmieder1924"
+
+[formulations.douglas1977_visibility_factor_sky]
+label = "Visibility factor of an object against the horizon sky (Douglas and Booker 1977)"
+expression = "1 - ln(C_0) / ln(epsilon)"
+fixed_units = false
+note = "The visual range of the object is this factor times the meteorological optical range. An object darker than the sky and one brighter by the same contrast have the same."
+output = { identifier = "K", kind = "VisibilityFactor", unit = "UNITLESS", description = "Visibility factor" }
+inputs = [
+  { identifier = "C_0", kind = "LuminanceContrast", unit = "UNITLESS", description = "Inherent contrast with the sky, without its sign: 1 for a black object, up to 5 for a white one in direct sunlight" },
+]
+coefficients = { epsilon = { value = 0.05, note = "Contrast threshold." } }
+domains = [{ bounds = { C_0 = [0.05, inf] }, criterion = "Below the contrast threshold, the object is not seen from any distance." }]
+keywords = ["contrast", "Koschmieder", "grey object"]
+
+[[formulations.douglas1977_visibility_factor_sky.citations]]
+reference = "douglas1977"
+equation = "4.14"
+note = "Page 4-6."
+notation = { epsilon = '\varepsilon' }
+assumptions = [
+  { text = "The extinction coefficient is the same all along the path (p. 4-7).", names = ["homogeneous_extinction_path"] },
+]
+
+[formulations.douglas1977_apparent_contrast_ground]
+label = "Apparent contrast of a mark on the ground (Douglas and Booker 1977, after Duntley)"
+expression = "C_0 / (1 + L_h / L_b * (exp(sigma * x) - 1))"
+fixed_units = false
+note = "The light that the air adds is that of the horizon sky. With the ground as bright as the sky, it is the law of Koschmieder."
+output = { identifier = "C_x", kind = "GroundContrast", unit = "UNITLESS", description = "Apparent contrast" }
+inputs = [
+  { identifier = "C_0", kind = "GroundContrast", unit = "UNITLESS", description = "Inherent contrast, seen from very near" },
+  { identifier = "L_h", kind = "Luminance", unit = "CD-PER-M2", description = "Luminance of the horizon sky in the direction of sight" },
+  { identifier = "L_b", kind = "BackgroundLuminance", unit = "CD-PER-M2", description = "Inherent luminance of the ground around the mark" },
+  { identifier = "sigma", kind = "AttenuationCoefficient", unit = "PER-M", description = "Extinction coefficient of the air" },
+  { identifier = "x", kind = "ObservationDistance", unit = "M", description = "Distance" },
+]
+keywords = ["contrast", "runway marking", "Duntley"]
+special_case_of = [{ equation = "radiative_transfer", exact = true, conditions = "a horizontal path of constant extinction and constant source function, the object seen against the ground, one wavelength, or a coefficient that does not vary over the band" }]
+
+[[formulations.douglas1977_apparent_contrast_ground.citations]]
+reference = "douglas1977"
+equation = "4.15"
+note = "Page 4-6, which writes it at the visual range, where the apparent contrast is the threshold."
+notation = { sigma = '\sigma' }
+assumptions = [
+  { text = "The extinction coefficient is the same all along the path (p. 4-7).", names = ["homogeneous_extinction_path"] },
+  "The sight is horizontal, or within a few degrees of it (p. 4-6).",
+]
+
+[formulations.douglas1977_visibility_factor_ground]
+label = "Visibility factor of a mark on the ground (Douglas and Booker 1977)"
+expression = "ln(1 - L_b / L_h * (1 - C_0 / epsilon)) / ln(1 / epsilon)"
+fixed_units = false
+note = "The visual range of the mark is this factor times the meteorological optical range. The factor is 0.3 to 0.6 under an overcast sky, less than 0.1 towards a low Sun in haze. L_b / L_h goes from 5 or more, for snow on a sunny day, to less than 0.01; it is 0.2 to 0.3 for grass under an overcast sky."
+output = { identifier = "K", kind = "VisibilityFactor", unit = "UNITLESS", description = "Visibility factor" }
+inputs = [
+  { identifier = "C_0", kind = "GroundContrast", unit = "UNITLESS", description = "Inherent contrast of the mark with the ground, without its sign; 0.5 to 2 for the markings of a runway" },
+  { identifier = "L_b", kind = "BackgroundLuminance", unit = "CD-PER-M2", description = "Inherent luminance of the ground around the mark" },
+  { identifier = "L_h", kind = "Luminance", unit = "CD-PER-M2", description = "Luminance of the horizon sky in the direction of sight" },
+]
+coefficients = { epsilon = { value = 0.05, note = "Contrast threshold." } }
+domains = [{ bounds = { C_0 = [0.05, inf] }, criterion = "Below the contrast threshold, the mark is not seen from any distance." }]
+keywords = ["contrast", "runway marking", "Duntley"]
+
+[[formulations.douglas1977_visibility_factor_ground.citations]]
+reference = "douglas1977"
+equation = "4.16"
+note = "Page 4-7."
+notation = { epsilon = '\varepsilon' }
+assumptions = [
+  { text = "The extinction coefficient is the same all along the path (p. 4-7).", names = ["homogeneous_extinction_path"] },
+  "The sight is horizontal, or within a few degrees of it (p. 4-6).",
+]
+
+# --- Lights -----------------------------------------------------------
+
+[formulations.allard1876_illuminance]
+label = "Illuminance from a point light through the air (Allard 1876, as WMO quotes it)"
+expression = "I * x ** -2 * exp(-sigma * x)"
+fixed_units = false
+output = { identifier = "E", kind = "IlluminanceFromLight", unit = "LUX", description = "Illuminance" }
+inputs = [
+  { identifier = "I", kind = "LuminousIntensity", unit = "CD", description = "Intensity of the light towards the observer" },
+  { identifier = "x", kind = "ObservationDistance", unit = "M", description = "Distance" },
+  { identifier = "sigma", kind = "AttenuationCoefficient", unit = "PER-M", description = "Extinction coefficient of the air" },
+]
+keywords = ["Allard", "point source"]
+special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "a constant coefficient, and a point source whose light spreads as the inverse square of the distance, one wavelength, or a coefficient that does not vary over the band" }]
+
+[[formulations.allard1876_illuminance.citations]]
+reference = "wmo2024"
+equation = "9.11"
+note = "Page 357."
+notation = { sigma = '\sigma' }
+assumptions = [
+  "The law of Bouguer and Lambert, valid for monochromatic light, applies to the whole visible spectrum as a good approximation (p. 356).",
+  { text = "The extinction coefficient does not depend on the distance (p. 354).", names = ["homogeneous_extinction_path"] },
+  "The light is a point source (p. 357).",
+]
+
+[formulations.allard1876_visual_range_of_light]
+label = "Visual range of a light (Allard 1876, as WMO quotes it)"
+expression = "E_t == I * x ** -2 * exp(-sigma * x)"
+fixed_units = false
+output = { identifier = "x", kind = "VisualRangeOfLight", unit = "M", description = "Distance at which the light is just visible" }
+inputs = [
+  { identifier = "I", kind = "LuminousIntensity", unit = "CD", description = "Intensity of the light towards the observer" },
+  { identifier = "sigma", kind = "AttenuationCoefficient", unit = "PER-M", description = "Extinction coefficient of the air" },
+  { identifier = "E_t", kind = "IlluminanceThreshold", unit = "LUX", description = "Illuminance threshold of the eye: at night, 1e-6 lx in twilight, 10^-6.7 lx under the Moon, 10^-7.5 lx in complete darkness (WMO-No. 8)" },
+]
+keywords = ["Allard", "night", "lamp"]
+special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "a constant coefficient, and a point source whose light spreads as the inverse square of the distance, one wavelength, or a coefficient that does not vary over the band" }]
+
+[[formulations.allard1876_visual_range_of_light.citations]]
+reference = "wmo2024"
+equation = "9.11"
+note = "Page 357, with E = E_t, as equation 9.12 takes it."
+notation = { sigma = '\sigma' }
+assumptions = [
+  "The law of Bouguer and Lambert, valid for monochromatic light, applies to the whole visible spectrum as a good approximation (p. 356).",
+  { text = "The extinction coefficient does not depend on the distance (p. 354).", names = ["homogeneous_extinction_path"] },
+  "The light is a point source (p. 357).",
+  "The threshold is that of an average observer; a small change in it changes the result much (p. 359).",
+]
+
+[formulations.wmo2024_optical_range_from_light]
+label = "Meteorological optical range from a light just visible (WMO)"
+expression = "x * ln(1 / epsilon) / ln(I / (E_t * x ** 2))"
+fixed_units = false
+output = { identifier = "P", kind = "MeteorologicalOpticalRange", unit = "M", description = "Meteorological optical range" }
+inputs = [
+  { identifier = "x", kind = "VisualRangeOfLight", unit = "M", description = "Distance at which the light is just visible" },
+  { identifier = "I", kind = "LuminousIntensity", unit = "CD", description = "Intensity of the light towards the observer" },
+  { identifier = "E_t", kind = "IlluminanceThreshold", unit = "LUX", description = "Illuminance threshold of the eye: at night, 1e-6 lx in twilight, 10^-6.7 lx under the Moon, 10^-7.5 lx in complete darkness (WMO-No. 8)" },
+]
+coefficients = { epsilon = { value = 0.05, note = "Transmission factor of the definition, and contrast threshold." } }
+keywords = ["Allard", "night", "MOR"]
+
+[[formulations.wmo2024_optical_range_from_light.citations]]
+reference = "wmo2024"
+equation = "9.13"
+note = "Page 357; tables 9.1 and 9.2, page 360."
+assumptions = [
+  "The law of Bouguer and Lambert, valid for monochromatic light, applies to the whole visible spectrum as a good approximation (p. 356).",
+  { text = "The extinction coefficient does not depend on the distance (p. 354).", names = ["homogeneous_extinction_path"] },
+  "The light is a point source (p. 357).",
+  "The threshold is that of an average observer; a small change in it changes the result much (p. 359).",
+]
+
+[formulations.blondel1911_effective_intensity]
+label = "Effective intensity of a flashing light (Blondel and Rey 1911, as Douglas and Booker quote it)"
+expression = "I * t / (a + t)"
+fixed_units = false
+note = "Put into the law of Allard, with the illuminance threshold of a steady light, it gives the visual range of the flashing one."
+output = { identifier = "I_e", kind = "EffectiveLuminousIntensity", unit = "CD", description = "Effective intensity" }
+inputs = [
+  { identifier = "I", kind = "LuminousIntensity", unit = "CD", description = "Intensity during the flash" },
+  { identifier = "t", kind = "FlashDuration", unit = "SEC", description = "Duration of the flash" },
+]
+coefficients = { a = { value = 0.2, unit = "SEC", unit_basis = "added", note = "Value usually taken at night, in seconds, which the source does not write. Tests in fog at Arcata gave 0.19 s by day and 0.39 s by night (table 4.3)." } }
+keywords = ["Blondel-Rey", "flashing light", "beacon", "lighthouse"]
+
+[[formulations.blondel1911_effective_intensity.citations]]
+reference = "douglas1977"
+equation = "4.28a"
+note = "Pages 4-24 and 4-25."
+assumptions = [
+  "The intensity is constant during the flash (p. 4-24).",
+]
+
+[[formulations.blondel1911_effective_intensity.citations]]
+reference = "blondel1911"
+
+[formulations.us_cfr_minimum_light_intensity]
+label = "Minimum luminous intensity of a ship's light for its range (33 CFR 84.14)"
+expression = "3.43e6 * T * D ** 2 * K ** -D"
+fixed_units = true
+note = "Allard's law, 3.43e6 being the square of the nautical mile in metres."
+output = { identifier = "I", kind = "LuminousIntensity", unit = "CD", description = "Intensity under service conditions" }
+inputs = [
+  { identifier = "D", kind = "VisualRangeOfLight", unit = "MI_N", description = "Range of visibility of the light" },
+  { identifier = "T", kind = "IlluminanceThreshold", unit = "LUX", description = "Threshold factor, 2e-7 lx in the rule" },
+  { identifier = "K", kind = "AtmosphericTransmissivityPerNauticalMile", unit = "UNITLESS", description = "Transmissivity of the air, 0.8 in the rule" },
+]
+keywords = ["ship", "navigation light", "luminous range"]
+assumptions = [
+  { text = "The transmissivity is the same all along the path.", names = ["homogeneous_extinction_path"], status = "deduced" },
+  { text = "The light is a point source.", status = "deduced" },
+]
+
+[[formulations.us_cfr_minimum_light_intensity.citations]]
+reference = "us_cfr_33_84_14"
+equation = "84.14(a)"
+
+# --- Threshold of the eye, and runway visual range --------------------
+
+[formulations.wmo2024_illuminance_threshold]
+label = "Illuminance threshold of the eye from the background luminance (WMO, ICAO)"
+expression = "10 ** (0.05 * log10(L) ** 2 + 0.573 * log10(L) - 6.667)"
+fixed_units = true
+output = { identifier = "E_t", kind = "IlluminanceThreshold", unit = "LUX", description = "Illuminance threshold" }
+inputs = [
+  { identifier = "L", kind = "BackgroundLuminance", unit = "CD-PER-M2", description = "Luminance of the horizon sky" },
+]
+keywords = ["RVR", "ICAO", "pilot"]
+
+[[formulations.wmo2024_illuminance_threshold.citations]]
+reference = "wmo2024_vol3"
+equation = "2.5"
+note = "Page 44, which gives the logarithm of the threshold and refers to the Technical Regulations of WMO and to ICAO (2005)."
+
+[formulations.faa_illuminance_threshold]
+label = "Illuminance threshold of the eye from the background luminance (FAA)"
+expression = "piecewise((6.8e-6, B < 6.85), (10 ** (-5.7 + 0.64 * log10(B)), B >= 6.85))"
+fixed_units = true
+output = { identifier = "E_t", kind = "IlluminanceThreshold", unit = "LUX", description = "Illuminance threshold" }
+inputs = [
+  { identifier = "B", kind = "BackgroundLuminance", unit = "CD-PER-M2", description = "Background luminance" },
+]
+keywords = ["RVR", "FAA", "pilot"]
+
+[[formulations.faa_illuminance_threshold.citations]]
+reference = "faa_e_2772b"
+note = "3.2.1.3.4 (p. 7), which gives the logarithm of the threshold, and 6.8e-6 lx as its lowest value, at the night limit; 3.2.1.3.3 puts this limit at 6.85 cd/m2 (2 fL)."
+
+[formulations.wmo2024_runway_visual_range_transmissometer]
+label = "Runway visual range by the lights, from a transmissometer (WMO)"
+expression = "E_t == I * R ** -2 * T ** (R / a)"
+fixed_units = false
+output = { identifier = "R", kind = "RunwayVisualRange", unit = "M", description = "Runway visual range" }
+inputs = [
+  { identifier = "I", kind = "LuminousIntensity", unit = "CD", description = "Intensity of the light towards the observer" },
+  { identifier = "T", kind = "PathTransmittance", unit = "UNITLESS", description = "Transmittance along the baseline" },
+  { identifier = "a", kind = "TransmissometerBaseline", unit = "M", description = "Baseline" },
+  { identifier = "E_t", kind = "IlluminanceThreshold", unit = "LUX", description = "Illuminance threshold of the eye: at night, 1e-6 lx in twilight, 10^-6.7 lx under the Moon, 10^-7.5 lx in complete darkness (WMO-No. 8)" },
+]
+keywords = ["RVR", "Allard", "transmissometer", "runway lights"]
+assumptions = [
+  { text = "The extinction coefficient is the same all along the path.", names = ["homogeneous_extinction_path"], status = "deduced" },
+  { text = "The intensity of the light is the same for every range, whereas it changes with the angle, hence with the range.", status = "deduced" },
+  { text = "The light is a point source.", status = "deduced" },
+]
+
+[[formulations.wmo2024_runway_visual_range_transmissometer.citations]]
+reference = "wmo2024_vol3"
+equation = "2.1"
+note = "Page 41."
+
+[formulations.faa_runway_visual_range_lights]
+label = "Runway visual range by the lights, from the extinction coefficient (FAA)"
+expression = "E_t == I / R ** 2 * exp(-sigma * R)"
+fixed_units = false
+output = { identifier = "R", kind = "RunwayVisualRange", unit = "M", description = "Runway visual range" }
+inputs = [
+  { identifier = "I", kind = "LuminousIntensity", unit = "CD", description = "Intensity of the light towards the observer" },
+  { identifier = "sigma", kind = "AttenuationCoefficient", unit = "PER-M", description = "Extinction coefficient of the air" },
+  { identifier = "E_t", kind = "IlluminanceThreshold", unit = "LUX", description = "Illuminance threshold of the eye: at night, 1e-6 lx in twilight, 10^-6.7 lx under the Moon, 10^-7.5 lx in complete darkness (WMO-No. 8)" },
+]
+keywords = ["RVR", "Allard", "runway lights"]
+assumptions = [
+  { text = "The extinction coefficient is the same all along the path.", names = ["homogeneous_extinction_path"], status = "deduced" },
+  { text = "The intensity of the light is the same for every range, whereas it changes with the angle, hence with the range.", status = "deduced" },
+  { text = "The light is a point source.", status = "deduced" },
+]
+
+[[formulations.faa_runway_visual_range_lights.citations]]
+reference = "faa_e_2772b"
+note = "3.2.1.3.4 (p. 7), Allard's law. Tables 3-1 to 3-3 (p. 8): the edge lights have a nominal 10000 cd at the highest setting, the centerline lights 5000 cd, and the intensity to take depends on the range."
+notation = { sigma = '\sigma' }
+
+[[formulations.faa_runway_visual_range_lights.citations]]
+reference = "wmo2024_vol3"
+equation = "2.3"
+note = "Page 42, for a forward scatter meter."
+
+[formulations.faa_runway_visual_range]
+label = "Runway visual range, the larger of the ranges by contrast and by the lights (FAA)"
+expression = "piecewise((R_A, B < 6.85), (max(R_K, R_A), B >= 6.85))"
+fixed_units = true
+output = { identifier = "R", kind = "RunwayVisualRange", unit = "M", description = "Runway visual range" }
+inputs = [
+  { identifier = "R_K", kind = "MeteorologicalOpticalRange", unit = "M", description = "Range by contrast, for a threshold of 0.05" },
+  { identifier = "R_A", kind = "RunwayVisualRange", unit = "M", description = "Range by the lights" },
+  { identifier = "B", kind = "BackgroundLuminance", unit = "CD-PER-M2", description = "Background luminance" },
+]
+keywords = ["RVR", "Koschmieder", "Allard"]
+
+[[formulations.faa_runway_visual_range.citations]]
+reference = "faa_e_2772b"
+note = "3.2.1.3 and 3.2.1.3.3 (pp. 6 and 7): the larger of the two, the range by contrast being zero below 6.85 cd/m2 (2 fL). The product is then rounded, which is left out here."
+
+# --- Errors of a transmissometer --------------------------------------
+
+[formulations.douglas1977_range_error_object]
+label = "Relative error of the visual range of an object, from that of a transmissometer (Douglas and Booker 1977)"
+expression = "V / (b * ln(1 / epsilon)) * e_t"
+fixed_units = false
+note = "The error is smaller than that of the transmittance below three times the baseline, and larger beyond."
+output = { identifier = "e_V", kind = "RelativeVisualRangeError", unit = "UNITLESS", description = "Relative error of the visual range" }
+inputs = [
+  { identifier = "V", kind = "MeteorologicalOpticalRange", unit = "M", description = "Visual range" },
+  { identifier = "b", kind = "TransmissometerBaseline", unit = "M", description = "Baseline" },
+  { identifier = "e_t", kind = "RelativeTransmittanceError", unit = "UNITLESS", description = "Relative error of the transmittance along the baseline" },
+]
+coefficients = { epsilon = { value = 0.05, note = "Contrast threshold." } }
+keywords = ["transmissometer", "uncertainty", "RVR"]
+assumptions = [
+  { text = "The errors are small, so that a derivative gives their ratio.", status = "deduced" },
+  { text = "The extinction coefficient is the same all along the path.", names = ["homogeneous_extinction_path"], status = "deduced" },
+]
+
+[[formulations.douglas1977_range_error_object.citations]]
+reference = "douglas1977"
+equation = "5.09b"
+note = "Page 5-8, and 5.13 (p. 5-9), which rounds ln(1 / 0.05) to 3."
+notation = { epsilon = '\varepsilon', e_V = '\Delta V / V', e_t = '\Delta t_b / t_b' }
+
+[formulations.douglas1977_range_error_light]
+label = "Relative error of the visual range of a light, from that of a transmissometer (Douglas and Booker 1977)"
+expression = "V / b * e_t / (2 - ln(E_t * V ** 2 / I))"
+fixed_units = false
+note = "In very clear air, where E_t V^2 = I, the error is V / (2 b) times that of the transmittance."
+output = { identifier = "e_V", kind = "RelativeVisualRangeError", unit = "UNITLESS", description = "Relative error of the visual range" }
+inputs = [
+  { identifier = "V", kind = "VisualRangeOfLight", unit = "M", description = "Visual range of the light" },
+  { identifier = "b", kind = "TransmissometerBaseline", unit = "M", description = "Baseline" },
+  { identifier = "e_t", kind = "RelativeTransmittanceError", unit = "UNITLESS", description = "Relative error of the transmittance along the baseline" },
+  { identifier = "E_t", kind = "IlluminanceThreshold", unit = "LUX", description = "Illuminance threshold of the eye" },
+  { identifier = "I", kind = "LuminousIntensity", unit = "CD", description = "Intensity of the light towards the observer" },
+]
+keywords = ["transmissometer", "uncertainty", "RVR", "Allard"]
+assumptions = [
+  { text = "The extinction coefficient is the same all along the path.", names = ["homogeneous_extinction_path"], status = "deduced" },
+]
+
+[[formulations.douglas1977_range_error_light.citations]]
+reference = "douglas1977"
+equation = "5.17"
+note = "Page 5-9, which writes the logarithm in two terms, ln(E_t / I) and 2 ln V, in feet and footcandles."
+notation = { e_V = '\Delta V / V', e_t = '\Delta t_b / t_b' }
+assumptions = [
+  "The errors are small and finite (p. 5-9).",
+  "The threshold and the intensity of the light are held constant (p. 5-9).",
+]
+
+# --- Aviation weather reports -----------------------------------------
+
+[formulations.wmo2024_aeronautical_visibility]
+label = "Visibility for aeronautical purposes (WMO)"
+expression = "max(P, x)"
+fixed_units = false
+output = { identifier = "V", kind = "AeronauticalVisibility", unit = "M", description = "Visibility for aeronautical purposes" }
+inputs = [
+  { identifier = "P", kind = "MeteorologicalOpticalRange", unit = "M", description = "Meteorological optical range" },
+  { identifier = "x", kind = "VisualRangeOfLight", unit = "M", description = "Visual range of a light of 1000 cd against an unlit background" },
+]
+keywords = ["METAR", "aviation"]
+
+[[formulations.wmo2024_aeronautical_visibility.citations]]
+reference = "wmo2024_vol3"
+note = "2.3.1 (p. 40): the greater of the two ranges, in one direction; the prevailing visibility of a METAR (2.3.2) is not the greatest of the directions."
+
+# --- Haze -------------------------------------------------------------
+
+[formulations.improve_extinction_original]
+label = "Extinction coefficient of haze from the composition of its particles (IMPROVE, original equation)"
+expression = "a_AS * f * c_AS + a_AN * f * c_AN + a_OM * c_OM + a_EC * c_EC + a_FS * c_FS + a_CM * c_CM + b_Ray"
+fixed_units = false
+note = "The factor f is tabulated by the source against the relative humidity. The equation tends to underestimate the highest extinctions and to overestimate the lowest, which the source corrects with later ones."
+output = { identifier = "b_ext", kind = "AttenuationCoefficient", unit = "PER-MegaM", description = "Extinction coefficient of the air" }
+inputs = [
+  { identifier = "f", kind = "AerosolWaterGrowthFactor", unit = "UNITLESS", description = "Water growth factor of the sulfate and of the nitrate, f(RH)" },
+  { identifier = "c_AS", kind = "AerosolMassConcentration", unit = "MicroGM-PER-M3", description = "Ammonium sulfate" },
+  { identifier = "c_AN", kind = "AerosolMassConcentration", unit = "MicroGM-PER-M3", description = "Ammonium nitrate" },
+  { identifier = "c_OM", kind = "AerosolMassConcentration", unit = "MicroGM-PER-M3", description = "Organic matter" },
+  { identifier = "c_EC", kind = "AerosolMassConcentration", unit = "MicroGM-PER-M3", description = "Elemental carbon" },
+  { identifier = "c_FS", kind = "AerosolMassConcentration", unit = "MicroGM-PER-M3", description = "Fine soil" },
+  { identifier = "c_CM", kind = "AerosolMassConcentration", unit = "MicroGM-PER-M3", description = "Coarse particles" },
+]
+coefficients = { a_AS = 3, a_AN = 3, a_OM = 4, a_EC = 10, a_FS = 1, a_CM = 0.6, b_Ray = { value = 10, note = "Scattering by the gases of the air, the same at every site." } }
+keywords = ["haze", "IMPROVE", "regional haze", "light extinction"]
+
+[[formulations.improve_extinction_original.citations]]
+reference = "improve_algorithm"
+units = { a_AS = "M2-PER-GM", a_AN = "M2-PER-GM", a_OM = "M2-PER-GM", a_EC = "M2-PER-GM", a_FS = "M2-PER-GM", a_CM = "M2-PER-GM", b_Ray = "PER-MegaM" }
+assumptions = [
+  "The gases do not absorb.",
+  "The air scatters the same at every site, 10 Mm-1.",
+  "Each component has one extinction per mass, whatever the size of its particles.",
+]
+
+[formulations.us_cfr_deciview_index]
+label = "Deciview index of the haze (40 CFR 51.301)"
+expression = "10 * ln(b_ext / b_0)"
+fixed_units = false
+output = { identifier = "d_v", kind = "DeciviewIndex", unit = "UNITLESS", description = "Deciview index" }
+inputs = [
+  { identifier = "b_ext", kind = "AttenuationCoefficient", unit = "PER-MegaM", description = "Extinction coefficient of the air" },
+]
+coefficients = { b_0 = { value = 10, note = "Extinction of reference." } }
+domains = [{ bounds = { b_ext = [0, inf] }, excluded = { b_ext = "low" }, criterion = "An extinction coefficient, whose logarithm has no value at zero." }]
+keywords = ["haze", "deciview", "regional haze"]
+
+[[formulations.us_cfr_deciview_index.citations]]
+reference = "us_cfr_40_51_301"
+units = { b_0 = "PER-MegaM" }
+
+# --- Optical links ----------------------------------------------------
+
+[formulations.itu_r_p1814_wavelength_exponent]
+label = "Wavelength exponent of the attenuation by particles (ITU-R P.1814-1)"
+expression = "piecewise((0, V < 0.5), (V - 0.5, 0.5 <= V < 1), (0.16 * V + 0.34, 1 <= V <= 6), (1.3, 6 < V <= 50), (1.6, V > 50))"
+fixed_units = true
+note = "Continuous, except at 50 km."
+output = { identifier = "q", kind = "AttenuationWavelengthExponent", unit = "UNITLESS", description = "Exponent" }
+inputs = [
+  { identifier = "V", kind = "Visibility", unit = "KiloM", description = "Visibility for a contrast of 0.02" },
+]
+keywords = ["fog", "haze", "free-space optics"]
+
+[[formulations.itu_r_p1814_wavelength_exponent.citations]]
+reference = "itu_r_p1814_1"
+equation = "9"
+note = "Page 8, which leaves out 50 km itself; 1.3 is taken there."
+assumptions = [
+  "The visibility alone stands for the size distribution of the particles, on which the exponent depends (p. 8).",
+]
+
+[formulations.itu_r_p1814_attenuation_by_particles]
+label = "Attenuation of light by fog and haze (ITU-R P.1814-1)"
+expression = "17 / V * (0.55 / lambda_) ** q(V=V)"
+calls = { q = "itu_r_p1814_wavelength_exponent" }
+fixed_units = true
+output = { identifier = "Gamma", kind = "OpticalAttenuationByParticles", unit = "DeciB-PER-KiloM", description = "Specific attenuation" }
+inputs = [
+  { identifier = "V", kind = "Visibility", unit = "KiloM", description = "Visibility for a contrast of 0.02" },
+  { identifier = "lambda_", kind = "Wavelength", unit = "MicroM", description = "Wavelength" },
+]
+keywords = ["fog", "haze", "free-space optics", "Kim"]
+
+[[formulations.itu_r_p1814_attenuation_by_particles.citations]]
+reference = "itu_r_p1814_1"
+equation = "8"
+note = "Page 8."
+notation = { Gamma = '\Gamma_\mathrm{sp}', lambda_ = '\lambda' }
+
+[[formulations.itu_r_p1814_attenuation_by_particles.citations.domains]]
+bounds = { lambda_ = [0.4, 1.55] }
+criterion = "Range of validity stated by the source."
+
+[formulations.itu_r_p1814_attenuation_by_particles_3_7_um]
+label = "Attenuation of light of 3.7 um by fog and haze (ITU-R P.1814-1)"
+expression = "piecewise((13.07 * V ** -1.11, V < 0.5), (10.42 * V ** -1.43, V >= 0.5))"
+fixed_units = true
+output = { identifier = "Gamma", kind = "MidInfraredAttenuationByParticles", unit = "DeciB-PER-KiloM", description = "Specific attenuation" }
+inputs = [
+  { identifier = "V", kind = "Visibility", unit = "KiloM", description = "Visibility for a contrast of 0.02" },
+]
+keywords = ["fog", "haze", "free-space optics", "infrared"]
+
+[[formulations.itu_r_p1814_attenuation_by_particles_3_7_um.citations]]
+reference = "itu_r_p1814_1"
+equation = "10"
+note = "Page 8, table 3: the best fit of measurements by several authors."
+notation = { Gamma = '\Gamma_\mathrm{sp}' }
+
+[[formulations.itu_r_p1814_attenuation_by_particles_3_7_um.citations.domains]]
+bounds = { V = [0.06, 10] }
+criterion = "Range of visibility of table 3."
+
+[formulations.itu_r_p1814_attenuation_by_particles_10_6_um]
+label = "Attenuation of light of 10.6 um by fog and haze (ITU-R P.1814-1)"
+expression = "piecewise((5.3 * V ** -1.3, V < 0.5), (2.3 * V ** -2.51, V >= 0.5))"
+fixed_units = true
+output = { identifier = "Gamma", kind = "FarInfraredAttenuationByParticles", unit = "DeciB-PER-KiloM", description = "Specific attenuation" }
+inputs = [
+  { identifier = "V", kind = "Visibility", unit = "KiloM", description = "Visibility for a contrast of 0.02" },
+]
+keywords = ["fog", "haze", "free-space optics", "infrared"]
+
+[[formulations.itu_r_p1814_attenuation_by_particles_10_6_um.citations]]
+reference = "itu_r_p1814_1"
+equation = "10"
+note = "Page 8, table 3: the best fit of measurements by several authors."
+notation = { Gamma = '\Gamma_\mathrm{sp}' }
+
+[[formulations.itu_r_p1814_attenuation_by_particles_10_6_um.citations.domains]]
+bounds = { V = [0.06, 3] }
+criterion = "Range of visibility of table 3."
+
+[formulations.itu_r_p1814_attenuation_by_rain_mu_minus_2]
+label = "Attenuation of light by rain, gamma distribution of shape -2 (ITU-R P.1814-1)"
+expression = "k * R ** alpha"
+fixed_units = true
+note = "For wavelengths of 0.78 to 0.85 and 1.52 to 1.60 um, over which it does not vary."
+output = { identifier = "Gamma", kind = "OpticalAttenuationByRain", unit = "DeciB-PER-KiloM", description = "Specific attenuation" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { k = 2.2838, alpha = 0.405 }
+keywords = ["rain", "free-space optics", "drop size distribution"]
+
+[[formulations.itu_r_p1814_attenuation_by_rain_mu_minus_2.citations]]
+reference = "itu_r_p1814_1"
+equation = "11"
+note = "Page 9, table 4."
+notation = { Gamma = '\Gamma_\mathrm{rain}', alpha = '\alpha' }
+assumptions = [
+  { text = "The sizes of the drops follow a gamma distribution, set by its shape and by the rain rate (p. 9).", names = ["gamma_size_distribution", "one_drop_spectrum_per_rain_rate"] },
+  { text = "The light that a drop intercepts is lost, whereas forward and multiple scattering reduce the attenuation (p. 11).", names = ["scattered_light_lost"] },
+]
+
+[formulations.itu_r_p1814_attenuation_by_rain_mu_minus_1]
+label = "Attenuation of light by rain, gamma distribution of shape -1 (ITU-R P.1814-1)"
+expression = "k * R ** alpha"
+fixed_units = true
+note = "For wavelengths of 0.78 to 0.85 and 1.52 to 1.60 um, over which it does not vary."
+output = { identifier = "Gamma", kind = "OpticalAttenuationByRain", unit = "DeciB-PER-KiloM", description = "Specific attenuation" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { k = 1.5921, alpha = 0.5506 }
+keywords = ["rain", "free-space optics", "drop size distribution"]
+
+[[formulations.itu_r_p1814_attenuation_by_rain_mu_minus_1.citations]]
+reference = "itu_r_p1814_1"
+equation = "11"
+note = "Page 9, table 4."
+notation = { Gamma = '\Gamma_\mathrm{rain}', alpha = '\alpha' }
+assumptions = [
+  { text = "The sizes of the drops follow a gamma distribution, set by its shape and by the rain rate (p. 9).", names = ["gamma_size_distribution", "one_drop_spectrum_per_rain_rate"] },
+  { text = "The light that a drop intercepts is lost, whereas forward and multiple scattering reduce the attenuation (p. 11).", names = ["scattered_light_lost"] },
+]
+
+[formulations.itu_r_p1814_attenuation_by_rain_mu_0]
+label = "Attenuation of light by rain, gamma distribution of shape 0 (ITU-R P.1814-1)"
+expression = "k * R ** alpha"
+fixed_units = true
+note = "For wavelengths of 0.78 to 0.85 and 1.52 to 1.60 um, over which it does not vary."
+output = { identifier = "Gamma", kind = "OpticalAttenuationByRain", unit = "DeciB-PER-KiloM", description = "Specific attenuation" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { k = 1.2924, alpha = 0.6436 }
+keywords = ["rain", "free-space optics", "drop size distribution"]
+
+[[formulations.itu_r_p1814_attenuation_by_rain_mu_0.citations]]
+reference = "itu_r_p1814_1"
+equation = "11"
+note = "Page 9, table 4."
+notation = { Gamma = '\Gamma_\mathrm{rain}', alpha = '\alpha' }
+assumptions = [
+  { text = "The sizes of the drops follow a gamma distribution, set by its shape and by the rain rate (p. 9).", names = ["gamma_size_distribution", "one_drop_spectrum_per_rain_rate"] },
+  { text = "The light that a drop intercepts is lost, whereas forward and multiple scattering reduce the attenuation (p. 11).", names = ["scattered_light_lost"] },
+]
+
+[formulations.itu_r_p1814_attenuation_by_rain_mu_1]
+label = "Attenuation of light by rain, gamma distribution of shape 1 (ITU-R P.1814-1)"
+expression = "k * R ** alpha"
+fixed_units = true
+note = "For wavelengths of 0.78 to 0.85 and 1.52 to 1.60 um, over which it does not vary."
+output = { identifier = "Gamma", kind = "OpticalAttenuationByRain", unit = "DeciB-PER-KiloM", description = "Specific attenuation" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { k = 1.1394, alpha = 0.7057 }
+keywords = ["rain", "free-space optics", "drop size distribution"]
+
+[[formulations.itu_r_p1814_attenuation_by_rain_mu_1.citations]]
+reference = "itu_r_p1814_1"
+equation = "11"
+note = "Page 9, table 4."
+notation = { Gamma = '\Gamma_\mathrm{rain}', alpha = '\alpha' }
+assumptions = [
+  { text = "The sizes of the drops follow a gamma distribution, set by its shape and by the rain rate (p. 9).", names = ["gamma_size_distribution", "one_drop_spectrum_per_rain_rate"] },
+  { text = "The light that a drop intercepts is lost, whereas forward and multiple scattering reduce the attenuation (p. 11).", names = ["scattered_light_lost"] },
+]
+
+[formulations.itu_r_p1814_attenuation_by_rain_mu_2]
+label = "Attenuation of light by rain, gamma distribution of shape 2 (ITU-R P.1814-1)"
+expression = "k * R ** alpha"
+fixed_units = true
+note = "For wavelengths of 0.78 to 0.85 and 1.52 to 1.60 um, over which it does not vary."
+output = { identifier = "Gamma", kind = "OpticalAttenuationByRain", unit = "DeciB-PER-KiloM", description = "Specific attenuation" }
+inputs = [
+  { identifier = "R", kind = "RainfallRate", unit = "MilliM-PER-HR", description = "Rainfall rate" },
+]
+coefficients = { k = 1.0505, alpha = 0.7497 }
+keywords = ["rain", "free-space optics", "drop size distribution"]
+
+[[formulations.itu_r_p1814_attenuation_by_rain_mu_2.citations]]
+reference = "itu_r_p1814_1"
+equation = "11"
+note = "Page 9, table 4."
+notation = { Gamma = '\Gamma_\mathrm{rain}', alpha = '\alpha' }
+assumptions = [
+  { text = "The sizes of the drops follow a gamma distribution, set by its shape and by the rain rate (p. 9).", names = ["gamma_size_distribution", "one_drop_spectrum_per_rain_rate"] },
+  { text = "The light that a drop intercepts is lost, whereas forward and multiple scattering reduce the attenuation (p. 11).", names = ["scattered_light_lost"] },
+]
+
+[formulations.itu_r_f2106_attenuation_by_wet_snow]
+label = "Attenuation of light by wet snow (ITU-R F.2106-1)"
+expression = "(a * lambda_ + b) * S ** c"
+fixed_units = true
+note = "The source takes the snow as wet below an altitude of 500 m."
+output = { identifier = "Gamma", kind = "OpticalAttenuationBySnow", unit = "DeciB-PER-KiloM", description = "Specific attenuation" }
+inputs = [
+  { identifier = "S", kind = "SnowfallRate", unit = "MilliM-PER-HR", description = "Intensity of the snowfall" },
+  { identifier = "lambda_", kind = "Wavelength", unit = "NanoM", description = "Wavelength" },
+]
+coefficients = { a = 0.0001023, b = 3.7855466, c = 0.72 }
+keywords = ["snow", "free-space optics"]
+
+[[formulations.itu_r_f2106_attenuation_by_wet_snow.citations]]
+reference = "itu_r_f2106_1"
+equation = "10"
+note = "Page 15, which derives the intensity of the snow from that of the rain: a depth of water."
+notation = { Gamma = '\mathrm{Att}_\mathrm{snow}', lambda_ = '\lambda' }
+
+[formulations.itu_r_f2106_attenuation_by_dry_snow]
+label = "Attenuation of light by dry snow (ITU-R F.2106-1)"
+expression = "(a * lambda_ + b) * S ** c"
+fixed_units = true
+note = "The source takes the snow as dry at an altitude of 500 m or more."
+output = { identifier = "Gamma", kind = "OpticalAttenuationBySnow", unit = "DeciB-PER-KiloM", description = "Specific attenuation" }
+inputs = [
+  { identifier = "S", kind = "SnowfallRate", unit = "MilliM-PER-HR", description = "Intensity of the snowfall" },
+  { identifier = "lambda_", kind = "Wavelength", unit = "NanoM", description = "Wavelength" },
+]
+coefficients = { a = 0.0000542, b = 5.4958776, c = 1.38 }
+keywords = ["snow", "free-space optics"]
+
+[[formulations.itu_r_f2106_attenuation_by_dry_snow.citations]]
+reference = "itu_r_f2106_1"
+equation = "11"
+note = "Page 15, which derives the intensity of the snow from that of the rain: a depth of water."
+notation = { Gamma = '\mathrm{Att}_\mathrm{snow}', lambda_ = '\lambda' }
+
+[formulations.rasmussen1999_snowfall_rate]
+label = "Snowfall rate from the visibility, for aggregated snow (Rasmussen et al. 1999)"
+expression = "a * C_3 * V_t / (rho_w * Vis)"
+fixed_units = false
+note = "For snowflakes, not for single crystals. The source takes C_3 = 0.017 g/cm2 and V_t = 1 m/s for dry snow, 0.072 g/cm2 and 2 m/s for wet or rimed snow. At 2 mm/h its text gives 0.3 km and 2.6 km: the equation as printed gives 0.40 km and 3.4 km, 1.3 times as much. The factor 1.3 follows from its equations 3, 5 and 12, as 3.912 / 3."
+output = { identifier = "S", kind = "SnowfallRate", unit = "MilliM-PER-HR", description = "Liquid equivalent snowfall rate" }
+inputs = [
+  { identifier = "Vis", kind = "Visibility", unit = "M", description = "Visibility by day" },
+  { identifier = "C_3", kind = "SnowflakeDensityTimesDiameter", unit = "GM-PER-CentiM2", description = "Density of the snowflakes times their diameter" },
+  { identifier = "V_t", kind = "SnowflakeFallSpeed", unit = "M-PER-SEC", description = "Mean fall speed of the snowflakes" },
+]
+keywords = ["snow", "snowflake", "snow intensity", "aviation", "deicing"]
+
+[formulations.rasmussen1999_snowfall_rate.coefficients]
+a = 1.3
+rho_w = { value = 1000, unit = "KiloGM-PER-M3", unit_basis = "added", note = "Density of water, 1 g/cm3 in the source, which leaves it out of the equation." }
+
+[[formulations.rasmussen1999_snowfall_rate.citations]]
+reference = "rasmussen1999"
+equation = "13"
+note = "Page 1552."
+notation = { V_t = '\overline{V}_t', Vis = '\mathrm{Vis}' }
+assumptions = [
+  { text = "The sizes of the snowflakes follow a gamma distribution, which cancels out (pp. 1550 and 1552).", names = ["gamma_size_distribution"] },
+  { text = "The snowflakes are spheres (p. 1550).", names = ["spherical_particles"] },
+  "The extinction cross section of a snowflake is twice its geometric one (p. 1550).",
+  "The density of a snowflake is inversely proportional to its diameter (p. 1552).",
+]
+
+[formulations.rasmussen1999_daytime_visual_range]
+label = "Daytime visual range from that of a light at night (Rasmussen et al. 1999)"
+expression = "ln(epsilon) * V_n / ln(C_DB * (V_n / mi) / I_0)"
+fixed_units = true
+note = "For one extinction coefficient, with the parameters of the automatic stations of the United States (ASOS). In fog or snow the light is seen from farther at night than a black object by day, about twice as far for 800 m by day; the two are equal near 26 km. The source writes the distances in miles."
+output = { identifier = "V_d", kind = "DaytimeVisualRange", unit = "M", description = "Distance at which a black object is just visible by day" }
+inputs = [
+  { identifier = "V_n", kind = "VisualRangeOfLight", unit = "M", description = "Distance at which the light is just visible at night" },
+]
+domains = [{ bounds = { V_n = [0, 478971] }, criterion = "Beyond I_0 / C_DB, 298 miles, the light could not be seen even through air without extinction." }]
+keywords = ["night", "ASOS", "snow intensity", "Allard", "Koschmieder"]
+
+[formulations.rasmussen1999_daytime_visual_range.coefficients]
+epsilon = { value = 0.055, note = "Contrast threshold." }
+I_0 = { value = 25, unit = "CD", unit_basis = "added", note = "Intensity of the light; the source writes 25 candles." }
+C_DB = { value = 0.084, unit = "CD", unit_basis = "added", note = "In candelas per mile: the illuminance threshold is this constant over the range at night in miles (Douglas and Booker). The source writes 1/mile." }
+mi = { value = 1609.344, unit = "M", unit_basis = "added", note = "The statute mile, in which the source writes the ranges." }
+
+[[formulations.rasmussen1999_daytime_visual_range.citations]]
+reference = "rasmussen1999"
+equation = "25"
+note = "Page 1561, from Koschmieder's law (21) and the simplified law of Allard (24)."
+notation = { epsilon = '\epsilon', C_DB = 'C_{\mathrm{DB}}', I_0 = 'I_o' }
+assumptions = [
+  { text = "The extinction coefficient is the mean along the path, the same by day and at night (pp. 1560 and 1561).", names = ["homogeneous_extinction_path"] },
+  "The light is a point source (p. 1561).",
+  "The illuminance threshold of the eye is inversely proportional to the range at night (equation 23).",
+]
+
+# --- Trade terms ------------------------------------------------------
+
+[trade_terms.visibility]
+term = "visibility"
+language = "en"
+
+[[trade_terms.visibility.meanings]]
+community = "numerical weather prediction (IFS), optical links (ITU-R P.1814-1)"
+kind = "Visibility"
+definition = "Range for a contrast of 0.02."
+sources = ["ecmwf_ifs_cy49r1", "itu_r_p1814_1"]
+
+[[trade_terms.visibility.meanings]]
+community = "meteorology (WMO), SYNOP"
+kind = "MeteorologicalOpticalRange"
+definition = "Path that leaves 5 % of the luminous flux."
+sources = ["wmo2024"]
+
+[[trade_terms.visibility.meanings]]
+community = "aviation, METAR"
+kind = "AeronauticalVisibility"
+definition = "In one direction, the greater of the ranges of a black object and of a light of 1000 cd."
+sources = ["wmo2024_vol3"]

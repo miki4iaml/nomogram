@@ -1,0 +1,932 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Waves of the sea: heights of a sea state, length and speed of waves by
+# the linear theory, steepness. The roughness the waves give the sea is in
+# the boundary-layer family.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "ocean-waves"
+label = "Waves of the sea"
+format = 2
+requires = []
+keywords = ["oceanography", "waves", "sea state", "wave height", "swell"]
+
+# --- References -------------------------------------------------------
+
+[references.wmo702_2018]
+authors = "World Meteorological Organization"
+year = 2018
+title = "Guide to Wave Analysis and Forecasting (WMO-No. 702)"
+doi = "10.25607/OBP-1523.2"
+status = "verified"
+note = "Read: pp. 2-19, simple waves, heights and periods of a record and of a spectrum; pp. 20 and 21, spectra of a wind sea; p. 60, swell against the wind sea; p. 140, heights of sea and swell. The equations of the 1998 edition have other numbers."
+
+[references.cem2008_part2]
+authors = "U.S. Army Corps of Engineers"
+year = 2008
+title = "Coastal Engineering Manual, EM 1110-2-1100, Part II, Chapter 1: Water Wave Mechanics"
+status = "verified"
+note = "Read: pp. II-1-4 to II-1-26, linear theory; p. II-1-35, height of breaking; pp. II-1-65 to II-1-88, heights of irregular waves. Change 2, 1 August 2008."
+
+[references.ecmwf_ifs_cy49r1_part7]
+authors = "ECMWF"
+year = 2024
+title = "IFS Documentation CY49R1 - Part VII: ECMWF Wave Model"
+doi = "10.21957/8315ddc858"
+url = "https://www.ecmwf.int/en/elibrary/81629-ifs-documentation-cy49r1-part-vii-ecmwf-wave-model"
+status = "verified"
+note = "CC BY 4.0. Section 3.2 read: the background roughness z_b of gravity-capillary waves, alpha^ u_*^2/g until CY49R1 (3.11), then computed from a simple model of the gravity-capillary spectrum. DOI checked with DataCite on 2026-11-07."
+
+[references.ecmwf_ifs_cy50r1_part7]
+authors = "ECMWF"
+year = 2026
+title = "IFS Documentation CY50R1 - Part 7: ECMWF Wave Model"
+doi = "10.21957/d8a284ca2a"
+url = "https://www.ecmwf.int/en/elibrary/81737-ifs-documentation-cy50r1-part-7-ecmwf-wave-model"
+status = "verified"
+note = "CC BY 4.0. Page 93 read, energy flux; section 3.2 read (pp. 14-19): z_o = z_b / (1 - tau_w/tau_a)^(1/2) (3.9); z_b = alpha^ u_*^2/g until CY49R1 (3.11), alpha^ = 0.0095 before CY38R1 and 0.0060 from CY38R1 to CY46R1 (3.23, 3.24), a function of the wind at 10 m from CY47R1 (3.15, 3.25); the Charnock parameter alpha = alpha^ / (1 - tau_w/tau_a)^(1/2) (3.13), 'not constant'; for old wind sea its mean, 0.0165, agrees with the observations collected by Wu (1982). DOI checked with DataCite on 2026-11-07."
+
+[references.breivik2014]
+authors = "Breivik, O.; Janssen, P. A. E. M.; Bidlot, J.-R."
+year = 2014
+title = "Approximate Stokes drift profiles in deep water"
+container = "Journal of Physical Oceanography, 44, 2433-2445"
+doi = "10.1175/JPO-D-14-0020.1"
+url = "https://arxiv.org/abs/1406.5039"
+status = "verified"
+note = "Read in the preprint, whose pages are cited: pp. 2 to 4, the profiles; pp. 7 to 9, their limits and the transport."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.SignificantWaveHeight]
+label = "Significant Wave Height (H1/3)"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A height, never negative." }
+description = "Mean of the highest third of the wave heights of a record, H1/3 (WMO-No. 702, p. 13). Not the spectral height Hm0, which models and most buoys give."
+cf_standard_names = [{ name = "sea_surface_wave_significant_height", relation = "exact", verified = 2026-12-31 }]
+
+[kinds.SpectralSignificantWaveHeight]
+label = "Spectral Significant Wave Height (Hm0)"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A height, never negative." }
+description = "Four times the square root of the variance of the elevation of the sea surface, Hm0. It equals H1/3 for a narrow spectrum only; it is about 5 % higher on average (WMO-No. 702, p. 19)."
+cf_standard_names = [{ name = "sea_surface_wave_significant_height", relation = "close", verified = 2026-12-31 }]
+
+[kinds.MeanHeightOfHighestTenthOfWaves]
+label = "Mean Height of the Highest Tenth of the Waves (H1/10)"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A height, never negative." }
+description = "Mean of the highest tenth of the wave heights of a record, H1/10."
+cf_standard_names = [{ name = "sea_surface_wave_mean_height_of_highest_tenth", relation = "exact", verified = 2026-12-31 }]
+
+[kinds.MostProbableMaximumWaveHeight]
+label = "Most Probable Maximum Wave Height"
+specialization_of = "IndividualWaveHeight"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A height, never negative." }
+description = "Mode of the distribution of the height of the highest of a number of waves. Neither its mean nor its median, a few percent higher, nor the highest wave of one record."
+cf_standard_names = [{ name = "sea_surface_wave_maximum_height", relation = "close", verified = 2026-12-31 }]
+
+[kinds.NumberOfWaves]
+label = "Number of Waves"
+specialization_of = "Count"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A count." }
+description = "Number of waves of a record or of a duration."
+
+[kinds.VarianceOfSeaSurfaceElevation]
+label = "Variance of the Sea Surface Elevation"
+specialization_of = "Area"
+bounds = { low = 0, high = inf, unit = "M2", criterion = "A variance, never negative." }
+description = "Variance of the elevation of the sea surface due to waves, m0, the integral of the wave spectrum over the frequencies. It has the dimension of an area but is not one."
+
+[kinds.PeakWavePeriod]
+label = "Peak Wave Period"
+specialization_of = "Period"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A duration, never negative." }
+description = "Period at the maximum of the wave variance spectrum, Tp."
+cf_standard_names = [{ name = "sea_surface_wave_period_at_variance_spectral_density_maximum", relation = "exact", verified = 2026-12-31 }]
+
+[kinds.PeakWavelength]
+label = "Peak Wavelength"
+specialization_of = "Wavelength"
+description = "Wavelength of the waves at the maximum of the variance spectrum, Lp."
+
+[kinds.WavePhaseSpeed]
+label = "Wave Phase Speed"
+specialization_of = "Speed"
+description = "Speed of the crests of a surface wave, c = omega / k, the current apart."
+
+[kinds.PeakWavePhaseSpeed]
+label = "Peak Wave Phase Speed"
+specialization_of = "WavePhaseSpeed"
+description = "Phase speed of the waves at the peak of the spectrum, cp."
+
+[kinds.WaveGroupSpeed]
+label = "Wave Group Speed"
+specialization_of = "Speed"
+description = "Speed of the energy of surface waves, d omega / d k: half the phase speed in deep water."
+
+[kinds.WaterDepth]
+label = "Water Depth"
+specialization_of = "Depth"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A thickness of water, never negative." }
+description = "Vertical distance from the surface of the water at rest to the bottom. Not the depth of a point in the water, nor a charted depth, counted from a datum."
+cf_standard_names = [{ name = "sea_floor_depth_below_sea_surface", relation = "close", verified = 2026-12-31 }]
+
+[kinds.SeaStateSteepness]
+label = "Sea State Steepness"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of lengths, never negative." }
+description = "Spectral significant wave height divided by the deep-water wavelength of the peak period. Other heights and periods give another quantity."
+
+[kinds.IndividualWaveHeight]
+label = "Height of one Wave"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A height, never negative." }
+description = "Vertical distance from the lowest point to the crest of one wave. Not a significant height, a statistic of many."
+
+[kinds.WavePhaseAngle]
+label = "Phase of a Wave"
+specialization_of = "PlaneAngle"
+description = "Phase of a wave at a place and a time, 2 pi (x/L - t/T): 0 under the crest, pi at its lowest point."
+
+[kinds.HorizontalOrbitalVelocity]
+label = "Horizontal Orbital Velocity of a Wave"
+specialization_of = "Velocity"
+description = "Horizontal velocity of the water a wave moves, at a place and a time, positive towards the direction the wave travels to. Not the speed of the wave."
+
+[kinds.VerticalOrbitalVelocity]
+label = "Vertical Orbital Velocity of a Wave"
+specialization_of = "Velocity"
+description = "Vertical velocity of the water a wave moves, at a place and a time, positive upward."
+
+[kinds.WavePressureResponseFactor]
+label = "Pressure Response Factor of a Wave"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of amplitudes." }
+description = "Variation of the pressure a wave causes at a depth over the one just below the surface: 1 at the surface."
+
+[kinds.MeanWavePeriodFromFirstMoment]
+label = "Mean Wave Period from the First Moment"
+specialization_of = "Period"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A duration, never negative." }
+description = "Moment of order 0 of the wave variance spectrum over its moment of order 1, Tm0,1: the inverse of the mean frequency. Never longer than the energy period; shorter than the peak period for a sea with a single peak."
+cf_standard_names = [{ name = "sea_surface_wave_mean_period_from_variance_spectral_density_first_frequency_moment", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.SurfaceStokesDriftSpeed]
+label = "Surface Stokes Drift Speed"
+specialization_of = "StokesDriftSpeed"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "A speed, never negative." }
+description = "Speed, at the surface, of the slow drift of the water the waves carry with them: the mean velocity of a particle less the mean velocity at a fixed point."
+
+[kinds.StokesDriftSpeed]
+label = "Stokes Drift Speed"
+specialization_of = "Speed"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "A speed, never negative." }
+description = "Speed, at the surface or at a depth, of the slow drift of the water the waves carry with them. Decreases fast with the depth."
+cf_standard_names = [{ name = "sea_surface_wave_stokes_drift_speed", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.StokesTransport]
+label = "Stokes Transport"
+specialization_of = "AreaPerTime"
+bounds = { low = 0, high = inf, unit = "M2-PER-SEC", criterion = "Counted in the direction of the drift." }
+description = "Integral of the Stokes drift over the depth: volume of water the waves carry, per unit of time and of crest length."
+
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.linear_waves]
+label = "Linear waves"
+category = "framework"
+definition = "Waves of small amplitude beside their length and the depth, in a water without viscosity nor surface tension, over a bottom that is horizontal and fixed, without current."
+sources = [{ reference = "cem2008_part2", section = "p. II-1-5" }, { reference = "wmo702_2018", section = "pp. 2-6" }]
+keywords = ["Airy", "small-amplitude theory", "first-order theory"]
+
+[assumptions.deep_water]
+label = "Deep water"
+category = "regime"
+definition = "The water is deep enough for the bottom not to act on the waves."
+sources = [{ reference = "cem2008_part2", section = "table II-1-1, p. II-1-8" }, { reference = "wmo702_2018", section = "p. 6" }]
+criterion = "A depth above half the wavelength (Coastal Engineering Manual), where the speed and the length computed from the period are within 0.4 % of the exact ones; above a quarter of it, in practice (WMO), where they are within 9 %."
+
+[assumptions.rayleigh_wave_heights]
+label = "Wave heights of the Rayleigh distribution"
+category = "idealization"
+definition = "The heights of the waves of a record follow the Rayleigh distribution, as in a narrow spectrum of waves that add up at random."
+sources = [{ reference = "cem2008_part2", section = "pp. II-1-72 to II-1-75" }, { reference = "wmo702_2018", section = "pp. 14-15" }]
+keywords = ["Longuet-Higgins", "narrow-banded"]
+
+# --- Formulations -----------------------------------------------------
+
+# --- Heights of a sea state -------------------------------------------
+
+[formulations.spectral_significant_wave_height]
+label = "Significant wave height from the variance of the sea surface elevation"
+nature = "definition"
+expression = "4 * sqrt(m_0)"
+fixed_units = false
+output = { identifier = "H_m0", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant wave height, from the spectrum" }
+inputs = [
+  { identifier = "m_0", kind = "VarianceOfSeaSurfaceElevation", unit = "M2", description = "Variance of the elevation of the sea surface" },
+]
+keywords = ["Hm0", "Hs", "SWH"]
+
+[[formulations.spectral_significant_wave_height.citations]]
+reference = "ecmwf_ifs_cy49r1_part7"
+equation = "10.4"
+note = "Page 93: 'by definition'. Written H_s."
+notation = { H_m0 = 'H_\mathrm{s}', m_0 = 'm_0' }
+
+[[formulations.spectral_significant_wave_height.citations]]
+reference = "wmo702_2018"
+equation = "1.36"
+note = "Page 19. Says to state which of the two heights H_s is."
+notation = { H_m0 = 'H_{m_0}', m_0 = 'm_0' }
+
+[formulations.cem2008_significant_wave_height_rayleigh]
+label = "Significant wave height (H1/3) from the variance of the elevation, heights of the Rayleigh distribution"
+expression = "a * sqrt(m_0)"
+fixed_units = false
+output = { identifier = "H_s", kind = "SignificantWaveHeight", unit = "M", description = "Significant wave height, mean of the highest third" }
+inputs = [
+  { identifier = "m_0", kind = "VarianceOfSeaSurfaceElevation", unit = "M2", description = "Variance of the elevation of the sea surface" },
+]
+coefficients = { a = 4.0 }
+keywords = ["H1/3", "Hs", "SWH", "Longuet-Higgins"]
+
+[[formulations.cem2008_significant_wave_height_rayleigh.citations]]
+reference = "cem2008_part2"
+equation = "II-1-132"
+note = "Page II-1-74. Equation II-1-149 (p. II-1-85) writes 3.8, about 4, for the same distribution."
+notation = { H_s = 'H_{1/3}', m_0 = 'm_0' }
+assumptions = [
+  { text = "The wave heights follow the Rayleigh distribution, for a narrow spectrum (pp. II-1-72 to II-1-75).", names = ["rayleigh_wave_heights"] },
+]
+
+[formulations.wmo2018_spectral_from_statistical_wave_height]
+label = "Spectral significant wave height from the mean of the highest third"
+expression = "r * H_s"
+fixed_units = false
+note = "An average ratio. In shallow water near breaking it does not hold: H1/3 may exceed Hm0 (Coastal Engineering Manual, p. II-1-88)."
+output = { identifier = "H_m0", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant wave height, from the spectrum" }
+inputs = [
+  { identifier = "H_s", kind = "SignificantWaveHeight", unit = "M", description = "Significant wave height, mean of the highest third" },
+]
+coefficients = { r = 1.05 }
+keywords = ["H1/3", "Hm0", "Hs", "SWH"]
+
+[[formulations.wmo2018_spectral_from_statistical_wave_height.citations]]
+reference = "wmo702_2018"
+note = "Page 19, in the text: 'on average'. Neither the data nor their region are given."
+notation = { H_m0 = 'H_{m_0}', H_s = 'H_{1/3}' }
+
+[formulations.cem2008_mean_height_of_highest_tenth]
+label = "Mean height of the highest tenth of the waves from the significant wave height"
+expression = "r * H_s"
+fixed_units = false
+output = { identifier = "H_10", kind = "MeanHeightOfHighestTenthOfWaves", unit = "M", description = "Mean height of the highest tenth of the waves" }
+inputs = [
+  { identifier = "H_s", kind = "SignificantWaveHeight", unit = "M", description = "Significant wave height, mean of the highest third" },
+]
+coefficients = { r = 1.27 }
+keywords = ["H1/10", "H1/3", "Longuet-Higgins"]
+
+[[formulations.cem2008_mean_height_of_highest_tenth.citations]]
+reference = "cem2008_part2"
+equation = "II-1-132"
+note = "Page II-1-74. Overestimates the highest waves, more so near the coast (p. II-1-75)."
+notation = { H_10 = 'H_{1/10}', H_s = 'H_{1/3}' }
+assumptions = [
+  { text = "The wave heights follow the Rayleigh distribution, for a narrow spectrum (pp. II-1-72 to II-1-75).", names = ["rayleigh_wave_heights"] },
+]
+
+[formulations.wmo2018_most_probable_maximum_wave_height]
+label = "Most probable height of the highest of N waves"
+expression = "H_s * sqrt(0.5 * ln(N))"
+fixed_units = false
+note = "The mode of the distribution of the highest wave: about 63 % of the records have a higher one. An approximation for many waves: 4 % below the exact mode of the Rayleigh distribution for 10 waves, 1 % for 100. N is the duration over the mean zero-crossing period."
+output = { identifier = "H_max", kind = "MostProbableMaximumWaveHeight", unit = "M", description = "Most probable height of the highest wave" }
+inputs = [
+  { identifier = "H_s", kind = "SignificantWaveHeight", unit = "M", description = "Significant wave height, mean of the highest third" },
+  { identifier = "N", kind = "NumberOfWaves", unit = "UNITLESS", description = "Number of waves" },
+]
+keywords = ["H1/3", "highest wave", "Hmax"]
+
+[[formulations.wmo2018_most_probable_maximum_wave_height.domains]]
+bounds = { N = [1, inf] }
+criterion = "At least one wave."
+
+[[formulations.wmo2018_most_probable_maximum_wave_height.citations]]
+reference = "wmo702_2018"
+equation = "1.27"
+note = "Page 15. For N = 2000 to 5000, about six hours, it is about twice H1/3."
+notation = { H_max = 'H_\mathrm{max}', H_s = 'H_{1/3}', N = 'N' }
+assumptions = [
+  { text = "The wave heights follow the Rayleigh distribution (pp. 14-15).", names = ["rayleigh_wave_heights"] },
+]
+
+[formulations.wmo2018_combined_wave_height]
+label = "Height of a sea state made of wind sea and swell"
+expression = "sqrt(H_sea ** 2 + H_swell ** 2)"
+fixed_units = false
+note = "Exact for the heights of the parts of one spectrum, whose variances add up. Several swells combine the same way, two by two."
+output = { identifier = "H_m0", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant wave height, from the spectrum" }
+inputs = [
+  { identifier = "H_sea", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant height of the wind sea" },
+  { identifier = "H_swell", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant height of the swell" },
+]
+keywords = ["wind sea", "swell", "Hs", "SWH", "shww", "shts"]
+
+[[formulations.wmo2018_combined_wave_height.citations]]
+reference = "wmo702_2018"
+equation = "7.1"
+note = "Page 140, for heights observed by eye: it then exceeds the measured height by several tens of centimetres."
+notation = { H_m0 = 'H_\mathrm{combined}', H_sea = 'H_\mathrm{sea}', H_swell = 'H_\mathrm{swell}' }
+assumptions = [
+  { text = "The energies of the wave trains, proportional to the squares of their heights, add up (p. 140).", names = [] },
+]
+
+# --- Length and speed of waves ----------------------------------------
+
+[formulations.linear_wave_dispersion_relation]
+label = "Dispersion relation of linear surface gravity waves"
+expression = "sqrt(g * k * tanh(k * d))"
+fixed_units = false
+output = { identifier = "omega", kind = "AngularFrequency", unit = "RAD-PER-SEC", description = "Angular frequency, the current apart" }
+inputs = [
+  { identifier = "k", kind = "AngularWavenumber", unit = "RAD-PER-M", description = "Wavenumber, 2 pi over the wavelength" },
+  { identifier = "d", kind = "WaterDepth", unit = "M", description = "Depth of the water at rest" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["dispersion relation", "Airy"]
+
+[[formulations.linear_wave_dispersion_relation.domains]]
+bounds = { k = [0, inf] }
+criterion = "A wavenumber, 2 pi over a length."
+
+[[formulations.linear_wave_dispersion_relation.citations]]
+reference = "wmo702_2018"
+equation = "1.9"
+note = "Page 6, omega squared."
+notation = { omega = '\omega', k = 'k', d = 'h' }
+assumptions = [
+  { text = "The linear theory of simple waves of small amplitude (pp. 2-6).", names = ["linear_waves"] },
+]
+
+[[formulations.linear_wave_dispersion_relation.citations]]
+reference = "ecmwf_ifs_cy49r1_part7"
+equation = "2.5"
+note = "Page 7, the intrinsic frequency, to which the current adds k . U (2.4)."
+notation = { omega = '\sigma', k = 'k', d = 'h' }
+
+[formulations.linear_wave_phase_speed]
+label = "Phase speed of a linear wave from its length and the depth"
+expression = "sqrt(g * L / (2 * pi) * tanh(2 * pi * d / L))"
+fixed_units = false
+output = { identifier = "c", kind = "WavePhaseSpeed", unit = "M-PER-SEC", description = "Speed of the crests" }
+inputs = [
+  { identifier = "L", kind = "Wavelength", unit = "M", description = "Wavelength" },
+  { identifier = "d", kind = "WaterDepth", unit = "M", description = "Depth of the water at rest" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["dispersion relation", "Airy", "celerity"]
+
+[[formulations.linear_wave_phase_speed.domains]]
+bounds = { L = [0, inf] }
+criterion = "The formula divides by the wavelength."
+excluded = { L = "low" }
+
+[[formulations.linear_wave_phase_speed.citations]]
+reference = "cem2008_part2"
+equation = "II-1-8"
+note = "Page II-1-7."
+notation = { c = 'C', L = 'L', d = 'd' }
+assumptions = [
+  { text = "The linear theory: small amplitude, crests parallel and long, no current, a fixed horizontal bottom (p. II-1-5).", names = ["linear_waves"] },
+]
+
+[[formulations.linear_wave_phase_speed.citations]]
+reference = "wmo702_2018"
+equation = "1.7"
+note = "Page 6."
+notation = { c = 'c', L = '\lambda', d = 'h' }
+assumptions = [
+  { text = "The linear theory of simple waves of small amplitude (pp. 2-6).", names = ["linear_waves"] },
+]
+
+[formulations.linear_wave_wavelength]
+label = "Wavelength of a linear wave from its period and the depth"
+expression = "L == g * T ** 2 / (2 * pi) * tanh(2 * pi * d / L)"
+fixed_units = false
+output = { identifier = "L", kind = "Wavelength", unit = "M", description = "Wavelength" }
+inputs = [
+  { identifier = "T", kind = "Period", unit = "SEC", description = "Wave period" },
+  { identifier = "d", kind = "WaterDepth", unit = "M", description = "Depth of the water at rest" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["dispersion relation", "Airy"]
+
+[[formulations.linear_wave_wavelength.domains]]
+bounds = { L = [0, inf], T = [0, inf], d = [0, inf] }
+criterion = "Lengths and a duration, which are not zero."
+excluded = { L = "low", T = "low", d = "low" }
+
+[[formulations.linear_wave_wavelength.citations]]
+reference = "cem2008_part2"
+equation = "II-1-10"
+note = "Page II-1-7."
+notation = { L = 'L', T = 'T', d = 'd' }
+assumptions = [
+  { text = "The linear theory: small amplitude, crests parallel and long, no current, a fixed horizontal bottom (p. II-1-5).", names = ["linear_waves"] },
+]
+
+[formulations.eckart_wavelength]
+label = "Wavelength from the period and the depth, explicit approximation of Eckart"
+expression = "g * T ** 2 / (2 * pi) * sqrt(tanh(4 * pi ** 2 * d / (T ** 2 * g)))"
+fixed_units = false
+note = "Above the exact wavelength (linear_wave_wavelength) by 5.2 % at most, at a depth of 0.15 wavelength."
+output = { identifier = "L", kind = "Wavelength", unit = "M", description = "Wavelength" }
+inputs = [
+  { identifier = "T", kind = "Period", unit = "SEC", description = "Wave period" },
+  { identifier = "d", kind = "WaterDepth", unit = "M", description = "Depth of the water at rest" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["dispersion relation", "Airy", "Eckart"]
+
+[[formulations.eckart_wavelength.domains]]
+bounds = { T = [0, inf] }
+criterion = "The formula divides by the period."
+excluded = { T = "low" }
+
+[[formulations.eckart_wavelength.citations]]
+reference = "cem2008_part2"
+equation = "II-1-11"
+note = "Page II-1-7, from Eckart (1952): 'correct to within about 10 percent', the largest error at a depth of about half the wavelength, where it is 0.2 % here."
+notation = { L = 'L', T = 'T', d = 'd' }
+assumptions = [
+  { text = "The linear theory: small amplitude, crests parallel and long, no current, a fixed horizontal bottom (p. II-1-5).", names = ["linear_waves"] },
+]
+
+[[formulations.eckart_wavelength.citations]]
+reference = "wmo702_2018"
+equation = "1.16"
+note = "Page 7, for depths between 1/25 and 1/4 of the wavelength."
+notation = { L = '\lambda', T = 'T', d = 'h' }
+assumptions = [
+  { text = "The linear theory of simple waves of small amplitude (pp. 2-6).", names = ["linear_waves"] },
+]
+
+[formulations.deep_water_wavelength]
+label = "Wavelength in deep water from the period"
+expression = "g * T ** 2 / (2 * pi)"
+fixed_units = false
+note = "At a depth of half the wavelength the exact length is 0.4 % shorter; at a quarter, 8 %."
+output = { identifier = "L", kind = "Wavelength", unit = "M", description = "Wavelength" }
+inputs = [
+  { identifier = "T", kind = "Period", unit = "SEC", description = "Wave period" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["L0"]
+
+[[formulations.deep_water_wavelength.citations]]
+reference = "cem2008_part2"
+equation = "II-1-15"
+note = "Page II-1-8."
+notation = { L = 'L_0', T = 'T' }
+assumptions = [
+  { text = "The linear theory: small amplitude, crests parallel and long, no current, a fixed horizontal bottom (p. II-1-5).", names = ["linear_waves"] },
+  { text = "Deep water: the depth is more than half the wavelength (table II-1-1, p. II-1-8).", names = ["deep_water"] },
+]
+
+[[formulations.deep_water_wavelength.citations]]
+reference = "wmo702_2018"
+equation = "1.12"
+note = "Page 6: 1.56 T^2 in metres."
+notation = { L = '\lambda', T = 'T' }
+assumptions = [
+  { text = "The linear theory of simple waves of small amplitude (pp. 2-6).", names = ["linear_waves"] },
+  { text = "Deep water: in practice, deeper than a quarter of the wavelength (p. 6).", names = ["deep_water"] },
+]
+
+[formulations.deep_water_phase_speed]
+label = "Phase speed in deep water from the period"
+expression = "g * T / (2 * pi)"
+fixed_units = false
+output = { identifier = "c", kind = "WavePhaseSpeed", unit = "M-PER-SEC", description = "Speed of the crests" }
+inputs = [
+  { identifier = "T", kind = "Period", unit = "SEC", description = "Wave period" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["celerity"]
+
+[[formulations.deep_water_phase_speed.citations]]
+reference = "cem2008_part2"
+equation = "II-1-13"
+note = "Page II-1-8."
+notation = { c = 'C_0', T = 'T' }
+assumptions = [
+  { text = "The linear theory: small amplitude, crests parallel and long, no current, a fixed horizontal bottom (p. II-1-5).", names = ["linear_waves"] },
+  { text = "Deep water: the depth is more than half the wavelength (table II-1-1, p. II-1-8).", names = ["deep_water"] },
+]
+
+[[formulations.deep_water_phase_speed.citations]]
+reference = "wmo702_2018"
+equation = "1.13"
+note = "Page 6: 1.56 T in m/s."
+notation = { c = 'c', T = 'T' }
+assumptions = [
+  { text = "The linear theory of simple waves of small amplitude (pp. 2-6).", names = ["linear_waves"] },
+  { text = "Deep water: in practice, deeper than a quarter of the wavelength (p. 6).", names = ["deep_water"] },
+]
+
+[formulations.linear_wave_group_speed]
+label = "Group speed of a linear wave"
+expression = "c / 2 * (1 + 8 * pi * d / L * exp(-4 * pi * d / L) / (1 - exp(-8 * pi * d / L)))"
+fixed_units = false
+note = "The sources write 1 + 2kd / sinh(2kd), k = 2 pi / L; the hyperbolic sine is written here with exponentials."
+output = { identifier = "c_g", kind = "WaveGroupSpeed", unit = "M-PER-SEC", description = "Speed of the energy of the waves" }
+inputs = [
+  { identifier = "c", kind = "WavePhaseSpeed", unit = "M-PER-SEC", description = "Speed of the crests" },
+  { identifier = "L", kind = "Wavelength", unit = "M", description = "Wavelength" },
+  { identifier = "d", kind = "WaterDepth", unit = "M", description = "Depth of the water at rest" },
+]
+keywords = ["group velocity", "energy"]
+
+[[formulations.linear_wave_group_speed.domains]]
+bounds = { L = [0, inf], d = [0, inf] }
+criterion = "Lengths that are not zero."
+excluded = { L = "low", d = "low" }
+
+[[formulations.linear_wave_group_speed.citations]]
+reference = "cem2008_part2"
+equation = "II-1-49"
+note = "Pages II-1-25 and II-1-26, with II-1-50 for the factor n."
+notation = { c_g = 'C_g', c = 'C', L = 'L', d = 'd' }
+assumptions = [
+  { text = "The linear theory: small amplitude, crests parallel and long, no current, a fixed horizontal bottom (p. II-1-5).", names = ["linear_waves"] },
+]
+
+[[formulations.linear_wave_group_speed.citations]]
+reference = "wmo702_2018"
+equation = "1.19"
+note = "Page 12."
+notation = { c_g = 'c_\mathrm{g}', c = 'c', d = 'h' }
+assumptions = [
+  { text = "The linear theory of simple waves of small amplitude (pp. 2-6).", names = ["linear_waves"] },
+]
+
+[formulations.deep_water_peak_phase_speed]
+label = "Phase speed of the waves at the spectral peak, deep water"
+expression = "g * T_p / (2 * pi)"
+fixed_units = false
+note = "With a wind sea and a swell, the peak is that of the higher one in the spectrum."
+output = { identifier = "c_p", kind = "PeakWavePhaseSpeed", unit = "M-PER-SEC", description = "Phase speed of the waves at the peak of the spectrum" }
+inputs = [
+  { identifier = "T_p", kind = "PeakWavePeriod", unit = "SEC", description = "Period at the peak of the wave spectrum" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["Tp", "peak period", "celerity", "cp", "pp1d"]
+
+[[formulations.deep_water_peak_phase_speed.citations]]
+reference = "cem2008_part2"
+equation = "II-1-13"
+note = "Page II-1-8, taken at the peak period."
+notation = { c_p = 'C_0', T_p = 'T' }
+assumptions = [
+  { text = "The linear theory: small amplitude, crests parallel and long, no current, a fixed horizontal bottom (p. II-1-5).", names = ["linear_waves"] },
+  { text = "Deep water: the depth is more than half the wavelength (table II-1-1, p. II-1-8).", names = ["deep_water"] },
+]
+
+[formulations.peak_wave_phase_speed]
+label = "Phase speed of the waves at the spectral peak, at any depth"
+expression = "c_p == g * T_p / (2 * pi) * tanh(2 * pi * d / (c_p * T_p))"
+fixed_units = false
+note = "With a wind sea and a swell, the peak is that of the higher one in the spectrum."
+output = { identifier = "c_p", kind = "PeakWavePhaseSpeed", unit = "M-PER-SEC", description = "Phase speed of the waves at the peak of the spectrum" }
+inputs = [
+  { identifier = "T_p", kind = "PeakWavePeriod", unit = "SEC", description = "Period at the peak of the wave spectrum" },
+  { identifier = "d", kind = "WaterDepth", unit = "M", description = "Depth of the water at rest" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["Tp", "peak period", "dispersion relation", "Airy", "celerity", "cp", "pp1d"]
+
+[[formulations.peak_wave_phase_speed.domains]]
+bounds = { c_p = [0, inf], T_p = [0, inf], d = [0, inf] }
+criterion = "A speed, a duration and a depth that are not zero."
+excluded = { c_p = "low", T_p = "low", d = "low" }
+
+[[formulations.peak_wave_phase_speed.citations]]
+reference = "cem2008_part2"
+equation = "II-1-9"
+note = "Page II-1-7, with the wavelength c T of II-1-7, taken at the peak period."
+notation = { c_p = 'C', T_p = 'T', d = 'd' }
+assumptions = [
+  { text = "The linear theory: small amplitude, crests parallel and long, no current, a fixed horizontal bottom (p. II-1-5).", names = ["linear_waves"] },
+]
+
+[formulations.peak_wavelength]
+label = "Wavelength at the spectral peak"
+nature = "identity"
+expression = "c_p * T_p"
+fixed_units = false
+output = { identifier = "L_p", kind = "PeakWavelength", unit = "M", description = "Wavelength at the peak of the wave spectrum" }
+inputs = [
+  { identifier = "c_p", kind = "PeakWavePhaseSpeed", unit = "M-PER-SEC", description = "Phase speed of the waves at the peak of the spectrum" },
+  { identifier = "T_p", kind = "PeakWavePeriod", unit = "SEC", description = "Period at the peak of the wave spectrum" },
+]
+keywords = ["Tp", "peak period", "pp1d"]
+
+[[formulations.peak_wavelength.citations]]
+reference = "cem2008_part2"
+equation = "II-1-7"
+note = "Page II-1-7, C = L / T, taken at the peak period."
+notation = { L_p = 'L', c_p = 'C', T_p = 'T' }
+
+# --- Steepness --------------------------------------------------------
+
+[formulations.sea_state_steepness_deep_water]
+label = "Steepness of a sea state, deep water"
+expression = "2 * pi * H_m0 / (g * T_p ** 2)"
+fixed_units = false
+note = "With Hm0 and the peak period. Other heights and periods give other values: compare steepnesses of the same pair only."
+output = { identifier = "xi_p", kind = "SeaStateSteepness", unit = "UNITLESS", description = "Significant wave height over the wavelength at the spectral peak" }
+inputs = [
+  { identifier = "H_m0", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant wave height, from the spectrum" },
+  { identifier = "T_p", kind = "PeakWavePeriod", unit = "SEC", description = "Period at the peak of the wave spectrum" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["Tp", "peak period", "slope", "pp1d"]
+
+[[formulations.sea_state_steepness_deep_water.domains]]
+bounds = { T_p = [0, inf] }
+criterion = "The formula divides by the period."
+excluded = { T_p = "low" }
+
+[[formulations.sea_state_steepness_deep_water.citations]]
+reference = "wmo702_2018"
+equation = "1.21"
+note = "Page 14. The guide leaves the height and the period open."
+notation = { xi_p = '\xi', H_m0 = 'H', T_p = 'T' }
+assumptions = [
+  { text = "The linear theory of simple waves of small amplitude (pp. 2-6).", names = ["linear_waves"] },
+  { text = "Deep water: in practice, deeper than a quarter of the wavelength (p. 6).", names = ["deep_water"] },
+]
+
+# --- Water under the waves --------------------------------------------
+
+[formulations.linear_wave_horizontal_velocity]
+label = "Horizontal velocity of the water under a linear wave"
+expression = "H / 2 * g * T / L * (exp(-2 * pi * z / L) + exp(-2 * pi * (2 * d - z) / L)) / (1 + exp(-4 * pi * d / L)) * cos(theta)"
+fixed_units = false
+note = "The cosine is 1 under the crest, -1 under the lowest point. T and L are those of one wave: linear_wave_wavelength. The hyperbolic functions are written with exponentials."
+output = { identifier = "u", kind = "HorizontalOrbitalVelocity", unit = "M-PER-SEC", description = "Horizontal velocity of the water" }
+inputs = [
+  { identifier = "H", kind = "IndividualWaveHeight", unit = "M", description = "Height of the wave" },
+  { identifier = "T", kind = "Period", unit = "SEC", description = "Wave period" },
+  { identifier = "L", kind = "Wavelength", unit = "M", description = "Length of the wave at this depth" },
+  { identifier = "d", kind = "WaterDepth", unit = "M", description = "Depth of the water at rest" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth below the surface at rest, positive downward" },
+  { identifier = "theta", kind = "WavePhaseAngle", unit = "RAD", description = "Phase of the wave" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["orbital velocity", "Airy", "wave forces"]
+
+[[formulations.linear_wave_horizontal_velocity.domains]]
+bounds = { L = [0, inf], z = [0, inf] }
+at_most = { z = "d" }
+criterion = "The formula divides by the wavelength; z goes from the surface at rest to the bottom."
+excluded = { L = "low" }
+
+[[formulations.linear_wave_horizontal_velocity.citations]]
+reference = "cem2008_part2"
+equation = "II-1-22"
+note = "Page II-1-12, with the height z, negative below the surface, and hyperbolic cosines."
+assumptions = [
+  { text = "The linear theory: small amplitude, crests parallel and long, no current, a fixed horizontal bottom (p. II-1-5).", names = ["linear_waves"] },
+]
+
+[formulations.linear_wave_vertical_velocity]
+label = "Vertical velocity of the water under a linear wave"
+expression = "H / 2 * g * T / L * (exp(-2 * pi * z / L) - exp(-2 * pi * (2 * d - z) / L)) / (1 + exp(-4 * pi * d / L)) * sin(theta)"
+fixed_units = false
+note = "Zero at the bottom. T and L are those of one wave: linear_wave_wavelength. The hyperbolic functions are written with exponentials."
+output = { identifier = "w", kind = "VerticalOrbitalVelocity", unit = "M-PER-SEC", description = "Vertical velocity of the water" }
+inputs = [
+  { identifier = "H", kind = "IndividualWaveHeight", unit = "M", description = "Height of the wave" },
+  { identifier = "T", kind = "Period", unit = "SEC", description = "Wave period" },
+  { identifier = "L", kind = "Wavelength", unit = "M", description = "Length of the wave at this depth" },
+  { identifier = "d", kind = "WaterDepth", unit = "M", description = "Depth of the water at rest" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth below the surface at rest, positive downward" },
+  { identifier = "theta", kind = "WavePhaseAngle", unit = "RAD", description = "Phase of the wave" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["orbital velocity", "Airy", "wave forces"]
+
+[[formulations.linear_wave_vertical_velocity.domains]]
+bounds = { L = [0, inf], z = [0, inf] }
+at_most = { z = "d" }
+criterion = "The formula divides by the wavelength; z goes from the surface at rest to the bottom."
+excluded = { L = "low" }
+
+[[formulations.linear_wave_vertical_velocity.citations]]
+reference = "cem2008_part2"
+equation = "II-1-23"
+note = "Page II-1-12, with the height z, negative below the surface, and hyperbolic functions."
+assumptions = [
+  { text = "The linear theory: small amplitude, crests parallel and long, no current, a fixed horizontal bottom (p. II-1-5).", names = ["linear_waves"] },
+]
+
+[formulations.linear_wave_pressure_response]
+label = "Pressure of a linear wave at a depth over that at the surface"
+expression = "(exp(-2 * pi * z / L) + exp(-2 * pi * (2 * d - z) / L)) / (1 + exp(-4 * pi * d / L))"
+fixed_units = false
+note = "A pressure gauge on the bottom does not see the short waves. Under steep waves in shallow water the measures depart from the linear theory (p. II-1-22). The hyperbolic functions are written with exponentials."
+output = { identifier = "K_z", kind = "WavePressureResponseFactor", unit = "UNITLESS", description = "Pressure response factor" }
+inputs = [
+  { identifier = "L", kind = "Wavelength", unit = "M", description = "Length of the wave at this depth" },
+  { identifier = "d", kind = "WaterDepth", unit = "M", description = "Depth of the water at rest" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth below the surface at rest, positive downward" },
+]
+keywords = ["pressure gauge", "Airy", "wave pressure"]
+
+[[formulations.linear_wave_pressure_response.domains]]
+bounds = { L = [0, inf], z = [0, inf] }
+at_most = { z = "d" }
+criterion = "The formula divides by the wavelength; z goes from the surface at rest to the bottom."
+excluded = { L = "low" }
+
+[[formulations.linear_wave_pressure_response.citations]]
+reference = "cem2008_part2"
+equation = "II-1-43"
+note = "Page II-1-22, with the height z, negative below the surface, and hyperbolic cosines."
+assumptions = [
+  { text = "The linear theory: small amplitude, crests parallel and long, no current, a fixed horizontal bottom (p. II-1-5).", names = ["linear_waves"] },
+]
+
+[formulations.breivik2014_stokes_transport]
+label = "Stokes transport from the height and the mean period"
+expression = "2 * pi / 16 * H_m0 ** 2 / T_m01"
+fixed_units = false
+note = "As the waves spread over several directions, it is 17 % above the transport of the spectrum, on average, in the North Atlantic (p. 8)."
+output = { identifier = "V_s", kind = "StokesTransport", unit = "M2-PER-SEC", description = "Stokes transport" }
+inputs = [
+  { identifier = "H_m0", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant wave height" },
+  { identifier = "T_m01", kind = "MeanWavePeriodFromFirstMoment", unit = "SEC", description = "Mean wave period, from the first moment" },
+]
+keywords = ["Stokes drift", "Tm01", "Tm0,1", "first moment", "mean wave period"]
+
+[[formulations.breivik2014_stokes_transport.domains]]
+bounds = { T_m01 = [0, inf] }
+criterion = "The formula divides by the period."
+excluded = { T_m01 = "low" }
+
+[[formulations.breivik2014_stokes_transport.citations]]
+reference = "breivik2014"
+equation = "35"
+note = "Page 8 of the preprint, with the mean frequency, the inverse of Tm0,1."
+assumptions = [
+  { text = "Deep water.", names = ["deep_water"] },
+  { text = "All the waves travel in the same direction (p. 8)." },
+]
+
+[formulations.monochromatic_stokes_drift_profile]
+label = "Stokes drift at a depth, as under a single wave"
+expression = "v_0 * exp(-v_0 * z / V_s)"
+fixed_units = false
+note = "Under a real sea the drift falls faster near the surface and more slowly below: breivik2014_stokes_drift_profile. Neither profile holds in the upper half metre; they depart most when the swell and the wind sea travel in opposite directions. The drift at the surface includes that of the short waves, a third of it on average (pp. 7 and 9)."
+output = { identifier = "v", kind = "StokesDriftSpeed", unit = "M-PER-SEC", description = "Stokes drift at the depth" }
+inputs = [
+  { identifier = "v_0", kind = "SurfaceStokesDriftSpeed", unit = "M-PER-SEC", description = "Stokes drift at the surface" },
+  { identifier = "V_s", kind = "StokesTransport", unit = "M2-PER-SEC", description = "Stokes transport" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth below the surface at rest, positive downward" },
+]
+keywords = ["Langmuir", "drift of objects"]
+
+[[formulations.monochromatic_stokes_drift_profile.domains]]
+bounds = { V_s = [0, inf], z = [0, inf] }
+criterion = "The formula divides by the transport; z is counted downward from the surface."
+excluded = { V_s = "low" }
+
+[[formulations.monochromatic_stokes_drift_profile.citations]]
+reference = "breivik2014"
+equation = "7, 8"
+note = "Page 3 of the preprint, with the height z, negative below the surface, and the wave number k_m = v_0/(2 V_s)."
+assumptions = [
+  { text = "Deep water (p. 2).", names = ["deep_water"] },
+  { text = "A single wave that has the drift at the surface and the transport of the sea state (p. 3)." },
+]
+
+[formulations.breivik2014_stokes_drift_profile]
+label = "Stokes drift at a depth, for a sea of many waves (Breivik et al. 2014)"
+expression = "v_0 * exp(-2 * v_0 * z / (a * V_s)) / (1 + C * v_0 * z / (a * V_s))"
+fixed_units = false
+note = "Keeps the drift at the surface and the transport. C is the fit of the source to the spectrum of Phillips. Neither profile holds in the upper half metre; they depart most when the swell and the wind sea travel in opposite directions. The drift at the surface includes that of the short waves, a third of it on average (pp. 7 and 9)."
+output = { identifier = "v", kind = "StokesDriftSpeed", unit = "M-PER-SEC", description = "Stokes drift at the depth" }
+inputs = [
+  { identifier = "v_0", kind = "SurfaceStokesDriftSpeed", unit = "M-PER-SEC", description = "Stokes drift at the surface" },
+  { identifier = "V_s", kind = "StokesTransport", unit = "M2-PER-SEC", description = "Stokes transport" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth below the surface at rest, positive downward" },
+]
+coefficients = { a = 5.97, C = 8.0 }
+keywords = ["Langmuir", "drift of objects", "exponential integral profile"]
+
+[[formulations.breivik2014_stokes_drift_profile.domains]]
+bounds = { V_s = [0, inf], z = [0, inf] }
+criterion = "The formula divides by the transport; z is counted downward from the surface."
+excluded = { V_s = "low" }
+
+[[formulations.breivik2014_stokes_drift_profile.citations]]
+reference = "breivik2014"
+equation = "16, 19"
+note = "Page 4 of the preprint, with the height z, negative below the surface, and the wave number k_e = v_0/(5.97 V_s)."
+notation = { v = 'v_\mathrm{e}', V_s = 'V_\mathrm{s}' }
+assumptions = [
+  { text = "Deep water (p. 2).", names = ["deep_water"] },
+]
+
+# --- Trade terms ------------------------------------------------------
+
+[trade_terms.significant_wave_height]
+term = "significant wave height"
+language = "en"
+
+[[trade_terms.significant_wave_height.meanings]]
+community = "wave records, observers"
+kind = "SignificantWaveHeight"
+definition = "Mean of the highest third of the wave heights of a record, H1/3."
+sources = ["wmo702_2018"]
+
+[[trade_terms.significant_wave_height.meanings]]
+community = "wave models, buoys, spectra"
+kind = "SpectralSignificantWaveHeight"
+definition = "Four times the square root of the variance of the elevation, Hm0."
+sources = ["wmo702_2018", "ecmwf_ifs_cy49r1_part7"]
+
+[trade_terms.swh]
+term = "SWH"
+language = "en"
+
+[[trade_terms.swh.meanings]]
+community = "wave records, observers"
+kind = "SignificantWaveHeight"
+definition = "Mean of the highest third of the wave heights of a record, H1/3."
+sources = ["wmo702_2018"]
+
+[[trade_terms.swh.meanings]]
+community = "wave models, buoys, spectra"
+kind = "SpectralSignificantWaveHeight"
+definition = "Four times the square root of the variance of the elevation, Hm0."
+sources = ["wmo702_2018", "ecmwf_ifs_cy49r1_part7"]
+
+[trade_terms.hs]
+term = "Hs"
+language = "en"
+
+[[trade_terms.hs.meanings]]
+community = "wave records, observers"
+kind = "SignificantWaveHeight"
+definition = "Mean of the highest third of the wave heights of a record, H1/3."
+sources = ["wmo702_2018"]
+
+[[trade_terms.hs.meanings]]
+community = "wave models, buoys, spectra"
+kind = "SpectralSignificantWaveHeight"
+definition = "Four times the square root of the variance of the elevation, Hm0."
+sources = ["wmo702_2018", "ecmwf_ifs_cy49r1_part7"]
+
+[trade_terms.hauteur_significative]
+term = "hauteur significative"
+language = "fr"
+
+[[trade_terms.hauteur_significative.meanings]]
+community = "wave records, observers"
+kind = "SignificantWaveHeight"
+definition = "Mean of the highest third of the wave heights of a record, H1/3."
+sources = ["wmo702_2018"]
+
+[[trade_terms.hauteur_significative.meanings]]
+community = "wave models, buoys, spectra"
+kind = "SpectralSignificantWaveHeight"
+definition = "Four times the square root of the variance of the elevation, Hm0."
+sources = ["wmo702_2018", "ecmwf_ifs_cy49r1_part7"]
+
+[trade_terms.h13]
+term = "H1/3"
+language = "en"
+
+[[trade_terms.h13.meanings]]
+community = "wave records, observers"
+kind = "SignificantWaveHeight"
+definition = "Mean of the highest third of the wave heights of a record, H1/3."
+sources = ["wmo702_2018"]
+
+[trade_terms.hm0]
+term = "Hm0"
+language = "en"
+
+[[trade_terms.hm0.meanings]]
+community = "wave models, buoys, spectra"
+kind = "SpectralSignificantWaveHeight"
+definition = "Four times the square root of the variance of the elevation, Hm0."
+sources = ["wmo702_2018", "ecmwf_ifs_cy49r1_part7"]

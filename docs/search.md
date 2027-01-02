@@ -58,29 +58,31 @@ each matching a word.
 | Field | Matches |
 |---|---|
 | `key` | the key of the entry |
-| `kind` | the output kind of a formulation, a kind a system gives, or a quantity kind itself; with `specializations=True` (default), the kinds specializing it as well, and those QUDT organizes under it (`organizedUnder`: `kind="InverseLength"` finds the gradient of radio refractivity) |
+| `kind` | the output kind of a formulation, a kind a system gives, a quantity kind itself, or that of a variable of a general equation; with `specializations=True` (default), the kinds specializing it as well, and those QUDT organizes under it (`organizedUnder`: `kind="InverseLength"` finds the gradient of radio refractivity) |
 | `unit` | a unit an entry works in, as its links give it (see below), or a unit itself; by its QUDT name, symbol, UCUM code, label or pint expression: `hPa`, `HectoPA`, `hectopascal` are one unit. The pattern is compared whole with each form, so `K` does not match `J-PER-KiloGM-K`. A form written exactly as the pattern comes first, case included (`mPa` is not `MPa`), and is taken literally (UCUM's `[ppm]`); then a form equal without case or accents; then wildcards |
 | `output` | the output variable of a formulation: identifier, symbols in every notation, kind (name, label, CF names), description |
-| `input` | an input variable, likewise |
+| `input` | an input variable, likewise, and its spectral band: its common name (`swir16`) or its words (`near infrared`) |
 | `variable` | any variable, coefficient or constant of a formulation |
 | `symbol` | a symbol, as written by a notation; `notation=` restricts the notations (default: all). A coefficient of a formulation called is found by the name it is written with, and its symbols in the notations of the formulation that defines it |
 | `notation` | the notation of the symbols (of those `symbol=` matches, if given): a notation of the catalog by its key (`wmo`, `ashrae`), `default` for the identifiers themselves, or the symbols a source uses in a citation, by the source's reference key (`dickson2007`); the full key of such a notation is `<formulation>:<reference>` |
 | `source` | a cited reference (key and authors), or the source an assumption of the formulation refers to; `equation=` asks for its equation number in the same citation |
 | `family` | the family of the entry |
-| `keyword` | a keyword of a formulation or a family |
+| `keyword` | a keyword of a formulation, a family, a named assumption or a general equation |
+| `general_equation` | the general equation an entry comes from, directly or through another one: its key, label and keywords (`general_equation="hydrostatic"`); see [General equations](#general-equations) |
 | `nature` | the nature of a formulation: `definition` or `identity` |
-| `assumption` | an assumption of a formulation, stated by a source or noted with its status, or one of the parts it is built from |
+| `assumption` | an assumption of a formulation, stated by a source or noted with its status, or one of the parts it is built from: its text, or the key, label and keywords of its names and of those they imply (`assumption="constant_lapse_rate"` finds the isothermal layers too); see [Assumptions](#assumptions) |
 | `provenance` | where a formulation comes from: `cited` (a source gives it), `derived` (by nomogram, from cited formulations, with no citation of its own) or `uncited` (written by nomogram without a source: a usual approximation or a definition, as its note says) |
 | `implicit` | whether a formulation is an implicit equation, which nomogram solves for its output (`True`), or gives it explicitly (`False`); the words `true` and `false` are the same filter |
 
 `section=` keeps the entries of one section (a pattern too):
-`formulations`, `kinds`, `references`, `constants`, `notations`,
-`trade_terms`, `scales`, `relations`, `cross_checks`, `systems`,
+`formulations`, `kinds`, `references`, `assumptions`, `general_equations`, `constants`,
+`notations`, `trade_terms`, `scales`, `relations`, `cross_checks`, `systems`,
 `families`, `units`. A system is found by its key, label, note, the
 names of its variables and the keys of its formulations, by `kind=` (the
 kinds of the variables it gives) and by `source=` (its reference):
-`c.search(kind="ObukhovLength")` returns the system of COARE 3.6 with
-the formulations and the kind.
+`c.search(kind="ObukhovLength")` returns the systems of COARE 3.6 with
+the formulations and the kind. A trade term is also found written whole,
+signs included: `H1/3`.
 
 ## Selections
 
@@ -103,10 +105,72 @@ c.used_by("formulations.buck1996") & c.search(source="itu_r_p453*")
 c.search(output="SaturationVapourPressure*") - c.search(source="buck*")
 ```
 
+## Assumptions
+
+```python
+# The named assumptions of the catalog
+c.search(section="assumptions")
+
+# The formulations under one of them
+c.search(assumption="ideal_gas")
+
+# Those that declare some, but not this one
+c.search(assumption="*") - c.search(assumption="hydrostatic")
+
+# The clear sky, assumed or computed
+c.search(assumption="clear_sky") | c.search(output="*ClearSky*")
+
+
+# What two formulations do not share
+def names(f):
+    return {n.key for a in f.assumptions for m in a.names for n in (m, *m.implied)}
+
+
+a = c.formulations["ussa1976_pressure_layer_isothermal"]
+b = c.formulations["ussa1976_pressure_layer_gradient"]
+names(a) ^ names(b)  # {'isothermal_layer'}
+```
+
+- A search finds what is written. No assumption declared does not mean
+  none: a difference shows what the sources and nomogram wrote, not what
+  the formulas do not assume.
+- The key (`dry_air`) finds the formulations that carry the name; plain
+  words (`dry air`) also find any text that holds them.
+- An assumption that the computed quantity already states is not named
+  again: a formula of the radiation of a clear sky is found by its
+  output.
+- `used_by("assumptions.ideal_gas")` gives the entries that write the
+  name themselves; `search(assumption="ideal_gas")` adds the formulations
+  built from them, and those whose name implies it.
+
+## General equations
+
+```python
+# The relations formulas come from, written with derivatives
+c.search(section="general_equations")
+
+# The formulations that come from one of them
+c.search(general_equation="radiative_transfer").formulations
+
+# Those that come from it without being a case of the attenuation alone
+c.search(general_equation="radiative_transfer") - c.search(
+    general_equation="beam_attenuation"
+)
+
+# Those that suppose a hydrostatic atmosphere, whether they integrate it or not
+c.search(assumption="hydrostatic")
+```
+
+`c.special_cases_of(key)` gives the first set. `c.formulations_supposing(key)`
+gives the formulations whose assumptions carry the name; the search also
+finds those whose text alone says it. A selection's `formulations` never holds a
+general equation, which has no value
+([catalog.md](catalog.md#general-equations)).
+
 ## Links
 
 `uses(entry)` gives the entries an entry refers to (kinds of its
-variables, cited references, notations, constants, scales, units, the
+variables, cited references, named assumptions, general equations, notations, constants, scales, units, the
 formulations a composition, a formulation by branches or calling others,
 a derivative, a relation, a cross-check or a system uses, the kinds a system gives and
 its reference, the families a family requires); `used_by(entry)` the
@@ -118,7 +182,7 @@ conditions use the identifiers of its expression (an input, coefficients,
 constants), already found as variables, coefficients and constants.
 A quantity kind is found by its name, label, CF standard names and
 links, and by its origin: `search("provisional")` finds the provisional
-kinds (none since QUDT 3.5.5, which holds the last two), and the number
+kinds (the psychrometric constant and the resistance to a transfer), and the number
 of the pull request adding one to QUDT finds it; the pull request itself
 is read on the kind (`Catalog.kinds[name].pending`).
 Nor does an expression passed to a formulation called (`psi_H(zeta=z_t /
@@ -195,10 +259,11 @@ finds its isentropic analysis, and the relative humidities composed from
 them are found with the others, by their kind. A model written step by
 step comes the same way: `search("evaporation duct")` finds the steps
 of the Paulus-Jeske model, `formulations_of("EvaporationDuctHeight")`
-its three branches beside the implicit heights of Fairall et al. (1978)
+its branches beside the implicit heights of Fairall et al. (1978)
 and Frederickson et al. (1994), `used_by("references.paulus1989_td1596")` every
 formulation it gives, and `search("bulk Richardson number")` the trade
-term whose two meanings tell Jeske's number from that of the IFS. The
+term whose meanings tell Jeske's number from that of the IFS and from that
+of thunderstorms. The
 explicit formulas of the model of Fairall et al. (1978) and Frederickson
 et al. (1994) join the alternatives of their kinds:
 `formulations_of("GradientFunctionForHeat")` sets their gradient

@@ -510,7 +510,15 @@ def _prove(
     wide = False
     for cell in varying:
         sign, at, reason = _sign_of(
-            smooth[cell], symbols, variable, None, cell, budget, constants
+            smooth[cell],
+            symbols,
+            variable,
+            None,
+            cell,
+            budget,
+            constants,
+            # atan(sin(x) / cos(x)) has a slope of 1 and a jump at pi / 2.
+            continuous=True,
         )
         if sign == 0:
             method = f"{_METHOD}: the derivative changes sign"
@@ -571,8 +579,10 @@ def _prove(
         )
         return _Found("refuted", sign, method, first, steps, widths, plateaus, jumps)
     # For one input, a branch that varies is analytic: its derivative,
-    # proven of one sign, vanishes at isolated points only.
-    strict = not plateaus and (len(symbols) == 1 or not wide)
+    # proven of one sign, vanishes at isolated points only. Not so through
+    # max, constant wherever a constant is the largest.
+    analytic = len(symbols) == 1 and not expression.has(sympy.Max)
+    strict = not plateaus and (analytic or not wide)
     return _Found(
         "proven", sign, _METHOD, plateaus=plateaus, jumps=jumps, strict=strict
     )
@@ -1032,6 +1042,10 @@ def _derivative(expression: Any, variable: Any, unknown: Any) -> Any:
     return derivative
 
 
+#: Name of the step function in the code computed on intervals.
+_STEP = "_step"
+
+
 @lru_cache(maxsize=512)
 def _interval_function(
     symbols: tuple[Any, ...], expressions: tuple[Any, ...], constants: Constants = ()
@@ -1051,6 +1065,13 @@ def _interval_function(
     # (e, pi) can shadow a name of the generated code.
     renamed = [sympy.Symbol(f"_v_{s.name}", **s.assumptions0) for s in arguments]
     body = [e.xreplace(dict(zip(arguments, renamed, strict=True))) for e in expressions]
+    # The derivative of max() is a step, which SymPy writes as a comparison:
+    # an interval that holds 0 would answer neither yes nor no.
+    step = sympy.Function(_STEP)
+    body = [
+        e.replace(lambda n: isinstance(n, sympy.Heaviside), lambda n: step(n.args[0]))
+        for e in body
+    ]
     function = sympy.lambdify(renamed, body, modules=[_interval_namespace(), "mpmath"])
     if not constants:
         return function  # type: ignore[no-any-return]
@@ -1092,8 +1113,31 @@ def _interval_namespace() -> dict[str, Any]:
 
         return bounded
 
+    def ends(value: Any) -> tuple[float, float]:
+        value = iv.mpf(value)
+        if isinstance(value, iv.mpc):
+            msg = "a complex argument"
+            raise TypeError(msg)
+        low, high = _outward(value)
+        return low, high
+
+    def largest(*values: Any) -> Any:
+        """The largest of several intervals: that of their ends."""
+        lows, highs = zip(*map(ends, values), strict=True)
+        if any(math.isnan(end) for end in (*lows, *highs)):
+            msg = "an undetermined argument"
+            raise ValueError(msg)
+        return iv.mpf([max(lows), max(highs)])
+
+    def step(value: Any) -> Any:
+        """0 below 0, 1 above it, and all between where the interval holds 0."""
+        low, high = ends(value)
+        return iv.mpf([1.0 if low > 0 else 0.0, 0.0 if high < 0 else 1.0])
+
     return {
         "mpf": lambda v: iv.mpf(mpmath.mpf(v)),
+        "max": largest,
+        _STEP: step,
         "exp": iv.exp,
         "log": iv.log,
         "log10": iv.log10,

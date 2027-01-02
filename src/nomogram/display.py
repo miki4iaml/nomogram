@@ -46,13 +46,14 @@ from collections.abc import Iterable, Iterator, Mapping
 from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import cached_property
-from typing import Any, ClassVar, Literal
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 import sympy
 
 from nomogram.dimensions import DimensionError, unit_text
 from nomogram.expression import to_latex
 from nomogram.model import (
+    Assumption,
     AssumptionStatus,
     Coefficient,
     ConventionalScale,
@@ -61,8 +62,12 @@ from nomogram.model import (
     Notation,
     Variable,
     _origin,
+    _unqualified,
 )
 from nomogram.semantics import semantic_catalog
+
+if TYPE_CHECKING:
+    from nomogram.general import SpecialCase
 
 __all__ = [
     "DisplayOptions",
@@ -290,11 +295,28 @@ _ASSUMED: Mapping[AssumptionStatus, str] = {
     AssumptionStatus.SUSPECTED: "suspected by nomogram, to be checked",
 }
 
+
+def _assumed(assumption: Assumption) -> str:
+    """An assumption as the legend writes it: its names, then its text."""
+    names = ", ".join(n.label for n in assumption.names)
+    return ": ".join(part for part in (names, assumption.text) if part)
+
+
 #: How the legend states the nature of a definition or an identity.
 _NATURES: Mapping[FormulationNature, str] = {
     FormulationNature.DEFINITION: "A definition: true by definition.",
     FormulationNature.IDENTITY: "An identity: an exact consequence of definitions.",
 }
+
+
+def _special_cases(cases: Iterable[SpecialCase]) -> list[str]:
+    """The general equations an entry comes from, as the legend lists them."""
+    lines = []
+    for case in cases:
+        how = "" if case.exact else "approximately, "
+        source = _ASSUMED[case.status].format(case.reference)
+        lines.append(f"- {case.equation.label}: {how}{case.conditions} ({source})")
+    return ["", "Special case of:", "", *lines] if lines else []
 
 
 def _identifier(name: str, symbols: Mapping[str, str], options: DisplayOptions) -> str:
@@ -384,6 +406,10 @@ class Rendering:
         identifiers += [k.identifier for k in self.formulation.constants]
         for identifier in identifiers:
             _, name = _origin(self.formulation, identifier)
+            derivation = self.formulation.derivation
+            if derivation is not None and name == identifier:
+                # An inverse keeps the names its source gives them.
+                name = (_unqualified(identifier) or (name,))[0]
             if name != identifier and identifier not in symbols:
                 symbols[identifier] = _identifier(name, {}, self.options)
         if self.options.values:
@@ -422,7 +448,7 @@ class Rendering:
         formulation, options = self.formulation, self.options
         symbols = dict(self.notation.symbols) if self.notation else {}
         lines = [
-            f"**{formulation.label}**",
+            f"**{_prose(formulation.label)}**",
             "",
             "$$",
             self.latex,
@@ -435,7 +461,9 @@ class Rendering:
             label = _identifier(variable.identifier, symbols, options)
             unit = _unit(variable.unit)
             meaning = (
-                f"{variable.description} [{unit}]" if unit else variable.description
+                f"{_prose(variable.description)} [{unit}]"
+                if unit
+                else _prose(variable.description)
             )
             lines.append(f"- ${label}$: {meaning}")
         if not options.values:
@@ -477,13 +505,14 @@ class Rendering:
                 ),
             ]
         if formulation.conditions:
-            lines += ["", f"Conditions: {formulation.conditions}"]
+            lines += ["", f"Conditions: {_prose(formulation.conditions)}"]
         if formulation.assumptions:
             lines += ["", "Assumptions:", ""]
             lines += [
-                f"- {a.text} ({_ASSUMED[a.status].format(a.reference)})"
+                f"- {_prose(_assumed(a))} ({_ASSUMED[a.status].format(a.reference)})"
                 for a in formulation.assumptions
             ]
+        lines += _special_cases(formulation.special_case_of)
         if formulation.derived:
             lines += ["", "Derived by nomogram: no source prints this formulation."]
         derivation = formulation.derivation
@@ -756,6 +785,11 @@ def symbol(
     return axis_label(None, tex, _unit(variable.unit), scale=scale, options=chosen)
 
 
+def _prose(text: str) -> str:
+    """Text of the catalog in Markdown: its asterisks (q_*) are no emphasis."""
+    return text.replace("*", r"\*")
+
+
 def _cell(text: str) -> str:
     return text.replace("|", r"\|")
 
@@ -788,15 +822,18 @@ class FormulaTable:
         for domain in formulation.domains:
             for identifier, (low, high) in domain.bounds.items():
                 label = _identifier(identifier, symbols, options)
+                end = domain.excluded.get(identifier)
+                least, most = (
+                    _plain_number(value, options)
+                    + (" (excluded)" if end in (side, "both") else "")
+                    for side, value in (("low", low), ("high", high))
+                )
                 if not math.isfinite(high):
-                    bounds = f"{_plain_number(low, options)} or more"
+                    bounds = f"{least} or more"
                 elif not math.isfinite(low):
-                    bounds = f"{_plain_number(high, options)} or less"
+                    bounds = f"{most} or less"
                 else:
-                    bounds = (
-                        f"{_plain_number(low, options)} to "
-                        f"{_plain_number(high, options)}"
-                    )
+                    bounds = f"{least} to {most}"
                 variable = variables.get(identifier)
                 text = _with_unit(bounds, variable.unit if variable else None)
                 parts.append(f"${label}$: {text} ({domain.basis.value})")

@@ -71,6 +71,15 @@ doi = "10.1175/1520-0477-34.1.14"
 status = "verified"
 note = "Read on its pages 14 to 16, 19 and 20: the 12 g of exhaust gases, 1.4 g of water vapour and 10 000 cal of a gram of fuel, and the N grams of air each gram of exhaust gas mixes with (pp. 14-15); the ratio 0.0336 g kg-1 per degree, section 4, Tables I and II, the inset of Figure 1 (pp. 15-16); Figure 4 and the example of a flight at 200 mb (p. 19); the transparent overlay for adiabatic charts (p. 20); quoted briefly."
 
+# --- Assumptions ------------------------------------------------------
+
+[assumptions.water_saturation_criterion]
+label = "Saturation over liquid water in the plume"
+category = "approximation"
+definition = "A contrail forms only where the mixture of the exhaust and the ambient air reaches saturation over liquid water."
+sources = [{ reference = "schumann2012", section = "p. 546" }, { reference = "appleman1953", section = "p. 14" }]
+keywords = ["Schmidt-Appleman criterion"]
+
 # --- Quantity kinds ---------------------------------------------------
 
 [kinds.OverallPropulsionEfficiency]
@@ -279,12 +288,20 @@ reference = "schumann1996"
 equation = "8"
 note = "p. 9, with G = Delta e / Delta T (equation 7); Table 3 (p. 13) prints G = 1.49, 2.31 and 3.82 Pa/K for kerosene, methane and hydrogen."
 notation = { EI = 'EI_{\mathrm{H_2O}}', eta = '\eta', epsilon = '\varepsilon' }
-assumptions = ["Heat and water added to the plume mix similarly, at constant pressure and without other losses (p. 9).", "A constant c_p, close to 1004 J kg-1 K-1 below about 50 degC (p. 9)."]
+assumptions = [
+  "Heat and water added to the plume mix similarly, at constant pressure and without other losses (p. 9).",
+  { text = "A constant c_p, close to 1004 J kg-1 K-1 below about 50 degC (p. 9).", names = ["constant_gas_specific_heat"] },
+  "Stagnant plume: all the energy of the jet is converted to internal energy (p. 8).",
+]
 
 [[formulations.schumann1996_mixing_line_slope.citations]]
 reference = "schumann2000"
 equation = "13"
+note = "p. 394: the kinetic energy left when the contrail forms raises the threshold temperature by 0.1 to 0.2 K only for typical airliners; differences between the profiles of temperature and humidity of the plume may raise the relative humidity reached by about 10 % and the threshold temperature by about 1 K, which is neglected."
 notation = { EI = 'EI_{\mathrm{H_2O}}', eta = '\eta', epsilon = '\varepsilon' }
+assumptions = [
+  { text = "Water vapour and air as ideal gases (equation 3).", names = ["ideal_gas"] },
+]
 
 [[formulations.schumann1996_mixing_line_slope.citations]]
 reference = "schumann2012"
@@ -316,6 +333,11 @@ reference = "schumann2000"
 equation = "14"
 note = "p. 396: 0.0292 g kg-1 K-1 for eta = 0, EI = 1.25, c_p = 1004 J kg-1 K-1 and Q = 43 MJ/kg; the factors 0.036, 0.040 and 0.049 g kg-1 K-1 Peters suggested imply eta = 0.19, 0.27 and 0.40."
 notation = { EI = 'EI_{\mathrm{H_2O}}', eta = '\eta' }
+assumptions = [
+  "The profiles of temperature and humidity of the plume are alike, their differences being neglected (p. 394).",
+  { text = "A constant c_p (p. 394).", names = ["constant_gas_specific_heat"] },
+  "Most of the kinetic energy of the jet is converted to heat before a contrail forms; the rest is neglected (p. 394).",
+]
 
 [formulations.schumann2000_contrail_factor_from_slope]
 label = "Contrail factor from the slope of the mixing line (Schumann 2000)"
@@ -330,6 +352,9 @@ inputs = [
 ]
 constants = ["epsilon_schumann1996"]
 keywords = ["contrail", "contrail factor"]
+assumptions = [
+  { text = "Air and water vapour as ideal gases, epsilon being the ratio of their gas constants.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.schumann2000_contrail_factor_from_slope.citations]]
 reference = "schumann2000"
@@ -356,6 +381,9 @@ equation = "31"
 note = "Appendix 2, p. 18, as a first guess of the Newton iteration of equation 10."
 notation = { T_LM = 'T_\mathrm{LM}' }
 accuracy = "maximum error of 0.056 degC"
+assumptions = [
+  { text = "A contrail is expected only where the plume reaches saturation over liquid water (p. 10).", names = ["water_saturation_criterion"] },
+]
 
 [[formulations.schumann1996_maximum_threshold_temperature_fit.citations.domains]]
 bounds = { G = [0.24, 23.0] }
@@ -397,6 +425,9 @@ reference = "gierens2021"
 equation = "20"
 note = "p. 7, for G <= 2 Pa/K, with T_max in K and G in Pa/K."
 notation = { T_max = 'T_\mathrm{max}' }
+assumptions = [
+  { text = "A contrail forms where the mixing line crosses the saturation curve over supercooled liquid water (p. 2).", names = ["water_saturation_criterion"] },
+]
 
 [[formulations.gierens2021_maximum_threshold_temperature_low.citations]]
 reference = "schumann1996"
@@ -426,6 +457,9 @@ reference = "gierens2021"
 equation = "21"
 note = "p. 7, for G > 2 Pa/K, with T_max in K and G in Pa/K; Figure 1 compares it with the exact values for ln G from 0.5 to 5."
 notation = { T_max = 'T_\mathrm{max}' }
+assumptions = [
+  { text = "A contrail forms where the mixing line crosses the saturation curve over supercooled liquid water (p. 2).", names = ["water_saturation_criterion"] },
+]
 
 [[formulations.gierens2021_maximum_threshold_temperature_cubic.citations.domains]]
 bounds = { T_max = [233.0, 293.0] }
@@ -487,6 +521,10 @@ reference = "schumann1996"
 equation = "10"
 note = "p. 10, de_L(T_LM) / dT = G, solved by a Newton iteration from equation 31 (appendix 2); Table 3 (p. 13) prints T_LM = -42.9, -38.3 and -32.7 degC for G = 1.49, 2.31 and 3.82 Pa/K."
 notation = { T_LM = 'T_\mathrm{LM}' }
+assumptions = [
+  { text = "A contrail is expected only where the plume reaches saturation over liquid water (p. 10).", names = ["water_saturation_criterion"] },
+  "Saturation over a plane surface of water (p. 10).",
+]
 
 [[formulations.schumann1996_maximum_threshold_temperature_liquid.citations]]
 reference = "schumann2012"
@@ -514,6 +552,9 @@ reference = "schumann1996"
 equation = "10"
 note = "p. 10, de_I(T_IM) / dT = G; Table 3 (p. 13) prints T_IM = -39.8, -35.5 and -30.4 degC for G = 1.49, 2.31 and 3.82 Pa/K."
 notation = { T_IM = 'T_\mathrm{IM}' }
+assumptions = [
+  "Saturation over plane surfaces of water and ice (p. 10).",
+]
 
 # --- Threshold temperatures: exact ------------------------------------
 
@@ -540,6 +581,10 @@ reference = "schumann1996"
 equation = "11"
 note = "p. 10, solved by a Newton iteration (appendix 2); Table 3 (p. 13) prints T_LC = -50.6, -46.3 and -41.2 degC for G = 1.49, 2.31 and 3.82 Pa/K at U = 42 % (Table 2)."
 notation = { T_LC = 'T_\mathrm{LC}', T_LM = 'T_\mathrm{LM}' }
+assumptions = [
+  { text = "A contrail is expected only where the plume reaches saturation over liquid water (p. 10).", names = ["water_saturation_criterion"] },
+  "Saturation over a plane surface of water (p. 10).",
+]
 
 [[formulations.schumann1996_threshold_temperature_liquid.citations]]
 reference = "schumann2000"
@@ -574,6 +619,9 @@ reference = "schumann1996"
 equation = "12"
 note = "p. 10; Table 3 (p. 13) prints T_IC = -45.7, -41.8 and -37.1 degC for G = 1.49, 2.31 and 3.82 Pa/K at U = 42 % (Table 2)."
 notation = { T_IC = 'T_\mathrm{IC}', T_IM = 'T_\mathrm{IM}' }
+assumptions = [
+  "Saturation over plane surfaces of water and ice (p. 10).",
+]
 
 [formulations.schumann1996_plume_water_saturation_onset_temperature]
 label = "Temperature at which a contrail plume reaches water saturation (Schumann 1996)"
@@ -599,6 +647,9 @@ reference = "schumann1996"
 equation = "13"
 note = "p. 11; Table 3 (p. 13) prints T_L1 = -32.4 degC for kerosene (G = 1.49 Pa/K) in ambient air at T_E = -59 degC and U = 42 % (Table 2)."
 notation = { T_L1 = 'T_\mathrm{L1}', T_E = 'T_\mathrm{E}' }
+assumptions = [
+  "Saturation over a plane surface of water (p. 10).",
+]
 
 [formulations.schumann1996_plume_water_saturation_end_temperature]
 label = "Temperature at which a contrail plume leaves water saturation (Schumann 1996)"
@@ -628,6 +679,9 @@ reference = "schumann1996"
 equation = "13"
 note = "p. 11; Table 3 (p. 13) prints T_L2 = -58.0 degC for kerosene (G = 1.49 Pa/K) in ambient air at T_E = -59 degC and U = 42 % (Table 2); the equation gives -57.93 degC there, 0.07 K above, which the rounding of these inputs explains (-59.03 degC, 42.15 % and 1.4895 Pa/K give -58.0 degC)."
 notation = { T_L2 = 'T_\mathrm{L2}', T_E = 'T_\mathrm{E}' }
+assumptions = [
+  "Saturation over a plane surface of water (p. 10).",
+]
 
 [formulations.schumann1996_plume_ice_saturation_onset_temperature]
 label = "Temperature at which a contrail plume reaches ice saturation (Schumann 1996)"
@@ -657,6 +711,9 @@ reference = "schumann1996"
 equation = "14"
 note = "p. 11, with e_E = U e_L(T_E); Table 3 (p. 13) prints T_I1 = -27.9, -21.8 and -14.7 degC for G = 1.49, 2.31 and 3.82 Pa/K in ambient air at T_E = -59 degC and U = 42 % (Table 2)."
 notation = { T_I1 = 'T_\mathrm{I1}', T_E = 'T_\mathrm{E}' }
+assumptions = [
+  "Saturation over plane surfaces of water and ice (p. 10).",
+]
 
 [formulations.schumann1996_plume_ice_saturation_end_temperature]
 label = "Temperature at which a contrail plume leaves ice saturation (Schumann 1996)"
@@ -686,6 +743,9 @@ reference = "schumann1996"
 equation = "14"
 note = "p. 11, with e_E = U e_L(T_E); Table 3 (p. 13) prints T_I2 = -58.8, -58.9 and -58.9 degC for G = 1.49, 2.31 and 3.82 Pa/K in ambient air at T_E = -59 degC and U = 42 % (Table 2)."
 notation = { T_I2 = 'T_\mathrm{I2}', T_E = 'T_\mathrm{E}' }
+assumptions = [
+  "Saturation over plane surfaces of water and ice (p. 10).",
+]
 
 # --- Critical relative humidity ---------------------------------------
 
@@ -712,6 +772,9 @@ reference = "schumann2012"
 equation = "12"
 note = "p. 547: 'Instead of T < T_LC, it requires that the ambient relative humidity U stays above a critical value', with p_liq of Sonntag (1994), A1."
 notation = { U_LC = 'U_\mathrm{LC}', T_LM = 'T_\mathrm{LM}' }
+assumptions = [
+  { text = "The plume must reach saturation over liquid water locally for a contrail to form (p. 546).", names = ["water_saturation_criterion"] },
+]
 
 [[formulations.schumann2012_critical_relative_humidity.citations]]
 reference = "ponater2002"
@@ -746,6 +809,9 @@ equation = "A16-A19"
 note = "Appendix A5, p. 571."
 notation = { T_LC = 'T_\mathrm{LC}', T_LM = 'T_\mathrm{LM}' }
 accuracy = "maximum error of 0.13 K"
+assumptions = [
+  { text = "The plume must reach saturation over liquid water locally for a contrail to form (p. 546).", names = ["water_saturation_criterion"] },
+]
 
 [[formulations.schumann2012_threshold_temperature_fit.citations.domains]]
 bounds = { U = [0.0, 1.0], G = [0.24, 23.0] }
@@ -773,6 +839,10 @@ equation = "section 4"
 note = "p. 15; Table II (p. 16) for 1000, 500 and 100 mb, -40 to -80 degC, Delta T = 5 and 40 degrees, f_w = 100 and 0 %."
 notation = { r_A = '\Delta w/\Delta T', w_sw = 'w_{sw}', f_w = 'f_w', dT = '\Delta T' }
 units = { C_A = "GM-PER-KiloGM-K" }
+assumptions = [
+  { text = "Water vapour becomes ice only through the liquid phase: the plume must reach saturation over water (p. 14).", names = ["water_saturation_criterion"] },
+  "Nearly all the heat and moisture of the combustion go into the exhaust wake, 'true for jet aircraft but not for propeller-driven ones' (p. 14).",
+]
 
 [formulations.appleman1953_critical_temperature_fixed_mixing]
 label = "Critical temperature of contrail formation for a given mixing (Appleman 1953)"
@@ -789,9 +859,8 @@ inputs = [
 coefficients = { C_A = { value = 0.0336, note = "As in appleman1953_available_moisture (pp. 14-15)." }, eps = { value = 0.622, unit = "UNITLESS", unit_basis = "added", note = "The ratio of the molar masses of water and dry air in the mixing ratio w_s = eps e / (p - e), which Appleman does not give: a pure number." } }
 keywords = ["contrail", "Appleman", "critical temperature"]
 assumptions = [
-  { text = "The critical temperature is where the moisture available equals the moisture required, the intersection of the curves Appleman draws (section 5, Figure 1); he prints no equation for it.", status = "deduced" },
   { text = "The saturation vapour pressure over water is that of Goff and Gratch (1946), which Appleman does not name: it reproduces Table I within 1.2 % and the inset of Figure 1 within 0.1 K, better than Sonntag (1994).", status = "suspected" },
-  { text = "The saturation mixing ratio is eps e / (p - e) with eps = 0.622; Appleman gives neither.", status = "suspected" },
+  { text = "The saturation mixing ratio is eps e / (p - e) with eps = 0.622, which Appleman does not give: at 100 hPa and -40 degC, for a rise of 40 degrees, it gives the 0.982 g/kg per degree of Table I (p. 15), where eps e / p gives 0.920 (computed by nomogram).", status = "deduced" },
 ]
 
 [[formulations.appleman1953_critical_temperature_fixed_mixing.domains]]
@@ -801,9 +870,13 @@ criterion = "The exhaust saturates the mixture only where the saturation mixing 
 [[formulations.appleman1953_critical_temperature_fixed_mixing.citations]]
 reference = "appleman1953"
 equation = "section 5"
-note = "pp. 15-16; the inset of Figure 1 (p. 16) prints T_c for P = 500 mb and Delta T = 5 degrees (N = 700): -39.1, -40.0, -40.7, -41.9, -44.0, -45.6 and -48.2 degC for f_w = 100, 95, 90, 80, 60, 40 and 0 %."
+note = "pp. 15-16; the inset of Figure 1 (p. 16) prints T_c for P = 500 mb and Delta T = 5 degrees (N = 700): -39.1, -40.0, -40.7, -41.9, -44.0, -45.6 and -48.2 degC for f_w = 100, 95, 90, 80, 60, 40 and 0 %. He draws the two curves, whose intersection is the critical temperature (section 5, Figure 1), and prints no equation for it."
 notation = { T_c = 'T_c', f_w = 'f_w', dT = '\Delta T', eps = '\varepsilon' }
 units = { C_A = "GM-PER-KiloGM-K" }
+assumptions = [
+  { text = "Water vapour becomes ice only through the liquid phase: the plume must reach saturation over water (p. 14).", names = ["water_saturation_criterion"] },
+  "Nearly all the heat and moisture of the combustion go into the exhaust wake, 'true for jet aircraft but not for propeller-driven ones' (p. 14).",
+]
 
 # --- Systems ----------------------------------------------------------
 

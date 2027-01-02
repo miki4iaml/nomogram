@@ -24,6 +24,7 @@ import ast
 import copy
 import dataclasses
 import datetime
+import hashlib
 import math
 import os
 import sys
@@ -48,17 +49,28 @@ from nomogram.expression import (
     CONSTANTS,
     FUNCTIONS,
     LATEX_COMMANDS,
+    MAXIMUM,
     PIECEWISE,
     ExpressionError,
     _call_sites,
+    _compares_inputs,
     _pieces,
     _split_equation,
+    _variants,
     compile_numeric,
     latex_commands,
     parse_expression,
 )
+from nomogram.general import (
+    EquationVariable,
+    GeneralEquation,
+    SpecialCase,
+    _check_dimensions,
+)
 from nomogram.model import (
     Assumption,
+    AssumptionCategory,
+    AssumptionSource,
     AssumptionStatus,
     Branch,
     Call,
@@ -71,8 +83,10 @@ from nomogram.model import (
     Crossing,
     Derivation,
     DomainBasis,
+    ExcludedEnd,
     Formulation,
     FormulationNature,
+    NamedAssumption,
     Notation,
     Part,
     PhysicalConstant,
@@ -87,7 +101,12 @@ from nomogram.model import (
     UnitBasis,
     ValidityDomain,
     Variable,
+    _check_conditions,
+    _check_function_arguments,
+    _check_maxima,
+    _check_sums,
     _origin,
+    _qualify,
 )
 from nomogram.relations import (
     _alike,
@@ -103,6 +122,7 @@ from nomogram.relations import (
 )
 from nomogram.semantics import (
     CF_NAMESPACE,
+    SPECTRAL_BANDS,
     ExternalMatch,
     KindBounds,
     MatchRelation,
@@ -132,6 +152,8 @@ __all__ = [
 _SECTIONS = (
     "kinds",
     "references",
+    "assumptions",
+    "general_equations",
     "constants",
     "notations",
     "trade_terms",
@@ -219,16 +241,22 @@ class Catalog:
         By key.
     cross_checks : mapping of str to CrossCheck
         Values of formulations computed by other implementations, by key.
+    assumptions : mapping of str to NamedAssumption
+        Assumptions that formulations share, under one name, by key.
     systems : mapping of str to System
         Equations given by formulations, solved together, by key.
     links : mapping of str to tuple of str
         For each entry (``section.key``), the entries it refers to: kinds
         of its variables (those a composition takes from its parts
-        included), cited references, notations, constants, scales,
+        included), cited references, named assumptions, notations, constants, scales,
         units (of its variables, constants and declared coefficients; of
         a constant, of a scale), the formulations a composition, a
         relation, a cross-check or a system uses, the kinds a system
-        gives, the families a family requires.
+        gives, the general equations an entry comes from, the families a
+        family requires.
+    general_equations : mapping of str to GeneralEquation
+        Relations written with derivatives, which formulations come from,
+        by key.
     """
 
     kinds: Mapping[str, QuantityKind]
@@ -250,13 +278,66 @@ class Catalog:
     systems: Mapping[str, System] = dataclasses.field(
         default_factory=lambda: MappingProxyType({})
     )
+    assumptions: Mapping[str, NamedAssumption] = dataclasses.field(
+        default_factory=lambda: MappingProxyType({})
+    )
     links: Mapping[str, tuple[str, ...]] = dataclasses.field(
+        default_factory=lambda: MappingProxyType({})
+    )
+    general_equations: Mapping[str, GeneralEquation] = dataclasses.field(
         default_factory=lambda: MappingProxyType({})
     )
 
     def formulations_of(self, kind: str) -> tuple[Formulation, ...]:
         """The alternative formulations computing a quantity kind."""
         return tuple(f for f in self.formulations.values() if f.output.kind == kind)
+
+    def special_cases_of(self, equation: str) -> tuple[Formulation, ...]:
+        """The formulations that come from a general equation, by its key.
+
+        Those whose ``special_case_of`` names it, or names an equation
+        that comes from it. Those that only suppose it are given by
+        :meth:`formulations_supposing`.
+        """
+        self._known_equation(equation)
+        return tuple(
+            f
+            for f in self.formulations.values()
+            if any(
+                equation in (e.key for e in (c.equation, *c.equation.generalizations))
+                for c in f.special_case_of
+            )
+        )
+
+    def formulations_supposing(self, equation: str) -> tuple[Formulation, ...]:
+        """The formulations that suppose a general equation, by its key.
+
+        Those one of whose named assumptions states the equation, whether
+        or not they come from it: a formula may hold in hydrostatic
+        equilibrium without integrating it. An assumption that states a
+        special case of the equation counts too.
+        """
+        self._known_equation(equation)
+        states = {
+            key
+            for key, e in self.general_equations.items()
+            if equation in (key, *(g.key for g in e.generalizations))
+        }
+        return tuple(
+            f
+            for f in self.formulations.values()
+            if any(
+                n.equation in states
+                for a in f.assumptions
+                for named in a.names
+                for n in (named, *named.implied)
+            )
+        )
+
+    def _known_equation(self, key: str) -> None:
+        if key not in self.general_equations:
+            msg = f"no general equation {key!r}"
+            raise KeyError(msg)
 
     def systems_of(self, kind: str) -> tuple[System, ...]:
         """The systems giving a quantity kind among their variables."""
@@ -428,6 +509,14 @@ def _number(where: str, value: Any) -> float:
     return float(value)
 
 
+def _boolean(where: str, value: Any) -> bool:
+    """true or false of TOML: the text "false" would count as true."""
+    if not isinstance(value, bool):
+        msg = f"{where}: expected true or false, not {value!r}"
+        raise CatalogError(msg)
+    return value
+
+
 def _dimensionality(expression: str) -> Any:
     """The dimension of a unit expression; an offset unit (degC) has that of
     its scale, without the arithmetic pint refuses on it."""
@@ -461,6 +550,23 @@ def _written_names(formulation: Formulation) -> set[str]:
         left, right = formulation.written_members
         return {s.name for s in left.free_symbols | right.free_symbols}
     return {s.name for s in formulation.written_expression.free_symbols}
+
+
+def _check_passed(where: str, expr: Any, names: list[str], values: list[Any]) -> None:
+    """The sums and functions of an expression passed to a call: the numeric
+    function computes on the numbers, so that 10 hPa + 500 Pa would be 510."""
+
+    def unit_of(part: Any) -> Any:
+        with np.errstate(invalid="ignore", divide="ignore", over="ignore"):
+            return Q_(compile_numeric(part, tuple(names))(*values)).units
+
+    import numpy as np
+
+    _check_maxima(where, expr, unit_of)
+    _check_conditions(where, expr, unit_of)
+    for variant in _variants(expr):
+        _check_sums(where, variant, unit_of)
+        _check_function_arguments(where, variant, unit_of)
 
 
 def _check_passed_units(where: str, formulation: Formulation) -> None:
@@ -520,6 +626,10 @@ def _check_passed_units(where: str, formulation: Formulation) -> None:
                 msg = f"{w} adds or compares quantities of different dimensions"
                 raise CatalogError(msg) from None
             try:
+                _check_passed(f"{where}.expression", expr, names, values)
+            except (DimensionError, ExpressionError) as exc:
+                raise CatalogError(str(exc)) from None
+            try:
                 same = Q_(1.0, unit).to(expected).magnitude == 1.0
             except pint.errors.DimensionalityError:
                 same = False
@@ -534,10 +644,12 @@ def _check_pieces(where: str, formulation: Formulation) -> None:
 
     Every condition is an interval of the same input, bounded by numbers,
     coefficients or constants, and the intervals do not overlap; where none
-    holds, the formulation gives NaN. The pieces of a formulation called
-    are checked on it, before it is taken into the caller, where a
-    condition may bound an expression passed to its input (``z_s / L < 0``);
-    likewise, a formulation defined by branches is checked on the
+    holds, the formulation gives NaN. An explicit expression may compare
+    several inputs instead (``tau <= m - s``): nothing is proven of its
+    conditions then, and the first that holds gives the value. The pieces of a
+    formulation called are checked on it, before it is taken into the caller,
+    where a condition may bound an expression passed to its input (``z_s / L <
+    0``); likewise, a formulation defined by branches is checked on the
     conditions of its branches only.
     """
     pairs = [(c.identifier, c.value) for c in formulation.coefficients]
@@ -557,7 +669,10 @@ def _check_pieces(where: str, formulation: Formulation) -> None:
     for node in nodes:
         if not isinstance(node, sympy.Piecewise):
             continue
+        explicit = not formulation.implicit and not formulation.branches
         try:
+            if explicit and _compares_inputs(node, inputs):
+                continue
             pieces = _pieces(node, inputs)
         except ExpressionError as exc:
             msg = f"{where}.expression: {exc}"
@@ -583,7 +698,7 @@ def _check_pieces(where: str, formulation: Formulation) -> None:
 
 
 #: Identifiers a variable cannot take: options of ``Formulation.evaluate``.
-_RESERVED_IDENTIFIERS = ("basis", "outside", "scale", "search")
+_RESERVED_IDENTIFIERS = ("basis", "outside", "scale", "search", "self")
 
 
 def _check_implicit(where: str, formulation: Formulation) -> set[str]:
@@ -658,6 +773,16 @@ def _kind_bounds(kinds: Mapping[str, QuantityKind], name: str) -> KindBounds | N
     return None
 
 
+def _is_difference(kinds: Mapping[str, QuantityKind], name: str) -> bool:
+    """Whether a kind is one of differences, or specializes one."""
+    kind = kinds.get(name)
+    while kind is not None:
+        if kind.delta:
+            return True
+        kind = kinds.get(kind.specialization_of or "")
+    return False
+
+
 def _pair(where: str, value: Any, expected: str) -> tuple[float, float]:
     """Two finite numbers, as a TOML array of two."""
     if not isinstance(value, list) or len(value) != 2:
@@ -668,9 +793,13 @@ def _pair(where: str, value: Any, expected: str) -> tuple[float, float]:
 
 
 def _matches(where: str, items: Any) -> tuple[ExternalMatch, ...]:
+    if items is not None and not isinstance(items, list):
+        msg = f"{where}.matches: expected a list of tables"
+        raise CatalogError(msg)
     result = []
     for i, item in enumerate(items or ()):
         f = _fields(f"{where}.matches[{i}]", item, ("target", "relation", "verified"))
+        _texts(f"{where}.matches[{i}].target", [f["target"]])
         if not isinstance(f["verified"], datetime.date):
             msg = f"{where}.matches[{i}].verified: expected a date (YYYY-MM-DD)"
             raise CatalogError(msg)
@@ -942,6 +1071,19 @@ def _texts(where: str, items: Any) -> tuple[str, ...]:
     return tuple(items)
 
 
+def _check_implied(where: str, names: tuple[NamedAssumption, ...]) -> None:
+    """No assumption is named beside one that implies it."""
+    keys = {named.key for named in names}
+    for named in names:
+        for implied in named.implied:
+            if implied.key in keys:
+                msg = (
+                    f"{where}: {named.key} already implies {implied.key}; "
+                    f"name {named.key} alone"
+                )
+                raise CatalogError(msg)
+
+
 def _nature(where: str, value: Any) -> FormulationNature | None:
     """The nature of a formulation, if it is a definition or an identity."""
     if value is None:
@@ -972,7 +1114,7 @@ def _qualified(formulation: Formulation, identifier: str) -> str:
     is reached.
     """
     definer, written = _origin(formulation, identifier)
-    return f"{written}__{definer}"
+    return _qualify(written, definer)
 
 
 class _Into(ast.NodeTransformer):
@@ -1045,9 +1187,11 @@ class _Builder:
         self.definitions: dict[str, Any] = {}
         self.scales: dict[str, ConventionalScale] = {}
         self.notations: dict[str, Notation] = {}
+        self.named: dict[str, NamedAssumption] = {}
+        self.equations: dict[str, GeneralEquation] = {}
 
     def reference(self, where: str, key: Any) -> str:
-        if key not in self.references:
+        if not isinstance(key, str) or key not in self.references:
             msg = f"{where}: unknown reference {key!r}"
             raise CatalogError(msg)
         return str(key)
@@ -1129,19 +1273,28 @@ class _Builder:
         bounds = None
         if f["bounds"] is not None:
             w = f"{where}.bounds"
-            b = _fields(w, f["bounds"], ("low", "high", "unit", "criterion"))
+            required = ("low", "high", "unit", "criterion")
+            b = _fields(w, f["bounds"], required, ("infinite",))
+            infinite = b["infinite"] is True
+            if b["infinite"] not in (None, True):
+                msg = f"{w}.infinite: expected true, or no key"
+                raise CatalogError(msg)
             unit = self.unit(f"{w}.unit", b["unit"])
             if unit not in applicable:
                 msg = f"{w}.unit: {unit} does not apply to {name}"
                 raise CatalogError(msg)
             low, high = _bound(f"{w}.low", b["low"]), _bound(f"{w}.high", b["high"])
-            if not low < high or (math.isinf(low) and math.isinf(high)):
+            opened = math.isinf(low) + math.isinf(high)
+            if not low < high or (opened == 2 and not infinite):
                 msg = f"{w}: expected low < high, one of them finite"
+                raise CatalogError(msg)
+            if infinite and not opened:
+                msg = f"{w}.infinite: neither end is infinite"
                 raise CatalogError(msg)
             if not isinstance(b["criterion"], str) or not b["criterion"]:
                 msg = f"{w}.criterion: expected the reason, as text"
                 raise CatalogError(msg)
-            bounds = KindBounds(low, high, unit, b["criterion"])
+            bounds = KindBounds(low, high, unit, b["criterion"], infinite)
         self.kinds[name] = QuantityKind(
             name=name,
             origin="nomogram",
@@ -1253,6 +1406,226 @@ class _Builder:
                 note=f["note"],
                 matches=_matches(where, f["matches"]),
             )
+
+    def build_assumptions(self) -> None:
+        """The named assumptions, those one implies before it."""
+        tables = self.data["assumptions"]
+
+        def build(key: str, path: tuple[str, ...]) -> NamedAssumption:
+            if key in self.named:
+                return self.named[key]
+            where = f"assumptions.{key}"
+            if key in path:
+                cycle = " -> ".join((*path[path.index(key) :], key))
+                msg = f"{where}: implications form a cycle ({cycle})"
+                raise CatalogError(msg)
+            f = _fields(
+                where,
+                tables[key],
+                ("label", "category", "definition", "sources"),
+                ("implies", "criterion", "keywords", "matches", "equation"),
+            )
+            (label,) = _texts(f"{where}.label", [f["label"]])
+            (definition,) = _texts(f"{where}.definition", [f["definition"]])
+            if not isinstance(f["sources"], list) or not f["sources"]:
+                msg = f"{where}.sources: a definition names at least one source"
+                raise CatalogError(msg)
+            sources = []
+            for i, item in enumerate(f["sources"]):
+                w = f"{where}.sources[{i}]"
+                s = _fields(w, item, ("reference",), ("section",))
+                if s["section"] is not None:
+                    _texts(f"{w}.section", [s["section"]])
+                sources.append(
+                    AssumptionSource(
+                        self.reference(f"{w}.reference", s["reference"]), s["section"]
+                    )
+                )
+            if f["criterion"] is not None:
+                _texts(f"{where}.criterion", [f["criterion"]])
+            if f["equation"] not in (None, *self.data["general_equations"]):
+                msg = f"{where}.equation: unknown general equation {f['equation']!r}"
+                raise CatalogError(msg)
+            implies = _texts(f"{where}.implies", f["implies"])
+            for name in implies:
+                if name not in tables:
+                    msg = f"{where}.implies: unknown assumption {name!r}"
+                    raise CatalogError(msg)
+            if len(set(implies)) < len(implies):
+                msg = f"{where}.implies: an assumption named twice"
+                raise CatalogError(msg)
+            direct = tuple(build(name, (*path, key)) for name in implies)
+            _check_implied(f"{where}.implies", direct)
+            self.named[key] = NamedAssumption(
+                key=key,
+                label=label,
+                category=_enum(f"{where}.category", AssumptionCategory, f["category"]),
+                definition=definition,
+                sources=tuple(sources),
+                implies=direct,
+                criterion=f["criterion"],
+                keywords=_keywords(f"{where}.keywords", f["keywords"]),
+                matches=_matches(where, f["matches"]),
+                equation=f["equation"],
+            )
+            return self.named[key]
+
+        # In the order written, not that of the implications.
+        self.named = {key: build(key, ()) for key in tables}
+
+    def special_cases(self, where: str, items: Any) -> tuple[SpecialCase, ...]:
+        """What an entry comes from: ``{ equation, exact, conditions }`` tables."""
+        if items is None:
+            return ()
+        if not isinstance(items, list) or not items:
+            msg = (
+                f"{where}: expected a list of {{ equation, exact, conditions }} tables"
+            )
+            raise CatalogError(msg)
+        found: dict[str, SpecialCase] = {}
+        for i, item in enumerate(items):
+            w = f"{where}[{i}]"
+            f = _fields(w, item, ("equation", "exact", "conditions"), ("reference",))
+            key = f["equation"]
+            if not isinstance(key, str) or key not in self.equations:
+                msg = f"{w}.equation: unknown general equation {key!r}"
+                raise CatalogError(msg)
+            if not isinstance(f["exact"], bool):
+                msg = f"{w}.exact: expected true or false"
+                raise CatalogError(msg)
+            (conditions,) = _texts(f"{w}.conditions", [f["conditions"]])
+            if key in found:
+                msg = f"{where}: {key} named twice"
+                raise CatalogError(msg)
+            found[key] = SpecialCase(
+                self.equations[key],
+                f["exact"],
+                conditions,
+                self.optional_reference(f"{w}.reference", f["reference"]),
+            )
+        for key in found:
+            for case in found.values():
+                if key in (e.key for e in case.equation.generalizations):
+                    msg = (
+                        f"{where}: {case.equation.key} already comes from {key}; "
+                        f"name {case.equation.key} alone"
+                    )
+                    raise CatalogError(msg)
+        return tuple(found.values())
+
+    def build_general_equations(self) -> None:
+        """The general equations, each after those it comes from."""
+        tables = self.data["general_equations"]
+
+        def sources(table: Any) -> list[str]:
+            items = table.get("special_case_of") if isinstance(table, dict) else None
+            names = [
+                item.get("equation")
+                for item in (items if isinstance(items, list) else ())
+                if isinstance(item, dict)
+            ]
+            return [name for name in names if isinstance(name, str)]
+
+        pending = dict(tables)
+        while pending:
+            ready = [
+                key
+                for key, table in pending.items()
+                if not set(sources(table)) & set(pending)
+            ]
+            if not ready:
+                # Without those that only come from the cycle.
+                while unused := set(pending) - {
+                    s for table in pending.values() for s in sources(table)
+                }:
+                    for key in unused:
+                        del pending[key]
+                msg = (
+                    "general_equations: special cases form a cycle: "
+                    f"{', '.join(sorted(pending))}"
+                )
+                raise CatalogError(msg)
+            for key in ready:
+                self.equations[key] = self.general_equation(key, pending.pop(key))
+        # In the order written, not that of the special cases.
+        self.equations = {key: self.equations[key] for key in tables}
+
+    def general_equation(self, key: str, table: Any) -> GeneralEquation:
+        """An equation with derivatives: read, homogeneous, with its sources."""
+        where = f"general_equations.{key}"
+        f = _fields(
+            where,
+            table,
+            ("label", "equation", "variables", "citations"),
+            ("note", "keywords", "matches", "special_case_of"),
+        )
+        (label,) = _texts(f"{where}.label", [f["label"]])
+        (equation,) = _texts(f"{where}.equation", [f["equation"]])
+        if f["note"] is not None:
+            _texts(f"{where}.note", [f["note"]])
+        if not isinstance(f["variables"], list):
+            msg = f"{where}.variables: expected a list of tables"
+            raise CatalogError(msg)
+        variables = []
+        for i, item in enumerate(f["variables"]):
+            w = f"{where}.variables[{i}]"
+            v = _fields(w, item, ("identifier", "kind", "description"))
+            _texts(w, [v["identifier"], v["description"]])
+            variables.append(
+                EquationVariable(
+                    v["identifier"],
+                    self.kind(f"{w}.kind", v["kind"]).name,
+                    v["description"],
+                )
+            )
+        names = [v.identifier for v in variables]
+        if len(set(names)) < len(names):
+            msg = f"{where}.variables: an identifier declared twice"
+            raise CatalogError(msg)
+        if not isinstance(f["citations"], list) or not f["citations"]:
+            msg = f"{where}.citations: a general equation cites at least one source"
+            raise CatalogError(msg)
+        for i, item in enumerate(f["citations"]):
+            # No domain, unit nor accuracy: it gives no value.
+            _fields(
+                f"{where}.citations[{i}]",
+                item,
+                ("reference",),
+                ("equation", "notation", "note", "assumptions"),
+            )
+        citations = self.citations(
+            f"{where}.citations", f["citations"], key, (), set(names), set()
+        )
+        built = GeneralEquation(
+            key=key,
+            label=label,
+            equation=equation,
+            variables=tuple(variables),
+            citations=citations,
+            note=f["note"],
+            keywords=_keywords(f"{where}.keywords", f["keywords"]),
+            matches=_matches(where, f["matches"]),
+            special_case_of=self.special_cases(
+                f"{where}.special_case_of", f["special_case_of"]
+            ),
+            family=self.owners.get(("general_equations", key)),
+        )
+        try:
+            used = {s.name for m in built.members for s in m.free_symbols}
+            unused = sorted(set(names) - used)
+            if unused:
+                msg = f"{where}: declared but not used: {', '.join(unused)}"
+                raise CatalogError(msg)
+            _check_dimensions(
+                built.members, {v.identifier: self.kinds[v.kind] for v in variables}
+            )
+        except ExpressionError as exc:
+            msg = f"{where}.equation: {exc}"
+            raise CatalogError(msg) from None
+        except DimensionError as exc:
+            msg = f"{where}: not dimensionally homogeneous: {exc}"
+            raise CatalogError(msg) from None
+        return built
 
     def build_constants(self) -> None:
         for key, table in self.data["constants"].items():
@@ -1716,7 +2089,7 @@ class _Builder:
             where,
             table,
             ("identifier", "kind", "unit", "description"),
-            ("scale", "scale_basis"),
+            ("scale", "scale_basis", "band"),
         )
         if f["identifier"] in _RESERVED_IDENTIFIERS:
             msg = (
@@ -1728,6 +2101,13 @@ class _Builder:
         unit = self.unit(f"{where}.unit", f["unit"])
         if unit not in kind.applicable_units:
             msg = f"{where}.unit: {unit} does not apply to {kind.name}"
+            raise CatalogError(msg)
+        band = f["band"]
+        if band is not None and band not in SPECTRAL_BANDS:
+            msg = (
+                f"{where}.band: unknown spectral band {band!r}; the common names "
+                f"are {', '.join(SPECTRAL_BANDS)}"
+            )
             raise CatalogError(msg)
         scale, basis = f["scale"], f["scale_basis"]
         if (scale is None) != (basis is None):
@@ -1751,6 +2131,8 @@ class _Builder:
                 found,
                 basis,
                 kind_bounds=_kind_bounds(self.kinds, kind.name),
+                band=band,
+                is_difference=_is_difference(self.kinds, kind.name),
             )
         return Variable(
             f["identifier"],
@@ -1758,6 +2140,8 @@ class _Builder:
             unit,
             f["description"],
             kind_bounds=_kind_bounds(self.kinds, kind.name),
+            band=band,
+            is_difference=_is_difference(self.kinds, kind.name),
         )
 
     def coefficients(self, where: str, table: Any) -> tuple[Coefficient, ...]:
@@ -1870,6 +2254,7 @@ class _Builder:
                 "criterion",
                 "reference",
                 "tolerance",
+                "excluded",
             )
             f = _fields(w, item, (), optional)
             if reference is not None and f["reference"] is not None:
@@ -1907,6 +2292,15 @@ class _Builder:
                     msg = f"{w}.tolerance: the criterion states the deviation it comes from"
                     raise CatalogError(msg)
                 tolerance = self.tolerance(f"{w}.tolerance", f["tolerance"], bounds)
+            excluded: Mapping[str, ExcludedEnd] = MappingProxyType({})
+            if f["excluded"] is not None:
+                if reference is not None:
+                    msg = (
+                        f"{w}.excluded: only a physical domain excludes an end, "
+                        "where the formula has no value"
+                    )
+                    raise CatalogError(msg)
+                excluded = self.excluded(f"{w}.excluded", f["excluded"], bounds)
             result.append(
                 ValidityDomain(
                     basis=DomainBasis.PHYSICAL
@@ -1922,9 +2316,36 @@ class _Builder:
                     tolerance=tolerance,
                     at_most=at_most,
                     at_least=at_least,
+                    excluded=excluded,
                 )
             )
         return tuple(result)
+
+    @staticmethod
+    def excluded(
+        where: str, table: Any, bounds: Mapping[str, tuple[float, float]]
+    ) -> Mapping[str, ExcludedEnd]:
+        """The ends of bounds that are outside: "low", "high" or "both"."""
+        if not isinstance(table, dict) or not table:
+            msg = f'{where}: expected a table of variable to "low", "high" or "both"'
+            raise CatalogError(msg)
+        ends: dict[ExcludedEnd, tuple[int, ...]] = {
+            "low": (0,),
+            "high": (1,),
+            "both": (0, 1),
+        }
+        for identifier, end in table.items():
+            w = f"{where}.{identifier}"
+            if identifier not in bounds:
+                msg = f"{w}: the domain does not bound {identifier}"
+                raise CatalogError(msg)
+            if not isinstance(end, str) or end not in ends:
+                msg = f'{w}: expected "low", "high" or "both"'
+                raise CatalogError(msg)
+            if any(math.isinf(bounds[identifier][i]) for i in ends[end]):
+                msg = f"{w}: an infinite end has no value to exclude"
+                raise CatalogError(msg)
+        return MappingProxyType(dict(table))
 
     @staticmethod
     def relative_bounds(
@@ -2037,7 +2458,15 @@ class _Builder:
                 ),
             )
             reference = self.reference(f"{w}.reference", f["reference"])
-            equation = None if f["equation"] is None else str(f["equation"])
+            if f["note"] is not None and not isinstance(f["note"], str):
+                msg = f"{w}.note: expected a text"
+                raise CatalogError(msg)
+            equation = f["equation"]
+            if type(equation) is int:  # a number may go without quotes
+                equation = str(equation)
+            if equation is not None and not isinstance(equation, str):
+                msg = f"{w}.equation: expected a text or a whole number"
+                raise CatalogError(msg)
             if (reference, equation) in seen:
                 msg = f"{w}: {reference} cited twice for the same equation"
                 raise CatalogError(msg)
@@ -2075,10 +2504,49 @@ class _Builder:
                     scales=MappingProxyType(scales),
                     accuracy=f["accuracy"],
                     note=f["note"],
-                    assumptions=_texts(f"{w}.assumptions", f["assumptions"]),
+                    assumptions=self.stated(
+                        f"{w}.assumptions", f["assumptions"], reference
+                    ),
                 )
             )
         return tuple(result)
+
+    def names(self, where: str, items: Any) -> tuple[NamedAssumption, ...]:
+        """The named assumptions an assumption amounts to, by key."""
+        names = _texts(where, items)
+        for name in names:
+            if name not in self.named:
+                msg = f"{where}: unknown assumption {name!r}"
+                raise CatalogError(msg)
+        if len(set(names)) < len(names):
+            msg = f"{where}: an assumption named twice"
+            raise CatalogError(msg)
+        found = tuple(self.named[name] for name in names)
+        _check_implied(where, found)
+        return found
+
+    def stated(self, where: str, items: Any, reference: str) -> tuple[Assumption, ...]:
+        """Assumptions a source states: texts, or tables naming them too."""
+        if items is None:
+            return ()
+        if not isinstance(items, list):
+            msg = f"{where}: expected a list of texts or {{ text, names }} tables"
+            raise CatalogError(msg)
+        found = []
+        for i, item in enumerate(items):
+            w = f"{where}[{i}]"
+            table = item if isinstance(item, dict) else {"text": item}
+            f = _fields(w, table, ("text",), ("names",))
+            (text,) = _texts(f"{w}.text", [f["text"]])
+            found.append(
+                Assumption(
+                    text,
+                    AssumptionStatus.STATED,
+                    reference,
+                    self.names(f"{w}.names", f["names"]),
+                )
+            )
+        return tuple(found)
 
     def assumptions(self, where: str, items: Any) -> tuple[Assumption, ...]:
         """Assumptions noted on a formulation, those its sources do not state."""
@@ -2090,8 +2558,11 @@ class _Builder:
         found = []
         for i, item in enumerate(items):
             w = f"{where}[{i}]"
-            f = _fields(w, item, ("text", "status"), ("reference",))
-            (text,) = _texts(f"{w}.text", [f["text"]])
+            f = _fields(w, item, ("status",), ("text", "names", "reference"))
+            names = self.names(f"{w}.names", f["names"])
+            text = f["text"]
+            if text is not None:
+                (text,) = _texts(f"{w}.text", [text])
             try:
                 status = AssumptionStatus(f["status"])
             except ValueError:
@@ -2114,7 +2585,13 @@ class _Builder:
                     "stated by another source"
                 )
                 raise CatalogError(msg)
-            found.append(Assumption(text, status, reference))
+            if text is None and (status is not AssumptionStatus.DEDUCED or not names):
+                msg = (
+                    f"{w}: missing text; only an assumption deduced by nomogram "
+                    "may do without one, when it has a name"
+                )
+                raise CatalogError(msg)
+            found.append(Assumption(text, status, reference, names))
         return tuple(found)
 
     def citation_notation(
@@ -2128,6 +2605,9 @@ class _Builder:
                 msg = f"{where}: unknown notation {value!r}"
                 raise CatalogError(msg)
             return self.notations[value]
+        if not isinstance(value, dict):
+            msg = f"{where}: expected a notation key or a table of symbols"
+            raise CatalogError(msg)
         unknown = sorted(set(value) - names)
         if unknown:
             msg = f"{where}: not identifiers of the formulation: {', '.join(unknown)}"
@@ -2158,6 +2638,7 @@ class _Builder:
                 "conditions",
                 "assumptions",
                 "root",
+                "special_case_of",
             ),
         )
         output = self.variable(f"{where}.output", f["output"])
@@ -2206,7 +2687,7 @@ class _Builder:
             coefficients=_stated_units(f"{where}.citations", coefficients, citations),
             constants=tuple(constants),
             expression=f["expression"],
-            fixed_units=bool(f["fixed_units"]),
+            fixed_units=_boolean(f"{where}.fixed_units", f["fixed_units"]),
             physical_domains=self.domains(
                 f"{where}.domains", f["domains"], inputs, None, output
             ),
@@ -2221,6 +2702,9 @@ class _Builder:
                 f"{where}.assumptions", f["assumptions"]
             ),
             root_crossing=_root_crossing(f"{where}.root", f["root"]),
+            special_case_of=self.special_cases(
+                f"{where}.special_case_of", f["special_case_of"]
+            ),
         )
         self.check(where, formulation)
         return formulation
@@ -2339,7 +2823,7 @@ class _Builder:
             where,
             table,
             ("label", "composition"),
-            ("output", "citations", "note", "matches", "keywords"),
+            ("output", "citations", "note", "matches", "keywords", "special_case_of"),
         )
         place = f"{where}.composition"
         c = _fields(place, f["composition"], ("outer", "inner"), ("bind",))
@@ -2379,6 +2863,12 @@ class _Builder:
                 msg = (
                     f"{w}: {part.key} computes {part.output.kind}, "
                     f"but {identifier} is {target.kind}"
+                )
+                raise CatalogError(msg)
+            if not part.output.same_band(target):
+                msg = (
+                    f"{w}: {part.key} gives the band {part.output.band}, "
+                    f"but {identifier} is in the band {target.band}"
                 )
                 raise CatalogError(msg)
             if part.output.unit != target.unit:
@@ -2444,7 +2934,11 @@ class _Builder:
             # An input on no scale merges with one on the reference scale
             # only: on another, its part would receive the converted value.
             other = variable.scale if known.scale is None else known.scale
-            if (known.kind, known.unit) != (variable.kind, variable.unit) or (
+            if (known.kind, known.unit, known.band) != (
+                variable.kind,
+                variable.unit,
+                variable.band,
+            ) or (
                 known.scale != variable.scale
                 and (
                     None not in (known.scale, variable.scale)
@@ -2453,7 +2947,7 @@ class _Builder:
             ):
                 msg = (
                     f"{where}: input {variable.identifier} of {piece.key} differs "
-                    "in kind, unit or scale from the input of the same name in "
+                    "in kind, unit, band or scale from the input of the same name in "
                     "another part; rename it with bind"
                 )
                 raise CatalogError(msg)
@@ -2551,6 +3045,9 @@ class _Builder:
                 dataclasses.replace(
                     d,
                     bounds=MappingProxyType(renamed),
+                    excluded=MappingProxyType(
+                        {to_output.get(k, k): end for k, end in d.excluded.items()}
+                    ),
                     at_most=_renamed_relative(d.at_most, to_output),
                     at_least=_renamed_relative(d.at_least, to_output),
                 )
@@ -2571,6 +3068,13 @@ class _Builder:
                         dataclasses.replace(
                             d,
                             bounds=MappingProxyType(on_inputs),
+                            excluded=MappingProxyType(
+                                {
+                                    rename.get(k, k): end
+                                    for k, end in d.excluded.items()
+                                    if k != part.output.identifier
+                                }
+                            ),
                             at_most=at_most,
                             at_least=at_least,
                         )
@@ -2616,6 +3120,9 @@ class _Builder:
             ),
             family=self.owners.get(("formulations", key)),
             keywords=_keywords(f"{where}.keywords", f["keywords"]),
+            special_case_of=self.special_cases(
+                f"{where}.special_case_of", f["special_case_of"]
+            ),
             parts=(
                 *(Part(p, i, MappingProxyType(renames[i])) for i, p in inner.items()),
                 Part(outer, None),
@@ -2644,6 +3151,7 @@ class _Builder:
                 "conditions",
                 "assumptions",
                 "root",
+                "special_case_of",
             ),
         )
         if f["conditions"] is not None and not isinstance(f["conditions"], str):
@@ -2679,7 +3187,11 @@ class _Builder:
         aliases: dict[str, Formulation] = {}
         for alias, name in f["calls"].items():
             w = f"{where}.calls.{alias}"
-            reserved = alias in FUNCTIONS or alias in CONSTANTS or alias == PIECEWISE
+            reserved = (
+                alias in FUNCTIONS
+                or alias in CONSTANTS
+                or alias in (PIECEWISE, MAXIMUM)
+            )
             if not alias.isidentifier() or reserved or alias in own:
                 msg = f"{w}: {alias!r} cannot name a call: reserved or already used"
                 raise CatalogError(msg)
@@ -2699,7 +3211,7 @@ class _Builder:
             inputs,
             own if equation else own - {output.identifier},
         )
-        fixed = bool(f["fixed_units"])
+        fixed = _boolean(f"{where}.fixed_units", f["fixed_units"])
         loose = [c.formulation.key for c in calls if c.formulation.fixed_units]
         if loose and not fixed:
             msg = (
@@ -2788,7 +3300,7 @@ class _Builder:
                 elif found is not None and found.key == constant.key:
                     name = written
                 else:
-                    name = f"{written}__{constant.key}"
+                    name = _qualify(written, constant.key)
                     constants.setdefault(
                         name, dataclasses.replace(constant, identifier=name)
                     )
@@ -2867,6 +3379,9 @@ class _Builder:
                 f"{where}.assumptions", f["assumptions"]
             ),
             root_crossing=_root_crossing(f"{where}.root", f["root"]),
+            special_case_of=self.special_cases(
+                f"{where}.special_case_of", f["special_case_of"]
+            ),
         )
         _check_passed_units(where, formulation)
         self.check(where, formulation)
@@ -3037,6 +3552,12 @@ class _Builder:
                 f"takes {inner.identifier} as {inner.kind}"
             )
             raise CatalogError(msg)
+        if not outer.same_band(inner):
+            msg = (
+                f"{where}: {outer.identifier} is in the band {outer.band}, but "
+                f"{part.key} takes {inner.identifier} in the band {inner.band}"
+            )
+            raise CatalogError(msg)
         if outer.unit != inner.unit:
             msg = (
                 f"{where}: {outer.identifier} is in {outer.unit}, but {part.key} "
@@ -3060,7 +3581,7 @@ class _Builder:
             where,
             table,
             ("label", "branches", "output"),
-            ("citations", "note", "matches", "keywords"),
+            ("citations", "note", "matches", "keywords", "special_case_of"),
         )
         if not isinstance(f["branches"], list) or len(f["branches"]) < 2:
             msg = (
@@ -3115,14 +3636,15 @@ class _Builder:
             for variable in part.inputs:
                 came_from.setdefault(variable.identifier, part.key)
                 known = inputs.setdefault(variable.identifier, variable)
-                if (known.kind, known.unit, known.scale) != (
+                if (known.kind, known.unit, known.scale, known.band) != (
                     variable.kind,
                     variable.unit,
                     variable.scale,
+                    variable.band,
                 ):
                     msg = (
                         f"{where}: input {variable.identifier} of {part.key} "
-                        "differs in kind, unit or scale from the input of the "
+                        "differs in kind, unit, band or scale from the input of the "
                         "same name in another branch"
                     )
                     raise CatalogError(msg)
@@ -3202,6 +3724,9 @@ class _Builder:
             family=self.owners.get(("formulations", key)),
             keywords=_keywords(f"{where}.keywords", f["keywords"]),
             branches=tuple(Branch(p, c) for p, c in branches),
+            special_case_of=self.special_cases(
+                f"{where}.special_case_of", f["special_case_of"]
+            ),
         )
         self.check(where, formulation)
         return formulation
@@ -3227,7 +3752,7 @@ class _Builder:
             where,
             table,
             ("label", "derivative", "output"),
-            ("citations", "note", "matches", "keywords"),
+            ("citations", "note", "matches", "keywords", "special_case_of"),
         )
         place = f"{where}.derivative"
         d = _fields(place, f["derivative"], ("of", "with_respect_to"), ("order",))
@@ -3268,6 +3793,9 @@ class _Builder:
             matches=_matches(where, f["matches"]),
             family=self.owners.get(("formulations", key)),
             keywords=_keywords(f"{where}.keywords", f["keywords"]),
+            special_case_of=self.special_cases(
+                f"{where}.special_case_of", f["special_case_of"]
+            ),
         )
         self.check(where, formulation)
         return formulation
@@ -3665,6 +4193,9 @@ class _Builder:
         ) as exc:
             msg = f"{where}: not dimensionally homogeneous: {exc}"
             raise CatalogError(msg) from None
+        except ExpressionError as exc:
+            msg = f"{where}.expression: {exc}"
+            raise CatalogError(msg) from None
         # Every coefficient needs a unit, declared or inferred.
         try:
             units = formulation.coefficient_units
@@ -3685,9 +4216,11 @@ class _Builder:
         self.build_kinds()
         self.check_kind_bounds()
         self.build_references()
+        self.build_assumptions()
         self.build_constants()
         self.build_scales()
         self.notations = self.build_notations()
+        self.build_general_equations()
         trade_terms = self.build_trade_terms()
         tables = self.data["formulations"]
         built = {
@@ -3761,6 +4294,8 @@ class _Builder:
                 }
             ),
             references=MappingProxyType(self.references),
+            assumptions=MappingProxyType(self.named),
+            general_equations=MappingProxyType(self.equations),
             constants=MappingProxyType(self.constants),
             notations=MappingProxyType(self.notations),
             trade_terms=MappingProxyType(trade_terms),
@@ -3777,7 +4312,12 @@ def _read(number: int, source: Source) -> tuple[str, dict[str, Any]]:
     """The name of a document and its content, header removed."""
     if isinstance(source, os.PathLike):
         label = Path(source).name
-        text = Path(source).read_text(encoding="utf-8")
+        try:
+            # Notepad may write a byte order mark, which TOML refuses.
+            text = Path(source).read_text(encoding="utf-8-sig")
+        except UnicodeDecodeError:
+            msg = f"{label}: not encoded in UTF-8"
+            raise CatalogError(msg) from None
     else:
         label, text = f"document {number}", source
     try:
@@ -3843,6 +4383,9 @@ def _references(section: str, table: Any) -> set[tuple[str, str]]:
         if isinstance(value, str):  # None when absent, a table for an inline notation
             found.add((target, value))
 
+    for case in table.get("special_case_of", ()):
+        add("general_equations", case["equation"])
+        add("references", case.get("reference"))
     if section == "formulations":
         for name in _used_formulations(table):
             add("formulations", name)
@@ -3856,11 +4399,33 @@ def _references(section: str, table: Any) -> set[tuple[str, str]]:
             add("references", domain.get("reference"))
         for assumption in table.get("assumptions", ()):
             add("references", assumption.get("reference"))
+            for name in assumption.get("names", ()):
+                add("assumptions", name)
         for citation in table.get("citations", ()):
             add("references", citation["reference"])
+            for assumption in citation.get("assumptions", ()):
+                if isinstance(assumption, dict):  # a text alone has no name
+                    for name in assumption.get("names", ()):
+                        add("assumptions", name)
             add("notations", citation.get("notation"))
             for scale in citation.get("scales", {}).values():
                 add("scales", scale)
+    elif section == "general_equations":
+        for variable in table["variables"]:
+            add("kinds", variable["kind"])
+        for citation in table["citations"]:
+            add("references", citation["reference"])
+            add("notations", citation.get("notation"))
+            for assumption in citation.get("assumptions", ()):
+                if isinstance(assumption, dict):
+                    for name in assumption.get("names", ()):
+                        add("assumptions", name)
+    elif section == "assumptions":
+        add("general_equations", table.get("equation"))
+        for name in table.get("implies", ()):
+            add("assumptions", name)
+        for source in table["sources"]:
+            add("references", source["reference"])
     elif section in ("constants", "notations"):
         add("references", table.get("reference"))
         for constant in table.get("constants", ()):
@@ -3985,9 +4550,9 @@ def load_catalog(sources: Iterable[Source]) -> Catalog:
     sources : iterable of str or path-like
         TOML texts, or paths to TOML files, with an optional ``[catalog]``
         header (name, format, requires...) and the sections ``kinds``,
-        ``references``, ``constants``, ``notations``, ``trade_terms``,
-        ``scales``, ``formulations``, ``relations``, ``cross_checks`` and
-        ``systems`` (all optional). A document with a header is a family: its entries
+        ``references``, ``assumptions``, ``general_equations``, ``constants``,
+        ``notations``, ``trade_terms``, ``scales``, ``formulations``,
+        ``relations``, ``cross_checks`` and ``systems`` (all optional). A document with a header is a family: its entries
         may refer only to its own entries and to those of the families it
         requires, and every family it requires must be used.
 
@@ -4020,6 +4585,9 @@ def load_catalog(sources: Iterable[Source]) -> Catalog:
             msg = f"{label}: unknown sections: {', '.join(unknown)}"
             raise CatalogError(msg)
         for section, entries in document.items():
+            if not isinstance(entries, dict):
+                msg = f"{label}: {section}: expected tables, [{section}.<key>]"
+                raise CatalogError(msg)
             twice = sorted(set(entries) & set(data[section]))
             if twice:
                 msg = f"{section}: defined twice: {', '.join(twice)}"
@@ -4142,7 +4710,8 @@ def catalog(*families: str, extra: Iterable[Source] = ()) -> Catalog:
         Personal catalogs, loaded in addition: TOML files with a
         ``[catalog]`` header; their keys must start with their family
         name and a colon (``"mylab:buck1996_corrected"``), and the bundled
-        families they require are loaded too.
+        families they require are loaded too. A file edited since is read
+        again.
 
     Returns
     -------
@@ -4150,11 +4719,20 @@ def catalog(*families: str, extra: Iterable[Source] = ()) -> Catalog:
         Formulations, references, constants, notations, trade terms,
         scales, relations, cross-checks and families.
     """
-    return _catalog(tuple(sorted(set(families))), tuple(os.fspath(p) for p in extra))
+    paths = [Path(p).absolute() for p in extra]
+    return _catalog(
+        tuple(sorted(set(families))),
+        tuple(str(p) for p in paths),
+        tuple(hashlib.sha256(p.read_bytes()).hexdigest() for p in paths),
+    )
 
 
 @lru_cache(maxsize=16)
-def _catalog(families: tuple[str, ...], extra: tuple[str, ...]) -> Catalog:
+def _catalog(
+    families: tuple[str, ...],
+    extra: tuple[str, ...],
+    contents: tuple[str, ...],  # noqa: ARG001 - a file edited since is read again
+) -> Catalog:
     bundled = _bundled()
     personal = [_read(0, Path(path)) for path in extra]
     wanted = set(families) or set(bundled)
@@ -4308,6 +4886,12 @@ def _indicators(loaded: Catalog) -> list[tuple[str, str, int, int]]:
             len(computed),
         ),
         (
+            alternatives,
+            "formulations linked to the general equation they come from",
+            sum(bool(f.special_case_of) for f in formulations),
+            len(formulations),
+        ),
+        (
             stated,
             "formulations with a validity domain",
             sum(_reaches_domain(f) for f in formulations),
@@ -4338,6 +4922,12 @@ def _indicators(loaded: Catalog) -> list[tuple[str, str, int, int]]:
             stated,
             "formulations derived by nomogram, which no source prints",
             sum(f.derived for f in formulations),
+            len(formulations),
+        ),
+        (
+            stated,
+            "formulations with an assumption declared (the others: not declared)",
+            sum(bool(f.assumptions) for f in formulations),
             len(formulations),
         ),
         (
@@ -4388,7 +4978,10 @@ def _bounded_unknown(formulation: Formulation) -> bool:
     output = formulation.output.identifier
     bounded = any(output in d.bounds for d in formulation.physical_domains)
     bounded = bounded or bool(formulation._relative_ends)
-    return bounded or formulation.output.kind_bounds is not None
+    kind = formulation.output.kind_bounds
+    return bounded or (
+        kind is not None and (math.isfinite(kind.low) or math.isfinite(kind.high))
+    )
 
 
 def _reaches_domain(formulation: Formulation) -> bool:

@@ -16,7 +16,7 @@
 name = "boundary-layer"
 label = "Surface layer of the atmospheric boundary layer"
 format = 2
-requires = ["atmosphere", "sea-water"]
+requires = ["atmosphere", "sea-water", "ocean-waves"]
 keywords = ["boundary layer", "surface layer", "Monin-Obukhov", "turbulence"]
 
 # --- References -------------------------------------------------------
@@ -87,15 +87,6 @@ doi = "10.1007/s10546-004-1425-4"
 status = "verified"
 note = "Read: Psi_m = -a ln(zeta + (1 + zeta^b)^(1/b)) with a = 6.1 and b = 2.5 fitted on the wind speed data up to zeta = 5 (21, p. 533), phi_m its derivative (22, p. 535); Psi_h and phi_h of the same forms with c = 5.3 and d = 1.1 fitted on the phi_h - 1 data up to zeta = 2 (23, 24, p. 536), where the text writes 'b = 1.1' twice for d, as the caption of figure 8 and the equations do not. Crossref spells the first author 'Chenge'. DOI checked with Crossref on 2026-11-07."
 
-[references.kramm2013]
-authors = "Kramm, G., Amaya, D. J., Foken, T. and Molders, N."
-year = 2013
-title = "Hans A. Panofsky's integral similarity function, at fifty"
-container = "Atmospheric and Climate Sciences, 3, 581-594"
-doi = "10.4236/acs.2013.34061"
-status = "verified"
-note = "Read (CC BY 4.0): the forms of Dyer and Hicks with gamma_2 = 16 (3.1) and of Carl et al. with gamma_3 = 15 for -10 < zeta < 0 (3.2); Paulson's integral functions (3.14, 3.15, p. 586) and that of KEYPS as a function of Phi_m (3.13); zeta from Ri for the stable forms of Webb, Ri < 0.2 (4.5), and of Businger et al. (1971), Ri < 0.2127 (4.12, p. 590). DOI checked with Crossref on 2026-11-07."
-
 [references.webb1970]
 authors = "Webb, E. K."
 year = 1970
@@ -112,33 +103,6 @@ title = "An introduction to atmospheric physics (second edition)"
 container = "Academic Press, New York"
 status = "to-confirm"
 note = "Credited by Businger (1985, equation 41) with phi_u = (1 - alpha Ri)^(-1/4); not read."
-
-[references.ecmwf_ifs_cy49r1_part7]
-authors = "ECMWF"
-year = 2024
-title = "IFS Documentation CY49R1 - Part VII: ECMWF Wave Model"
-doi = "10.21957/8315ddc858"
-url = "https://www.ecmwf.int/en/elibrary/81629-ifs-documentation-cy49r1-part-vii-ecmwf-wave-model"
-status = "verified"
-note = "CC BY 4.0. Section 3.2 read: the background roughness z_b of gravity-capillary waves, alpha^ u_*^2/g until CY49R1 (3.11), then computed from a simple model of the gravity-capillary spectrum. DOI checked with DataCite on 2026-11-07."
-
-[references.ecmwf_ifs_cy50r1_part7]
-authors = "ECMWF"
-year = 2026
-title = "IFS Documentation CY50R1 - Part 7: ECMWF Wave Model"
-doi = "10.21957/d8a284ca2a"
-url = "https://www.ecmwf.int/en/elibrary/81737-ifs-documentation-cy50r1-part-7-ecmwf-wave-model"
-status = "verified"
-note = "CC BY 4.0. Section 3.2 read (pp. 14-19): z_o = z_b / (1 - tau_w/tau_a)^(1/2) (3.9); z_b = alpha^ u_*^2/g until CY49R1 (3.11), alpha^ = 0.0095 before CY38R1 and 0.0060 from CY38R1 to CY46R1 (3.23, 3.24), a function of the wind at 10 m from CY47R1 (3.15, 3.25); the Charnock parameter alpha = alpha^ / (1 - tau_w/tau_a)^(1/2) (3.13), 'not constant'; for old wind sea its mean, 0.0165, agrees with the observations collected by Wu (1982). DOI checked with DataCite on 2026-11-07."
-
-[references.large_yeager2004]
-authors = "Large, W. G. and Yeager, S. G."
-year = 2004
-title = "Diurnal to decadal global forcing for ocean and sea-ice models: the data sets and flux climatologies"
-container = "NCAR Technical Note NCAR/TN-460+STR, National Center for Atmospheric Research, Boulder"
-doi = "10.5065/D6KK98Q6"
-status = "verified"
-note = "Read on the page image (p. 7): the neutral transfer coefficients at 10 m of the CORE forcing, 1000 C_D = 2.70/U_N + 0.142 + U_N/13.09 (6a), 1000 C_E = 34.6 C_D^(1/2) (6b), 1000 C_H = 18.0 C_D^(1/2) in stable conditions (6c) and 32.7 C_D^(1/2) in unstable ones (6d), U_N the equivalent neutral wind at 10 m in m/s. The term in U_N^6 and the bound at 33 m/s of later versions are not in this note."
 
 [references.hersbach2011]
 authors = "Hersbach, H."
@@ -192,6 +156,23 @@ container = "Journal of Physical Oceanography, 44, 2590"
 doi = "10.1175/JPO-D-14-0140.1"
 status = "verified"
 note = "Read: in the abstract and on p. 1598 of Edson et al. (2013), m = 0.0017, not 0.017. DOI checked with Crossref on 2026-11-07."
+
+[references.fairall2018_coare36_readme]
+authors = "Fairall, C. W., Blomquist, B., Bariteau, L. and Edson, J. B."
+year = 2018
+title = "The TOGA-COARE Bulk Air-Sea Flux Algorithm"
+url = "https://github.com/NOAA-PSL/COARE-algorithm"
+status = "verified"
+note = "Notes of the version of 22 August 2018. Read: equation 1a, p. 2, z_0/H_s = a (u_*/C_p)^b, with a = 0.15 and b = 2.2 (p. 3)."
+
+[references.taylor_yelland2001]
+authors = "Taylor, P. K. and Yelland, M. J."
+year = 2001
+title = "The dependence of sea surface roughness on the height and steepness of the waves"
+container = "Journal of Physical Oceanography, 31, 572-590"
+doi = "10.1175/1520-0485(2001)031<0572:TDOSSR>2.0.CO;2"
+status = "verified"
+note = "Read: equation 6 (p. 576), its coefficients (abstract and p. 577), its check against equation 8 (p. 584) and the limits the authors give it (p. 588)."
 
 [references.fairall2003]
 authors = "Fairall, C. W., Bradley, E. F., Hare, J. E., Grachev, A. A. and Edson, J. B."
@@ -312,15 +293,6 @@ container = "Proceedings of the 22nd IAHR International Symposium on Ice (IAHR-I
 status = "to-confirm"
 note = "Cited by the IFS (CY49R1, Part IV, 3.2.4) for the adaptation of Andreas et al. (2010) to a roughness length, equation 3.35; not read."
 
-[references.ecmwf_ifs_cy50r1_part4]
-authors = "ECMWF"
-year = 2026
-title = "IFS Documentation CY50R1 - Part 4: Physical Processes"
-doi = "10.21957/49928f2338"
-url = "https://www.ecmwf.int/en/elibrary/81734-ifs-documentation-cy50r1-part-4-physical-processes"
-status = "verified"
-note = "Chapter 3, read on the page images: section 3.2, the surface layer, with the numbers of CY49R1 (equations 3.8 to 3.35); section 3.10, the diagnostics, equations 3.137 to 3.142 (temperature and humidity at 2 m), 3.144 to 3.147 (wind at 10 m and friction velocity) and 3.156 (visibility), 39 above those of CY49R1 (section 3.9). The same constants as CY49R1. DOI checked with DataCite on 2026-11-04, which gives 2026 as the year of publication."
-
 [references.ingleby2023]
 authors = "Ingleby, B., Arduini, G., Balsamo, G., Boussetta, S., Ochi, K., Pinnington, E. and de Rosnay, P."
 year = 2023
@@ -330,6 +302,22 @@ doi = "10.21957/bi49s20qa8"
 status = "to-confirm"
 note = "Cited by the IFS (CY49R1, Part IV, 3.9.2) for the interpolation to 2 m of CY49R1, equations 3.98 to 3.103; not read. DataCite gives 2024 (checked on 2026-11-04), the IFS 2023: the Newsletter of winter 2023/24."
 
+[references.liu_blanc1984]
+authors = "Liu, W. T.; Blanc, T. V."
+year = 1984
+title = "The Liu, Katsaros, and Businger (1979) bulk atmospheric flux computational iteration program in FORTRAN and BASIC"
+container = "Naval Research Laboratory, Washington, Memorandum Report 5291, May 1984 (AD-A156 736)"
+status = "verified"
+
+[references.liu1979]
+authors = "Liu, W. T.; Katsaros, K. B.; Businger, J. A."
+year = 1979
+title = "Bulk parameterization of air-sea exchanges of heat and water vapor including the molecular constraints at the interface"
+container = "Journal of the Atmospheric Sciences 36, 1722-1735"
+doi = "10.1175/1520-0469(1979)036<1722:BPOASE>2.0.CO;2"
+status = "to-confirm"
+note = "Not read: cited by Liu and Blanc (1984), who give its program."
+
 [references.koschmieder1924]
 authors = "Koschmieder, H."
 year = 1924
@@ -338,12 +326,97 @@ container = "Beitrage zur Physik der freien Atmosphare, 12, 171-181"
 status = "to-confirm"
 note = "Cited by the IFS (CY49R1, Part IV, 3.9.6) for the liminal contrast of 0.02 of its visibility, equation 3.117; not read."
 
+[general_equations.surface_layer_wind_gradient]
+label = "Gradient of the wind in the surface layer"
+equation = "k * z / u_s * partial_derivative(U, z) == phi_M"
+variables = [
+  { identifier = "k", kind = "DimensionlessRatio", description = "von Karman constant" },
+  { identifier = "z", kind = "Height", description = "Height above the surface, or above the displacement height" },
+  { identifier = "u_s", kind = "FrictionVelocity", description = "Friction velocity" },
+  { identifier = "U", kind = "Speed", description = "Mean wind speed" },
+  { identifier = "phi_M", kind = "GradientFunctionForMomentum", description = "Gradient function for momentum, a function of z/L alone" },
+]
+note = "Integrated from the roughness length, where the wind is zero, it gives the logarithmic profile and its profile function psi_M; in neutral conditions, phi_M = 1. Each gradient function of the catalog is one choice of phi_M."
+keywords = ["Monin-Obukhov similarity", "logarithmic profile", "flux-gradient relationship", "wind profile", "log law"]
+
+[[general_equations.surface_layer_wind_gradient.citations]]
+reference = "beljaars1992"
+equation = "27"
+note = "p. 13."
+notation = { k = '\kappa', u_s = 'u_*', phi_M = '\phi_M' }
+
+[general_equations.surface_layer_temperature_gradient]
+label = "Gradient of the potential temperature in the surface layer"
+equation = "k * z / theta_s * partial_derivative(theta, z) == phi_H"
+variables = [
+  { identifier = "k", kind = "DimensionlessRatio", description = "von Karman constant" },
+  { identifier = "z", kind = "Height", description = "Height above the surface, or above the displacement height" },
+  { identifier = "theta_s", kind = "SurfaceLayerProfileScaleOfPotentialTemperature", description = "Scale of potential temperature" },
+  { identifier = "theta", kind = "PotentialTemperature", description = "Mean potential temperature" },
+  { identifier = "phi_H", kind = "GradientFunctionForHeat", description = "Gradient function for heat, a function of z/L alone" },
+]
+note = "Integrated from the roughness length for heat, where the potential temperature is that of the surface, it gives the logarithmic profile and its profile function psi_H. Sources differ on the value of phi_H in neutral conditions: 1, or the inverse of a ratio of diffusivities. The humidity follows the same equation with its own scale."
+keywords = ["Monin-Obukhov similarity", "logarithmic profile", "flux-gradient relationship", "temperature profile"]
+
+[[general_equations.surface_layer_temperature_gradient.citations]]
+reference = "beljaars1992"
+equation = "29"
+note = "p. 13."
+notation = { k = '\kappa', theta_s = '\theta_*', theta = '\theta', phi_H = '\phi_H' }
+
+[assumptions.constant_flux_layer]
+label = "Constant flux layer"
+category = "approximation"
+definition = "The turbulent fluxes the formula uses do not change with height from the surface up to its level: they equal the surface fluxes."
+sources = [{ reference = "ecmwf_ifs_cy49r1", section = "section 3.2, p. 47" }]
+
+[assumptions.horizontally_homogeneous]
+label = "Horizontal homogeneity"
+category = "idealization"
+definition = "The mean fields of the air, wind, temperature and humidity, do not change along the horizontal."
+sources = [{ reference = "kramm2013", section = "p. 582" }]
+
+[assumptions.monin_obukhov]
+label = "Monin-Obukhov similarity"
+category = "framework"
+definition = "A steady, horizontally homogeneous surface layer of constant fluxes, in which the gradients scaled by the surface fluxes depend on z/L only."
+sources = [{ reference = "kramm2013", section = "pp. 582-583" }, { reference = "ecmwf_ifs_cy49r1", section = "section 3.2, p. 47" }]
+implies = ["constant_flux_layer", "horizontally_homogeneous", "steady_state"]
+keywords = ["surface layer similarity"]
+
+[assumptions.homogeneous_extinction_path]
+label = "Uniform extinction along the path"
+category = "idealization"
+definition = "The extinction coefficient is the same all along the path of the light."
+sources = [{ reference = "wmo2024", section = "section 9.1.4, p. 354" }]
+keywords = ["homogeneous fog", "uniform atmosphere"]
+
+[assumptions.equal_scalar_functions]
+label = "Same function for heat and humidity"
+category = "approximation"
+definition = "The similarity function of the humidity, gradient or profile, is that of the temperature."
+sources = [{ reference = "ecmwf_ifs_cy49r1", section = "equations 3.21 to 3.24, p. 49" }]
+
+[assumptions.dry_buoyancy_flux]
+label = "Buoyancy flux of dry air"
+category = "approximation"
+definition = "The buoyancy flux, or the Obukhov length or Richardson number formed with it, leaves out the term of the water vapour."
+sources = [{ reference = "kramm2013", section = "p. 583, equation 2.16" }]
+criterion = "Over water surfaces, wet soil or vegetation, the term is indispensable (Kramm et al. 2013, p. 583)."
+
+[assumptions.saturated_surface]
+label = "Air saturated at the surface"
+category = "idealization"
+definition = "The air in contact with the surface is saturated at the temperature of the surface; the text says whether the salt of sea water counts."
+sources = [{ reference = "large_yeager2004", section = "p. 7" }]
+
 # --- Quantity kinds ---------------------------------------------------
 
 [kinds.ObukhovLength]
 label = "Obukhov Length"
 specialization_of = "Length"
-description = "Length scale of the surface layer of a fluid, air or sea water, comparing the production of turbulence by shear to that by buoyancy (Monin-Obukhov similarity): negative in unstable conditions, positive in stable ones."
+description = "Length scale of the surface layer of a fluid, air or sea water, comparing the production of turbulence by shear to that by buoyancy (Monin-Obukhov similarity): negative in unstable conditions, positive in stable ones, infinite in neutral ones."
+bounds = { low = -inf, high = inf, unit = "M", infinite = true, criterion = "Without a flux of buoyancy, the neutral stratification, the length is infinite, and z/L is 0." }
 matches = [
   { target = "http://www.wikidata.org/entity/Q3110303", relation = "narrow", verified = 2026-11-04 },
 ]
@@ -412,6 +485,12 @@ matches = [
 ]
 cf_standard_names = [{ name = "surface_roughness_length_for_momentum_in_air", relation = "narrow", verified = 2026-11-04 }]
 
+[kinds.RoughFlowRoughnessLengthForMomentum]
+label = "Roughness Length for Momentum, Rough-Flow Part"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A height above the surface, never negative by its definition." }
+description = "Part of the roughness length for momentum of the sea due to its waves, without the part of a smooth flow, 0.11 nu / u_*, that adds to it. Not the roughness length of the profile of the wind, which holds both."
+
 [kinds.RoughnessLengthForHeat]
 label = "Roughness Length for Heat"
 specialization_of = "Length"
@@ -467,13 +546,41 @@ matches = [
 [kinds.GradientRichardsonNumber]
 label = "Gradient Richardson Number"
 specialization_of = "DimensionlessRatio"
-description = "Ratio of buoyancy to wind shear at a height, (g/theta) (dtheta/dz) / (du/dz)^2, from the vertical gradients themselves: z/L Phi_H / Phi_M^2 in the surface layer (Dyer and Hicks 1970). Not the bulk Richardson number, from differences across a layer."
+description = "Square of the buoyancy frequency over the square of the vertical shear of the flow, from the vertical gradients themselves. In the air, (g/theta) (dtheta/dz) / (du/dz)^2: z/L Phi_H / Phi_M^2 in the surface layer (Dyer and Hicks 1970). Not the bulk Richardson number, from differences across a layer."
 
 [kinds.CharnockCoefficient]
 label = "Charnock Coefficient"
 specialization_of = "DimensionlessRatio"
 description = "The roughness length of the sea surface for rough flow, normalized by the friction velocity and the acceleration of gravity, alpha = g z_0 / u_*^2 (Charnock 1955); also named the Charnock parameter (trade term), the dimensionless form of an inverse Froude number (Edson et al. 2013)."
 bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "g z_0 / u_*^2, from a roughness length: never negative." }
+
+[kinds.WaveInducedStressFraction]
+label = "Wave-Induced Stress Fraction"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the total stress, where the waves take momentum from the air." }
+description = "Part of the stress of the wind on the sea that the waves take up, tau_w / tau, as in the wave model of the ECMWF."
+
+[kinds.WaveAge]
+label = "Wave Age"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of speeds, never negative." }
+description = "Phase speed of the waves at the spectral peak divided by the equivalent neutral wind speed at 10 m, cp / U10N: about 1.2 for a fully developed sea. Not the ratio to the friction velocity, about 27 times larger."
+
+[kinds.WaveAgeWithFrictionVelocity]
+label = "Wave Age with the Friction Velocity"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of speeds, never negative." }
+description = "Phase speed of the waves at the spectral peak divided by the friction velocity of the air, cp / u*: about 32 for a fully developed sea."
+
+[kinds.WindSeaIndex]
+label = "Wind Sea Index"
+specialization_of = "DimensionlessRatio"
+description = "Number above 1 for the waves the wind still forces, the wind sea, in the wave model of the ECMWF; the rest is swell."
+
+[kinds.AngleBetweenWindAndWaves]
+label = "Angle Between Wind and Waves"
+specialization_of = "PlaneAngle"
+description = "Angle between the direction the waves go to and the direction the wind blows to."
 
 [kinds.BackgroundRoughnessLength]
 label = "Background Roughness Length"
@@ -492,6 +599,18 @@ label = "Roughness Reynolds Number"
 specialization_of = "DimensionlessRatio"
 description = "The roughness length times the friction velocity over the kinematic viscosity of the fluid, R_r = z_0 u_*/nu: smooth flow below about 0.13, rough flow above about 2.5 (Businger 1985). Businger (1985) also calls u_*^3/(nu g) a roughness Reynolds number."
 bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "z_0 u_*/nu, of quantities never negative." }
+
+[kinds.RoughnessReynoldsNumberForHeat]
+label = "Roughness Reynolds Number for Heat"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A roughness length times a speed over a viscosity." }
+description = "The roughness length for temperature times the friction velocity over the kinematic viscosity of the air, R_t = z_0T u_*/nu: the height, in this unit, where the logarithmic profile meets the value at the surface."
+
+[kinds.RoughnessReynoldsNumberForHumidity]
+label = "Roughness Reynolds Number for Humidity"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A roughness length times a speed over a viscosity." }
+description = "The roughness length for humidity times the friction velocity over the kinematic viscosity of the air, R_q = z_0Q u_*/nu: the height, in this unit, where the logarithmic profile meets the value at the surface."
 
 [kinds.EquivalentNeutralWindSpeed]
 label = "Equivalent Neutral Wind Speed"
@@ -561,6 +680,11 @@ specialization_of = "HeatFluxDensity"
 description = "Flux of latent heat across the surface, positive toward it, the latent heat of vaporization times the downward flux of water vapour: negative over an evaporating sea."
 cf_standard_names = [{ name = "surface_downward_latent_heat_flux", relation = "exact", verified = 2026-11-08 }]
 
+[kinds.SurfaceDownwardEnthalpyFlux]
+label = "Surface Downward Enthalpy Flux"
+specialization_of = "HeatFluxDensity"
+description = "Flux across the surface of the enthalpy of moist air, latent heat included, positive toward it: the sensible and latent heat fluxes, and the enthalpy of the water exchanged where a formulation counts it."
+
 [kinds.SurfaceDownwardWaterVapourFlux]
 label = "Surface Downward Water Vapour Flux"
 specialization_of = "MassFluxDensity"
@@ -587,7 +711,7 @@ cf_standard_names = [{ name = "sea_ice_area_fraction", relation = "exact", verif
 label = "Visibility"
 specialization_of = "Length"
 bounds = { low = 0, high = inf, unit = "M", criterion = "A distance, never negative by its definition." }
-description = "Greatest distance at which a black object can be seen against the horizon sky, from the extinction coefficient and a liminal contrast (Koschmieder): the contrast of 0.02 of the IFS, of 0.05 for the meteorological optical range of WMO."
+description = "Greatest distance at which a black object can be seen against the horizon sky, from the extinction coefficient and a liminal contrast of 0.02 (Koschmieder). The meteorological optical range, for a contrast of 0.05, is another kind, 1.31 times as short."
 cf_standard_names = [{ name = "visibility_in_air", relation = "narrow", verified = 2026-11-04 }]
 
 # --- Constants --------------------------------------------------------
@@ -626,12 +750,18 @@ inputs = [
 ]
 constants = ["kappa_ecmwf_ifs", "g_n_cgpm1901", "c_pd_ecmwf_ifs", "R_v_ecmwf_ifs", "R_d_ecmwf_ifs"]
 keywords = ["Obukhov length", "Monin-Obukhov", "stability", "IFS"]
+assumptions = [
+  { text = "The product of the specific humidity and the temperature flux is left out of the buoyancy flux; coare36_virtual_temperature_flux keeps it.", status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_obukhov_length.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.10"
 notation = { L = '\mathcal{L}', u_s = "u_*", s_s = "s_*", q_s = "q_*", kappa = '\kappa', g_n = "g", c_pd = "c_p" }
-assumptions = ["The turbulent fluxes are constant with height in the surface layer, equal to their surface values (section 3.2)."]
+assumptions = [
+  { text = "The turbulent fluxes, constant with height in the surface layer and equal to their surface values, are expressed by Monin-Obukhov similarity theory (section 3.2, p. 47).", names = ["monin_obukhov"] },
+  { text = "The influence of water vapour on c_p is neglected: c_p is that of dry air (section 3.1, p. 46).", names = ["dry_air_specific_heat"] },
+]
 
 [formulations.ecmwf_ifs_virtual_temperature_flux]
 label = "Virtual temperature flux of the surface layer (IFS)"
@@ -647,11 +777,17 @@ inputs = [
 ]
 constants = ["c_pd_ecmwf_ifs", "R_v_ecmwf_ifs", "R_d_ecmwf_ifs"]
 keywords = ["virtual temperature flux", "buoyancy", "surface layer", "IFS"]
+assumptions = [
+  { text = "The term (R_v/R_d - 1) q u_* s_*/c_p, the product of the specific humidity and the temperature flux, is left out; coare36_virtual_temperature_flux keeps it.", status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_virtual_temperature_flux.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.10"
 notation = { Q_0v = 'Q_{0\mathrm{v}}', u_s = "u_*", s_s = "s_*", q_s = "q_*", c_pd = "c_p" }
+assumptions = [
+  { text = "The influence of water vapour on c_p is neglected: c_p is that of dry air (section 3.1, p. 46).", names = ["dry_air_specific_heat"] },
+]
 
 # --- Gradient functions -----------------------------------------------
 
@@ -668,8 +804,11 @@ keywords = ["gradient function", "Monin-Obukhov", "unstable", "IFS"]
 [[formulations.ecmwf_ifs_gradient_function_momentum_unstable.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.21"
+note = "Section 3.2.2 (i), for zeta < 0, with k = 0.4 (under equation 3.10)."
 notation = { Phi_M = '\Phi_{\mathrm{M}}', zeta = '\zeta' }
-assumptions = ["Unstable conditions, zeta = z/L < 0 (section 3.2.2 (i))."]
+assumptions = [
+  { text = "The turbulent fluxes are constant with height in the surface layer, equal to their surface values (section 3.2, p. 47); the IFS also uses the function above it, for local closure (p. 49).", names = ["constant_flux_layer"] },
+]
 
 [[formulations.ecmwf_ifs_gradient_function_momentum_unstable.citations]]
 reference = "dyer1974"
@@ -713,6 +852,9 @@ notation = { Phi_M = '\phi_u', zeta = '\zeta' }
 reference = "kramm2013"
 equation = "3.1"
 note = "gamma_2 = 16, after Dyer and Hicks."
+assumptions = [
+  { text = "Stationary conditions and horizontal homogeneity, 'as required by Monin-Obukhov similarity hypothesis' (p. 582), in a layer of constant flux (p. 583).", names = ["monin_obukhov"] },
+]
 
 [formulations.ecmwf_ifs_gradient_function_heat_unstable]
 label = "Gradient function for heat and moisture, unstable conditions (Dyer and Hicks 1970, IFS)"
@@ -727,8 +869,12 @@ keywords = ["gradient function", "Monin-Obukhov", "unstable", "IFS"]
 [[formulations.ecmwf_ifs_gradient_function_heat_unstable.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.21"
+note = "Section 3.2.2 (i), for zeta < 0, with k = 0.4 (under equation 3.10)."
 notation = { Phi_H = '\Phi_{\mathrm{H}}', zeta = '\zeta' }
-assumptions = ["Unstable conditions, zeta = z/L < 0 (section 3.2.2 (i)).", "The same function for specific humidity, Phi_Q = Phi_H."]
+assumptions = [
+  { text = "The same function for specific humidity, Phi_Q = Phi_H.", names = ["equal_scalar_functions"] },
+  { text = "The turbulent fluxes, constant with height in the surface layer and equal to their surface values, are expressed by Monin-Obukhov similarity theory (section 3.2, p. 47); the IFS also uses the function above it, for local closure (p. 49).", names = ["monin_obukhov"] },
+]
 
 [[formulations.ecmwf_ifs_gradient_function_heat_unstable.citations]]
 reference = "dyer1974"
@@ -782,8 +928,8 @@ keywords = ["gradient function", "Monin-Obukhov", "stable", "IFS"]
 [[formulations.ecmwf_ifs_gradient_function_momentum_stable.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.23"
+note = "Section 3.2.2 (ii), for zeta > 0."
 notation = { Phi_M = '\Phi_{\mathrm{M}}', zeta = '\zeta' }
-assumptions = ["Stable conditions, zeta = z/L > 0 (section 3.2.2 (ii))."]
 
 [[formulations.ecmwf_ifs_gradient_function_momentum_stable.citations]]
 reference = "hogstrom1988"
@@ -817,7 +963,9 @@ keywords = ["gradient function", "Monin-Obukhov", "stable", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.23"
 notation = { Phi_H = '\Phi_{\mathrm{H}}', zeta = '\zeta' }
-assumptions = ["Stable conditions, zeta = z/L > 0 (section 3.2.2 (ii)).", "The same function for specific humidity, Phi_Q = Phi_H."]
+assumptions = [
+  { text = "The same function for specific humidity, Phi_Q = Phi_H.", names = ["equal_scalar_functions"] },
+]
 
 [[formulations.ecmwf_ifs_gradient_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -834,6 +982,9 @@ inputs = [
 ]
 coefficients = { gamma_1 = 9.0 }
 keywords = ["gradient function", "KEYPS", "Monin-Obukhov", "unstable", "Businger", "implicit equation"]
+assumptions = [
+  { text = "The Obukhov length is formed with the flux of sensible heat alone (equation 5 of the source, p. 181).", names = ["dry_buoyancy_flux"], status = "deduced" },
+]
 
 [[formulations.businger1971_keyps.domains]]
 bounds = { Phi_M = [0, inf] }
@@ -844,7 +995,9 @@ reference = "businger1971"
 equation = "7"
 note = "p. 184."
 notation = { Phi_M = '\phi_m', zeta = '\zeta', gamma_1 = '\gamma_1' }
-assumptions = ["Unstable conditions: the formula is 'intended for unstable conditions' (p. 184)."]
+assumptions = [
+  { text = "A steady-state, horizontally homogeneous surface layer, whose fluxes can be assumed constant with height (p. 181).", names = ["monin_obukhov"] },
+]
 
 [[formulations.businger1971_keyps.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -860,13 +1013,18 @@ inputs = [
   { identifier = "zeta", kind = "StabilityParameter", unit = "UNITLESS", description = "Stability parameter z/L" },
 ]
 keywords = ["gradient function", "Monin-Obukhov", "unstable", "Businger"]
+assumptions = [
+  { text = "The Obukhov length is formed with the flux of sensible heat alone (equation 5 of the source, p. 181).", names = ["dry_buoyancy_flux"], status = "deduced" },
+]
 
 [[formulations.businger1971_gradient_function_heat_unstable.citations]]
 reference = "businger1971"
 equation = "12"
 note = "p. 185, the Businger-Dyer form with gamma_4 = 9."
 notation = { Phi_H = '\phi_h/\phi_h(0)', zeta = '\zeta' }
-assumptions = ["Unstable conditions (p. 185)."]
+assumptions = [
+  { text = "A steady-state, horizontally homogeneous surface layer, whose fluxes can be assumed constant with height (p. 181).", names = ["monin_obukhov"] },
+]
 
 [[formulations.businger1971_gradient_function_heat_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -882,23 +1040,25 @@ notation = { Phi_H = '\varphi_h', zeta = 'z/L' }
 label = "Gradient function for momentum, unstable conditions, with the exponent of free convection (Carl et al. 1973)"
 expression = "(1 - 16 * zeta) ** (-1 / 3)"
 fixed_units = false
-note = "It reduces to the free-convection limit (-z/L)^(-1/3) as -z/L grows (Long 1984, p. 9). Kramm et al. (2013, equation 3.2) give gamma_3 = 15, for -10 < zeta < 0."
+note = "It reduces to the free-convection limit (-z/L)^(-1/3) as -z/L grows (Long 1984, p. 6). Kramm et al. (2013, equation 3.2) give gamma_3 = 15, for -10 < zeta < 0."
 output = { identifier = "Phi_M", kind = "GradientFunctionForMomentum", unit = "UNITLESS", description = "Gradient function for momentum" }
 inputs = [
   { identifier = "zeta", kind = "StabilityParameter", unit = "UNITLESS", description = "Stability parameter z/L" },
 ]
 keywords = ["gradient function", "Monin-Obukhov", "unstable", "free convection", "Carl"]
+assumptions = [
+  { text = "Stationary conditions and horizontal homogeneity, 'as required by Monin-Obukhov similarity hypothesis' (p. 582), in a layer of constant flux (p. 583); Kramm et al. give the expression in this frame, equation 3.2 (p. 584).", names = ["monin_obukhov"], status = "stated-by-other", reference = "kramm2013" },
+]
 
 [[formulations.carl1973_gradient_function_momentum_unstable.citations]]
 reference = "long1984"
 equation = "1.6"
-note = "p. 9: a composite of tower data suggests it, according to Carl et al. (1973)."
+note = "p. 6: a composite of tower data suggests it, according to Carl et al. (1973)."
 notation = { Phi_M = '\varphi_m', zeta = 'z/L' }
-assumptions = ["Unstable conditions, -z/L >= 0 (p. 9)."]
 
 [[formulations.carl1973_gradient_function_momentum_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
-criterion = "Unstable conditions, -z/L >= 0 (p. 9)."
+criterion = "Unstable conditions, -z/L >= 0 (p. 6)."
 
 [[formulations.carl1973_gradient_function_momentum_unstable.citations]]
 reference = "carl1973"
@@ -914,6 +1074,9 @@ inputs = [
   { identifier = "eta", kind = "ScaledStabilityParameter", unit = "UNITLESS", description = "Scaled stability parameter -gamma_m z/L" },
 ]
 keywords = ["gradient function", "KEYPS", "GUST", "Monin-Obukhov", "unstable", "implicit equation"]
+assumptions = [
+  { text = "Stationary conditions and horizontal homogeneity, 'as required by Monin-Obukhov similarity hypothesis' (p. 582), in a layer of constant flux (p. 583); Kramm et al. write the same equation, 2.7 (p. 583).", names = ["monin_obukhov"], status = "stated-by-other", reference = "kramm2013" },
+]
 
 [[formulations.long1984_gust_momentum.domains]]
 bounds = { Phi_M = [0, inf] }
@@ -925,7 +1088,6 @@ reference = "long1984"
 equation = "2.2a"
 note = "p. 7, from 1.7a (p. 6)."
 notation = { Phi_M = '\varphi_m', eta = '\eta_m' }
-assumptions = ["Unstable conditions, eta >= 0 (p. 7)."]
 
 [[formulations.long1984_gust_momentum.citations.domains]]
 bounds = { eta = [0, inf] }
@@ -952,7 +1114,9 @@ reference = "long1984"
 equation = "2.2b"
 note = "p. 7, from 1.7b (p. 6)."
 notation = { Phi_H = '\varphi_h', eta = '\eta_h' }
-assumptions = ["Unstable conditions, eta >= 0 (p. 7)."]
+assumptions = [
+  { text = "The gradient function of the humidity is assumed equal to that of the temperature (pp. 2 and 4).", names = ["equal_scalar_functions"] },
+]
 
 [[formulations.long1984_gust_heat.citations.domains]]
 bounds = { eta = [0, inf] }
@@ -1015,9 +1179,11 @@ keywords = ["gradient function", "Monin-Obukhov", "stable", "SHEBA", "Arctic"]
 [[formulations.grachev2007_gradient_function_momentum_stable.citations]]
 reference = "grachev2007"
 equation = "9a"
-note = "p. 329."
+note = "p. 329. Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows. With a von Karman constant of 0.4 (p. 317)."
 notation = { Phi_M = '\varphi_m', zeta = '\zeta', a_m = 'a_m', b_m = 'b_m' }
-assumptions = ["Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows."]
+assumptions = [
+  "The surface fluxes give the scales, rather than the local ones, 'the surface scaling is superior to the local scaling' (p. 329).",
+]
 
 [[formulations.grachev2007_gradient_function_momentum_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1038,9 +1204,11 @@ keywords = ["gradient function", "Monin-Obukhov", "stable", "SHEBA", "Arctic"]
 [[formulations.grachev2007_gradient_function_heat_stable.citations]]
 reference = "grachev2007"
 equation = "9b"
-note = "p. 329."
+note = "p. 329. Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows. With a von Karman constant of 0.4 (p. 317)."
 notation = { Phi_H = '\varphi_h', zeta = '\zeta', a_h = 'a_h', b_h = 'b_h', c_h = 'c_h' }
-assumptions = ["Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows."]
+assumptions = [
+  "The surface fluxes give the scales, rather than the local ones, 'the surface scaling is superior to the local scaling' (p. 329).",
+]
 
 [[formulations.grachev2007_gradient_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1061,9 +1229,11 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "SHEBA", "Arctic"]
 [[formulations.grachev2007_profile_function_momentum_stable.citations]]
 reference = "grachev2007"
 equation = "12"
-note = "p. 330."
+note = "p. 330. Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows. With a von Karman constant of 0.4 (p. 317)."
 notation = { Psi_M = '\Psi_m', zeta = '\zeta', a_m = 'a_m', b_m = 'b_m' }
-assumptions = ["Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows."]
+assumptions = [
+  "The surface fluxes give the scales, rather than the local ones, 'the surface scaling is superior to the local scaling' (p. 329).",
+]
 
 [[formulations.grachev2007_profile_function_momentum_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1084,9 +1254,11 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "SHEBA", "Arctic"]
 [[formulations.grachev2007_profile_function_heat_stable.citations]]
 reference = "grachev2007"
 equation = "13"
-note = "p. 330."
+note = "p. 330. Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows. With a von Karman constant of 0.4 (p. 317)."
 notation = { Psi_H = '\Psi_h', zeta = '\zeta', a_h = 'a_h', b_h = 'b_h', c_h = 'c_h' }
-assumptions = ["Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows."]
+assumptions = [
+  "The surface fluxes give the scales, rather than the local ones, 'the surface scaling is superior to the local scaling' (p. 329).",
+]
 
 [[formulations.grachev2007_profile_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1109,6 +1281,9 @@ reference = "cheng_brutsaert2005"
 equation = "21"
 note = "p. 533."
 notation = { Psi_M = '\Psi_\mathrm{m}', zeta = '\zeta' }
+assumptions = [
+  { text = "Terrain with horizontal homogeneity, 'if stationarity can be assumed' (p. 522).", names = ["horizontally_homogeneous", "steady_state"] },
+]
 
 [[formulations.cheng_brutsaert2005_profile_function_momentum_stable.citations.domains]]
 bounds = { zeta = [0, 5] }
@@ -1131,6 +1306,9 @@ reference = "cheng_brutsaert2005"
 equation = "22"
 note = "p. 535."
 notation = { Phi_M = '\phi_\mathrm{m}', zeta = '\zeta' }
+assumptions = [
+  { text = "Terrain with horizontal homogeneity, 'if stationarity can be assumed' (p. 522).", names = ["horizontally_homogeneous", "steady_state"] },
+]
 
 [[formulations.cheng_brutsaert2005_gradient_function_momentum_stable.citations.domains]]
 bounds = { zeta = [0, 5] }
@@ -1153,6 +1331,9 @@ reference = "cheng_brutsaert2005"
 equation = "23"
 note = "p. 536; the text writes 'b = 1.1' for d twice on this page, as the caption of figure 8 and the equations do not."
 notation = { Psi_H = '\Psi_\mathrm{h}', zeta = '\zeta' }
+assumptions = [
+  { text = "Terrain with horizontal homogeneity, 'if stationarity can be assumed' (p. 522).", names = ["horizontally_homogeneous", "steady_state"] },
+]
 
 [[formulations.cheng_brutsaert2005_profile_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, 2] }
@@ -1175,6 +1356,9 @@ reference = "cheng_brutsaert2005"
 equation = "24"
 note = "p. 536; the text writes 'b = 1.1' for d twice on this page, as the caption of figure 8 and the equations do not."
 notation = { Phi_H = '\phi_\mathrm{h}', zeta = '\zeta' }
+assumptions = [
+  { text = "Terrain with horizontal homogeneity, 'if stationarity can be assumed' (p. 522).", names = ["horizontally_homogeneous", "steady_state"] },
+]
 
 [[formulations.cheng_brutsaert2005_gradient_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, 2] }
@@ -1321,7 +1505,6 @@ reference = "businger1985"
 equation = "42"
 note = "p. 20."
 notation = { Phi_H = '\phi_\theta', zeta = '\zeta' }
-assumptions = ["Stable conditions (p. 20)."]
 
 [[formulations.businger1985_gradient_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1342,7 +1525,6 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "log-linear", "Busing
 reference = "businger1985"
 note = "p. 22, psi_1."
 notation = { Psi_M = '\psi_1', zeta = '\zeta' }
-assumptions = ["Stable conditions (p. 22)."]
 
 [[formulations.businger1985_profile_function_momentum_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1363,7 +1545,6 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "log-linear", "Busing
 reference = "businger1985"
 note = "p. 22, psi_2."
 notation = { Psi_H = '\psi_2', zeta = '\zeta' }
-assumptions = ["Stable conditions (p. 22)."]
 
 [[formulations.businger1985_profile_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1390,7 +1571,6 @@ keywords = ["profile function", "Monin-Obukhov", "unstable", "COARE", "free conv
 reference = "coare36"
 note = "psiu_26, zeta < 0 (lines 770 to 776)."
 notation = { Psi_M = '\psi_u', zeta = '\zeta' }
-assumptions = ["Unstable conditions, zeta < 0."]
 
 [[formulations.coare36_profile_function_momentum_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -1412,7 +1592,6 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "COARE", "Holtslag"]
 reference = "coare36"
 note = "psiu_26, zeta >= 0 (lines 764 to 769)."
 notation = { Psi_M = '\psi_u', zeta = '\zeta' }
-assumptions = ["Stable conditions, zeta >= 0."]
 
 [[formulations.coare36_profile_function_momentum_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1422,7 +1601,7 @@ criterion = "Stable conditions, zeta >= 0, where the code takes it (psiu_26)."
 label = "Profile function for heat and humidity, unstable conditions (COARE 3.6)"
 expression = "(1 - zeta**2 / (1 + zeta**2)) * 2 * ln((1 + (1 - 15 * zeta) ** 0.5) / 2) + zeta**2 / (1 + zeta**2) * (1.5 * ln((1 + (1 - 34.15 * zeta) ** 0.3333 + ((1 - 34.15 * zeta) ** 0.3333)**2) / 3) - sqrt(3) * atan((1 + 2 * (1 - 34.15 * zeta) ** 0.3333) / sqrt(3)) + pi / sqrt(3))"
 fixed_units = false
-note = "A blend, weighted by zeta^2/(1 + zeta^2), of the Kansas form of Paulson with 15 (where Businger et al. 1971 print 9, Dyer and Hicks 16) and of a convective form, (1 - 34.15 zeta)^(1/3) written 0.3333 as coded. COARE takes the same function for humidity."
+note = "A blend, weighted by zeta^2/(1 + zeta^2), of the Kansas form of Paulson with 15 (where Businger et al. 1971 print 9, Dyer and Hicks 16) and of a convective form, (1 - 34.15 zeta)^(1/3) written 0.3333 as coded."
 output = { identifier = "Psi_H", kind = "ProfileFunctionForHeat", unit = "UNITLESS", description = "Profile function for heat" }
 inputs = [
   { identifier = "zeta", kind = "StabilityParameter", unit = "UNITLESS", description = "Stability parameter z/L" },
@@ -1433,7 +1612,9 @@ keywords = ["profile function", "Monin-Obukhov", "unstable", "COARE", "free conv
 reference = "coare36"
 note = "psit_26, zeta < 0 (lines 751 to 757)."
 notation = { Psi_H = '\psi_t', zeta = '\zeta' }
-assumptions = ["Unstable conditions, zeta < 0."]
+assumptions = [
+  { text = "The same function for humidity (lines 503 and 504).", names = ["equal_scalar_functions"] },
+]
 
 [[formulations.coare36_profile_function_heat_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -1454,7 +1635,9 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "COARE", "Beljaars"]
 reference = "coare36"
 note = "psit_26, zeta >= 0 (lines 749 and 750)."
 notation = { Psi_H = '\psi_t', zeta = '\zeta' }
-assumptions = ["Stable conditions, zeta >= 0."]
+assumptions = [
+  { text = "The same function for humidity (lines 503 and 504).", names = ["equal_scalar_functions"] },
+]
 
 [[formulations.coare36_profile_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1496,7 +1679,6 @@ reference = "businger1985"
 equation = "38"
 note = "p. 20: 'the stable range may be approximated by' it."
 notation = { Ri = '\mathrm{Ri}', zeta = '\zeta' }
-assumptions = ["Stable conditions (p. 20)."]
 
 [[formulations.businger1985_gradient_richardson_number_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1506,7 +1688,7 @@ criterion = "Stable conditions, the range the source gives it for (p. 20)."
 label = "Gradient function for momentum from the gradient Richardson number, unstable conditions (Fleagle and Businger 1980)"
 expression = "(1 - 16 * Ri) ** (-1 / 4)"
 fixed_units = false
-note = "Equation 41, alpha about 16, from a generalization of Prandtl's mixing length model; with Ri = zeta (equation 37) it is the form of Dyer and Hicks (ecmwf_ifs_gradient_function_momentum_unstable)."
+note = "Equation 41, alpha about 16; with Ri = zeta (equation 37) it is the form of Dyer and Hicks (ecmwf_ifs_gradient_function_momentum_unstable)."
 output = { identifier = "Phi_M", kind = "GradientFunctionForMomentum", unit = "UNITLESS", description = "Gradient function for momentum" }
 inputs = [
   { identifier = "Ri", kind = "GradientRichardsonNumber", unit = "UNITLESS", description = "Gradient Richardson number" },
@@ -1518,7 +1700,9 @@ reference = "businger1985"
 equation = "41"
 note = "p. 20."
 notation = { Phi_M = '\phi_u', Ri = '\mathrm{Ri}' }
-assumptions = ["Unstable conditions (p. 20)."]
+assumptions = [
+  "A generalization of Prandtl's mixing length model (p. 20).",
+]
 
 [[formulations.fleagle_businger1980_gradient_function_momentum_unstable.citations.domains]]
 bounds = { Ri = [-inf, 0] }
@@ -1544,6 +1728,9 @@ reference = "kramm2013"
 equation = "4.5"
 note = "pp. 589-590."
 notation = { zeta = '\zeta', Ri = 'Ri' }
+assumptions = [
+  { text = "Stationary conditions and horizontal homogeneity, 'as required by Monin-Obukhov similarity hypothesis' (p. 582), in a layer of constant flux (p. 583).", names = ["monin_obukhov"] },
+]
 
 [[formulations.kramm2013_stability_parameter_webb.citations.domains]]
 bounds = { Ri = [0, 0.2] }
@@ -1565,6 +1752,9 @@ reference = "kramm2013"
 equation = "4.12"
 note = "p. 590."
 notation = { zeta = '\zeta', Ri = 'Ri' }
+assumptions = [
+  { text = "Stationary conditions and horizontal homogeneity, 'as required by Monin-Obukhov similarity hypothesis' (p. 582), in a layer of constant flux (p. 583).", names = ["monin_obukhov"] },
+]
 
 [[formulations.kramm2013_stability_parameter_businger.citations.domains]]
 bounds = { Ri = [0, 0.2127] }
@@ -1614,7 +1804,9 @@ keywords = ["profile function", "Monin-Obukhov", "unstable", "Paulson", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.22"
 notation = { Psi_M = '\Psi_{\mathrm{M}}', zeta = '\zeta' }
-assumptions = ["Unstable conditions, zeta = z/L < 0 (section 3.2.2 (i))."]
+assumptions = [
+  { text = "The turbulent fluxes are constant with height in the surface layer, equal to their surface values (section 3.2, p. 47).", names = ["constant_flux_layer"] },
+]
 
 [[formulations.ecmwf_ifs_profile_function_momentum_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -1637,6 +1829,9 @@ note = "p. 22, psi_1, written with phi_u^(-1) = (1 - alpha zeta)^(1/4), alpha ab
 reference = "kramm2013"
 equation = "3.14"
 note = "p. 586, with y = (1 - gamma_2 zeta)^(1/4), gamma_2 = 16."
+assumptions = [
+  { text = "Stationary conditions and horizontal homogeneity, 'as required by Monin-Obukhov similarity hypothesis' (p. 582), in a layer of constant flux (p. 583).", names = ["monin_obukhov"] },
+]
 
 [formulations.ecmwf_ifs_profile_function_heat_unstable]
 label = "Profile function for heat and moisture, unstable conditions (IFS, after Paulson)"
@@ -1652,7 +1847,10 @@ keywords = ["profile function", "Monin-Obukhov", "unstable", "Paulson", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.22"
 notation = { Psi_H = '\Psi_{\mathrm{H}}', zeta = '\zeta' }
-assumptions = ["Unstable conditions, zeta = z/L < 0 (section 3.2.2 (i)).", "The same function for specific humidity, Psi_Q = Psi_H."]
+assumptions = [
+  { text = "The same function for specific humidity, Psi_Q = Psi_H.", names = ["equal_scalar_functions"] },
+  { text = "The turbulent fluxes are constant with height in the surface layer, equal to their surface values (section 3.2, p. 47).", names = ["constant_flux_layer"] },
+]
 
 [[formulations.ecmwf_ifs_profile_function_heat_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -1675,6 +1873,9 @@ note = "p. 22, psi_2, written with phi_u^(-2) = (1 - alpha zeta)^(1/2), alpha ab
 reference = "kramm2013"
 equation = "3.15"
 note = "p. 586."
+assumptions = [
+  { text = "Stationary conditions and horizontal homogeneity, 'as required by Monin-Obukhov similarity hypothesis' (p. 582), in a layer of constant flux (p. 583).", names = ["monin_obukhov"] },
+]
 
 [formulations.ecmwf_ifs_profile_function_momentum_stable]
 label = "Profile function for momentum, stable conditions (IFS, Holtslag and De Bruin as modified by Beljaars and Holtslag)"
@@ -1692,7 +1893,9 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "Holtslag", "Beljaars
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.24"
 notation = { Psi_M = '\Psi_{\mathrm{M}}', zeta = '\zeta' }
-assumptions = ["Stable conditions, zeta = z/L > 0 (section 3.2.2 (ii))."]
+assumptions = [
+  { text = "The turbulent fluxes, constant with height in the surface layer and equal to their surface values, are expressed by Monin-Obukhov similarity theory (section 3.2, p. 47).", names = ["monin_obukhov"] },
+]
 
 [[formulations.ecmwf_ifs_profile_function_momentum_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1722,7 +1925,10 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "Holtslag", "Beljaars
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.24"
 notation = { Psi_H = '\Psi_{\mathrm{H}}', zeta = '\zeta' }
-assumptions = ["Stable conditions, zeta = z/L > 0 (section 3.2.2 (ii)).", "The same function for specific humidity, Psi_Q = Psi_H."]
+assumptions = [
+  { text = "The same function for specific humidity, Psi_Q = Psi_H.", names = ["equal_scalar_functions"] },
+  { text = "The turbulent fluxes, constant with height in the surface layer and equal to their surface values, are expressed by Monin-Obukhov similarity theory (section 3.2, p. 47).", names = ["monin_obukhov"] },
+]
 
 [[formulations.ecmwf_ifs_profile_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -1803,15 +2009,15 @@ keywords = ["Richardson number", "stability", "dry static energy", "IFS"]
 [[formulations.ecmwf_ifs_bulk_richardson_number_dry_static_energy.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.27"
+note = "Equation 3.26 expressed in terms of dry static energy (text above 3.27), with epsilon = R_vap/R_dry - 1."
 notation = { Ri_b = 'Ri_{\mathrm{bulk}}', g_n = "g", U_n = "|U_n|", s_surf = 's_{\mathrm{surf}}', q_surf = 'q_{\mathrm{surf}}' }
-assumptions = ["Equation 3.26 expressed in terms of dry static energy (text above 3.27), with epsilon = R_vap/R_dry - 1."]
 
 [formulations.ecmwf_ifs_obukhov_length_from_bulk_richardson_number]
 label = "Obukhov length from the bulk Richardson number of the lowest model level, an implicit equation (IFS)"
 expression = "Ri_b == z_n / L * (ln((z_n + z_0M) / z_0H) - Psi_H(zeta=(z_n + z_0M) / L) + Psi_H(zeta=z_0H / L)) / (ln((z_n + z_0M) / z_0M) - Psi_M(zeta=(z_n + z_0M) / L) + Psi_M(zeta=z_0M / L))**2"
 calls = { Psi_M = "ecmwf_ifs_profile_function_momentum", Psi_H = "ecmwf_ifs_profile_function_heat" }
 fixed_units = false
-note = "Equation 3.25, which the IFS solves for zeta by Newton iterations from a first guess of the previous time step; solved here for the Obukhov length, which the arguments of the profile functions hold. The source writes the factor zeta without defining it there: z_n/L, the bulk Richardson number of equation 3.26 being taken at z_n, as Beljaars (1992) writes z_1/L (equation 99, beljaars1992_bulk_richardson_number_lowest_level). Neutral conditions, Ri_b = 0, have no finite root: NaN."
+note = "Equation 3.25, which the IFS solves for zeta by Newton iterations from a first guess of the previous time step; solved here for the Obukhov length, which the arguments of the profile functions hold. The source writes the factor zeta without defining it there: z_n/L, the bulk Richardson number of equation 3.26 being taken at z_n, as Beljaars (1992) writes z_1/L (equation 99, beljaars1992_bulk_richardson_number_lowest_level). Neutral conditions, Ri_b = 0, have no finite root: L is infinite."
 output = { identifier = "L", kind = "ObukhovLength", unit = "M", description = "Obukhov length" }
 inputs = [
   { identifier = "Ri_b", kind = "BulkRichardsonNumber", unit = "UNITLESS", description = "Bulk Richardson number of the lowest model level" },
@@ -1875,6 +2081,9 @@ keywords = ["roughness length", "sea surface", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.28"
 notation = { z_0H = 'z_{0\mathrm{H}}', alpha_H = '\alpha_{\mathrm{H}}', nu = '\nu', u_s = "u_*" }
+assumptions = [
+  "The smooth-surface form is kept at high wind speed until CY49R1, the transfer coefficients for heat and moisture having 'very little wind-speed dependence' above 4 m/s (p. 50).",
+]
 
 [[formulations.ecmwf_ifs_roughness_length_heat_sea.citations]]
 reference = "brutsaert1982"
@@ -1897,6 +2106,9 @@ keywords = ["roughness length", "sea surface", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.28"
 notation = { z_0Q = 'z_{0\mathrm{Q}}', alpha_Q = '\alpha_{\mathrm{Q}}', nu = '\nu', u_s = "u_*" }
+assumptions = [
+  "The smooth-surface form is kept at high wind speed until CY49R1, the transfer coefficients for heat and moisture having 'very little wind-speed dependence' above 4 m/s (p. 50).",
+]
 
 [[formulations.ecmwf_ifs_roughness_length_humidity_sea.citations]]
 reference = "brutsaert1982"
@@ -2078,6 +2290,52 @@ notation = { R_r = 'Rr', z_0M = 'z_0', u_s = 'u_*', nu = '\nu' }
 reference = "coare36"
 note = "Line 485, rr = zo*usr/visa."
 
+[formulations.liu1979_roughness_reynolds_number_heat]
+label = "Roughness Reynolds number for heat over the sea (Liu, Katsaros and Businger 1979)"
+expression = "piecewise((a_1, R_r <= 0.11), (a_2 * R_r ** (0.929), 0.11 < R_r <= 0.825), (a_3 * R_r ** (-0.599), 0.825 < R_r <= 3), (a_4 * R_r ** (-1.018), 3 < R_r <= 10), (a_5 * R_r ** (-1.475), 10 < R_r <= 30), (a_6 * R_r ** (-2.067), 30 < R_r <= 100), (a_7 * R_r ** (-2.907), 100 < R_r <= 300), (a_8 * R_r ** (-3.935), R_r > 300))"
+fixed_units = true
+note = "The table of the LKB model, as its program codes it. The roughness length is this number times nu/u_*. The pieces meet within 0.2 %."
+output = { identifier = "R_t", kind = "RoughnessReynoldsNumberForHeat", unit = "UNITLESS", description = "Roughness Reynolds number for heat" }
+inputs = [
+  { identifier = "R_r", kind = "RoughnessReynoldsNumber", unit = "UNITLESS", description = "Roughness Reynolds number" },
+]
+coefficients = { a_1 = 0.177, a_2 = 1.376, a_3 = 1.026, a_4 = 1.625, a_5 = 4.661, a_6 = 34.904, a_7 = 1667.19, a_8 = 5.88e5 }
+keywords = ["roughness length", "sea surface", "LKB", "bulk formula"]
+
+[[formulations.liu1979_roughness_reynolds_number_heat.citations]]
+reference = "liu_blanc1984"
+note = "Page 6, subroutine LKB."
+
+[[formulations.liu1979_roughness_reynolds_number_heat.citations.domains]]
+bounds = { R_r = [0, 1000] }
+criterion = "'from roughness Reynold number RR between 0 and 1000' (p. 6)."
+
+[[formulations.liu1979_roughness_reynolds_number_heat.citations]]
+reference = "liu1979"
+
+[formulations.liu1979_roughness_reynolds_number_humidity]
+label = "Roughness Reynolds number for humidity over the sea (Liu, Katsaros and Businger 1979)"
+expression = "piecewise((a_1, R_r <= 0.11), (a_2 * R_r ** (0.826), 0.11 < R_r <= 0.825), (a_3 * R_r ** (-0.528), 0.825 < R_r <= 3), (a_4 * R_r ** (-0.87), 3 < R_r <= 10), (a_5 * R_r ** (-1.297), 10 < R_r <= 30), (a_6 * R_r ** (-1.845), 30 < R_r <= 100), (a_7 * R_r ** (-2.682), 100 < R_r <= 300), (a_8 * R_r ** (-3.616), R_r > 300))"
+fixed_units = true
+note = "The table of the LKB model, as its program codes it. The roughness length is this number times nu/u_*. The pieces meet within 0.1 %, but at 3, 10 and 30, where the number falls by 4 to 5 %."
+output = { identifier = "R_q", kind = "RoughnessReynoldsNumberForHumidity", unit = "UNITLESS", description = "Roughness Reynolds number for humidity" }
+inputs = [
+  { identifier = "R_r", kind = "RoughnessReynoldsNumber", unit = "UNITLESS", description = "Roughness Reynolds number" },
+]
+coefficients = { a_1 = 0.292, a_2 = 1.808, a_3 = 1.393, a_4 = 1.956, a_5 = 4.994, a_6 = 30.709, a_7 = 1448.68, a_8 = 2.98e5 }
+keywords = ["roughness length", "sea surface", "LKB", "bulk formula"]
+
+[[formulations.liu1979_roughness_reynolds_number_humidity.citations]]
+reference = "liu_blanc1984"
+note = "Page 6, subroutine LKB."
+
+[[formulations.liu1979_roughness_reynolds_number_humidity.citations.domains]]
+bounds = { R_r = [0, 1000] }
+criterion = "'from roughness Reynold number RR between 0 and 1000' (p. 6)."
+
+[[formulations.liu1979_roughness_reynolds_number_humidity.citations]]
+reference = "liu1979"
+
 [formulations.fairall2003_roughness_length_humidity]
 label = "Roughness length for humidity over sea from the roughness Reynolds number, COARE 3.0 (Fairall et al. 2003)"
 expression = "piecewise((A, R_r <= R_x), (B * R_r ** (-p), R_r > R_x))"
@@ -2113,6 +2371,9 @@ reference = "fairall2003"
 equation = "28"
 note = "pp. 579-580, 'the same relationship' as for moisture."
 notation = { z_0T = 'z_{ot}', R_r = 'R_r' }
+assumptions = [
+  "The relationship found for moisture is taken for temperature (pp. 579-580).",
+]
 
 [formulations.coare36_roughness_length_humidity]
 label = "Roughness length for humidity over sea from the roughness Reynolds number (COARE 3.6)"
@@ -2147,12 +2408,15 @@ keywords = ["roughness length", "sea surface", "COARE"]
 reference = "coare36"
 note = "Line 501, zot = zoq."
 notation = { z_0T = 'z_{ot}', R_r = 'r_r' }
+assumptions = [
+  "The roughness length for temperature is that for humidity (line 501).",
+]
 
 [formulations.ecmwf_ifs_roughness_length_heat_sea_state]
 label = "Roughness length for heat over sea, with the sea state (IFS from CY49R1)"
 expression = "sqrt((-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_H * nu / u_s) + sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_H * nu / u_s)**2))**2) ** ((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + (-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_H * nu / u_s) + sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_H * nu / u_s)**2))) / ((-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_H * nu / u_s) + sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_H * nu / u_s)**2)) - (-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_H * nu / u_s) - sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_H * nu / u_s)**2)))) * sqrt((-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_H * nu / u_s) - sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_H * nu / u_s)**2))**2) ** ((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + (-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_H * nu / u_s) - sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_H * nu / u_s)**2))) / ((-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_H * nu / u_s) - sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_H * nu / u_s)**2)) - (-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_H * nu / u_s) + sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_H * nu / u_s)**2))))"
 fixed_units = true
-note = "Equations 3.30 to 3.32, after Janssen (1997) and Janssen and Bidlot (2018), in SI units: z_m = beta_hq (alpha_Ch u_*^2/g - z_b), z_nu = alpha_H nu/u_*, z_+- = -(z_m + 0.5 z_nu) +- (z_m^2 + (0.5 z_nu)^2)^(1/2), and z_0H = f_zz(z_m, z_+, z_-) f_zz(z_m, z_-, z_+) with f_zz(z_m, a, b) = |a|^((z_m + a)/(a - b)), |a| written (a^2)^(1/2). With z_m = 0 it is the smooth-surface length z_nu (ecmwf_ifs_roughness_length_heat_sea); 3.34 approximates it (ecmwf_ifs_roughness_length_heat_sea_simplified). alpha_Ch and z_b come from the wave model; without it, alpha_Ch = 0.018."
+note = "Equations 3.30 to 3.32, after Janssen (1997) and Janssen and Bidlot (2018), in SI units: z_m = beta_hq (alpha_Ch u_*^2/g - z_b), z_nu = alpha_H nu/u_*, z_+- = -(z_m + 0.5 z_nu) +- (z_m^2 + (0.5 z_nu)^2)^(1/2), and z_0H = f_zz(z_m, z_+, z_-) f_zz(z_m, z_-, z_+) with f_zz(z_m, a, b) = |a|^((z_m + a)/(a - b)), |a| written (a^2)^(1/2). With z_m = 0 it is the smooth-surface length z_nu (ecmwf_ifs_roughness_length_heat_sea); 3.34 is an approximation that suits beta_hq = 1 (ecmwf_ifs_roughness_length_heat_sea_simplified gives its departure). alpha_Ch and z_b come from the wave model; without it, alpha_Ch = 0.018."
 output = { identifier = "z_0H", kind = "RoughnessLengthForHeat", unit = "M", description = "Roughness length for heat" }
 inputs = [
   { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity" },
@@ -2166,8 +2430,11 @@ keywords = ["roughness length", "sea surface", "sea state", "Charnock", "IFS"]
 [[formulations.ecmwf_ifs_roughness_length_heat_sea_state.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.30-3.32"
+note = "beta_hq = 0.25 is 'a tuning coefficient added to the original formulation of (Janssen, 1997)' (p. 51)."
 notation = { z_0H = 'z_{0\mathrm{H}}', beta_hq = '\beta_{\mathrm{hq}}', alpha_Ch = '\alpha_{\mathrm{Ch}}', u_s = 'u_*', g_n = 'g', z_b = 'z_\mathrm{b}', alpha_H = '\alpha_{\mathrm{H}}', nu = '\nu' }
-assumptions = ["beta_hq = 0.25 is 'a tuning coefficient added to the original formulation of (Janssen, 1997)' (p. 51 of CY49R1)."]
+assumptions = [
+  "Ocean waves contribute to the exchange of heat and moisture for high winds (p. 50).",
+]
 
 [[formulations.ecmwf_ifs_roughness_length_heat_sea_state.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
@@ -2179,7 +2446,7 @@ notation = { z_0H = 'z_{0\mathrm{H}}', beta_hq = '\beta_{\mathrm{hq}}', alpha_Ch
 label = "Roughness length for humidity over sea, with the sea state (IFS from CY49R1)"
 expression = "sqrt((-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_Q * nu / u_s) + sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_Q * nu / u_s)**2))**2) ** ((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + (-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_Q * nu / u_s) + sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_Q * nu / u_s)**2))) / ((-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_Q * nu / u_s) + sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_Q * nu / u_s)**2)) - (-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_Q * nu / u_s) - sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_Q * nu / u_s)**2)))) * sqrt((-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_Q * nu / u_s) - sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_Q * nu / u_s)**2))**2) ** ((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + (-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_Q * nu / u_s) - sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_Q * nu / u_s)**2))) / ((-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_Q * nu / u_s) - sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_Q * nu / u_s)**2)) - (-(beta_hq * (alpha_Ch * u_s**2 / g_n - z_b) + 0.5 * alpha_Q * nu / u_s) + sqrt((beta_hq * (alpha_Ch * u_s**2 / g_n - z_b))**2 + (0.5 * alpha_Q * nu / u_s)**2))))"
 fixed_units = true
-note = "Equations 3.30 to 3.32, after Janssen (1997) and Janssen and Bidlot (2018), in SI units: z_m = beta_hq (alpha_Ch u_*^2/g - z_b), z_nu = alpha_Q nu/u_*, z_+- = -(z_m + 0.5 z_nu) +- (z_m^2 + (0.5 z_nu)^2)^(1/2), and z_0Q = f_zz(z_m, z_+, z_-) f_zz(z_m, z_-, z_+) with f_zz(z_m, a, b) = |a|^((z_m + a)/(a - b)), |a| written (a^2)^(1/2). With z_m = 0 it is the smooth-surface length z_nu (ecmwf_ifs_roughness_length_humidity_sea); 3.34 approximates it (ecmwf_ifs_roughness_length_humidity_sea_simplified). alpha_Ch and z_b come from the wave model; without it, alpha_Ch = 0.018."
+note = "Equations 3.30 to 3.32, after Janssen (1997) and Janssen and Bidlot (2018), in SI units: z_m = beta_hq (alpha_Ch u_*^2/g - z_b), z_nu = alpha_Q nu/u_*, z_+- = -(z_m + 0.5 z_nu) +- (z_m^2 + (0.5 z_nu)^2)^(1/2), and z_0Q = f_zz(z_m, z_+, z_-) f_zz(z_m, z_-, z_+) with f_zz(z_m, a, b) = |a|^((z_m + a)/(a - b)), |a| written (a^2)^(1/2). With z_m = 0 it is the smooth-surface length z_nu (ecmwf_ifs_roughness_length_humidity_sea); 3.34 is an approximation that suits beta_hq = 1 (ecmwf_ifs_roughness_length_humidity_sea_simplified gives its departure). alpha_Ch and z_b come from the wave model; without it, alpha_Ch = 0.018."
 output = { identifier = "z_0Q", kind = "RoughnessLengthForHumidity", unit = "M", description = "Roughness length for humidity" }
 inputs = [
   { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity" },
@@ -2193,8 +2460,11 @@ keywords = ["roughness length", "sea surface", "sea state", "Charnock", "IFS"]
 [[formulations.ecmwf_ifs_roughness_length_humidity_sea_state.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.30-3.32"
+note = "beta_hq = 0.25 is 'a tuning coefficient added to the original formulation of (Janssen, 1997)' (p. 51)."
 notation = { z_0Q = 'z_{0\mathrm{Q}}', beta_hq = '\beta_{\mathrm{hq}}', alpha_Ch = '\alpha_{\mathrm{Ch}}', u_s = 'u_*', g_n = 'g', z_b = 'z_\mathrm{b}', alpha_Q = '\alpha_{\mathrm{Q}}', nu = '\nu' }
-assumptions = ["beta_hq = 0.25 is 'a tuning coefficient added to the original formulation of (Janssen, 1997)' (p. 51 of CY49R1)."]
+assumptions = [
+  "Ocean waves contribute to the exchange of heat and moisture for high winds (p. 50).",
+]
 
 [[formulations.ecmwf_ifs_roughness_length_humidity_sea_state.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
@@ -2206,7 +2476,7 @@ notation = { z_0Q = 'z_{0\mathrm{Q}}', beta_hq = '\beta_{\mathrm{hq}}', alpha_Ch
 label = "Background roughness length of gravity-capillary waves, Charnock relation (IFS wave model until CY49R1)"
 expression = "alpha_hat * u_s**2 / g_n"
 fixed_units = false
-note = "Equation 3.11 of part VII (3.33 of part IV): alpha^ was 0.0095 before CY38R1, 0.0060 from CY38R1 to CY46R1 (part VII, 3.23 and 3.24), and a function of the wind at 10 m from CY47R1 (ecmwf_wam_background_charnock_coefficient); since CY49R1, z_b comes from a simple model of the gravity-capillary spectrum instead."
+note = "Equation 3.11 of part VII (3.33 of part IV): alpha^ was 0.0095 before CY38R1, 0.0060 from CY38R1 until CY46R1 (part VII, 3.23 and 3.24), 0.0062 in CY46R1 (3.27), and a function of the wind at 10 m from CY47R1 (ecmwf_wam_background_charnock_coefficient); since CY49R1, z_b comes from a simple model of the gravity-capillary spectrum instead."
 output = { identifier = "z_b", kind = "BackgroundRoughnessLength", unit = "M", description = "Background roughness of gravity-capillary waves" }
 inputs = [
   { identifier = "alpha_hat", kind = "BackgroundCharnockCoefficient", unit = "UNITLESS", description = "Background Charnock coefficient" },
@@ -2237,18 +2507,18 @@ notation = { z_b = 'z_\mathrm{b}', alpha_hat = '\hat{\alpha}', u_s = 'u_*', g_n 
 label = "Background Charnock coefficient from the wind at 10 m (IFS wave model from CY47R1 until CY49R1)"
 expression = "alpha_min + 0.5 * (alpha_o - alpha_min) * (1 - tanh(U_10 - 33))"
 fixed_units = true
-note = "Equation 3.15 of part VII, with the values found 'by trial and error' since CY47R1 (3.25): alpha^ falls from alpha^_o under strong tropical winds, above 33 m/s, to reduce the Charnock parameter there; replaced with CY49R1 by a direct calculation of z_b."
+note = "Equation 3.15 of part VII, with the values of the operational physics since CY47R1 (3.28); the option of before CY46R1 (iphys = 0), no longer used in operations, has alpha^_o = 0.0060 (3.25). alpha^ falls from alpha^_o under strong tropical winds, above 33 m/s, to reduce the Charnock parameter there; replaced with CY49R1 by a direct calculation of z_b."
 output = { identifier = "alpha_hat", kind = "BackgroundCharnockCoefficient", unit = "UNITLESS", description = "Background Charnock coefficient" }
 inputs = [
   { identifier = "U_10", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at 10 m" },
 ]
-coefficients = { alpha_o = 0.0060, alpha_min = 0.0001 }
+coefficients = { alpha_o = 0.0065, alpha_min = 0.0001 }
 keywords = ["Charnock", "sea surface", "sea state", "wave model", "IFS"]
 
 [[formulations.ecmwf_wam_background_charnock_coefficient.citations]]
 reference = "ecmwf_ifs_cy50r1_part7"
 equation = "3.15"
-note = "p. 16; the values of equation 3.25, p. 19."
+note = "p. 16; the values of equation 3.28."
 notation = { alpha_hat = '\hat{\alpha}', alpha_min = '\hat{\alpha}_\mathrm{min}', alpha_o = '\hat{\alpha}_o', U_10 = 'U_{10}' }
 
 [[formulations.ecmwf_wam_background_charnock_coefficient.citations]]
@@ -2286,11 +2556,14 @@ inputs = [
 ]
 coefficients = { c_E = 34.6 }
 keywords = ["transfer coefficient", "neutral", "Dalton number", "sea surface", "NCAR", "CORE"]
+assumptions = [
+  { text = "A coefficient proportional to the square root of C_D is that of a scalar roughness length that does not depend on the wind.", status = "deduced" },
+]
 
 [[formulations.large_yeager2004_neutral_transfer_coefficient_humidity.citations]]
 reference = "large_yeager2004"
 equation = "6b"
-note = "p. 7."
+note = "p. 7. The dependence on the square root of C_D is theoretical (p. 8)."
 notation = { C_EN = 'C_E', C_DN = 'C_D' }
 
 [formulations.large_yeager2004_neutral_transfer_coefficient_heat]
@@ -2305,11 +2578,14 @@ inputs = [
 ]
 coefficients = { c_s = 18.0, c_u = 32.7 }
 keywords = ["transfer coefficient", "neutral", "Stanton number", "sea surface", "NCAR", "CORE"]
+assumptions = [
+  { text = "A coefficient proportional to the square root of C_D is that of a scalar roughness length that does not depend on the wind.", status = "deduced" },
+]
 
 [[formulations.large_yeager2004_neutral_transfer_coefficient_heat.citations]]
 reference = "large_yeager2004"
 equation = "6c-6d"
-note = "p. 7."
+note = "p. 7. The dependence on the square root of C_D is theoretical (p. 8)."
 notation = { C_HN = 'C_H', C_DN = 'C_D', zeta = '\zeta' }
 
 [formulations.beljaars1992_neutral_drag_coefficient]
@@ -2324,6 +2600,10 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["drag coefficient", "neutral", "roughness length", "Beljaars"]
+assumptions = [
+  { text = "The logarithmic profiles alone, without a stability function.", names = ["neutral_stratification"], status = "deduced" },
+]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = true, conditions = "neutral conditions (phi_M = 1), a friction velocity constant with height, no wind at the roughness length" }]
 
 [[formulations.beljaars1992_neutral_drag_coefficient.citations]]
 reference = "beljaars1992"
@@ -2343,6 +2623,9 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["transfer coefficient", "neutral", "roughness length", "Beljaars"]
+assumptions = [
+  { text = "The logarithmic profiles alone, without a stability function.", names = ["neutral_stratification"], status = "deduced" },
+]
 
 [[formulations.beljaars1992_neutral_transfer_coefficient_heat.citations]]
 reference = "beljaars1992"
@@ -2362,6 +2645,9 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["transfer coefficient", "neutral", "roughness length", "Beljaars"]
+assumptions = [
+  { text = "The logarithmic profiles alone, without a stability function.", names = ["neutral_stratification"], status = "deduced" },
+]
 
 [[formulations.beljaars1992_neutral_transfer_coefficient_humidity.citations]]
 reference = "beljaars1992"
@@ -2380,6 +2666,10 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["drag coefficient", "neutral", "roughness length", "COARE"]
+assumptions = [
+  { text = "The logarithmic profiles alone, without a stability function.", names = ["neutral_stratification"], status = "deduced" },
+]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = true, conditions = "neutral conditions (phi_M = 1), a friction velocity constant with height, no wind at the roughness length" }]
 
 [[formulations.coare36_neutral_drag_coefficient.citations]]
 reference = "coare36"
@@ -2398,6 +2688,13 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["transfer coefficient", "neutral", "roughness length", "COARE"]
+assumptions = [
+  { text = "The logarithmic profiles alone, without a stability function.", names = ["neutral_stratification"], status = "deduced" },
+]
+special_case_of = [
+  { equation = "surface_layer_wind_gradient", exact = true, conditions = "neutral conditions (phi_M = 1), a friction velocity constant with height, no wind at the roughness length" },
+  { equation = "surface_layer_temperature_gradient", exact = true, conditions = "neutral conditions (phi_H = 1), scales constant with height, the temperature of the surface at the roughness length for heat" },
+]
 
 [[formulations.coare36_neutral_transfer_coefficient_heat.citations]]
 reference = "coare36"
@@ -2416,6 +2713,9 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["transfer coefficient", "neutral", "roughness length", "COARE"]
+assumptions = [
+  { text = "The logarithmic profiles alone, without a stability function.", names = ["neutral_stratification"], status = "deduced" },
+]
 
 [[formulations.coare36_neutral_transfer_coefficient_humidity.citations]]
 reference = "coare36"
@@ -2527,6 +2827,9 @@ reference = "edson2013"
 equation = "20"
 note = "p. 1600."
 notation = { C_DN = 'C_{DN}', U_10N = 'U_{10N}', c_1 = 'c_1', c_2 = 'c_2', p_1 = 'p_1', p_2 = 'p_2' }
+assumptions = [
+  "The roughness, which depends on the wave age, is averaged over the globe at a given wind speed (pp. 1600-1601).",
+]
 
 [[formulations.hersbach2011_neutral_drag_coefficient.citations]]
 reference = "hersbach2011"
@@ -2549,7 +2852,7 @@ keywords = ["transfer coefficient", "stability", "Richardson number", "Louis", "
 [[formulations.louis1982_stability_factor_momentum.citations]]
 reference = "beljaars1992"
 equation = "110, 112"
-note = "p. 40, the functions used at ECMWF since December 1981."
+note = "p. 40, the functions used at ECMWF since December 1981, adjusted on physical arguments and on the performance of the model."
 units = { c = "UNITLESS", k = "UNITLESS" }
 notation = { F_M = 'F_\mathrm{M}', Ri_b = 'Ri_0', z_1 = 'z_1', z_0M = 'z_{0\mathrm{M}}' }
 
@@ -2574,7 +2877,7 @@ keywords = ["transfer coefficient", "stability", "Richardson number", "Louis", "
 [[formulations.louis1982_stability_factor_heat.citations]]
 reference = "beljaars1992"
 equation = "111, 113"
-note = "p. 40, the functions used at ECMWF since December 1981."
+note = "p. 40, the functions used at ECMWF since December 1981, adjusted on physical arguments and on the performance of the model."
 units = { c = "UNITLESS", k = "UNITLESS" }
 notation = { F_H = 'F_\mathrm{H}', Ri_b = 'Ri_0', z_1 = 'z_1', z_0M = 'z_{0\mathrm{M}}' }
 
@@ -2617,6 +2920,7 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["friction velocity", "Monin-Obukhov", "gustiness", "COARE"]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = false, conditions = "a friction velocity constant with height and no wind at the roughness length, the speed S including the gusts, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.coare36_friction_velocity.citations]]
 reference = "coare36"
@@ -2640,11 +2944,15 @@ inputs = [
 ]
 coefficients = { k = 0.4, c_pa = { value = 1004.67, unit = "J-PER-KiloGM-K", unit_basis = "added", note = "The specific heat of air, in J/(kg K), its unit not written in the code." } }
 keywords = ["temperature scale", "Monin-Obukhov", "COARE"]
+special_case_of = [{ equation = "surface_layer_temperature_gradient", exact = false, conditions = "a scale constant with height and the temperature of the surface at the roughness length for heat, the potential temperature being taken as T + g z / c_pa, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.coare36_temperature_scale.citations]]
 reference = "coare36"
 note = "Lines 383, 504 and 507, dT = ts - t - lapse*zt, cthf = von*fdg/(log(zt/zot) - psit_26(zt/L)) and tsr = -(dT - dT_skin*jcool)*cthf."
 notation = { T_s = 't_*', k = '\mathrm{von}', T_surf = 't_s', T = 't', z_t = 'z_t', z_0T = 'z_{ot}', g = '\mathrm{grav}', c_pa = 'c_{pa}' }
+assumptions = [
+  "T_surf - T - g z_t / c_pa stands for the difference of potential temperature, within 0.0022 K, through the dry adiabatic lapse rate (comment of lines 384 to 409).",
+]
 
 [formulations.coare36_humidity_scale]
 label = "Scale of specific humidity from the air-sea difference (COARE 3.6)"
@@ -2667,6 +2975,9 @@ keywords = ["humidity scale", "Monin-Obukhov", "COARE"]
 reference = "coare36"
 note = "Lines 412, 503 and 506, dq = Qs - Q, cqhf = von*fdg/(log(zq/zoq) - psit_26(zq/L)) and qsr = -(dq - wetc*dT_skin*jcool)*cqhf."
 notation = { q_s = 'q_*', k = '\mathrm{von}', q_surf = 'Q_s', q = 'Q', z_q = 'z_q', z_0Q = 'z_{oq}' }
+assumptions = [
+  { text = "The air at the surface is saturated at its temperature, with the factor of the salinity (line 303, function qsat26sea).", names = ["saturated_surface"] },
+]
 
 [formulations.coare36_obukhov_length]
 label = "Obukhov length from the scales of the surface layer (COARE 3.6)"
@@ -2683,6 +2994,9 @@ inputs = [
 ]
 coefficients = { k = 0.4, c = 0.61 }
 keywords = ["Obukhov length", "Monin-Obukhov", "COARE"]
+assumptions = [
+  { text = "The product of the specific humidity and the temperature flux is left out of the buoyancy flux; coare36_virtual_temperature_flux keeps it.", status = "deduced" },
+]
 
 [[formulations.coare36_obukhov_length.citations]]
 reference = "coare36"
@@ -2706,6 +3020,7 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["wind speed", "reference height", "10 m", "Monin-Obukhov", "COARE"]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = true, conditions = "a friction velocity constant with height, reduced from the speed with gusts to the mean wind by U/S" }]
 
 [[formulations.coare36_wind_speed_at_height.citations]]
 reference = "coare36"
@@ -2726,6 +3041,7 @@ inputs = [
 ]
 coefficients = { k = 0.4, z_10 = 10 }
 keywords = ["equivalent neutral wind", "10 m", "Charnock", "COARE"]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = true, conditions = "neutral conditions (phi_M = 1), a friction velocity constant with height, no wind at the roughness length, for the same friction velocity, reduced from the speed with gusts to the mean wind by U/S" }]
 
 [[formulations.coare36_equivalent_neutral_wind_10m.citations]]
 reference = "coare36"
@@ -2750,11 +3066,15 @@ inputs = [
 ]
 coefficients = { k = 0.4, c_pa = { value = 1004.67, unit = "J-PER-KiloGM-K", unit_basis = "added", note = "The specific heat of air, in J/(kg K), its unit not written in the code." } }
 keywords = ["temperature", "reference height", "10 m", "Monin-Obukhov", "COARE"]
+special_case_of = [{ equation = "surface_layer_temperature_gradient", exact = false, conditions = "a scale constant with height, the potential temperature being taken as T + g z / c_pa" }]
 
 [[formulations.coare36_temperature_at_height.citations]]
 reference = "coare36"
 note = "Line 682, Trf = t + tsr/von*(log(zrf_t/zt) - psirfT + psiT) + lapse*(zt - zrf_t)."
 notation = { T_r = 'T_{rf}', T = 't', T_s = 't_*', k = '\mathrm{von}', z_t = 'z_t', z_r = 'z_{rf}', g = '\mathrm{grav}', c_pa = 'c_{pa}' }
+assumptions = [
+  "The potential temperature is T + g z / c_pa, through the dry adiabatic lapse rate (comment of lines 384 to 409).",
+]
 
 [formulations.coare36_specific_humidity_at_height]
 label = "Specific humidity at a reference height from the humidity at another (COARE 3.6)"
@@ -2800,7 +3120,7 @@ notation = { Psi_M = '\psi_m', zeta = '\zeta' }
 label = "Profile function for heat and moisture, Paulson in unstable and linear in stable conditions (Large and Yeager 2004)"
 expression = "piecewise((2 * ln((1 + (1 - 16 * zeta) ** (1 / 2)) / 2), zeta < 0), (-5 * zeta, zeta >= 0))"
 fixed_units = false
-note = "Equations 8b, 8c and 8e: 2 ln((1 + X^2)/2), X^2 = (1 - 16 zeta)^(1/2), in unstable conditions, -5 zeta in stable ones; for heat and moisture alike."
+note = "Equations 8b, 8c and 8e: 2 ln((1 + X^2)/2), X^2 = (1 - 16 zeta)^(1/2), in unstable conditions, -5 zeta in stable ones."
 output = { identifier = "Psi_H", kind = "ProfileFunctionForHeat", unit = "UNITLESS", description = "Profile function for heat and moisture" }
 inputs = [
   { identifier = "zeta", kind = "StabilityParameter", unit = "UNITLESS", description = "Stability parameter z/L" },
@@ -2812,6 +3132,9 @@ reference = "large_yeager2004"
 equation = "8b, 8c, 8e"
 note = "p. 9."
 notation = { Psi_H = '\psi_h', zeta = '\zeta' }
+assumptions = [
+  { text = "The same function for heat and moisture (p. 9).", names = ["equal_scalar_functions"] },
+]
 
 [formulations.large_yeager2004_stability_parameter]
 label = "Stability parameter at a height from the scales of the surface layer (Large and Yeager 2004)"
@@ -2850,6 +3173,9 @@ inputs = [
   { identifier = "T_surf", kind = "ThermodynamicTemperature", unit = "K", description = "Sea surface temperature" },
 ]
 keywords = ["temperature scale", "transfer coefficient", "NCAR", "CORE"]
+assumptions = [
+  { text = "The potential temperature is referred to the pressure at the surface, where it equals the temperature: the sea surface temperature is subtracted from it.", status = "deduced" },
+]
 
 [[formulations.large_yeager2004_temperature_scale.citations]]
 reference = "large_yeager2004"
@@ -2876,6 +3202,9 @@ reference = "large_yeager2004"
 equation = "7c"
 note = "p. 9."
 notation = { q_s = 'q^*', C_E = 'C_E', C_D = 'C_D', q = 'q(z_q)', q_sat = 'q_{sat}' }
+assumptions = [
+  { text = "The air at the surface is assumed to be saturated at the sea surface temperature, with a factor 0.98 over sea water (p. 7).", names = ["saturated_surface"] },
+]
 
 [formulations.large_yeager2004_neutral_wind_10m]
 label = "Equivalent neutral wind at 10 m from the wind at another height (Large and Yeager 2004)"
@@ -2892,6 +3221,7 @@ inputs = [
 ]
 coefficients = { kappa = 0.4, z_10 = 10 }
 keywords = ["equivalent neutral wind", "10 m", "NCAR", "CORE"]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = false, conditions = "a friction velocity constant with height, equal to sqrt(C_DN) U_10N, and no wind at the same roughness length, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.large_yeager2004_neutral_wind_10m.citations]]
 reference = "large_yeager2004"
@@ -3031,6 +3361,9 @@ inputs = [
 ]
 coefficients = { a = 1.326e-5, b = 0.006542, c = 8.301e-6, d = -4.84e-9 }
 keywords = ["kinematic viscosity", "air", "COARE"]
+assumptions = [
+  { text = "Air at sea-level pressure, about 1013 hPa: the kinematic viscosity varies as the inverse of the pressure, which is no input.", status = "deduced" },
+]
 
 [[formulations.coare36_kinematic_viscosity_of_air.citations]]
 reference = "coare36"
@@ -3131,6 +3464,7 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["wind profile", "Monin-Obukhov", "Businger"]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = false, conditions = "a friction velocity constant with height and no wind at the roughness length, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.businger1985_wind_profile.citations]]
 reference = "businger1985"
@@ -3152,6 +3486,10 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["temperature profile", "potential temperature", "Monin-Obukhov", "Businger"]
+assumptions = [
+  { text = "The roughness length for temperature is that for the wind, and the turbulent Prandtl number is 1 in neutral conditions.", status = "deduced" },
+]
+special_case_of = [{ equation = "surface_layer_temperature_gradient", exact = false, conditions = "a scale constant with height and the temperature of the surface at the roughness length for momentum, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.businger1985_potential_temperature_profile.citations]]
 reference = "businger1985"
@@ -3206,6 +3544,9 @@ reference = "ecmwf_ifs_cy49r1"
 equation = "3.15"
 note = "p. 48."
 notation = { J_s = 'J_s', rho = '\rho', C_H = 'C_{\mathrm{H}}', U_n = '|U_n|', s_n = 's_n', s_surf = 's_{\mathrm{surf}}' }
+assumptions = [
+  { text = "The influence of water vapour on c_p is neglected: c_p is that of dry air (section 3.1, p. 46).", names = ["dry_air_specific_heat"] },
+]
 
 [formulations.ecmwf_ifs_moisture_flux]
 label = "Downward flux of water vapour at the sea surface from the transfer coefficient for humidity (IFS)"
@@ -3227,18 +3568,68 @@ reference = "ecmwf_ifs_cy49r1"
 equation = "3.15"
 note = "p. 48, with alpha_n = alpha_surf = 1 over water."
 notation = { J_q = 'J_q', rho = '\rho', C_Q = 'C_{\mathrm{Q}}', U_n = '|U_n|', q_n = 'q_n', q_surf = 'q_{\mathrm{surf}}' }
+assumptions = [
+  { text = "Over water, the surface humidity is that of saturation at the surface temperature (p. 48), reduced by 2 % for the salt (equation 8.197).", names = ["saturated_surface"] },
+]
 
 [[formulations.ecmwf_ifs_moisture_flux.citations]]
 reference = "large_yeager2004"
 equation = "4a"
 note = "p. 6, the evaporation E."
 notation = { J_q = 'E', rho = '\rho_a', C_Q = 'C_E', U_n = '|\Delta \vec{U}|', q_n = 'q(z_q)', q_surf = 'q_{sat}' }
+assumptions = [
+  { text = "The air at the surface is assumed to be saturated at the sea surface temperature, with a factor 0.98 over sea water (p. 7).", names = ["saturated_surface"] },
+]
+
+[formulations.ecmwf_ifs_enthalpy_flux]
+label = "Downward enthalpy flux at the surface, constant latent heats (IFS)"
+expression = "F_s + F_q - (L_s0 - L_v0) * F_i"
+fixed_units = false
+note = "The flux the model uses, that of the moist static energy it conserves; the last term is the melting of snow and the deposition of ice. Fluxes positive downward."
+output = { identifier = "F_h", kind = "SurfaceDownwardEnthalpyFlux", unit = "W-PER-M2", description = "Downward enthalpy flux" }
+inputs = [
+  { identifier = "F_s", kind = "SurfaceDownwardSensibleHeatFlux", unit = "W-PER-M2", description = "Downward sensible heat flux" },
+  { identifier = "F_q", kind = "SurfaceDownwardLatentHeatFlux", unit = "W-PER-M2", description = "Downward latent heat flux" },
+  { identifier = "F_i", kind = "MassFluxDensity", unit = "KiloGM-PER-M2-SEC", description = "Downward turbulent flux of ice and snow" },
+]
+constants = ["L_s0_ecmwf_ifs", "L_v0_ecmwf_ifs"]
+keywords = ["enthalpy flux", "latent heat flux", "energy budget", "IFS"]
+
+[[formulations.ecmwf_ifs_enthalpy_flux.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.35"
+notation = { F_h = "\\rho \\overline{w'h'}", F_i = "\\rho \\overline{w'(q_{\\mathrm{i}}' + q_{\\mathrm{s}}')}", F_s = 'F_s', F_q = 'F_q' }
+assumptions = [
+  { text = "Linearized at T_0, with constant specific and latent heats, the specific heat being that of dry air (pp. 249-250).", names = ["dry_air_specific_heat", "constant_gas_specific_heat", "constant_latent_heat"] },
+]
+
+[formulations.ecmwf_ifs_enthalpy_flux_open_system]
+label = "Downward enthalpy flux at the surface, with the enthalpy of the water exchanged (IFS)"
+expression = "F_s + F_q - (L_s(T=T) - L_v(T=T)) * F_i + ((c_l - c_pd) * (T - T_0) + h_ld0) * (F_q / L_v(T=T) + F_prs)"
+calls = { L_v = "ecmwf_ifs_latent_heat_vaporization", L_s = "ecmwf_ifs_latent_heat_sublimation" }
+fixed_units = false
+note = "The last term is the enthalpy of the net water received, precipitation minus evaporation; the source gives it as 0.3 W/m2 in global mean, up to 10 to 20 W/m2 in annual mean over tropical seas. Fluxes positive downward."
+output = { identifier = "F_h", kind = "SurfaceDownwardEnthalpyFlux", unit = "W-PER-M2", description = "Downward enthalpy flux" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "F_s", kind = "SurfaceDownwardSensibleHeatFlux", unit = "W-PER-M2", description = "Downward sensible heat flux" },
+  { identifier = "F_q", kind = "SurfaceDownwardLatentHeatFlux", unit = "W-PER-M2", description = "Downward latent heat flux" },
+  { identifier = "F_i", kind = "MassFluxDensity", unit = "KiloGM-PER-M2-SEC", description = "Downward turbulent flux of ice and snow" },
+  { identifier = "F_prs", kind = "MassFluxDensity", unit = "KiloGM-PER-M2-SEC", description = "Downward flux of rain and snow" },
+]
+constants = ["c_l_ecmwf_ifs", "c_pd_ecmwf_ifs", "T_0_ecmwf_ifs", "h_ld0_ecmwf_ifs"]
+keywords = ["enthalpy flux", "latent heat flux", "precipitation", "energy budget", "IFS"]
+
+[[formulations.ecmwf_ifs_enthalpy_flux_open_system.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.33"
+notation = { F_h = "\\rho \\overline{w'h'}", F_i = "\\rho \\overline{w'(q_{\\mathrm{i}}' + q_{\\mathrm{s}}')}", F_s = 'F_s', F_q = 'F_q', h_ld0 = 'h_{\mathrm{ld}0}', F_prs = 'F_{\mathrm{prs}}' }
 
 [formulations.large_yeager2004_sensible_heat_flux]
 label = "Downward sensible heat flux at the sea surface from the transfer coefficient for heat (Large and Yeager 2004)"
 expression = "rho * c_p * C_H * (theta - T_surf) * U"
 fixed_units = false
-note = "Equation 4c, positive into the ocean as written, (theta(z_theta) - SST); c_p is about 1000.5 J/kg/K, the effect of humidity on it being ignored."
+note = "Equation 4c, positive into the ocean as written, (theta(z_theta) - SST); c_p is about 1000.5 J/kg/K."
 output = { identifier = "Q_H", kind = "SurfaceDownwardSensibleHeatFlux", unit = "W-PER-M2", description = "Downward sensible heat flux at the surface" }
 inputs = [
   { identifier = "rho", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the air" },
@@ -3249,6 +3640,9 @@ inputs = [
 ]
 coefficients = { c_p = 1000.5 }
 keywords = ["sensible heat flux", "transfer coefficient", "NCAR", "CORE"]
+assumptions = [
+  { text = "The potential temperature is referred to the pressure at the surface, where it equals the temperature: the sea surface temperature is subtracted from it.", status = "deduced" },
+]
 
 [[formulations.large_yeager2004_sensible_heat_flux.citations]]
 reference = "large_yeager2004"
@@ -3256,12 +3650,15 @@ equation = "4c"
 note = "p. 7."
 units = { c_p = "J-PER-KiloGM-K" }
 notation = { Q_H = 'Q_H', rho = '\rho_a', c_p = 'c_p', C_H = 'C_H', theta = '\theta(z_\theta)', T_surf = '\mathrm{SST}', U = '|\Delta \vec{U}|' }
+assumptions = [
+  { text = "The effect of humidity on c_p, of the order of 1 %, is ignored (p. 7).", names = ["dry_air_specific_heat"] },
+]
 
 [formulations.large_yeager2004_latent_heat_flux]
 label = "Downward latent heat flux at the sea surface from the evaporation (Large and Yeager 2004)"
 expression = "Lambda_v * E"
 fixed_units = false
-note = "Equation 4b, the latent heat of vaporization about 2.5e6 J/kg, its variation with temperature ignored; E, positive into the ocean, from equation 4a (ecmwf_ifs_moisture_flux)."
+note = "Equation 4b, the latent heat of vaporization about 2.5e6 J/kg; E, positive into the ocean, from equation 4a (ecmwf_ifs_moisture_flux)."
 output = { identifier = "Q_E", kind = "SurfaceDownwardLatentHeatFlux", unit = "W-PER-M2", description = "Downward latent heat flux at the surface" }
 inputs = [
   { identifier = "E", kind = "SurfaceDownwardWaterVapourFlux", unit = "KiloGM-PER-M2-SEC", description = "Downward flux of water vapour, the evaporation of 4a" },
@@ -3275,6 +3672,9 @@ equation = "4b"
 note = "p. 7."
 units = { Lambda_v = "J-PER-KiloGM" }
 notation = { Q_E = 'Q_E', Lambda_v = '\Lambda_v', E = 'E' }
+assumptions = [
+  { text = "The effect of temperature on the latent heat, of the order of 1 %, is ignored (p. 7).", names = ["constant_latent_heat"] },
+]
 
 [formulations.beljaars1992_roughness_length_heat]
 label = "Roughness length for heat over sea (Beljaars 1992)"
@@ -3294,6 +3694,9 @@ reference = "beljaars1992"
 equation = "72"
 note = "p. 29."
 notation = { z_0H = 'z_{0H}', nu = '\nu', u_s = 'u_*' }
+assumptions = [
+  "The increase of the roughness length with the wind speed does not apply to heat and moisture, after Smith (1988) (p. 29).",
+]
 
 [formulations.beljaars1992_roughness_length_humidity]
 label = "Roughness length for humidity over sea (Beljaars 1992)"
@@ -3313,12 +3716,15 @@ reference = "beljaars1992"
 equation = "73"
 note = "p. 29."
 notation = { z_0Q = 'z_{0Q}', nu = '\nu', u_s = 'u_*' }
+assumptions = [
+  "The increase of the roughness length with the wind speed does not apply to heat and moisture, after Smith (1988) (p. 29).",
+]
 
 [formulations.ecmwf_ifs_roughness_length_heat_sea_simplified]
 label = "Roughness length for heat over sea, sea-state approximation (IFS from CY49R1)"
 expression = "sqrt(alpha_H * nu / u_s * z_0M)"
 fixed_units = false
-note = "Equation 3.34, the geometric mean of the smooth-surface length z_nu = alpha_H nu/u_* (3.30) and of the roughness length for momentum, the approximation of 3.31 by Janssen and Bidlot (2018) used for the simplified physics (tangent linear and adjoint)."
+note = "Equation 3.34, the geometric mean of the smooth-surface length z_nu = alpha_H nu/u_* (3.30) and of the roughness length for momentum, the approximation of 3.31 by Janssen and Bidlot (2018) used for the simplified physics (tangent linear and adjoint). With beta_hq = 1, 3.34 is 9 % below 3.31 at u_* = 0.3 m/s and 0.5 % at 1 m/s, for heat (alpha_Ch = 0.018, z_b = 0, computed by nomogram); with the beta_hq = 0.25 of the IFS, the departure from ecmwf_ifs_roughness_length_heat_sea_state is -28 % at 0.1 m/s, +54 % at 0.3 m/s and +96 % at 1 m/s."
 output = { identifier = "z_0H", kind = "RoughnessLengthForHeat", unit = "M", description = "Roughness length for heat" }
 inputs = [
   { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity" },
@@ -3343,7 +3749,7 @@ notation = { z_0H = 'z_{0\mathrm{H}}', alpha_H = '\alpha_{\mathrm{H}}', nu = '\n
 label = "Roughness length for humidity over sea, sea-state approximation (IFS from CY49R1)"
 expression = "sqrt(alpha_Q * nu / u_s * z_0M)"
 fixed_units = false
-note = "Equation 3.34, the geometric mean of the smooth-surface length z_nu = alpha_Q nu/u_* (3.30) and of the roughness length for momentum, the approximation of 3.31 by Janssen and Bidlot (2018) used for the simplified physics (tangent linear and adjoint)."
+note = "Equation 3.34, the geometric mean of the smooth-surface length z_nu = alpha_Q nu/u_* (3.30) and of the roughness length for momentum, the approximation of 3.31 by Janssen and Bidlot (2018) used for the simplified physics (tangent linear and adjoint). With the beta_hq = 0.25 of the IFS, its departure from ecmwf_ifs_roughness_length_humidity_sea_state is -41 % at u_* = 0.1 m/s, +41 % at 0.3 m/s and +95 % at 1 m/s (alpha_Ch = 0.018, z_b = 0, computed by nomogram)."
 output = { identifier = "z_0Q", kind = "RoughnessLengthForHumidity", unit = "M", description = "Roughness length for humidity" }
 inputs = [
   { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity" },
@@ -3381,6 +3787,9 @@ keywords = ["roughness length", "sea ice", "IFS"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.35"
 notation = { z_0M = 'z_{0\mathrm{M}}', c_i = "c_i" }
+assumptions = [
+  "The roughness length depends on the sea ice concentration alone; partial ice cover, 'more likely to be broken up', increases the form drag (p. 51).",
+]
 
 [[formulations.ecmwf_ifs_roughness_length_momentum_sea_ice.citations]]
 reference = "andreas2010"
@@ -3505,6 +3914,9 @@ equation = "3.20"
 note = "p. 48."
 notation = { w_s = "w_*", z_i = 'z_{\mathrm{i}}', g_n = "g", Q_0v = 'Q_{0\mathrm{v}}' }
 units = { z_i = "M" }
+assumptions = [
+  "The depth of the boundary layer is a constant 1000 m, only its order of magnitude mattering (p. 48).",
+]
 
 [formulations.ecmwf_ifs_wind_speed_free_convection]
 label = "Wind speed of the lowest model level with the free convection velocity (IFS)"
@@ -3556,6 +3968,9 @@ reference = "ecmwf_ifs_cy49r1"
 equation = "3.98, 3.100 to 3.102"
 units = { z_2 = "M" }
 notation = { s_surf = 's_{\mathrm{surf}}', z_0ma = 'z_{0\mathrm{ma}}', z_0H = 'z_{0\mathrm{HWMO}}', lambda_2m = '\lambda_{2\mathrm{m}}', gamma_2m = '\gamma_{2\mathrm{m}}', L = '\mathcal{L}' }
+assumptions = [
+  { text = "The influence of water vapour on c_p is neglected: c_p is that of dry air (section 3.1, p. 46).", names = ["dry_air_specific_heat"] },
+]
 
 [[formulations.ecmwf_ifs_dry_static_energy_2m.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
@@ -3661,18 +4076,24 @@ notation = { u_s = "u_*", kappa = '\kappa', F_blend = 'F_{\mathrm{blend}}', z_bl
 label = "Visibility from the extinction coefficient, Koschmieder's law with a contrast of 0.02 (IFS)"
 expression = "-ln(epsilon) / beta_tot"
 fixed_units = false
-note = "Equation 3.117, at the lowest model level (10 m, the lowest 20 m of the atmosphere). The total extinction coefficient is a sum over clean air, aerosol, cloud and precipitation (3.118); both cycles print the clean air term with a minus sign, contrary to the text, which ties clean air to the maximum visibility of 100 km: a sign to read as a plus. The empirical coefficients of each term are not entered."
+note = "Equation 3.117, at the lowest model level (10 m, the lowest 20 m of the atmosphere). The total extinction coefficient is a sum over clean air, aerosol, cloud and precipitation (3.118). The clean air term, ln(epsilon) / 100 km, is negative and subtracted: it adds 3.9e-5 m-1, for a visibility of 100 km at most. The terms of the aerosol are not entered."
 output = { identifier = "V", kind = "Visibility", unit = "M", description = "Visibility" }
 inputs = [
   { identifier = "beta_tot", kind = "AttenuationCoefficient", unit = "PER-M", description = "Total extinction coefficient for optical wavelengths" },
 ]
 coefficients = { epsilon = { value = 0.02, note = "Liminal contrast, after Koschmieder (1924)." } }
 keywords = ["visibility", "Koschmieder", "extinction coefficient", "fog", "diagnostic", "IFS"]
+assumptions = [
+  { text = "The extinction coefficient is the same all along the path.", names = ["homogeneous_extinction_path"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_visibility.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.117"
 notation = { epsilon = '\epsilon', beta_tot = '\beta_{\mathrm{tot}}' }
+assumptions = [
+  "The visual range is defined by a fixed liminal contrast, 0.02 (p. 67).",
+]
 
 [[formulations.ecmwf_ifs_visibility.citations]]
 reference = "ecmwf_ifs_cy50r1_part4"
@@ -3682,7 +4103,290 @@ equation = "3.156"
 reference = "koschmieder1924"
 note = "The liminal contrast, as the IFS quotes it."
 
+# --- The sea state and the roughness of the sea -----------------------
+
+[formulations.wave_age]
+label = "Wave age, with the neutral wind at 10 m"
+nature = "definition"
+expression = "c_p / U_10N"
+fixed_units = false
+note = "The notes of COARE 3.6 (2018, p. 3) divide by the wind speed at 10 m itself."
+output = { identifier = "chi", kind = "WaveAge", unit = "UNITLESS", description = "Wave age" }
+inputs = [
+  { identifier = "c_p", kind = "PeakWavePhaseSpeed", unit = "M-PER-SEC", description = "Phase speed of the waves at the peak of the spectrum" },
+  { identifier = "U_10N", kind = "EquivalentNeutralWindSpeed", unit = "M-PER-SEC", description = "Equivalent neutral wind speed at 10 m" },
+]
+keywords = ["fully developed sea", "sea state", "waves", "sea surface"]
+
+[[formulations.wave_age.domains]]
+bounds = { U_10N = [0, inf] }
+criterion = "The formula divides by the wind speed."
+excluded = { U_10N = "low" }
+
+[[formulations.wave_age.citations]]
+reference = "edson2013"
+note = "Page 1598: about 1.2 for a fully developed sea, from Donelan (1990)."
+notation = { c_p = 'c_p', U_10N = 'U_{10N}' }
+
+[formulations.wave_age_friction_velocity]
+label = "Wave age, with the friction velocity"
+nature = "definition"
+expression = "c_p / u_s"
+fixed_units = false
+output = { identifier = "chi_s", kind = "WaveAgeWithFrictionVelocity", unit = "UNITLESS", description = "Wave age with the friction velocity" }
+inputs = [
+  { identifier = "c_p", kind = "PeakWavePhaseSpeed", unit = "M-PER-SEC", description = "Phase speed of the waves at the peak of the spectrum" },
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+]
+keywords = ["fully developed sea", "sea state", "waves", "sea surface"]
+
+[[formulations.wave_age_friction_velocity.domains]]
+bounds = { u_s = [0, inf] }
+criterion = "The formula divides by the friction velocity."
+excluded = { u_s = "low" }
+
+[[formulations.wave_age_friction_velocity.citations]]
+reference = "edson2013"
+note = "Page 1598: about 32 for a fully developed sea, from Donelan (1990)."
+notation = { c_p = 'c_p', u_s = 'u_*' }
+
+[[formulations.wave_age_friction_velocity.citations]]
+reference = "wmo702_2018"
+note = "Page 60."
+notation = { c_p = 'c_p', u_s = 'u_*' }
+
+[formulations.ecmwf_wam_wind_sea_index]
+label = "Wind sea or swell (IFS wave model)"
+expression = "a * b * u_s / c * cos(dtheta)"
+fixed_units = false
+note = "Since CY45R1 the model also counts as wind sea the components to which the wind gives energy: this index alone does not give back its heights of wind sea and swell. Both directions are those the wind and the waves go to."
+output = { identifier = "I_ws", kind = "WindSeaIndex", unit = "UNITLESS", description = "Above 1: wind sea; otherwise swell" }
+inputs = [
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "c", kind = "WavePhaseSpeed", unit = "M-PER-SEC", description = "Speed of the crests" },
+  { identifier = "dtheta", kind = "AngleBetweenWindAndWaves", unit = "RAD", description = "Angle between the directions the waves and the wind go to" },
+]
+coefficients = { a = { value = 1.2, unit = "UNITLESS", unit_basis = "added", note = "A pure number in the wave model." }, b = { value = 28, unit = "UNITLESS", unit_basis = "added", note = "A ratio of speeds, c over u_*." } }
+keywords = ["wind sea", "swell", "shww", "shts", "IFS", "sea state", "waves", "sea surface"]
+
+[[formulations.ecmwf_wam_wind_sea_index.domains]]
+bounds = { c = [0, inf] }
+criterion = "The formula divides by the phase speed."
+excluded = { c = "low" }
+
+[[formulations.ecmwf_wam_wind_sea_index.citations]]
+reference = "ecmwf_ifs_cy49r1_part7"
+equation = "10.1"
+note = "Page 92: 'to a good approximation'. c is the phase speed of each component of the spectrum, not that at the peak."
+notation = { u_s = 'u_*', c = 'c', dtheta = '\left(\theta - \phi\right)' }
+
+[formulations.charnock_coefficient_from_roughness_length]
+label = "Charnock coefficient, by its definition"
+nature = "definition"
+expression = "g * z_r / u_s ** 2"
+fixed_units = false
+output = { identifier = "alpha", kind = "CharnockCoefficient", unit = "UNITLESS", description = "Charnock coefficient" }
+inputs = [
+  { identifier = "z_r", kind = "RoughFlowRoughnessLengthForMomentum", unit = "M", description = "Rough-flow part of the roughness length for momentum" },
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["Charnock", "sea surface"]
+
+[[formulations.charnock_coefficient_from_roughness_length.domains]]
+bounds = { u_s = [0, inf] }
+criterion = "The formula divides by the friction velocity."
+excluded = { u_s = "low" }
+
+[[formulations.charnock_coefficient_from_roughness_length.citations]]
+reference = "edson2013"
+equation = "18"
+note = "Page 1600, its left-hand side. Equation 14 prints u_*^2 z_0 / g."
+notation = { alpha = '\alpha', z_r = 'z_0^\mathrm{rough}', u_s = 'u_*' }
+
+[formulations.edson2013_charnock_coefficient_wave_age]
+label = "Charnock coefficient from the wave age, COARE 3.5 (Edson et al. 2013)"
+expression = "A * (u_s / c_p) ** B"
+fixed_units = false
+note = "Fitted up to c_p/u_* = 33; the authors compare it with open-ocean values up to 43. Measured off the coast of New England, over the North Atlantic near the Gulf Stream and off California, in winds up to 25 m/s."
+output = { identifier = "alpha", kind = "CharnockCoefficient", unit = "UNITLESS", description = "Charnock coefficient" }
+inputs = [
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "c_p", kind = "PeakWavePhaseSpeed", unit = "M-PER-SEC", description = "Phase speed of the waves at the peak of the spectrum" },
+]
+coefficients = { A = 0.114, B = 0.622 }
+keywords = ["Charnock", "COARE", "Edson", "wave age", "sea state", "waves", "sea surface"]
+
+[[formulations.edson2013_charnock_coefficient_wave_age.domains]]
+bounds = { c_p = [0, inf] }
+criterion = "The formula divides by the phase speed."
+excluded = { c_p = "low" }
+
+[[formulations.edson2013_charnock_coefficient_wave_age.citations]]
+reference = "edson2013"
+equation = "15"
+note = "Page 1598. Fitted for u_*/c_p > 0.03, in winds above 6 m/s. It gives 0.013 for a fully developed sea, c_p/u_* = 32."
+notation = { alpha = '\alpha', u_s = 'u_*', c_p = 'c_p' }
+
+[formulations.edson2013_roughness_length_sea_state]
+label = "Rough-flow roughness length from the wave height and the wave age, COARE 3.5 (Edson et al. 2013)"
+expression = "D * H_m0 * (u_s / c_p) ** 2"
+fixed_units = false
+note = "The rough-flow part only: the roughness length adds 0.11 nu / u_* (edson2013_roughness_length_momentum). Measured off the coast of New England, over the North Atlantic near the Gulf Stream and off California, in winds up to 25 m/s."
+output = { identifier = "z_r", kind = "RoughFlowRoughnessLengthForMomentum", unit = "M", description = "Rough-flow part of the roughness length for momentum" }
+inputs = [
+  { identifier = "H_m0", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant wave height" },
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "c_p", kind = "PeakWavePhaseSpeed", unit = "M-PER-SEC", description = "Phase speed of the waves at the peak of the spectrum" },
+]
+coefficients = { D = 0.09 }
+keywords = ["roughness length", "COARE", "Edson", "wave age", "sea state", "waves", "sea surface"]
+
+[[formulations.edson2013_roughness_length_sea_state.domains]]
+bounds = { c_p = [0, inf] }
+criterion = "The formula divides by the phase speed."
+excluded = { c_p = "low" }
+
+[[formulations.edson2013_roughness_length_sea_state.citations]]
+reference = "edson2013"
+equation = "19"
+note = "Page 1600. Checked by a fit for u_*/c_p > 0.03; the authors find D = 0.09 in good agreement with their data over all sea states. Does not say whether the height is Hm0 or H1/3."
+notation = { z_r = 'z_0^\mathrm{rough}', H_m0 = '\sigma_H', u_s = 'u_*', c_p = 'c_p' }
+assumptions = [
+  { text = "The dispersion relation is that of deep water (p. 1600).", names = ["deep_water"] },
+]
+
+[formulations.coare36_roughness_length_sea_state]
+label = "Rough-flow roughness length from the wave height and the wave age (COARE 3.6)"
+expression = "a * H_m0 * (u_s / c_p) ** b"
+fixed_units = false
+note = "The rough-flow part only: the roughness length adds 0.11 nu / u_* (edson2013_roughness_length_momentum). The coefficient is that of the code, which its published outputs follow."
+output = { identifier = "z_r", kind = "RoughFlowRoughnessLengthForMomentum", unit = "M", description = "Rough-flow part of the roughness length for momentum" }
+inputs = [
+  { identifier = "H_m0", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant wave height" },
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "c_p", kind = "PeakWavePhaseSpeed", unit = "M-PER-SEC", description = "Phase speed of the waves at the peak of the spectrum" },
+]
+coefficients = { a = 0.2, b = 2.2 }
+keywords = ["roughness length", "COARE", "wave age", "sea state", "waves", "sea surface"]
+
+[[formulations.coare36_roughness_length_sea_state.domains]]
+bounds = { c_p = [0, inf] }
+criterion = "The formula divides by the phase speed."
+excluded = { c_p = "low" }
+
+[[formulations.coare36_roughness_length_sea_state.citations]]
+reference = "coare36"
+note = "Lines 463 to 477 and 592 to 595. Does not say whether the height is Hm0 or H1/3."
+notation = { z_r = 'z_o', H_m0 = '\mathrm{sigH}', u_s = '\mathrm{usr}', c_p = '\mathrm{cp}' }
+
+[[formulations.coare36_roughness_length_sea_state.citations]]
+reference = "fairall2018_coare36_readme"
+equation = "1a"
+note = "Page 2; page 3 gives a = 0.15, where the code takes 0.2."
+notation = { z_r = 'z_0', H_m0 = 'H_s', u_s = 'u_*', c_p = 'C_p' }
+
+[formulations.taylor_yelland2001_roughness_length]
+label = "Roughness length from the height and the steepness of the waves (Taylor and Yelland 2001)"
+expression = "A_1 * H_m0 * (H_m0 / L_p) ** B_1"
+fixed_units = false
+note = "For very young waves, c_p/U_10N below 1/3, the roughness observed in the field is larger than computed; in wind-wave flumes the authors find good agreement. They do not expect it to hold in the lightest winds, its viscous part being left out. Measured in the North Sea, in the Baltic and on Lake Ontario, tested over the Grand Banks."
+output = { identifier = "z_0M", kind = "RoughnessLengthForMomentum", unit = "M", description = "Roughness length for momentum" }
+inputs = [
+  { identifier = "H_m0", kind = "SpectralSignificantWaveHeight", unit = "M", description = "Significant wave height" },
+  { identifier = "L_p", kind = "PeakWavelength", unit = "M", description = "Wavelength at the peak of the spectrum" },
+]
+coefficients = { A_1 = 1200, B_1 = 4.5 }
+keywords = ["roughness length", "steepness", "sea state", "waves", "sea surface"]
+
+[[formulations.taylor_yelland2001_roughness_length.domains]]
+bounds = { L_p = [0, inf] }
+criterion = "The formula divides by the wavelength."
+excluded = { L_p = "low" }
+
+[[formulations.taylor_yelland2001_roughness_length.citations]]
+reference = "taylor_yelland2001"
+equation = "6"
+note = "Page 576, with the coefficients of the abstract and p. 577, chosen by the authors and not fitted. Height and length of sea and swell together; does not say whether the height is Hm0 or H1/3."
+notation = { z_0M = 'z_o', H_m0 = 'H_s', L_p = 'L_p' }
+
+[formulations.ecmwf_wam_charnock_coefficient]
+label = "Charnock coefficient from the stress of the waves (IFS wave model until CY49R1)"
+expression = "alpha_hat / sqrt(1 - x_w)"
+fixed_units = false
+note = "The wave model computes the stress of the waves from their spectrum; it writes its Charnock coefficient in its files (chnk). After Janssen (1991)."
+output = { identifier = "alpha", kind = "CharnockCoefficient", unit = "UNITLESS", description = "Charnock coefficient" }
+inputs = [
+  { identifier = "alpha_hat", kind = "BackgroundCharnockCoefficient", unit = "UNITLESS", description = "Background Charnock coefficient" },
+  { identifier = "x_w", kind = "WaveInducedStressFraction", unit = "UNITLESS", description = "Part of the stress taken up by the waves" },
+]
+keywords = ["Charnock", "Janssen", "wave model", "IFS", "chnk", "sea state", "waves", "sea surface"]
+
+[[formulations.ecmwf_wam_charnock_coefficient.domains]]
+bounds = { x_w = [0, 1] }
+criterion = "A part of the stress; at 1 the formula has no value."
+excluded = { x_w = "high" }
+
+[[formulations.ecmwf_wam_charnock_coefficient.citations]]
+reference = "ecmwf_ifs_cy49r1_part7"
+equation = "3.13"
+note = "Page 15."
+notation = { alpha = '\alpha', alpha_hat = '\hat{\alpha}', x_w = '\tau_w / \tau_a' }
+
+[[formulations.ecmwf_wam_charnock_coefficient.citations]]
+reference = "ecmwf_ifs_cy50r1_part7"
+equation = "3.13"
+note = "Page 15."
+notation = { alpha = '\alpha', alpha_hat = '\hat{\alpha}', x_w = '\tau_w / \tau_a' }
+
+[formulations.ecmwf_wam_charnock_coefficient_background_roughness]
+label = "Charnock coefficient from the stress of the waves and the background roughness (IFS wave model since CY49R1)"
+expression = "g * z_b / u_s ** 2 / sqrt(1 - x_w)"
+fixed_units = false
+note = "The wave model computes the stress of the waves from their spectrum; it writes its Charnock coefficient in its files (chnk)."
+output = { identifier = "alpha", kind = "CharnockCoefficient", unit = "UNITLESS", description = "Charnock coefficient" }
+inputs = [
+  { identifier = "z_b", kind = "BackgroundRoughnessLength", unit = "M", description = "Background roughness of gravity-capillary waves" },
+  { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity of the air" },
+  { identifier = "x_w", kind = "WaveInducedStressFraction", unit = "UNITLESS", description = "Part of the stress taken up by the waves" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+]
+keywords = ["Charnock", "Janssen", "wave model", "IFS", "chnk", "sea state", "waves", "sea surface"]
+
+[[formulations.ecmwf_wam_charnock_coefficient_background_roughness.domains]]
+bounds = { x_w = [0, 1], u_s = [0, inf] }
+criterion = "A part of the stress, below 1, and a friction velocity that is not zero."
+excluded = { x_w = "high", u_s = "low" }
+
+[[formulations.ecmwf_wam_charnock_coefficient_background_roughness.citations]]
+reference = "ecmwf_ifs_cy49r1_part7"
+equation = "3.14"
+note = "Page 15, the kinematic stress being u_*^2 (3.8)."
+notation = { alpha = '\alpha', z_b = 'z_b', u_s = 'u_*', x_w = '\tau_w / \tau_a' }
+
+[[formulations.ecmwf_wam_charnock_coefficient_background_roughness.citations]]
+reference = "ecmwf_ifs_cy50r1_part7"
+equation = "3.14"
+note = "Page 15."
+notation = { alpha = '\alpha', z_b = 'z_b', u_s = 'u_*', x_w = '\tau_w / \tau_a' }
+
 # --- Trade terms ------------------------------------------------------
+
+[trade_terms.wave_age]
+term = "wave age"
+language = "en"
+
+[[trade_terms.wave_age.meanings]]
+community = "growth of waves"
+kind = "WaveAge"
+definition = "Phase speed at the spectral peak over the wind speed at 10 m."
+sources = ["edson2013"]
+
+[[trade_terms.wave_age.meanings]]
+community = "air-sea fluxes"
+kind = "WaveAgeWithFrictionVelocity"
+definition = "Phase speed at the spectral peak over the friction velocity."
+sources = ["edson2013", "wmo702_2018"]
 
 [trade_terms.charnock_parameter]
 term = "Charnock parameter"
@@ -3737,6 +4441,28 @@ start = { u_s = "0.035 * U", q_s = "0.033 * (q - q_surf)", T_s = "0.033 * (T + g
 iterations = 10
 reference = "coare36"
 note = "The loop of the code (lines 480 to 595) over the formulations of the catalog, in the order of the code: the Obukhov length from the scales of the previous pass, the roughness lengths, the scales, the gustiness, the wind with it, the neutral wind at 10 m and the Charnock coefficient. Its unknowns, read before they are computed in a pass, are the three scales, the Charnock coefficient and the wind with gustiness. The code runs 10 passes without a test of convergence (line 473); Newton's method solves the equations themselves. The first guess is simpler than the code's (lines 380 to 477, which take psiu_40 and a relation from the bulk Richardson number, not in the catalog): the scales of a neutral profile, k / ln(17 m / 1e-4 m) = 0.033 times the differences between air and surface (for the temperature with the lapse g z_t / c_pa, as dT of line 383), a gustiness of 0.5 m/s, and a Charnock coefficient of 0.011, which the code sets at line 452 and replaces by a1 u10 + a2 at line 457. Left out: the cool skin, which the code computes in the loop, and the warm layer, which a separate function computes before calling it (line 35), the surface temperature and humidity being inputs (the skin temperature and Qs of the output of the code, in its test data); the Charnock coefficient from the waves where they are given (lines 463 to 477 and 592 to 595), the system being the code run without them; and, where its first guess gives zeta_u > 50 (line 431), the scales of the first pass and the Obukhov length it started from, which the code keeps (lines 578 to 586 and 600 to 607), where the system gives the solution of its equations. Over ice, the code takes z_0 = 5e-4 m (line 484): not here. Below 2.94 m/s the Charnock coefficient is negative, beyond the bounds of its kind; the code takes it, its smooth-flow term keeping the roughness length positive (outside = ignore for both)."
+
+[systems.coare36_surface_layer_waves]
+label = "Surface-layer scales of COARE 3.6 over a known sea state, solved together (COARE 3.6 code)"
+equations = [
+  { formulation = "coare36_obukhov_length" },
+  { formulation = "edson2013_roughness_length_momentum" },
+  { formulation = "roughness_reynolds_number" },
+  { formulation = "coare36_roughness_length_humidity" },
+  { formulation = "coare36_roughness_length_heat" },
+  { formulation = "coare36_friction_velocity" },
+  { formulation = "coare36_humidity_scale" },
+  { formulation = "coare36_temperature_scale" },
+  { formulation = "coare36_virtual_temperature_flux" },
+  { formulation = "coare36_convective_gust" },
+  { formulation = "coare36_wind_speed_with_gust" },
+  { formulation = "coare36_roughness_length_sea_state" },
+  { formulation = "charnock_coefficient_from_roughness_length" },
+]
+start = { u_s = "0.035 * U", q_s = "0.033 * (q - q_surf)", T_s = "0.033 * (T + g * z_t / 1004.67 - T_surf)", alpha = "0.011", S = "sqrt(U ** 2 + 0.25)" }
+iterations = 10
+reference = "coare36"
+note = "The system coare36_surface_layer with the Charnock coefficient from the height and the phase speed of the waves (lines 463 to 477 and 592 to 595 of the code), not from the wind. Where the height is missing, the code makes one from the wind: here it is an input. The notes of coare36_surface_layer apply, for what is left out and for the first guess."
 
 # --- Cross-checks -----------------------------------------------------------
 

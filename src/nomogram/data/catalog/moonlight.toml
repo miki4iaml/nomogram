@@ -1,0 +1,284 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# The light of the Moon: illuminance outside the atmosphere and at the
+# surface, luminance of the moonlit sky, reflectance of the disk and
+# irradiance. Hand-written, validated when loaded by nomogram.catalog.
+# Entries whose details were not checked against the source carry
+# status = "to-confirm".
+
+[catalog]
+name = "moonlight"
+label = "Light of the Moon"
+format = 2
+requires = ["sun-moon-geometry", "atmospheric-optics"]
+keywords = ["moon", "moonlight", "night", "illuminance", "night vision", "day/night band"]
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.MoonIlluminanceOutsideAtmosphere]
+label = "Illuminance of the Moon outside the Atmosphere"
+specialization_of = "Illuminance"
+bounds = { low = 0, high = inf, unit = "LUX", criterion = "A light received, never negative." }
+description = "Illuminance of the Moon on a plane normal to its beam, outside the atmosphere: about 0.3 lx at the full Moon."
+
+[kinds.DirectMoonIlluminance]
+label = "Direct Illuminance of the Moon"
+specialization_of = "Illuminance"
+bounds = { low = 0, high = inf, unit = "LUX", criterion = "A light received, never negative." }
+description = "Illuminance of the Moon on a plane normal to its beam, below the atmosphere, reduced by the extinction; the light scattered by the sky is left out."
+
+[kinds.HorizontalMoonIlluminance]
+label = "Horizontal Illuminance of the Moon"
+specialization_of = "Illuminance"
+bounds = { low = 0, high = inf, unit = "LUX", criterion = "A light received, never negative." }
+description = "Illuminance of the Moon on a horizontal surface at the ground: at most about 0.3 lx, typically 0.05 to 0.1 lx on a night of full Moon in summer at temperate latitudes (Kyba et al. 2017)."
+
+[kinds.MoonlitSkyLuminance]
+label = "Luminance of the Moonlit Sky"
+specialization_of = "Luminance"
+bounds = { low = 0, high = inf, unit = "CD-PER-M2", criterion = "A light emitted, never negative." }
+description = "Luminance of the sky due to the light of the Moon that the atmosphere scatters, the background of the moonless sky left out."
+
+[kinds.ExtinctionInMagnitudes]
+label = "Atmospheric Extinction Coefficient in Magnitudes"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "An extinction, never negative in a passive medium." }
+description = "Extinction of the atmosphere for one air mass, in magnitudes (mag per air mass): 1.0857 times the optical depth, for the light is reduced by 10^(-0.4 k X)."
+
+[kinds.LunarDiskReflectance]
+label = "Reflectance of the Lunar Disk"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two powers, never negative." }
+description = "Reflectance of the whole disk of the Moon, dark part included, as that of a flat disk facing the Sun and the Earth: a function of the phase and of the wavelength (disk-equivalent albedo)."
+
+[kinds.LunarSpectralIrradiance]
+label = "Spectral Irradiance of the Moon"
+specialization_of = "SpectralIrradiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2-NanoM", criterion = "A radiant power received, never negative." }
+description = "Irradiance of the Moon per unit wavelength on a plane normal to its beam, outside the atmosphere."
+
+[kinds.SolarSpectralIrradiance]
+label = "Spectral Irradiance of the Sun"
+specialization_of = "SpectralIrradiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2-NanoM", criterion = "A radiant power received, never negative." }
+description = "Irradiance of the Sun per unit wavelength on a plane normal to its beam, outside the atmosphere, at 1 au."
+
+[kinds.LunarIrradiance]
+label = "Irradiance of the Moon"
+specialization_of = "Irradiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power received, never negative." }
+description = "Irradiance of the Moon on a plane normal to its beam, outside the atmosphere: some mW/m2 at the full Moon."
+
+[kinds.LunarDistanceFactor]
+label = "Distance Factor of the Irradiance of the Moon"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A square." }
+description = "Factor from the irradiance of the Moon at the mean distances to that at the distances of the day, from the Sun to the Earth and from the Earth to the Moon."
+
+# --- References -------------------------------------------------------
+
+[references.kyba2017]
+authors = "Kyba, C. C. M.; Mohar, A.; Posch, T."
+year = 2017
+title = "How bright is moonlight?"
+container = "Astronomy & Geophysics 58, 1.31-1.32"
+doi = "10.1093/astrogeo/atx025"
+status = "verified"
+note = "Read: equation 1, and the measurement of 14 November 2016 near Vienna, 0.26 lx at an elevation of 55.5 degrees, from which 0.32 lx is deduced at the zenith, at 351 000 km."
+
+[references.miller_turner2008]
+authors = "Miller, S. D.; Turner, R. E."
+year = 2008
+title = "A lunar spectral flux database for quantitative VIIRS day/night band environmental applications"
+container = "American Meteorological Society, conference paper P1.1"
+status = "verified"
+note = "Read: equations 1 to 13 and table 1. The year is that of its latest references. The article it announces (IEEE Transactions on Geoscience and Remote Sensing, 2009) was not read."
+
+# --- Illuminance ------------------------------------------------------
+
+[formulations.krisciunas_schaefer1991_illuminance_outside_atmosphere]
+label = "Illuminance of the Moon outside the atmosphere (Krisciunas and Schaefer 1991)"
+expression = "10 ** (-0.4 * (m_0 + m_1 * i + m_2 * i ** 4))"
+fixed_units = true
+note = "In foot-candles, 1 fc being 10.764 lx. The magnitude of the Moon, -12.73 + 0.026 i + 4e-9 i^4 (after Allen 1976), and its conversion in one. The source writes the absolute value of a signed phase angle."
+output = { identifier = "I_0", kind = "MoonIlluminanceOutsideAtmosphere", unit = "FC", description = "Illuminance outside the atmosphere, on a plane normal to the beam" }
+inputs = [
+  { identifier = "i", kind = "LunarPhaseAngle", unit = "DEG", description = "Phase angle, 0 at the full Moon" },
+]
+coefficients = { m_0 = 3.84, m_1 = 0.026, m_2 = 4e-9 }
+
+[[formulations.krisciunas_schaefer1991_illuminance_outside_atmosphere.citations]]
+reference = "krisciunas_schaefer1991"
+equation = "20"
+note = "From equations 8 and 9."
+notation = { I_0 = 'I^*', i = '\alpha' }
+assumptions = [
+  "The opposition effect is left out: below 7 degrees of phase angle, the Moon is brighter, by up to 35 % (p. 1036).",
+  "The Moon is at its mean distance: its variation makes up to 0.12 magnitude, 12 % (p. 1036).",
+  "The Moon is as bright before the full Moon as after (p. 1036).",
+]
+
+[formulations.krisciunas_schaefer1991_direct_illuminance]
+label = "Direct illuminance of the Moon below the atmosphere"
+expression = "I_0 * 10 ** (-0.4 * k * X)"
+fixed_units = false
+note = "The air mass is that of the direct beam (equation 14 of the source)."
+output = { identifier = "I", kind = "DirectMoonIlluminance", unit = "LUX", description = "Illuminance on a plane normal to the beam" }
+inputs = [
+  { identifier = "I_0", kind = "MoonIlluminanceOutsideAtmosphere", unit = "LUX", description = "Illuminance outside the atmosphere, on a plane normal to the beam" },
+  { identifier = "k", kind = "ExtinctionInMagnitudes", unit = "UNITLESS", description = "Extinction coefficient, in magnitudes per air mass" },
+  { identifier = "X", kind = "RelativeOpticalAirMass", unit = "UNITLESS", description = "Relative optical air mass towards the Moon" },
+]
+special_case_of = [{ equation = "beam_attenuation", exact = true, conditions = "the optical depth of the slant path being that of the vertical multiplied by the relative air mass, one wavelength, or a coefficient that does not vary over the band" }]
+
+[[formulations.krisciunas_schaefer1991_direct_illuminance.citations]]
+reference = "krisciunas_schaefer1991"
+equation = "7"
+notation = { I_0 = 'I^*', X = 'X_m' }
+
+[formulations.optical_depth_from_magnitudes]
+label = "Optical depth from the extinction in magnitudes"
+expression = "0.4 * ln(10) * k"
+fixed_units = false
+note = "The source writes 10^(-0.4 k) = exp(-b H), b H being the optical depth along the vertical."
+output = { identifier = "tau", kind = "OpticalDepth", unit = "UNITLESS", description = "Optical depth along the vertical" }
+inputs = [
+  { identifier = "k", kind = "ExtinctionInMagnitudes", unit = "UNITLESS", description = "Extinction coefficient, in magnitudes per air mass" },
+]
+
+[[formulations.optical_depth_from_magnitudes.citations]]
+reference = "krisciunas_schaefer1991"
+equation = "13"
+
+[formulations.kyba2017_horizontal_illuminance]
+label = "Horizontal illuminance of the full Moon (Kyba et al. 2017)"
+expression = "I_z * mu * (d_0 / d) ** 2"
+fixed_units = false
+note = "I_z is measured at the ground: it holds the extinction at the zenith. The source gives 0.32 lx at 351 000 km, reached on the night of the full Moon only."
+output = { identifier = "E", kind = "HorizontalMoonIlluminance", unit = "LUX", description = "Illuminance on a horizontal surface" }
+inputs = [
+  { identifier = "I_z", kind = "HorizontalMoonIlluminance", unit = "LUX", description = "Illuminance at the ground with the Moon at the zenith, at the distance d_0" },
+  { identifier = "mu", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the zenith angle of the Moon, the sine of its elevation" },
+  { identifier = "d_0", kind = "EarthMoonDistance", unit = "KiloM", description = "Earth-Moon distance of I_z" },
+  { identifier = "d", kind = "EarthMoonDistance", unit = "KiloM", description = "Earth-Moon distance" },
+]
+
+[[formulations.kyba2017_horizontal_illuminance.domains]]
+bounds = { mu = [0.0, 1.0] }
+criterion = "The Moon above the horizon: no direct light otherwise."
+
+[[formulations.kyba2017_horizontal_illuminance.citations]]
+reference = "kyba2017"
+equation = "1"
+notation = { E = 'I', I_z = 'I_0', mu = '\sin\theta_e' }
+assumptions = [
+  "The scattering and the absorption by the atmosphere are neglected; below 45 degrees of elevation, they reduce the illuminance further (p. 1.32).",
+  { text = "The sky is clear (p. 1.32).", names = ["clear_sky"] },
+  "The Moon is full (p. 1.32).",
+]
+
+# --- Luminance of the sky ---------------------------------------------
+
+[formulations.krisciunas_schaefer1991_moonlit_sky_luminance]
+label = "Luminance of the moonlit sky (Krisciunas and Schaefer 1991)"
+expression = "1e-9 * (10 ** 5.36 * (1.06 + cos(rho) ** 2) + piecewise((6.2e7 / (180 / pi * rho) ** 2, 0 < rho < 0.17453292519943295), (10 ** (6.15 - 180 / pi * rho / 40), 0.17453292519943295 <= rho <= 3.141592653589793))) * I_0 * 10 ** (-0.4 * k * (1 - a * sin(Z_m) ** 2) ** (-1 / 2)) * (1 - 10 ** (-0.4 * k * (1 - a * sin(Z) ** 2) ** (-1 / 2)))"
+fixed_units = true
+note = "Below 10 degrees from the Moon, the aerosol part follows equation 19; the two parts differ there by 28 %. Part of the light only: that of the moonless sky adds to it. The zenith angles are of the Moon and of the point of the sky, with the air mass the source fits for scattered light, (1 - 0.96 sin(Z)^2)^(-1/2). The source counts the angle in degrees and the luminance in nanolamberts."
+output = { identifier = "B", kind = "MoonlitSkyLuminance", unit = "LA", description = "Luminance of the sky due to the Moon" }
+inputs = [
+  { identifier = "rho", kind = "ScatteringAngle", unit = "RAD", description = "Angle between the Moon and the point of the sky" },
+  { identifier = "I_0", kind = "MoonIlluminanceOutsideAtmosphere", unit = "FC", description = "Illuminance of the Moon outside the atmosphere" },
+  { identifier = "k", kind = "ExtinctionInMagnitudes", unit = "UNITLESS", description = "Extinction coefficient, in magnitudes per air mass" },
+  { identifier = "Z_m", kind = "ZenithAngle", unit = "RAD", description = "Zenith angle of the Moon" },
+  { identifier = "Z", kind = "ZenithAngle", unit = "RAD", description = "Zenith angle of the point of the sky" },
+]
+coefficients = { a = 0.96 }
+
+[[formulations.krisciunas_schaefer1991_moonlit_sky_luminance.domains]]
+bounds = { Z_m = [0.0, 1.5707963267948966], Z = [0.0, 1.5707963267948966] }
+criterion = "The Moon and the point of the sky above the horizon."
+
+[[formulations.krisciunas_schaefer1991_moonlit_sky_luminance.citations]]
+reference = "krisciunas_schaefer1991"
+equation = "15"
+accuracy = "23 % (root mean square) against the measurements of Mauna Kea, at 2800 m, from which part of it is fitted; 8 to 11 % against measurements of the daytime sky."
+note = "With equations 3, 16 to 19 and 21."
+notation = { B = 'B_\mathrm{moon}', I_0 = 'I^*' }
+assumptions = [
+  "The light is scattered once (p. 1036).",
+  "The atmosphere is uniform up to some height (p. 1035).",
+  { text = "The refraction and the sphericity of the Earth, important near the horizon, are left out (p. 1036).", names = ["straight_rays", "plane_parallel"] },
+]
+
+# --- Reflectance and irradiance ---------------------------------------
+
+[formulations.lunar_disk_reflectance]
+label = "Reflectance of the lunar disk from its irradiance"
+expression = "pi * E_m / (Omega_m * E_s)"
+fixed_units = false
+note = "Both irradiances outside the atmosphere and in the same band, brought to the distances 1 au from the Sun and 384 400 km from the Moon; Omega_m is the solid angle of the Moon at that distance."
+output = { identifier = "A", kind = "LunarDiskReflectance", unit = "UNITLESS", description = "Reflectance of the lunar disk" }
+inputs = [
+  { identifier = "E_m", kind = "LunarSpectralIrradiance", unit = "W-PER-M2-NanoM", description = "Spectral irradiance of the Moon" },
+  { identifier = "E_s", kind = "SolarSpectralIrradiance", unit = "W-PER-M2-NanoM", description = "Spectral irradiance of the Sun" },
+]
+coefficients = { Omega_m = 6.4177e-5 }
+
+[[formulations.lunar_disk_reflectance.citations]]
+reference = "toledano2024"
+equation = "11"
+notation = { E_m = 'E_{0,\mathrm{moon}}', E_s = 'E_{0,\mathrm{sun}}', Omega_m = '\Omega_\mathrm{moon}' }
+
+[formulations.miller_turner2008_distance_factor]
+label = "Distance factor of the irradiance of the Moon (Miller and Turner 2008)"
+expression = "(R_s0 / R) ** 2 * ((R_m0 - r_e) / (Delta - r_e)) ** 2"
+fixed_units = true
+note = "The distance to the Moon is counted from the surface of the Earth."
+output = { identifier = "F", kind = "LunarDistanceFactor", unit = "UNITLESS", description = "Factor from the irradiance at the mean distances" }
+inputs = [
+  { identifier = "R", kind = "SunEarthDistance", unit = "KiloM", description = "Sun-Earth distance" },
+  { identifier = "Delta", kind = "EarthMoonDistance", unit = "KiloM", description = "Earth-Moon distance" },
+]
+coefficients = { R_s0 = 149598022.6, R_m0 = 384401.0, r_e = 6378.14 }
+assumptions = [
+  { text = "The Moon is at the zenith of the observer: elsewhere, its distance is larger.", status = "deduced" },
+]
+
+[[formulations.miller_turner2008_distance_factor.citations]]
+reference = "miller_turner2008"
+equation = "13"
+note = "With the constants of table 1."
+notation = { R = 'R_{se}', Delta = 'R_{me}' }
+assumptions = [
+  "The libration of the Moon is neglected (section 'Standard table').",
+  "The factor does not depend on the phase angle, an approximation the source finds within 0.05 % (section 'Standard table').",
+]
+
+[formulations.miller_turner2008_full_moon_irradiance]
+label = "Irradiance of the full Moon outside the atmosphere (Miller and Turner 2008)"
+expression = "alpha * E_0 * (R_s0 / (R + Delta)) ** 2 * (r_m / (Delta - r_e)) ** 2"
+fixed_units = true
+note = "With the mean albedo of the source, 0.116 from 0.4 to 0.7 um, and the whole irradiance of the Sun, an order of magnitude; the source applies it by wavelength."
+output = { identifier = "E_f", kind = "LunarIrradiance", unit = "W-PER-M2", description = "Irradiance of the full Moon" }
+inputs = [
+  { identifier = "alpha", kind = "LunarDiskReflectance", unit = "UNITLESS", description = "Geometric albedo of the Moon, its reflectance at the phase angle 0" },
+  { identifier = "E_0", kind = "SolarIrradianceOutsideAtmosphere", unit = "W-PER-M2", description = "Solar irradiance at the mean Sun-Earth distance" },
+  { identifier = "R", kind = "SunEarthDistance", unit = "KiloM", description = "Sun-Earth distance" },
+  { identifier = "Delta", kind = "EarthMoonDistance", unit = "KiloM", description = "Earth-Moon distance" },
+]
+coefficients = { R_s0 = 149598022.6, r_m = 1737.4, r_e = 6378.14 }
+assumptions = [
+  { text = "The Moon is at the zenith of the observer: elsewhere, its distance is larger.", status = "deduced" },
+]
+
+[[formulations.miller_turner2008_full_moon_irradiance.citations]]
+reference = "miller_turner2008"
+equation = "7"
+note = "With the constants of table 1."
+units = { R_s0 = "KiloM" }
+notation = { E_f = 'E_\mathrm{TOA}', E_0 = 'E_o', R = 'R_{se}', Delta = 'R_{me}' }
+assumptions = [
+  "The Moon reflects as an equivalent isotropic radiance, the same over its disk (equations 5 and 6).",
+  "The phase angle is 0, and the lunar eclipses are left out.",
+]

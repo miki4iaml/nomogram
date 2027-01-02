@@ -371,6 +371,7 @@ expression = "(1 - 16 * zeta) ** (-1 / 4)"
 fixed_units = true
 output = { identifier = "Phi_M", kind = "GradientFunctionForMomentum", unit = "UNITLESS", description = "phi" }
 inputs = [{ identifier = "zeta", kind = "StabilityParameter", unit = "UNITLESS", description = "zeta" }]
+assumptions = [{ text = "Steady.", status = "deduced" }]
 
 [[formulations.unstable.citations]]
 reference = "test_source"
@@ -406,9 +407,10 @@ branches = [
     stable = derived.branches[1].formulation
     assert stable.citations[0].equation is None
     assert [dict(d.bounds) for d in stable.domains] == [{"zeta": (0.0, 0.5)}]
-    assert derived.branches[0].formulation.citations[0].assumptions == (
-        "Unstable conditions.",
-    )
+    # Its assumptions, stated and noted, hold for what is derived from it.
+    unstable = derived.branches[0].formulation
+    assert [a.text for a in unstable.assumptions] == ["Unstable conditions.", "Steady."]
+    assert derived.assumptions == gradient.assumptions
     found = derived.evaluate(zeta=Q_(np.array([-1.0, 0.2, 1.0]), ONE)).magnitude
     assert found[1] == pytest.approx(-1.0)
     assert np.isnan(found[2])

@@ -57,6 +57,13 @@ def test_terms_are_wildcards_matched_against_words() -> None:
         "formulations.buck1996_ice",
         "formulations.ecmwf_ifs_saturation_water",
         "formulations.ecmwf_ifs_saturation_mixed_phase",
+        "formulations.ecmwf_ifs_relative_humidity",
+        "formulations.ecmwf_ifs_condensate_after_adjustment",
+        "formulations.ecmwf_ifs_saturation_adjustment_temperature",
+        "formulations.ecmwf_ifs_saturation_mixed_phase_slope",
+        "formulations.ecmwf_ifs_saturation_slope_water",
+        "formulations.ecmwf_ifs_saturation_specific_humidity",
+        "formulations.ecmwf_ifs_saturation_specific_humidity_slope",
     }
     assert refs(CATALOG.search("absolute", "humidity")) == {
         "kinds.AbsoluteHumidity",
@@ -67,9 +74,11 @@ def test_terms_are_wildcards_matched_against_words() -> None:
     }
     assert "kinds.Altitude" in CATALOG.search("Q190200").refs  # a Wikidata item
     assert "references.itu_r_p453_14" in (CATALOG.search("*453*", section="ref*")).refs
-    # The provisional kinds, each pending a pull request to QUDT: none
-    # since QUDT 3.5.5, which holds the last two.
-    assert CATALOG.search("provisional", section="kinds").refs == ()
+    # The provisional kinds, each pending a pull request to QUDT.
+    assert refs(CATALOG.search("provisional", section="kinds")) == {
+        "kinds.PsychrometricConstant",
+        "kinds.TransferResistance",
+    }
     assert "kinds.MixingLineSlope" in CATALOG.search("qudt", section="kinds").refs
     # A kind is found under the kind QUDT organizes it under, as under
     # those it specializes.
@@ -273,6 +282,8 @@ def test_unit_finds_what_works_in_a_unit() -> None:
         "units.HectoPA",
         "units.KiloPA",
         "units.PA",
+        "units.PER-HectoPA",
+        "units.PER-PA",
     }
     assert not CATALOG.search(unit="furlong")
 
@@ -464,7 +475,7 @@ def test_selections_combine_and_chain() -> None:
 
 
 def test_selection_behaves_as_a_sequence() -> None:
-    found = CATALOG.search("buck*", section="formulations")
+    found = catalog("moist-air").search("buck*", section="formulations")
     assert isinstance(found[0], Entry)
     assert isinstance(found[1:3], Selection)
     assert len(found[1:3]) == 2
@@ -472,9 +483,13 @@ def test_selection_behaves_as_a_sequence() -> None:
     assert "formulations.buck1996" in found  # type: ignore[comparison-overlap]
     assert found[0] in found
     assert 3 not in found  # type: ignore[comparison-overlap]
-    assert all("Buck" in f.label + (f.note or "") for f in found.formulations)
+    # By its own words, or by those of a formulation it calls or derives from.
+    assert all(
+        "Buck" in f.label + (f.note or "") or f.key.startswith("ecmwf_ifs_")
+        for f in found.formulations
+    )
     assert repr(found).startswith(
-        "Selection(8 entries: formulations.bechtold2015_magnus_water"
+        "Selection(13 entries: formulations.bechtold2015_magnus_water"
     )
     assert repr(found[:2]).endswith("formulations.ecmwf_ifs_saturation_water)")
     assert found[0].ref == "formulations.bechtold2015_magnus_water"
@@ -562,3 +577,13 @@ note = "Rounded from the Smithsonian tables."
         ]
     )
     assert "constants.k" in noted.search("smithsonian", section="constants").refs
+
+
+@pytest.mark.parametrize(
+    ("typed", "plain"),
+    [("Bolton (1980)", "Bolton 1980"), ("Penman\u2013Monteith", "Penman-Monteith")],
+)
+def test_the_punctuation_around_a_word_is_left_out(typed: str, plain: str) -> None:
+    found = [entry.key for entry in catalog().search(typed)]
+    assert found
+    assert found == [entry.key for entry in catalog().search(plain)]

@@ -71,7 +71,7 @@ import math
 import warnings
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
-from functools import cached_property
+from functools import cached_property, partial
 from itertools import pairwise
 from types import MappingProxyType
 from typing import Any, Literal
@@ -87,10 +87,12 @@ from nomogram.expression import (
     parse_expression,
 )
 from nomogram.model import (
+    _DOMAIN,
     BOUND_TOLERANCE,
     Basis,
     Coefficient,
     Derivation,
+    ExcludedEnd,
     Formulation,
     OutOfDomainError,
     Outside,
@@ -106,6 +108,7 @@ from nomogram.model import (
     _converted_bounds,
     _flag_beyond,
     _kind_bounds_on_scale,
+    _unmasked,
 )
 from nomogram.monotonicity import JUNCTION_TOLERANCE, Monotonicity, monotonicity
 from nomogram.semantics import semantic_catalog
@@ -190,6 +193,8 @@ def _source(expr: Any) -> str:
 def _check(
     formulation: Formulation, solve_for: str, output: Variable, input: Variable
 ) -> None:
+    import sympy
+
     if formulation.implicit:
         msg = (
             f"{formulation.key}: an implicit equation is solved for its output, "
@@ -198,6 +203,9 @@ def _check(
         raise InversionError(msg)
     if len(formulation.inputs) != 1:
         msg = f"{formulation.key}: only formulations of one input can be inverted"
+        raise InversionError(msg)
+    if formulation.sympy_expression.has(sympy.Max):
+        msg = f"{formulation.key}: an expression that holds max() is not inverted"
         raise InversionError(msg)
     if formulation.inputs[0].identifier != solve_for:
         msg = f"{formulation.key} has no input {solve_for!r}"
@@ -290,8 +298,10 @@ def _closed_form(
     output: Variable,
     input: Variable,
     samples: Any,
+    window: tuple[float, float],
 ) -> tuple[str, list[Coefficient]] | None:
-    """A closed-form inverse of ``expr``, as source text, checked on samples.
+    """A closed-form inverse of ``expr``, as source text, checked on samples,
+    then over the whole window they come from (:func:`_returns`).
 
     Returns the source and the coefficients it uses (those of the
     formulation, plus the offset when the result changes from K to degC
@@ -311,6 +321,11 @@ def _closed_form(
         if _mixes(expr, x) if in_log.has(x) else _mixes(in_log, u):
             return None
         if lhs.count(x) > SYMBOLIC_MAX_OCCURRENCES:
+            return None
+        # A sum of sines of x (an equation of time) becomes a polynomial of
+        # exponentials, which SymPy had not finished factoring after a minute.
+        waves = lhs.atoms(sympy.sin, sympy.cos)
+        if sum(wave.has(x) for wave in waves) > 1:
             return None
         # ln f(x) = k + g(x): solve g(x) = z, then z = ln(y) - k, combined
         # into one logarithm (ln(e/C) for the Magnus form).
@@ -365,9 +380,49 @@ def _closed_form(
             back = np.asarray(
                 compile_numeric(parsed, tuple(names))(targets, *values), dtype=float
             )
-        if np.allclose(back, samples + shift, rtol=1e-9, atol=1e-9):
+        if np.allclose(back, samples + shift, rtol=1e-9, atol=1e-9) and _returns(
+            _forward(formulation, expr),
+            partial(_solved, compile_numeric(parsed, tuple(names)), values),
+            window,
+            shift,
+        ):
             return source, coefficients
     return None
+
+
+def _solved(solution: Callable[..., Any], values: list[float], target: Any) -> Any:
+    """A closed form evaluated, its coefficients and constants last."""
+    return solution(target, *values)
+
+
+def _returns(
+    forward: Callable[[Any], Any],
+    inverse: Callable[[Any], Any],
+    window: tuple[float, float],
+    shift: float,
+) -> bool:
+    """Whether a closed form has a value wherever the source has one.
+
+    On a fine grid of the window, with 0 and points close to it: the cube
+    root y**(1/3) has none for y < 0, where x**3 goes. The value is judged by
+    what the source gives for it, which rounding leaves alone where the
+    source is flat, and within 1e-3, as a difference of two near numbers
+    may cost a closed form most of its digits.
+    """
+    low, high = window
+    grid = np.linspace(low, high, 131)[1:-1]
+    near = np.array([0.0, *(s * 10.0**-k for k in (1, 3) for s in (-1, 1))])
+    points = np.concatenate([grid, near[(near > low) & (near < high)]])
+    with np.errstate(all="ignore"):
+        targets = np.asarray(forward(points), dtype=float)
+        # A value rounded to 0 (exp(-a) next to a pole) has no way back.
+        kept = np.isfinite(targets) & (targets != 0)
+        back = np.asarray(inverse(targets[kept]), dtype=float) - shift
+        again = np.asarray(forward(back), dtype=float)
+    scale = float(np.max(np.abs(targets[kept]), initial=0.0))
+    return not np.isnan(back).any() and np.allclose(
+        again, targets[kept], rtol=1e-3, atol=1e-9 * scale
+    )
 
 
 def _branch_span(
@@ -1093,7 +1148,9 @@ def _closed_form_of_pieces(
         if direction is None or direction == -sign:
             return None
         sign = direction
-        found = _closed_form(formulation, branch, solve_for, output, input, inside)
+        found = _closed_form(
+            formulation, branch, solve_for, output, input, inside, (start, stop)
+        )
         if found is None:
             return None
         source, coefficients = found
@@ -1213,6 +1270,7 @@ def _symbolic(
             output,
             input,
             samples,
+            window,
         )
         why = "" if found is None else _not_monotonic(formulation, solve_for, window)
         if why:
@@ -1292,6 +1350,8 @@ def _symbolic(
         note=f"Derived by symbolic inversion of {formulation.key}.",
         matches=(),
         derivation=Derivation(formulation.key, "symbolic inversion", solve_for),
+        noted_assumptions=formulation.assumptions,
+        special_case_of=formulation.special_case_of,
     )
 
 
@@ -1468,6 +1528,23 @@ def _carried_domains(
                 tolerance[input_identifier] = ends_tolerance
         if not bounds and not relative["most"] and not relative["least"]:
             continue
+        # The end of the solved input excluded, its image needs no mark: the
+        # inverse gives that end there, outside.
+        excluded: dict[str, ExcludedEnd] = {
+            names[k]: end for k, end in domain.excluded.items() if k == solve_for
+        }
+        end = domain.excluded.get(source.output.identifier)
+        if end is not None:
+            own = domain.bounds[source.output.identifier]
+            image = bounds[input_identifier]
+            low_kept = end in ("low", "both") and own[0] == image[0]
+            high_kept = end in ("high", "both") and own[1] == image[1]
+            if low_kept or high_kept:
+                excluded[input_identifier] = (
+                    "both"
+                    if low_kept and high_kept
+                    else ("low" if low_kept else "high")
+                )
         criterion = (
             f"Carried by inversion from {source.key}: "
             f"{domain.criterion or 'no criterion'}"
@@ -1481,6 +1558,7 @@ def _carried_domains(
                 MappingProxyType(tolerance),
                 at_most=MappingProxyType(relative["most"]),
                 at_least=MappingProxyType(relative["least"]),
+                excluded=MappingProxyType(excluded),
             )
         )
     return tuple(carried)
@@ -1810,7 +1888,7 @@ class NumericalInverse:
             msg = f"{self.key}: expected the input {self.input.identifier}"
             raise TypeError(msg)
         units = semantic_catalog().units
-        given = inputs[self.input.identifier]
+        given = _unmasked(inputs[self.input.identifier])
         if scale == "ignore":
             _check_given(self.key, self.input, given)
         target_scale = self.input.scale
@@ -2345,8 +2423,8 @@ class NumericalInverse:
                 for each in np.flatnonzero(rows):
                     cut.why[int(each)] = (
                         f"the solutions of {float(value)!r}, on [{ends[0]!r}, "
-                        f"{ends[1]!r}], fall in several parts of the {basis} "
-                        f"domains of {self.source.key}: not represented"
+                        f"{ends[1]!r}], fall in several parts of the "
+                        f"{_DOMAIN[basis]} domains of {self.source.key}: not represented"
                     )
                 leaving |= rows
                 continue
@@ -2367,7 +2445,7 @@ class NumericalInverse:
         self,
         *,
         outside: Outside = "nan",
-        basis: Basis = "stated",
+        basis: Basis = "all",
         scale: ScaleConversion = "convert",
         **inputs: Any,
     ) -> SolutionSet:
@@ -2384,7 +2462,7 @@ class NumericalInverse:
             is outside, the sets left whole; with ``"raise"``, an
             :class:`~nomogram.model.OutOfDomainError` then; with
             ``"ignore"``, neither cut nor message.
-        basis : {"stated", "physical", "all"}
+        basis : {"all", "physical"}
             Which domains of the source apply.
         scale : {"convert", "ignore"}
             As for :meth:`evaluate`.
@@ -2425,7 +2503,7 @@ class NumericalInverse:
             elif leaving.any():
                 message = (
                     f"{self.key}: {int(leaving.sum())} set(s) of solutions partly "
-                    f"or wholly outside the {basis} domain of {self.source.key}"
+                    f"or wholly outside the {_DOMAIN[basis]} domain of {self.source.key}"
                 )
                 if outside == "raise":
                     raise OutOfDomainError(message)
@@ -2500,7 +2578,7 @@ class NumericalInverse:
         self,
         *,
         outside: Outside = "nan",
-        basis: Basis = "stated",
+        basis: Basis = "all",
         scale: ScaleConversion = "convert",
         **inputs: Any,
     ) -> Any:
@@ -2514,7 +2592,7 @@ class NumericalInverse:
             :meth:`~nomogram.model.Formulation.evaluate`. With ``"nan"``,
             the domains cut the set of solutions before it is looked at, so
             that an interval they cut down to one point gives that point.
-        basis : {"stated", "physical", "all"}
+        basis : {"all", "physical"}
             Which domains of the source apply.
         scale : {"convert", "ignore"}
             With ``"convert"`` (default), the input is taken on the
@@ -2602,7 +2680,7 @@ class NumericalInverse:
         if outside in ("warn", "raise"):
             mask = self._outside_at(solved, flat, basis) & ~several
             if mask.any():
-                message = f"{self.key}: {int(mask.sum())} value(s) outside the {basis} domain of {self.source.key}"
+                message = f"{self.key}: {int(mask.sum())} value(s) outside the {_DOMAIN[basis]} domain of {self.source.key}"
                 if outside == "raise":
                     raise OutOfDomainError(message)
                 warnings.warn(message, ValidityWarning, stacklevel=2)

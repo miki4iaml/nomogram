@@ -1,0 +1,323 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Ice of the sea: its growth, its conductivity, its strength, its albedo
+# and the level of the sea it weighs on.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "sea-ice"
+label = "Sea ice"
+format = 2
+requires = ["ocean-numerics", "surface-radiation", "snow"]
+keywords = ["sea ice", "oceanography", "cryosphere"]
+
+# --- References -------------------------------------------------------
+
+[references.si3_2023]
+authors = "Vancoppenolle, M.; Rousset, C.; Blockley, E.; Sea Ice Working Group"
+year = 2023
+title = "SI3, the NEMO Sea Ice Engine"
+container = "Zenodo"
+doi = "10.5281/zenodo.7534900"
+status = "verified"
+note = "CC BY 4.0. Read on the page images: pp. 12 and 13, the strength of the ice; pp. 66 to 69, its albedo."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.FloatingIceThickness]
+label = "Thickness of a Floating Ice Sheet"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A length, never negative." }
+description = "Thickness of the ice that covers the sea or a lake, without the snow on it."
+cf_standard_names = [{ name = "sea_ice_thickness", relation = "narrow", verified = 2027-01-01 }]
+
+[kinds.SeaIceVolumePerArea]
+label = "Volume of Sea Ice per Area"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A length, never negative." }
+description = "Volume of the ice over the area of sea it is counted on, open water included: the thickness of the ice times the part of the area it covers."
+
+[kinds.SeaIceStrength]
+label = "Strength of the Sea Ice"
+specialization_of = "ForcePerLength"
+bounds = { low = 0, high = inf, unit = "N-PER-M", criterion = "A resistance, never negative." }
+description = "Compression per unit of width that the cover of ice, over its whole thickness, resists before it breaks and piles up."
+cf_standard_names = [{ name = "compressive_strength_of_sea_ice", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.FreezingDegreeDays]
+label = "Freezing Degree Days"
+specialization_of = "TimeTemperature"
+bounds = { low = 0, high = inf, unit = "K-DAY", criterion = "Counted from the start of the freezing, while the ice grows." }
+description = "Sum over time of what the temperature of the air lacks to that of the freezing of the water."
+
+[kinds.SeaIceLoadPressure]
+label = "Pressure of the Sea Ice on the Sea"
+specialization_of = "Pressure"
+bounds = { low = 0, high = inf, unit = "PA", criterion = "A weight per area, never negative." }
+description = "Weight of the sea ice, and of the snow on it, per unit of area of sea."
+
+[kinds.OvercastSkyAlbedo]
+label = "Albedo under an Overcast Sky"
+specialization_of = "SurfaceAlbedo"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of a whole, from 0 to 1." }
+description = "Albedo of a surface lit by the diffuse light of an overcast sky."
+
+[kinds.ClearSkyAlbedo]
+label = "Albedo under a Clear Sky"
+specialization_of = "SurfaceAlbedo"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of a whole, from 0 to 1." }
+description = "Albedo of a surface lit by a clear sky, the direct light of the sun included."
+
+[kinds.ThickIceAlbedo]
+label = "Albedo of Thick Bare Ice under an Overcast Sky"
+specialization_of = "OvercastSkyAlbedo"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of a whole, from 0 to 1." }
+description = "Albedo of ice without snow, thick enough for the water below not to darken it, under an overcast sky."
+
+[kinds.DeepSnowAlbedo]
+label = "Albedo of Deep Snow under an Overcast Sky"
+specialization_of = "OvercastSkyAlbedo"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of a whole, from 0 to 1." }
+description = "Albedo of snow deep enough to hide what it covers, under an overcast sky."
+
+[kinds.SnowAlbedoDepthScale]
+label = "Depth Scale of the Albedo of the Snow"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A length, never negative." }
+description = "Depth of snow that hides the surface below by a factor e."
+
+# --- Growth and strength ----------------------------------------------
+
+[formulations.stefan_ice_thickness]
+label = "Thickness of the ice from the freezing degree days (Stefan)"
+expression = "sqrt(2 * k_i * theta / (rho_i * L_f))"
+fixed_units = false
+note = "An upper bound rather than a forecast: the source quotes 436 measurements where the 34 mm of pure ice become 17 mm on average, from 1.1 to 31.4 mm, because of the snow, the wind and the water below."
+output = { identifier = "h_i", kind = "FloatingIceThickness", unit = "M", description = "Thickness of the ice" }
+inputs = [
+  { identifier = "theta", kind = "FreezingDegreeDays", unit = "K-DAY", description = "Freezing degree days" },
+  { identifier = "k_i", kind = "ThermalConductivity", unit = "W-PER-M-K", description = "Thermal conductivity of the ice" },
+  { identifier = "rho_i", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the ice" },
+  { identifier = "L_f", kind = "SpecificLatentHeatOfFusion", unit = "J-PER-KiloGM", description = "Specific latent heat of fusion" },
+]
+keywords = ["ice growth", "Stefan's law", "degree days", "lake ice"]
+special_case_of = [{ equation = "heat_conduction", exact = true, conditions = "a steady flux through the ice, its surface at the temperature of the air and its base at the freezing point, all the heat conducted being that of the freezing, no ice at the start", reference = "zhaka2022" }]
+
+[[formulations.stefan_ice_thickness.domains]]
+bounds = { rho_i = [0, inf], L_f = [0, inf] }
+criterion = "The formula divides by the density and by the latent heat."
+excluded = { rho_i = "low", L_f = "low" }
+
+[[formulations.stefan_ice_thickness.citations]]
+reference = "zhaka2022"
+equation = "7"
+note = "Page 688. Example: with the pure ice at the freezing point, 917 kg/m3 and 3.88 W d/kg, 34.12 mm for one degree day, times the square root of the number of days."
+notation = { h_i = 'H_\mathrm{I}', k_i = 'k_\mathrm{i}', rho_i = '\rho_\mathrm{i}', L_f = 'L_\mathrm{i}' }
+assumptions = [
+  { text = "The surface of the ice is at the temperature of the air." },
+  { text = "No snow on the ice, and no heat from the water below." },
+  { text = "The ice conducts the heat as in a steady state: its own cooling is left out.", names = ["steady_state"] },
+  { text = "No ice at the start." },
+]
+
+[formulations.insulance_of_snow_and_air]
+label = "Thermal insulance of the snow and of the air above it"
+expression = "h_s / k_s + 1 / h_a"
+fixed_units = false
+note = "Two resistances in series. The source calls it an equivalent heat transfer coefficient; its unit, m2 K/W, is that of a resistance. Without snow, that of the air alone remains."
+output = { identifier = "r_sa", kind = "ThermalInsulance", unit = "M2-K-PER-W", description = "Thermal insulance from the top of the ice to the air" }
+inputs = [
+  { identifier = "h_s", kind = "SnowDepth", unit = "M", description = "Depth of the snow" },
+  { identifier = "k_s", kind = "SnowThermalConductivity", unit = "W-PER-M-K", description = "Thermal conductivity of the snow" },
+  { identifier = "h_a", kind = "CoefficientOfHeatTransfer", unit = "W-PER-M2-K", description = "Heat transfer coefficient between the surface and the air" },
+]
+keywords = ["thermal resistance", "snow insulation", "resistance analogy"]
+special_case_of = [{ equation = "heat_conduction", exact = true, conditions = "a steady flux through the snow, then to the air with the coefficient of heat transfer h_a" }]
+
+[[formulations.insulance_of_snow_and_air.domains]]
+bounds = { k_s = [0, inf], h_a = [0, inf] }
+criterion = "The formula divides by both."
+excluded = { k_s = "low", h_a = "low" }
+
+[[formulations.insulance_of_snow_and_air.citations]]
+reference = "zhaka2022"
+equation = "18"
+note = "Page 689."
+notation = { r_sa = 'h_\mathrm{e}', h_s = 'H_\mathrm{S}', k_s = 'k_\mathrm{s}', h_a = 'h_\mathrm{sa}' }
+
+[formulations.ice_thickness_under_snow]
+label = "Thickness of the ice that grows under snow, from the freezing degree days"
+expression = "sqrt((k_i * r_sa) ** 2 + 2 * k_i * d * theta / (rho_i * L_f)) - k_i * r_sa"
+fixed_units = true
+note = "With an insulance of 0, the law of Stefan (stefan_ice_thickness). With that of the air alone, equation 12 of the source, for ice without snow. The depth of the snow does not change; when its weight pushes the ice under water, it floods and freezes, which the formula leaves out."
+output = { identifier = "h_i", kind = "FloatingIceThickness", unit = "M", description = "Thickness of the ice" }
+inputs = [
+  { identifier = "theta", kind = "FreezingDegreeDays", unit = "K-DAY", description = "Freezing degree days" },
+  { identifier = "r_sa", kind = "ThermalInsulance", unit = "M2-K-PER-W", description = "Thermal insulance from the top of the ice to the air" },
+  { identifier = "k_i", kind = "ThermalConductivity", unit = "W-PER-M-K", description = "Thermal conductivity of the ice" },
+  { identifier = "rho_i", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the ice" },
+  { identifier = "L_f", kind = "SpecificLatentHeatOfFusion", unit = "J-PER-KiloGM", description = "Specific latent heat of fusion" },
+]
+coefficients = { d = { value = 86400, note = "The seconds of a day, for the degree days" } }
+assumptions = [
+  { text = "No heat from the water below.", status = "deduced" },
+  { text = "No ice at the start.", status = "deduced" },
+]
+keywords = ["ice growth", "Stefan's law", "degree days", "lake ice", "snow insulation"]
+special_case_of = [{ equation = "heat_conduction", exact = true, conditions = "a steady flux through the ice, then through the insulance above it, which does not change, all the heat conducted being that of the freezing, no ice at the start" }]
+
+[[formulations.ice_thickness_under_snow.domains]]
+bounds = { rho_i = [0, inf], L_f = [0, inf], r_sa = [0, inf] }
+criterion = "The formula divides by the density and by the latent heat; a resistance is never negative."
+excluded = { rho_i = "low", L_f = "low" }
+
+[[formulations.ice_thickness_under_snow.citations]]
+reference = "zhaka2022"
+equation = "21"
+note = "Page 689."
+notation = { h_i = 'H_\mathrm{I}', r_sa = 'h_\mathrm{e}', k_i = 'k_\mathrm{i}', rho_i = '\rho_\mathrm{i}', L_f = 'L_\mathrm{i}' }
+assumptions = [
+  { text = "The temperature varies linearly through the ice and through the snow." },
+]
+
+[formulations.yen1981_pure_ice_conductivity]
+label = "Thermal conductivity of pure ice (Yen 1981)"
+expression = "a * exp(-b * T)"
+fixed_units = true
+note = "Without salt nor bubbles, which both make the sea ice conduct less."
+output = { identifier = "k_i", kind = "ThermalConductivity", unit = "W-PER-M-K", description = "Thermal conductivity" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the ice", scale = "ipts68", scale_basis = "inferred-from-date" },
+]
+coefficients = { a = 9.828, b = 0.0057 }
+keywords = ["ice", "heat conduction"]
+
+[[formulations.yen1981_pure_ice_conductivity.domains]]
+bounds = { T = [0, 273.15] }
+criterion = "Ice, which melts above."
+
+[[formulations.yen1981_pure_ice_conductivity.citations]]
+reference = "zhaka2022"
+equation = "2"
+note = "Page 688, after Yen (1981), not read: 2.07 W/(m K) at 273.15 K."
+notation = { k_i = 'k_\mathrm{pi}' }
+
+[formulations.hibler1979_ice_strength]
+label = "Strength of the sea ice (Hibler 1979, with the numbers of SI3)"
+expression = "P_s * V_i * exp(-c * (1 - A))"
+fixed_units = false
+note = "The strength falls quickly when the ice opens: by 7 for a tenth of open water. The source says that it is not well constrained; the numbers are the defaults of the model, which cites Hibler for the 20 alone; other models take another pressure than 20 000 N/m2."
+output = { identifier = "P", kind = "SeaIceStrength", unit = "N-PER-M", description = "Strength of the ice" }
+inputs = [
+  { identifier = "V_i", kind = "SeaIceVolumePerArea", unit = "M", description = "Volume of ice per area" },
+  { identifier = "A", kind = "SeaIceAreaFraction", unit = "UNITLESS", description = "Part of the area the ice covers" },
+]
+coefficients = { P_s = 20000, c = 20 }
+keywords = ["rheology", "ice dynamics", "ridging"]
+
+[[formulations.hibler1979_ice_strength.citations]]
+reference = "si3_2023"
+equation = "1.14"
+note = "Page 12, after Hibler (1979), not read; the numbers, table 1.4, p. 13."
+notation = { P_s = 'P^*', c = 'C' }
+units = { P_s = "PA" }
+
+# --- Albedo -----------------------------------------------------------
+
+[formulations.si3_bare_ice_albedo]
+label = "Albedo of bare sea ice from its thickness (SI3)"
+expression = "piecewise((alpha_w + (a - alpha_w) * h_i / h_1, h_i <= h_1), (alpha_t + (a - alpha_t) * ln(h_2 / h_i) / ln(h_2 / h_1), h_1 < h_i <= h_2), (alpha_t, h_i > h_2))"
+fixed_units = true
+note = "Under an overcast sky, without melt ponds, which darken the ice. The defaults of the model (p. 66) are 0.60 for dry ice and 0.50 for melting ice, but also a thickness of 1 m, not 1.5 m, above which the albedo is constant: at 1 m it would be 0.60 rather than 0.55. 0.18 at 5 cm, whatever the thick ice, whose albedo depends on whether its surface melts."
+output = { identifier = "alpha_i", kind = "OvercastSkyAlbedo", unit = "UNITLESS", description = "Albedo of the bare ice" }
+inputs = [
+  { identifier = "h_i", kind = "FloatingIceThickness", unit = "M", description = "Thickness of the ice" },
+  { identifier = "alpha_t", kind = "ThickIceAlbedo", unit = "UNITLESS", description = "Albedo of thick bare ice" },
+  { identifier = "alpha_w", kind = "OvercastSkyAlbedo", unit = "UNITLESS", description = "Albedo of the open sea" },
+]
+coefficients = { a = 0.18, h_1 = 0.05, h_2 = 1.5 }
+keywords = ["ice albedo", "thin ice"]
+
+[[formulations.si3_bare_ice_albedo.domains]]
+bounds = { h_i = [0, inf] }
+criterion = "A thickness."
+
+[[formulations.si3_bare_ice_albedo.citations]]
+reference = "si3_2023"
+equation = "7.5"
+note = "Page 68, in the spirit of Brandt et al. (2005), not read. Figure 7.3 draws it with 0.6 for thick ice, whose albedo it writes with an infinity sign."
+notation = { alpha_i = '\alpha_{ice}' }
+
+[formulations.si3_snow_covered_ice_albedo]
+label = "Albedo of snow-covered sea ice from the depth of the snow (SI3)"
+expression = "alpha_d - (alpha_d - alpha_i) * exp(-h_s / h_r)"
+fixed_units = false
+note = "Under an overcast sky. The defaults of the model for deep snow are 0.85 dry and 0.75 melting (p. 66). Ten centimetres of dry snow hide the ice."
+output = { identifier = "alpha_s", kind = "OvercastSkyAlbedo", unit = "UNITLESS", description = "Albedo of the snow-covered ice" }
+inputs = [
+  { identifier = "h_s", kind = "SnowDepth", unit = "M", description = "Depth of the snow" },
+  { identifier = "alpha_i", kind = "OvercastSkyAlbedo", unit = "UNITLESS", description = "Albedo of the bare ice" },
+  { identifier = "alpha_d", kind = "DeepSnowAlbedo", unit = "UNITLESS", description = "Albedo of deep snow" },
+  { identifier = "h_r", kind = "SnowAlbedoDepthScale", unit = "M", description = "Depth scale" },
+]
+keywords = ["snow albedo", "ice albedo"]
+
+[[formulations.si3_snow_covered_ice_albedo.domains]]
+bounds = { h_r = [0, inf] }
+criterion = "The formula divides by the depth scale."
+excluded = { h_r = "low" }
+
+[[formulations.si3_snow_covered_ice_albedo.citations]]
+reference = "si3_2023"
+equation = "7.7"
+note = "Page 69, after Grenfell and Perovich (2004), not read: h_r = 0.02 m for dry snow, 0.03 m for wet snow. The albedo of deep snow is written with an infinity sign."
+notation = { alpha_s = '\alpha_{snw}', alpha_i = '\alpha_{ice}', h_r = 'h_s^{ref}' }
+
+[formulations.si3_clear_sky_albedo]
+label = "Albedo of the ice under a clear sky, from that under an overcast sky (SI3)"
+expression = "alpha_o - (a * alpha_o**2 + b * alpha_o + c)"
+fixed_units = false
+note = "For ice and snow, not for the open sea. The correction changes sign at an albedo of 0.08. Figure 7.2 shows the points of the fit, between about 0.14 and 0.93. Between the two skies, the source weights both by the cloud cover (equation 7.1)."
+output = { identifier = "alpha_c", kind = "ClearSkyAlbedo", unit = "UNITLESS", description = "Albedo under a clear sky" }
+inputs = [
+  { identifier = "alpha_o", kind = "OvercastSkyAlbedo", unit = "UNITLESS", description = "Albedo under an overcast sky" },
+]
+coefficients = { a = -0.1010, b = 0.1933, c = -0.0148 }
+keywords = ["ice albedo", "snow albedo", "cloud cover"]
+
+[[formulations.si3_clear_sky_albedo.citations]]
+reference = "si3_2023"
+equation = "7.2, 7.3"
+note = "Page 67, fitted on the observations of Grenfell and Perovich (2004), not read, at Point Barrow."
+notation = { alpha_c = '\alpha_{cs}', alpha_o = '\alpha_{os}' }
+
+# --- Level of the sea -------------------------------------------------
+
+[formulations.effective_sea_level_under_ice]
+label = "Level of the sea without the weight of the ice"
+expression = "eta + p_i / (g * rho)"
+fixed_units = false
+note = "The level the sea would have if the ice and the snow melted in place. Their weight lowers the liquid water, without any current: the slope to use for the currents is that of this level. The dynamic sea level of OMIP (zos) also has its global mean removed (equation H14)."
+output = { identifier = "eta_e", kind = "SeaSurfaceElevation", unit = "M", description = "Effective elevation of the surface" }
+inputs = [
+  { identifier = "eta", kind = "SeaSurfaceElevation", unit = "M", description = "Elevation of the surface of the liquid water under the ice" },
+  { identifier = "p_i", kind = "SeaIceLoadPressure", unit = "PA", description = "Pressure of the ice and snow" },
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+  { identifier = "rho", kind = "SeaWaterDensity", unit = "KiloGM-PER-M3", description = "Density of the water at the surface" },
+]
+keywords = ["inverse barometer", "dynamic sea level", "ice loading"]
+special_case_of = [{ equation = "hydrostatic", exact = true, conditions = "a sea of constant density, whose additional level has the weight of the ice" }]
+assumptions = [{ text = "The water weighs what the ice does, in hydrostatic equilibrium.", names = ["hydrostatic"], status = "deduced" }]
+
+[[formulations.effective_sea_level_under_ice.domains]]
+bounds = { g = [0, inf], rho = [0, inf] }
+criterion = "The formula divides by the gravity and by the density."
+excluded = { g = "low", rho = "low" }
+
+[[formulations.effective_sea_level_under_ice.citations]]
+reference = "griffies2016"
+equation = "H13"
+note = "Page 3256."
+notation = { eta_e = '\eta_\mathrm{effective}', eta = '\eta_\mathrm{model}', p_i = 'p_\mathrm{ice/snow}', rho = '\rho_\mathrm{surf}' }

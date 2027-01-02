@@ -9,8 +9,9 @@ light: :mod:`nomogram.units` (pint), :mod:`nomogram.expression`
 :mod:`nomogram.model` and :mod:`nomogram.catalog` (formulations),
 :mod:`nomogram.dimensions`, :mod:`nomogram.comparison`,
 :mod:`nomogram.inversion`, :mod:`nomogram.monotonicity`,
-:mod:`nomogram.systems`, :mod:`nomogram.similarity`,
-:mod:`nomogram.differentiation`,
+:mod:`nomogram.systems`, :mod:`nomogram.general`, :mod:`nomogram.similarity`,
+:mod:`nomogram.differentiation`, :mod:`nomogram.sensitivity`,
+:mod:`nomogram.uncertainty`, :mod:`nomogram.sobol`,
 :mod:`nomogram.relations`, :mod:`nomogram.graph`,
 :mod:`nomogram.search`, :mod:`nomogram.display` and :mod:`nomogram.plot`.
 
@@ -33,6 +34,7 @@ if TYPE_CHECKING:
     from nomogram import dimensions as dimensions
     from nomogram import display as display
     from nomogram import expression as expression
+    from nomogram import general as general
     from nomogram import graph as graph
     from nomogram import inversion as inversion
     from nomogram import model as model
@@ -41,8 +43,11 @@ if TYPE_CHECKING:
     from nomogram import relations as relations
     from nomogram import search as search
     from nomogram import semantics as semantics
+    from nomogram import sensitivity as sensitivity
     from nomogram import similarity as similarity
+    from nomogram import sobol as sobol
     from nomogram import systems as systems
+    from nomogram import uncertainty as uncertainty
     from nomogram import units as units
 
 __all__ = [
@@ -53,6 +58,7 @@ __all__ = [
     "dimensions",
     "display",
     "expression",
+    "general",
     "graph",
     "inversion",
     "model",
@@ -61,8 +67,11 @@ __all__ = [
     "relations",
     "search",
     "semantics",
+    "sensitivity",
     "similarity",
+    "sobol",
     "systems",
+    "uncertainty",
     "units",
 ]
 

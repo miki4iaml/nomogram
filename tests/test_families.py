@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from nomogram._coefficients import held
 from nomogram.catalog import (
     FORMAT,
     CatalogError,
@@ -16,6 +17,10 @@ from nomogram.catalog import (
     load_catalog,
     main,
 )
+from nomogram.display import render
+from nomogram.inversion import invert
+from nomogram.model import Formulation, _qualify, _unqualified
+from nomogram.units import Q_
 
 FOLDER = Path(__file__).parents[1] / "src" / "nomogram" / "data" / "catalog"
 
@@ -33,15 +38,123 @@ def test_bundled_families_are_layered() -> None:
         "boundary-layer",
         "evaporation-duct",
         "contrail",
+        "radiation",
+        "geodesy",
+        "sun-moon-geometry",
+        "surface-radiation",
+        "atmospheric-optics",
+        "moonlight",
+        "sky-radiation",
+        "multispectral",
+        "land-surface-temperature",
+        "clouds",
+        "rain",
+        "visibility",
+        "precipitation-frequency",
+        "soil-water",
+        "runoff",
+        "evapotranspiration",
+        "snow",
+        "open-channel-flow",
+        "groundwater",
+        "crop-water",
+        "sediment",
+        "hydrology",
+        "ocean-waves",
+        "sea-surface-temperature",
+        "tides",
+        "sea-water-state",
+        "wind-sea",
+        "hydrography",
+        "ocean-dynamics",
+        "ocean-models",
+        "ocean-profiles",
+        "ocean-acoustics",
+        "ocean-optics",
+        "ocean-numerics",
+        "sea-ice",
+        "surface-resistance",
+        "soil-heat",
+        "convection",
     }
     assert families["core"].requires == ()
     assert families["water-vapour"].requires == ("core",)
     assert families["moist-air"].requires == ("water-vapour",)
     assert families["atmosphere"].requires == ("moist-air",)
     assert families["radio"].requires == ("atmosphere",)
-    assert families["boundary-layer"].requires == ("atmosphere", "sea-water")
+    assert families["boundary-layer"].requires == (
+        "atmosphere",
+        "sea-water",
+        "ocean-waves",
+    )
+    assert families["ocean-waves"].requires == ()
+    assert families["sea-water-state"].requires == ("sea-water", "atmosphere")
+    assert families["wind-sea"].requires == ("ocean-waves", "boundary-layer")
+    assert families["sea-surface-temperature"].requires == (
+        "boundary-layer",
+        "surface-radiation",
+    )
+    assert families["tides"].requires == ("sun-moon-geometry",)
+    assert families["hydrography"].requires == ()
+    assert families["ocean-dynamics"].requires == (
+        "sea-water-state",
+        "ocean-waves",
+        "boundary-layer",
+        "geodesy",
+    )
+    assert families["ocean-models"].requires == ("ocean-dynamics", "sediment")
+    assert families["ocean-numerics"].requires == ("ocean-models",)
+    assert families["sea-ice"].requires == (
+        "ocean-numerics",
+        "surface-radiation",
+        "snow",
+    )
+    assert families["soil-heat"].requires == ("surface-resistance",)
+    assert families["convection"].requires == ("boundary-layer",)
+    assert families["ocean-optics"].requires == ("ocean-models",)
+    assert families["ocean-acoustics"].requires == ("ocean-profiles",)
+    assert families["ocean-profiles"].requires == (
+        "ocean-models",
+        "sea-surface-temperature",
+    )
     assert families["evaporation-duct"].requires == ("boundary-layer", "radio")
     assert families["contrail"].requires == ("moist-air",)
+    assert families["radiation"].requires == ("core",)
+    assert families["geodesy"].requires == ("atmosphere",)
+    assert families["sun-moon-geometry"].requires == ("geodesy",)
+    assert families["surface-radiation"].requires == (
+        "radiation",
+        "sun-moon-geometry",
+    )
+    assert families["atmospheric-optics"].requires == (
+        "sun-moon-geometry",
+        "radiation",
+    )
+    assert families["moonlight"].requires == (
+        "sun-moon-geometry",
+        "atmospheric-optics",
+    )
+    assert families["sky-radiation"].requires == (
+        "boundary-layer",
+        "surface-radiation",
+    )
+    assert families["multispectral"].requires == ("radiation", "sun-moon-geometry")
+    assert families["land-surface-temperature"].requires == (
+        "multispectral",
+        "sky-radiation",
+    )
+    assert families["clouds"].requires == ("atmospheric-optics",)
+    assert families["rain"].requires == ("clouds",)
+    assert families["visibility"].requires == ("boundary-layer", "rain")
+    assert families["precipitation-frequency"].requires == ("rain",)
+    assert families["runoff"].requires == ("precipitation-frequency", "soil-water")
+    assert families["evapotranspiration"].requires == ("surface-radiation",)
+    assert families["snow"].requires == ("rain", "evapotranspiration")
+    assert families["open-channel-flow"].requires == ("runoff",)
+    assert families["groundwater"].requires == ("runoff",)
+    assert families["crop-water"].requires == ("soil-water", "evapotranspiration")
+    assert families["sediment"].requires == ("open-channel-flow",)
+    assert families["hydrology"].is_aggregate
     humidity = families["humidity"]
     assert isinstance(humidity, Family)
     assert humidity.is_aggregate
@@ -252,3 +365,73 @@ def test_a_physical_domain_counts_as_a_use_of_its_reference() -> None:
         load_catalog([BASE, formulation])
     fixed = formulation.replace("requires = []", 'requires = ["base"]')
     assert load_catalog([BASE, fixed]).formulations["f"].family == "dom"
+
+
+CALLED = PERSONAL + (
+    '[formulations."mylab:scaled"]\nlabel = "Scaled"\nexpression = "A * e"\n'
+    "fixed_units = false\ncoefficients = { A = 2.0 }\n"
+    'output = { identifier = "y", kind = "VapourPressure", unit = "PA", description = "out" }\n'
+    'inputs = [{ identifier = "e", kind = "SaturationVapourPressureOverWater", unit = "PA", '
+    'description = "in" }]\n'
+    '[[formulations."mylab:scaled".citations]]\nreference = "mylab:note"\n'
+    '[formulations."mylab:caller"]\nlabel = "Caller"\nexpression = "f(e=x) + x"\n'
+    'fixed_units = false\ncalls = { f = "mylab:scaled" }\n'
+    'output = { identifier = "w", kind = "VapourPressure", unit = "PA", description = "out" }\n'
+    'inputs = [{ identifier = "x", kind = "SaturationVapourPressureOverWater", unit = "PA", '
+    'description = "in" }]\n'
+    '[[formulations."mylab:caller".citations]]\nreference = "mylab:note"\n'
+)
+
+
+def test_a_personal_formulation_calls_another_with_coefficients(tmp_path: Path) -> None:
+    path = tmp_path / "mylab.toml"
+    path.write_text(CALLED, encoding="utf-8")
+    caller = catalog(extra=[path]).formulations["mylab:caller"]
+    assert [c.identifier for c in caller.coefficients] == ["A__mylab\u02d0scaled"]
+    assert caller.evaluate(x=Q_(3.0, "Pa")).magnitude == 9.0
+    assert list(held(caller)) == ["mylab:scaled.A"]
+    inverse = invert(caller, "x", output=caller.inputs[0], input=caller.output)
+    assert list(held(inverse)) == ["mylab:scaled.A"]
+    assert isinstance(inverse, Formulation)
+    assert "mylab" not in render(inverse).latex
+
+
+@pytest.mark.parametrize(
+    "key", ["my-lab:x", "mylab:x-1", "mylab:x.1", "mylab:a__b", "mylab:_x", "mylab:x_"]
+)
+@pytest.mark.parametrize("written", ["A", "A_", "A__2", "A__w"])
+def test_a_qualified_name_is_an_identifier_that_reads_back(
+    key: str, written: str
+) -> None:
+    name = _qualify(written, key)
+    assert name.isidentifier()
+    assert _unqualified(name) == (written, key)
+
+
+def test_two_personal_keys_never_share_a_coefficient() -> None:
+    # Written with '__' for the colon, these pairs would be one name.
+    for one, other in (
+        (("A", "mylab:_b"), ("A", "mylab_:b")),
+        (("A", "mylab:a_:b"), ("A", "mylab:a:_b")),
+        (("A__mylab", "mylab:b"), ("A", "mylab:mylab:b")),
+    ):
+        assert _qualify(*one) != _qualify(*other)
+    assert _qualify("A", "sonntag1990_magnus") == "A__sonntag1990_magnus"
+
+
+def test_two_called_formulations_keep_their_own_coefficients(tmp_path: Path) -> None:
+    head, rest = CALLED.split('[formulations."mylab:scaled"]\n')
+    scaled, caller = rest.split('[formulations."mylab:caller"]\n')
+    one, other = "mylab:a_:b", "mylab:a:_b"
+    text = head
+    for key, value in ((one, "2.0"), (other, "5.0")):
+        text += f'[formulations."{key}"]\n' + scaled.replace(
+            "mylab:scaled", key
+        ).replace("A = 2.0", f"A = {value}")
+    text += '[formulations."mylab:caller"]\n' + caller.replace(
+        "f(e=x) + x", "f(e=x) + g(e=x)"
+    ).replace('f = "mylab:scaled"', f'f = "{one}", g = "{other}"')
+    path = tmp_path / "pair.toml"
+    path.write_text(text, encoding="utf-8")
+    both = catalog(extra=[path]).formulations["mylab:caller"]
+    assert both.evaluate(x=Q_(1.0, "Pa")).magnitude == 7.0

@@ -17,7 +17,9 @@ no equation gives are the **inputs** of the system.
 - ``method="newton"`` (default): Newton's method on the residuals of the
   unknowns, x - g(x) for an explicit equation, h for an implicit one (an
   implicit equation joins the unknowns of Newton's method even where it
-  gives an intermediate variable; one that gives the root of a crossing,
+  gives an intermediate variable, unless no variable is an unknown: each
+  equation is then solved in turn, by the search of its root; one that
+  gives the root of a crossing,
   :attr:`~nomogram.model.Formulation.root_crossing`, is solved for that root
   instead, like an explicit equation, its derivatives -h_x / h_y there,
   so that Newton's method cannot reach another root), damped by a
@@ -59,23 +61,35 @@ values in its own units and on its own scale, and gives its result on the
 reference scale of its kind. The domains of every equation apply to the
 inputs of the system before it is solved, and once solved to every value
 each equation takes and gives, unknowns and intermediate variables
-included: a set of values outside one of them is NaN with
-``outside="nan"``, for every variable, the equations being coupled. An
-equation may follow the source's own practice instead (``Equation.outside``,
-``"ignore"`` where the source takes a value beyond a domain).
+included. With ``outside="nan"``, the variable an equation gives outside
+one of them is NaN, and so is every variable that uses it: all of them
+where the equations are coupled, but not one that leaves it aside, in an
+inactive piece of a piecewise definition. An equation may follow the
+source's own practice instead (``Equation.outside``, ``"ignore"`` where the
+source takes a value beyond a domain).
 """
 
 from __future__ import annotations
 
 import warnings
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import InitVar, dataclass, field
-from functools import cached_property, lru_cache
+from functools import cached_property
+from functools import partial as partial_function
 from types import MappingProxyType
 from typing import Any, Literal
 
 import numpy as np
+import sympy
 
+from nomogram._gradients import (
+    _back,
+    _held_out,
+    _link,
+    arguments_of,
+    explicit_partials,
+    member_partials,
+)
 from nomogram.expression import compile_numeric, parse_expression
 from nomogram.model import (
     Basis,
@@ -90,7 +104,7 @@ from nomogram.model import (
     _check_options,
     _flag_beyond,
     _on_scale,
-    _to_reference,
+    _unmasked,
 )
 from nomogram.semantics import semantic_catalog
 from nomogram.units import Q_, convert
@@ -200,7 +214,7 @@ class Equation:
             msg = f"{self.formulation.key} has no variable {', '.join(unknown)}"
             raise ValueError(msg)
         if self.outside is not None:
-            _check_options(self.outside, "stated", "convert")
+            _check_options(self.outside, "all", "convert")
         object.__setattr__(self, "bind", MappingProxyType(dict(self.bind)))
 
     def name(self, identifier: str) -> str:
@@ -227,7 +241,11 @@ class Solution:
     values : mapping of str to pint.Quantity
         Every variable the system gives, unknowns and intermediate ones,
         in the unit of the formulation that gives it; NaN where the set of
-        values was not solved, or lies outside a domain.
+        values was not solved, where its equation is outside a domain or
+        gives no finite value, and where it uses a variable that is NaN: an
+        inactive piece of a piecewise definition leaves such a variable
+        aside. In a system without unknowns, a variable that has a value
+        keeps it whatever the others.
     status : numpy.ndarray of int
         For each set of values, one of :data:`CONVERGED`,
         :data:`NOT_CONVERGED`, :data:`SINGULAR`, :data:`UNDEFINED`
@@ -235,12 +253,14 @@ class Solution:
         or :data:`OUTSIDE` (inputs outside a domain, not solved);
         :data:`STATUS` names them. It speaks of the equations, not of the
         validity of the result: a solution found outside a domain of an
-        equation is :data:`CONVERGED`, and its values NaN with
-        ``outside="nan"``.
+        equation is :data:`CONVERGED`, and the values that depend on that
+        equation NaN with ``outside="nan"``.
     residual : numpy.ndarray of float
-        The largest residual left, relative to the size of its terms.
+        The largest residual left, relative to the size of its terms; 0 in a
+        system without unknowns, whose equations are solved in turn.
     iterations : numpy.ndarray of int
-        Newton steps, or passes of the fixed point.
+        Newton steps, or passes of the fixed point; both added where passes
+        finish what Newton's method leaves (a neutral atmosphere).
     method : str
         ``"newton"`` or ``"fixed-point"``.
     """
@@ -393,6 +413,9 @@ class System:
                         where = f"{where} in {source.unit}, taken in {v.unit} by {key}"
                 if not lineage:
                     raise ValueError(where)
+                if not source.same_band(v):
+                    msg = f"{where}: the band {source.band} is not {v.band}"
+                    raise ValueError(msg)
                 try:
                     convert(Q_(1.0, units[source.unit].pint), units[v.unit].pint)
                 except DimensionalityError as error:
@@ -435,6 +458,45 @@ class System:
         """Every variable the system gives, in the order of the equations."""
         return tuple(e.output for e in self.equations)
 
+    @cached_property
+    def _unbounded(self) -> tuple[str, ...]:
+        """The variables given whose kind admits an infinite value."""
+        return tuple(
+            name
+            for name in self.outputs
+            if (bounds := self.variable(name).kind_bounds) is not None
+            and bounds.infinite
+        )
+
+    @cached_property
+    def _feeding(self) -> tuple[str, ...]:
+        """The variables given that some unknown depends on, itself included."""
+        reached = set(self.unknowns)
+        for _ in self.equations:
+            for equation in self.equations:
+                if equation.output in reached:
+                    reached.update(n for n in equation.reads if n in self._giver)
+        return tuple(name for name in self.outputs if name in reached)
+
+    @cached_property
+    def _decisive(self) -> tuple[bool, ...]:
+        """For each equation, whether every variable needs its value, whatever
+        the inputs: none reads it only in a piece of a piecewise definition."""
+        needed = [
+            {e.name(i) for i in _always_read(e.formulation)} for e in self.equations
+        ]
+        found = []
+        for equation in self.equations:
+            reached = {equation.output}
+            for _ in self.equations:
+                reached |= {
+                    e.output
+                    for e, names in zip(self.equations, needed, strict=True)
+                    if names & reached
+                }
+            found.append(reached == set(self.outputs))
+        return tuple(found)
+
     def variable(self, name: str) -> Variable:
         """The variable of a name: as its equation gives it, or as first taken.
 
@@ -466,7 +528,7 @@ class System:
         *,
         method: Method = "newton",
         outside: Outside = "nan",
-        basis: Basis = "stated",
+        basis: Basis = "all",
         scale: ScaleConversion = "convert",
         start: Mapping[str, Any] | None = None,
         iterations: int | None = None,
@@ -519,7 +581,7 @@ class System:
             unexpected = ", ".join(sorted(set(inputs) - expected)) or "none"
             msg = f"{self.key}: missing inputs: {missing}; unexpected: {unexpected}"
             raise TypeError(msg)
-        start = dict(start or {})
+        start = {name: _unmasked(value) for name, value in (start or {}).items()}
         wrong = sorted(set(start) - set(self.unknowns))
         if wrong:
             msg = f"{self.key}: not an unknown: {', '.join(wrong)}"
@@ -531,6 +593,7 @@ class System:
         if method == "fixed-point" and passes is None:
             msg = f"{self.key}: the source states no passes; give iterations"
             raise ValueError(msg)
+        inputs = {name: _unmasked(value) for name, value in inputs.items()}
         run = _Run(self, inputs, scale, outside)
         skip = run.outside_inputs(outside, basis)
         first = run.first_guess(start)
@@ -601,9 +664,10 @@ class _Run:
         # Inputs that are NaN (or beyond a scale conversion): NaN results,
         # silently, as a formulation gives.
         self.blank = np.zeros(self.size, dtype=bool)
-        for taken in self.constants:
-            for value in taken.values():
-                self.blank |= ~np.isfinite(value)
+        for equation, taken in zip(system.equations, self.constants, strict=True):
+            for v in equation.formulation.inputs:
+                if v.identifier in taken:
+                    self.blank |= np.isnan(taken[v.identifier])
         # The inputs in the units of the first formulation that takes each,
         # for the first guesses.
         self.inputs = {
@@ -621,11 +685,15 @@ class _Run:
         # The unknowns of Newton's method: those of the system, then the
         # outputs of implicit equations, solved with them rather than for
         # their roots at every step, unless the equation gives the root of
-        # a crossing, which only a search for every root knows.
+        # a crossing, which only a search for every root knows. Without a
+        # loop, each equation is solved in turn: one without a root leaves
+        # the variables that do not use it.
         self.unknowns = system.unknowns + tuple(
             e.output
             for e in system.equations
-            if _joins(e.formulation) and e.output not in system.unknowns
+            if system.unknowns
+            and _joins(e.formulation)
+            and e.output not in system.unknowns
         )
         self.computed = tuple(n for n in system.intermediates if n not in self.unknowns)
         self.links = {
@@ -654,12 +722,110 @@ class _Run:
                 continue
             if formulation.branches:
                 continue
+            if rule == "nan" and not self.system._decisive[i]:
+                # Some variable may do without it: solved, then sorted out
+                # by :meth:`_left_out`.
+                continue
             here = np.broadcast_to(formulation._outside(given, basis), mask.shape)
             if rule == "raise" and here.any():
                 message = formulation._outside_message(here, given, basis)
                 raise OutOfDomainError(f"{self.system.key}: {message}")
             mask |= here
         return mask
+
+    def _left_out(
+        self,
+        seen: Mapping[int, Mapping[str, Any]],
+        outside: Outside,
+        basis: Basis,
+        without: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Where each variable is NaN because of a domain: its equation is
+        outside one, or uses a variable that is, or one ``without`` a value.
+
+        The variables left out are given as NaN to the equations that take
+        them, until nothing changes: an inactive piece of a piecewise
+        definition leaves them aside, and its result stands.
+        """
+        system = self.system
+        rows = np.arange(self.size)
+        nothing = np.zeros(self.size, dtype=bool)
+        without = without or {}
+        left: dict[str, Any] = dict.fromkeys(system.outputs, nothing) | dict(without)
+        for _ in range(len(system.equations) + 1):
+            before = dict(left)
+            for i, equation in enumerate(system.equations):
+                formulation = equation.formulation
+                output = formulation.output.identifier
+                taken = dict(seen[i])
+                lost = nothing
+                for v in formulation.inputs:
+                    gone = left.get(equation.name(v.identifier), nothing)
+                    if gone.any():
+                        taken[v.identifier] = np.where(
+                            gone, np.nan, taken[v.identifier]
+                        )
+                        lost = lost | gone
+                out = nothing
+                rule = equation.outside or outside
+                if rule == "nan":
+                    out = np.broadcast_to(
+                        formulation.outside_mask(taken, basis), rows.shape
+                    )
+                if lost.any():
+                    missing = self._undefined(formulation, taken, output, rule)
+                    out = out | (lost & missing)
+                left[equation.output] = out | without.get(equation.output, nothing)
+            if all((left[n] == before[n]).all() for n in left):
+                return left
+        return {n: left[n] | before[n] for n in left}
+
+    def _undefined(
+        self,
+        formulation: Formulation,
+        taken: Mapping[str, Any],
+        output: str,
+        rule: Outside,
+    ) -> Any:
+        """Where an equation gives no value on the values taken; for an
+        implicit one, where its residual at the root known is NaN."""
+        with np.errstate(all="ignore"):
+            if formulation.implicit:
+                arguments = [taken[output], *self._arguments(formulation, taken)]
+                left, right = formulation._members_functions
+                missing = np.isnan(left(*arguments) - right(*arguments))
+                for v in formulation.inputs:
+                    gone = np.isnan(taken[v.identifier])
+                    if gone.any():
+                        missing = missing | (
+                            gone & formulation._reads(v.identifier, taken)
+                        )
+            else:
+                raw = formulation._raw(taken)
+                missing = np.isnan(raw)
+                if rule != "ignore":
+                    missing = formulation._valueless({**taken, output: raw})
+        return np.broadcast_to(missing, (self.size,))
+
+    def _without(
+        self,
+        known: Mapping[str, Any],
+        seen: Mapping[int, Mapping[str, Any]],
+        outside: Outside,
+    ) -> dict[str, Any]:
+        """Where each variable has no value: an infinite one is none, unless
+        its kind admits it, nor is one an equation computes from a part
+        without value (:meth:`Formulation._valueless`); with
+        ``outside="ignore"``, NaN alone. An input given infinite is taken as
+        it is, as a formulation takes it."""
+        found = {name: np.isnan(value) for name, value in self.inputs.items()}
+        for i, equation in enumerate(self.system.equations):
+            if (equation.outside or outside) == "ignore":
+                missing = np.isnan(known[equation.output])
+            else:
+                missing = equation.formulation._valueless(seen[i])
+            found[equation.output] = missing
+        return {n: np.broadcast_to(mask, (self.size,)) for n, mask in found.items()}
 
     def first_guess(self, start: Mapping[str, Any]) -> Any:
         """The first guesses, one column per unknown of Newton's method; an
@@ -729,14 +895,17 @@ class _Run:
                 partial = self._partials(formulation, taken, rows.size)
             size = np.zeros(rows.size)
             with np.errstate(all="ignore"):
+                at = {**taken, formulation.output.identifier: raw}
                 for v in formulation.inputs:
+                    read = partial_function(formulation._reads, v.identifier, at)
                     magnitude = np.abs(taken[v.identifier])
                     if v.identifier in slopes:
                         name = equation.name(v.identifier)
                         term = partial[v.identifier] * slopes[v.identifier]
-                        gradient += term[:, None] * gradients[name]
+                        gradient += _held_out(term[:, None], gradients[name], read)
                         magnitude = _held(magnitude, slopes[v.identifier], known[name])
-                    size = size + np.abs(partial[v.identifier]) * magnitude
+                    slope = np.abs(partial[v.identifier])
+                    size = size + _held_out(slope, magnitude, read)
                 gradient *= back[:, None]
                 size = size * np.abs(back)
         return result, gradient, {**taken, formulation.output.identifier: raw}, size
@@ -762,29 +931,15 @@ class _Run:
     def _arguments(
         self, formulation: Formulation, taken: Mapping[str, Any]
     ) -> list[Any]:
-        arguments = [taken[v.identifier] for v in formulation.inputs]
-        arguments += [c.value for c in formulation.coefficients]
-        arguments += [k.value for k in formulation.constants]
-        return arguments
+        return arguments_of(formulation, taken)
 
     def _partials(
         self, formulation: Formulation, taken: Mapping[str, Any], size: int
     ) -> dict[str, Any]:
         """The partial derivatives of an explicit formulation, in its units."""
         identifiers = tuple(v.identifier for v in formulation.inputs)
-        functions = _derivatives(
-            formulation.sympy_expression, formulation.names, identifiers
-        )
-        arguments = self._arguments(formulation, taken)
-        with np.errstate(all="ignore"):
-            return {
-                identifier: np.broadcast_to(
-                    np.asarray(function(*arguments), dtype=float)
-                    * formulation.output_factor,
-                    (size,),
-                )
-                for identifier, function in zip(identifiers, functions, strict=True)
-            }
+        found = explicit_partials(formulation, identifiers, taken)
+        return {name: np.broadcast_to(one, (size,)) for name, one in found.items()}
 
     def _root_partials(
         self, formulation: Formulation, y: Any, taken: Mapping[str, Any], size: int
@@ -800,19 +955,11 @@ class _Run:
     ) -> tuple[Any, dict[str, Any]]:
         """The derivatives of the residual h of an implicit formulation, in
         its output and in each input, in its units."""
-        left, right = formulation.equation_members
-        residual = left - formulation._member_factor * right
-        output = formulation.output.identifier
-        names = (output, *formulation.names)
         identifiers = tuple(v.identifier for v in formulation.inputs)
-        functions = _derivatives(residual, names, (output, *identifiers))
-        arguments = [y, *self._arguments(formulation, taken)]
-        with np.errstate(all="ignore"):
-            values = [
-                np.broadcast_to(np.asarray(f(*arguments), dtype=float), (size,))
-                for f in functions
-            ]
-        return values[0], dict(zip(identifiers, values[1:], strict=True))
+        h_y, h_x = member_partials(formulation, identifiers, y, taken)
+        return np.broadcast_to(h_y, (size,)), {
+            name: np.broadcast_to(one, (size,)) for name, one in h_x.items()
+        }
 
     def state(
         self, x: Any, rows: Any, jacobian: bool, relative_bounds: bool = True
@@ -904,14 +1051,16 @@ class _Run:
             row = np.zeros((rows.size, len(self.unknowns)))
             row[:, k] += h_y * y_slope
             linear = np.abs(h_y) * _held(np.abs(y), y_slope, value)
+            at = {**taken, output.identifier: y}
             for v in formulation.inputs:
+                read = partial_function(formulation._reads, v.identifier, at)
                 magnitude = np.abs(taken[v.identifier])
                 if v.identifier in slopes:
                     name = equation.name(v.identifier)
                     term = h_x[v.identifier] * slopes[v.identifier]
-                    row += term[:, None] * gradients[name]
+                    row += _held_out(term[:, None], gradients[name], read)
                     magnitude = _held(magnitude, slopes[v.identifier], known[name])
-                linear = linear + np.abs(h_x[v.identifier]) * magnitude
+                linear = linear + _held_out(np.abs(h_x[v.identifier]), magnitude, read)
             size = np.maximum(size, linear)
         low, high = formulation._search_interval(None)
         inside = (y >= low) & (y <= high)
@@ -941,7 +1090,7 @@ class _Run:
         left = np.full(size, np.nan)
         steps = np.zeros(size, dtype=int)
         status[skip] = OUTSIDE
-        status[~skip & (self.blank | ~np.isfinite(x).all(axis=1))] = UNDEFINED
+        status[~skip & ~np.isfinite(x).all(axis=1)] = UNDEFINED
         active = np.flatnonzero(status == NOT_CONVERGED)
         undefined = self._iterate(x, active, status, left, steps, most)
         if undefined.size:
@@ -958,7 +1107,65 @@ class _Run:
                 if solved.size:
                     inside = self.state(x[solved], solved, False)[3]
                     status[solved[~inside]] = UNDEFINED
+        self._settle(x, active, status, left, steps)
         return _Found(x, status, left, steps)
+
+    def _settle(self, x: Any, active: Any, status: Any, left: Any, steps: Any) -> None:
+        """Solve by the passes of the fixed point, in place, the rows Newton's
+        method leaves where a variable is infinite, its kind admitting it.
+
+        The scales of temperature and humidity of a neutral atmosphere are 0
+        and its Obukhov length infinite: the derivatives have no value there,
+        and the rounding of a step cannot be told from 0. The passes keep
+        that 0; the row is solved once every residual is within
+        :data:`TOLERANCE` of the values on each side alone. The passes are no
+        Newton steps: the limit given as ``iterations`` leaves them aside."""
+        unbounded = self.system._unbounded
+        if not self.unknowns or not unbounded:
+            return
+        rows = active[status[active] != CONVERGED]
+        if not rows.size:
+            return
+        trial = self._passes(x[rows], rows, 1)
+        for step in range(1, MAX_ITERATIONS + 1):
+            kept = np.isfinite(trial).all(axis=1) & (trial == 0).any(axis=1)
+            rows, trial = rows[kept], trial[kept]
+            if not rows.size:
+                return
+            residual, terms, _, inside, known, _ = self.state(trial, rows, False)
+            error = _relative(residual, terms).max(axis=1)
+            done = inside & (error <= TOLERANCE)
+            done &= np.any([np.isinf(known[name]) for name in unbounded], axis=0)
+            solved = rows[done]
+            x[solved], status[solved] = trial[done], CONVERGED
+            left[solved], steps[solved] = error[done], steps[solved] + step
+            rows, trial = rows[~done], trial[~done]
+            if not rows.size:
+                return
+            trial = self._passes(trial, rows, 1)
+
+    def _false_neutral(
+        self, known: Mapping[str, Any], seen: Mapping[int, Mapping[str, Any]]
+    ) -> Any:
+        """Where a variable is infinite, its kind admitting it, while a 0 the
+        loop uses comes from a division by an infinity (a transfer
+        coefficient divided by ln 0, of a roughness length given or computed
+        as 0), not from a neutral atmosphere."""
+        system = self.system
+        found = np.zeros(self.size, dtype=bool)
+        if not self.unknowns or not system._unbounded:
+            return found
+        infinite = np.any([np.isinf(known[n]) for n in system._unbounded], axis=0)
+        if not infinite.any():
+            return found
+        for name in system._feeding:
+            i = system._giver[name]
+            formulation = system.equations[i].formulation
+            zero = infinite & (known[name] == 0)
+            if formulation.implicit or not zero.any():
+                continue
+            found |= zero & formulation._at_pole(seen[i])
+        return found
 
     def _iterate(
         self,
@@ -1020,6 +1227,11 @@ class _Run:
             if not rows.size:
                 break
             delta = np.linalg.solve(matrix, -residual[..., None])[..., 0]
+            # An equation that reads no unknown there gives its step exactly:
+            # the rounding of the others would keep a 0 from being reached
+            # (the humidity scale of dry air).
+            alone = (matrix == np.eye(matrix.shape[1])).all(axis=2)
+            delta = np.where(alone, -residual, delta)
             small = (np.abs(delta) <= STEP * np.abs(x[rows])).all(axis=1)
             small &= left[rows] <= FLOOR
             # Twice in a row: the steps only follow the rounding of the
@@ -1105,7 +1317,6 @@ class _Run:
             x = np.empty((self.size, 0))
             left = np.zeros(self.size)
         status = np.where(np.isfinite(x).all(axis=1), ITERATED, UNDEFINED)
-        status[self.blank] = UNDEFINED
         status[skip] = OUTSIDE
         return _Found(x, status, left, np.full(self.size, passes), known, seen)
 
@@ -1122,18 +1333,37 @@ class _Run:
         else:
             known, seen = found.known, found.seen
         residual = found.residual
-        if found.x.shape[1] == 0:
-            # A chain without unknowns iterates nothing: a set of values an
-            # equation of which gives no finite value is undefined, not solved.
-            finite = np.ones(self.size, dtype=bool)
-            for name in system.outputs:
-                value = np.asarray(known[name], dtype=float)
-                finite &= np.isfinite(np.broadcast_to(value, (self.size,)))
-            undefined = ((status == CONVERGED) | (status == ITERATED)) & ~finite
-            status = np.where(undefined, UNDEFINED, status)
-            residual = np.where(undefined, np.nan, residual)
+        left = self._left_out(seen, outside, basis)
+        chain = found.x.shape[1] == 0
+        # A variable that uses one without a value has none either, even where
+        # a function would give a number, exp(-inf).
+        without = self._without(known, seen, outside)
         solved = (status == CONVERGED) | (status == ITERATED)
-        reported = ~solved & (status != OUTSIDE) & ~self.blank
+        # Each variable of a chain stands on its own: one without a value
+        # leaves those that do not use it.
+        given = status != OUTSIDE if chain else solved
+        by_domain = left
+        if any(mask.any() for mask in without.values()):
+            left = self._left_out(seen, outside, basis, without)
+        # A chain an equation of which gives no value, or a loop an unknown
+        # of which has none, is undefined, not solved, unless a domain already
+        # says why.
+        valued = np.ones(self.size, dtype=bool)
+        for name in system.outputs if chain else self.unknowns:
+            lost = without[name] if chain else left[name]
+            valued &= ~lost | by_domain[name]
+        if not chain:
+            valued &= (status != CONVERGED) | ~self._false_neutral(known, seen)
+        undefined = solved & ~valued
+        status = np.where(undefined, UNDEFINED, status)
+        residual = np.where(undefined, np.nan, residual)
+        solved = (status == CONVERGED) | (status == ITERATED)
+        if not chain:
+            given = solved
+        # A NaN given leaves an equation undefined, silently; any other
+        # failure is told, whether the loop reads that NaN or not.
+        silent = self.blank & (status == UNDEFINED)
+        reported = ~solved & (status != OUTSIDE) & ~silent
         if reported.any():
             counts = [
                 f"{int((reported & (status == code)).sum())} {STATUS[code]}"
@@ -1142,10 +1372,9 @@ class _Run:
             ]
             message = f"{system.key}: not solved for {', '.join(counts)}; NaN there"
             warnings.warn(message, ConvergenceWarning, stacklevel=3)
-        masked = ~solved
         for i, equation in enumerate(system.equations):
             rule = equation.outside or outside
-            if rule == "ignore":
+            if rule in ("ignore", "nan"):
                 continue
             formulation = equation.formulation
             mask = np.broadcast_to(formulation.outside_mask(seen[i], basis), rows.shape)
@@ -1155,14 +1384,12 @@ class _Run:
             message = formulation._outside_message(mask, seen[i], basis)
             if rule == "raise":
                 raise OutOfDomainError(f"{system.key}: {message}")
-            if rule == "warn":
-                warnings.warn(f"{system.key}: {message}", ValidityWarning, stacklevel=3)
-            else:
-                masked |= mask
+            warnings.warn(f"{system.key}: {message}", ValidityWarning, stacklevel=3)
         units = semantic_catalog().units
         values = {}
         for name in system.outputs:
-            value = np.where(masked, np.nan, known[name]).reshape(self.shape)
+            value = np.where(given & ~left[name], known[name], np.nan)
+            value = value.reshape(self.shape)
             magnitude = value.item() if value.ndim == 0 else value
             values[name] = Q_(magnitude, units[system.variable(name).unit].pint)
 
@@ -1177,6 +1404,25 @@ class _Run:
             iterations=shaped(found.steps),
             method=method,
         )
+
+
+def _always_read(formulation: Formulation) -> frozenset[str]:
+    """The identifiers whose value the result needs whatever the inputs: a
+    piecewise definition needs those of its conditions, and those that all
+    its pieces need."""
+
+    def read(expr: Any) -> frozenset[str]:
+        if isinstance(expr, sympy.Piecewise):
+            conditions = {s.name for _, c in expr.args for s in c.free_symbols}
+            pieces = [read(piece) for piece, _ in expr.args]
+            return frozenset(conditions) | frozenset.intersection(*pieces)
+        if isinstance(expr, sympy.Symbol):
+            return frozenset({expr.name})
+        return frozenset().union(*(read(a) for a in expr.args))
+
+    if formulation.implicit:
+        return frozenset().union(*(read(m) for m in formulation.equation_members))
+    return read(formulation.sympy_expression)
 
 
 def _relative(residual: Any, terms: Any) -> Any:
@@ -1208,80 +1454,7 @@ def _condition(matrix: Any) -> Any:
         return np.linalg.cond(scaled)
 
 
-def _slope(function: Callable[[Any], Any], value: Any, converted: Any) -> Any:
-    """The slope of a conversion: a central difference, one-sided where the
-    other side leaves the bounds of the conversion."""
-    step = 1e-6 * np.maximum(np.abs(value), 1.0)
-    above, below = function(value + step), function(value - step)
-    central = (above - below) / (2.0 * step)
-    forward = (above - converted) / step
-    backward = (converted - below) / step
-    return np.where(
-        np.isfinite(central), central, np.where(np.isfinite(forward), forward, backward)
-    )
-
-
-def _link(
-    source: Variable, target: Variable, scale: ScaleConversion
-) -> Callable[[Any], Any]:
-    """From a value held in the unit of ``source``, on the reference scale,
-    to the value ``target`` takes, in its unit and on its scale, with the
-    slope of the conversion."""
-    unit = semantic_catalog().units[source.unit].pint
-
-    def convert_to(value: Any) -> Any:
-        return _on_scale(target, Q_(value, unit), scale)[0]
-
-    if scale != "convert" or target.scale is None or target.scale.is_reference:
-        # A unit conversion is affine.
-        zero, one = convert_to(np.array(0.0)), convert_to(np.array(1.0))
-        slope = float(one - zero)
-
-        def affine(value: Any) -> Any:
-            converted = convert_to(value)
-            return converted, np.full(np.shape(converted), slope)
-
-        return affine
-
-    def on_scale(value: Any) -> Any:
-        converted = convert_to(value)
-        return converted, _slope(convert_to, value, converted)
-
-    return on_scale
-
-
 def _joins(formulation: Formulation) -> bool:
     """Whether an equation joins the unknowns of Newton's method through its
     residual: an implicit one, unless it gives the root of a crossing."""
     return formulation.implicit and formulation.root_crossing is None
-
-
-def _back(output: Variable, scale: ScaleConversion) -> Callable[[Any], Any]:
-    """From a result on the scale of a formulation to the reference scale,
-    with the slope of the conversion."""
-    if scale != "convert" or output.scale is None or output.scale.is_reference:
-        return lambda value: (value, np.ones(np.shape(value)))
-
-    def convert_back(value: Any) -> Any:
-        return _to_reference(output, value, scale)[0]
-
-    def to_reference(value: Any) -> Any:
-        converted = convert_back(value)
-        return converted, _slope(convert_back, value, converted)
-
-    return to_reference
-
-
-@lru_cache(maxsize=1024)
-def _derivatives(
-    expression: Any, names: tuple[str, ...], identifiers: tuple[str, ...]
-) -> tuple[Callable[..., Any], ...]:
-    """The partial derivatives of an expression, compiled, one per identifier."""
-    import sympy
-
-    return tuple(
-        compile_numeric(
-            sympy.diff(expression, sympy.Symbol(identifier, real=True)), names
-        )
-        for identifier in identifiers
-    )

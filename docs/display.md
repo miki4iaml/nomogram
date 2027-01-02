@@ -109,6 +109,11 @@ with display_options(axis_labels="simple"):
 # "Celsius temperature $t$ [°C]"
 ```
 
+A general equation displays itself in the same way, without units:
+`c.general_equations["hydrostatic"].latex()` and `.markdown()` take a
+notation and the same options. The legend of a formulation names the
+general equations it comes from, each with its conditions.
+
 The Markdown legend of a single formulation gives the unit of every
 coefficient and where it comes from: from the source, added by nomogram
 when the entry was written, or inferred by nomogram from the expression
@@ -166,7 +171,7 @@ entry says how far it goes (*off scale, up to 26.7 %*). The largest
 deviations, sorted, are split at their largest such jump in the upper
 half, so at least half of the curves stay on scale. In the figure of the
 README, the two forms with a constant latent heat reach 27 %, and the
-others stay within 4.3 %. `off_scale=False` holds every curve. Keyword
+others stay within 3 %. `off_scale=False` holds every curve. Keyword
 arguments set properties of the axes once the curves are drawn
 (`Axes.set` of matplotlib): `ylim=(-1, 1)` zooms in, and every curve
 leaving these limits is off scale, its legend entry saying how far it

@@ -35,11 +35,15 @@ air); the kinds a kind does not feed although QUDT makes it their
 specialization (`never_feeds`: the pressure altitude, for the geopotential
 height); and, when QUDT lacks them, units (`LOCAL_UNITS`) and provisional
 kinds (`LOCAL_KINDS`, with the pull request that proposes each to QUDT,
-`pending`), written with `"iri": null`: one unit, g/(kg·K),
+`pending`), written with `"iri": null`: thirteen units, g/(kg·K),
 `GM-PER-KiloGM-K`, for the moisture the exhaust of an aircraft adds per
-degree, and no provisional kind since QUDT 3.5.5, which holds the two
-slopes of the criterion of contrail formation, `MixingLineSlope` and
-`SaturationVapourPressureSlope`.
+degree, mm⁶/m³, `MilliM6-PER-M3`, dBZ, `DeciBZ`, and °/km,
+`DEG-PER-KiloM`, for weather radars, g/(m³·s), `GM-PER-M3-SEC`, for the
+rates of cloud physics, MJ/(ha·mm), `MegaJ-PER-HA-MilliM`, for the kinetic energy of rain,
+in/d, `IN-PER-DAY`, L/(s·ha), `L-PER-SEC-HA`, m²/d, `M2-PER-DAY`, and mm/(d·K),
+`MilliM-PER-DAY-K`, for hydrology, kW/m, `KiloW-PER-M`, for the power of waves,
+hPa⁻¹, `PER-HectoPA`, and Mm⁻¹, `PER-MegaM`, for an extinction; and two
+provisional kinds, `PsychrometricConstant` and `TransferResistance`.
 
 ## UCUM codes
 
@@ -55,3 +59,12 @@ Standard names and canonical units are extracted from the
 [CF standard name table](https://cfconventions.org/Data/cf-standard-names/96/build/cf-standard-name-table.html)
 version 96, published under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+## Names of the spectral bands
+
+The names and usual ranges of the spectral bands
+(`nomogram.semantics.SPECTRAL_BANDS`) are the common band names of the
+[electro-optical extension of STAC](https://github.com/stac-extensions/eo),
+version 2.0.0 (9 September 2024), licensed under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), read on
+2026-12-29; the words that describe them are nomogram's.

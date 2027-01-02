@@ -24,7 +24,8 @@ Inputs are matched by quantity kind. The Celsius temperature and the
 thermodynamic temperature are the only distinct kinds treated as the same
 input: they are two expressions of one state, t = T - 273.15 K (SI
 Brochure, section 2.3.1), and pint converts between them. A temperature
-difference is never matched with either.
+difference is never matched with either. Inputs of one kind in several
+spectral bands are told apart by the band, ``"ReflectanceFactor:red"``.
 """
 
 from __future__ import annotations
@@ -36,6 +37,7 @@ from typing import Any, Protocol
 import numpy as np
 
 from nomogram.model import Basis, Outside, ScaleConversion, Variable
+from nomogram.semantics import SPECTRAL_BANDS
 from nomogram.units import convert, is_offset_unit
 
 __all__ = [
@@ -69,7 +71,7 @@ class Evaluable(Protocol):
         self,
         *,
         outside: Outside = "nan",
-        basis: Basis = "stated",
+        basis: Basis = "all",
         scale: ScaleConversion = "convert",
         **inputs: Any,
     ) -> Any: ...
@@ -148,15 +150,35 @@ def _may_feed(
     )
 
 
+def kind_and_band(name: str) -> tuple[str, str | None]:
+    """The quantity kind and the spectral band of the name of a value,
+    ``"ReflectanceFactor:red"``; the band is ``None`` when not given."""
+    kind, _, band = name.partition(":")
+    if band and band not in SPECTRAL_BANDS:
+        msg = f"{name}: unknown spectral band {band!r}"
+        raise ValueError(msg)
+    return kind, band or None
+
+
+def _matches(variable: Variable, values: Mapping[str, Any]) -> list[str]:
+    """The names of the values of the kind and band of a variable; of its kind
+    alone, without a band, when none names its band."""
+    named = {name: kind_and_band(name) for name in values}
+    alike = [n for n, (kind, _) in named.items() if same_state(kind, variable.kind)]
+    exact = [n for n in alike if named[n][1] == variable.band]
+    return exact or [n for n in alike if named[n][1] is None]
+
+
 def _arguments(formulation: Evaluable, values: Mapping[str, Any]) -> dict[str, Any]:
     arguments = {}
     fed: dict[str, list[str]] = {}
     for variable in formulation.inputs:
-        matches = [kind for kind in values if same_state(kind, variable.kind)]
+        matches = _matches(variable, values)
         if len(matches) != 1:
             found = "none" if not matches else ", ".join(sorted(matches))
             msg = (
-                f"{formulation.key}: input {variable.identifier} ({variable.kind}) "
+                f"{formulation.key}: input {variable.identifier} "
+                f"({':'.join(filter(None, (variable.kind, variable.band)))}) "
                 f"needs exactly one value of a matching kind; found: {found}"
             )
             raise ValueError(msg)
@@ -169,7 +191,8 @@ def _arguments(formulation: Evaluable, values: Mapping[str, Any]) -> dict[str, A
             msg = (
                 f"{formulation.key}: the value of {kind} would feed "
                 f"{', '.join(names)}; fix all but one with "
-                "nomogram.comparison.partial"
+                "nomogram.comparison.partial, or name the band of each value "
+                f'("{kind}:red") when they differ by it'
             )
             raise ValueError(msg)
     return arguments
@@ -227,7 +250,7 @@ def compare(
     *,
     kind: str | None = None,
     outside: Outside = "nan",
-    basis: Basis = "stated",
+    basis: Basis = "all",
     scale: ScaleConversion = "convert",
 ) -> Comparison:
     """Compare formulations of one quantity kind against a reference.
@@ -241,7 +264,8 @@ def compare(
     inputs : mapping of str to pint.Quantity
         One value per quantity kind, for example
         ``{"ThermodynamicTemperature": Q_(grid, "degC")}``; numpy arrays
-        give the whole table in one pass.
+        give the whole table in one pass. For inputs in several spectral
+        bands, one value per kind and band, ``"ReflectanceFactor:red"``.
     kind : str, optional
         A quantity kind every formulation, the reference included,
         computes or specializes (QUDT ``specializationOf``, never a
@@ -358,7 +382,7 @@ class Composition:
         self,
         *,
         outside: Outside = "nan",
-        basis: Basis = "stated",
+        basis: Basis = "all",
         scale: ScaleConversion = "convert",
         **inputs: Any,
     ) -> Any:
@@ -420,7 +444,8 @@ def compose(
     Raises
     ------
     ValueError
-        If an identifier is unknown or kinds do not match.
+        If an identifier is unknown, kinds do not match, or two quantities
+        of different kinds bear one identifier.
     """
     bind = dict(bind or {})
     outer_inputs = {v.identifier: v for v in outer.inputs}
@@ -435,6 +460,12 @@ def compose(
                 f"but {identifier} is {target.kind}"
             )
             raise ValueError(msg)
+        if not formulation.output.same_band(target):
+            msg = (
+                f"{formulation.key} gives the band {formulation.output.band}, "
+                f"but {identifier} is in the band {target.band}"
+            )
+            raise ValueError(msg)
     inner_inputs = {v.identifier: v for f in inner.values() for v in f.inputs}
     for source, target_name in bind.items():
         variable = inner_inputs.get(source)
@@ -445,6 +476,27 @@ def compose(
         if not same_state(variable.kind, target.kind):
             msg = f"cannot bind {source} ({variable.kind}) to {target_name} ({target.kind})"
             raise ValueError(msg)
+        if not variable.same_band(target):
+            msg = f"cannot bind {source} ({variable.band}) to {target_name} ({target.band})"
+            raise ValueError(msg)
+    # Inputs of one name are one input, given once: an elevation called phi
+    # must not take the value of a latitude called phi.
+    shared = {n: (outer, v) for n, v in outer_inputs.items() if n not in inner}
+    for formulation in inner.values():
+        for variable in formulation.inputs:
+            name = variable.identifier
+            if name in bind:
+                continue
+            owner, known = shared.setdefault(name, (formulation, variable))
+            if not same_state(variable.kind, known.kind) or not variable.same_band(
+                known
+            ):
+                msg = (
+                    f"{name} is {variable.kind} in {formulation.key} and "
+                    f"{known.kind} in {owner.key}: one name cannot hold both; "
+                    f"evaluate {formulation.key} first and give its result"
+                )
+                raise ValueError(msg)
     return Composition(outer, dict(inner), bind, label)
 
 
@@ -505,7 +557,7 @@ class Partial:
         self,
         *,
         outside: Outside = "nan",
-        basis: Basis = "stated",
+        basis: Basis = "all",
         scale: ScaleConversion = "convert",
         **inputs: Any,
     ) -> Any:

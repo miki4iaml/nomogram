@@ -8,6 +8,247 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.13.0] - 2027-01-02
+
+From the humidity of the air to the whole water and energy cycle: the
+catalog goes from 436 to 1,370 formulations, each with its source. Three
+results:
+
+- New families cover radiation and the Sun, clouds, rain and visibility,
+  hydrology, the ocean and its sound, convection, and the indices of
+  satellite images.
+- A result comes with what it depends on: the effect of changes of its
+  inputs, its uncertainty budget by the GUM or by Monte Carlo, and the
+  share of its variance that each input explains.
+- Formulas are linked to what they suppose and to where they come from:
+  named assumptions that a search finds, and sixteen general equations.
+
+Six changes are **incompatible**, marked below. References known only
+through another work are marked `to-confirm`.
+
+### Added
+
+Tools and model:
+
+- `nomogram.sensitivity`: the effect on a result of changes the caller gives
+  for its inputs and coefficients, one at a time or together, for a
+  formulation, a composition, a numerical inverse or a system, with exact
+  derivatives ([the guide](docs/sensitivity.md)).
+- `nomogram.uncertainty`: the uncertainty budget of a result (`propagate`),
+  by the law of propagation of the GUM, with correlations and effective
+  degrees of freedom, or by a Monte Carlo method
+  ([the guide](docs/uncertainty.md)).
+- `nomogram.sobol.sobol_indices`: the share of the variance of a result that
+  each input explains, alone and with the others.
+- Named assumptions: an assumption that several formulations share has an
+  entry of its own, with a definition, its sources and the assumptions it
+  implies (`Catalog.assumptions`, `NamedAssumption`).
+  `search(assumption="ideal_gas")` finds the formulations under it, whatever
+  the words of their sources; `"regional_fit"` lists those fitted on the
+  measurements of one place.
+- General equations ([the guide](docs/catalog.md#general-equations)): sixteen
+  relations written with derivatives, displayed and searched, never
+  evaluated (`general_equations`, `nomogram.general`). 140 formulations say
+  which one they come from, under which conditions and whether exactly,
+  each link checked by a computation (`special_case_of`,
+  `Catalog.special_cases_of`, `Catalog.formulations_supposing`).
+- An input can name its spectral band (`Variable.band`), by the common names
+  of STAC; `compare` takes a value by kind and band
+  (`"ReflectanceFactor:red"`).
+- A piecewise definition may compare several inputs
+  ([the guide](docs/catalog.md#piecewise-definitions)); `max(a, b, ...)` in
+  the expressions; a physical domain may exclude an end of its bounds
+  (`ValidityDomain.excluded`).
+- Logarithmic units: a reflectivity factor in dBZ, a differential
+  reflectivity in dB.
+
+Radiation and remote sensing:
+
+- `radiation`: the black body (Planck, Wien, Stefan-Boltzmann) and the
+  brightness temperature.
+- `sun-moon-geometry` and `moonlight`: the position of the Sun and of the
+  Moon, the air mass, the flux at the top of the atmosphere, on a tilted
+  surface and during an eclipse; the phase and the light of the Moon.
+- `surface-radiation` and `sky-radiation`: the fluxes at the surface and at
+  the top of the atmosphere, their balances, the direct and diffuse parts,
+  the radiation of a clear or cloudy sky by some twenty formulas.
+- `atmospheric-optics`: attenuation, aerosols, Rayleigh scattering, water
+  clouds.
+- `multispectral` and `land-surface-temperature`: the calibration of Landsat
+  and Sentinel-2 images, seventeen spectral indices, the temperature of the
+  land from thermal images.
+- `geodesy`: geocentric latitude and coordinates, on WGS 84.
+
+Atmosphere:
+
+- `clouds`: droplets, ice particles, overlap and extinction; in
+  `moist-air`, the phase changes and the energy of the IFS (CY50R1).
+- `rain`: size distributions, shape and fall speed of raindrops, weather
+  radar, attenuation of radio waves, tropical and monsoon rain.
+- `visibility`: meteorological optical range, range of lights, runway visual
+  range, haze, fog, rain and snow; the snowfall rate from the visibility.
+- `convection`: condensation levels, among them those of Romps (2017),
+  parcels, stability indices, precipitable water, shear of storms, mixed
+  layer; in `moist-air`, the formulas of Bolton (1980).
+
+Hydrology, which `hydrology` gathers:
+
+- `precipitation-frequency`, `runoff`, `soil-water` and
+  `evapotranspiration`: extreme rainfall by duration and return period, peak
+  discharge of a catchment, infiltration, reference evapotranspiration of
+  FAO-56 in its revision of 2025, mean annual balance.
+- `snow`, `open-channel-flow`, `groundwater`, `sediment`, `crop-water`,
+  `surface-resistance` and `soil-heat`.
+
+Ocean:
+
+- `ocean-waves`, `wind-sea`, `tides` and `sea-surface-temperature`: the sea
+  state, its growth and its effect on the roughness, the cool skin and the
+  warm layer. Two systems solve the loop of COARE 3.6 with the waves or with
+  the cool skin.
+- `sea-water-state`, `ocean-dynamics`, `ocean-profiles`, `ocean-models`,
+  `ocean-numerics`, `ocean-optics`, `sea-ice` and `hydrography`.
+- `ocean-acoustics`: speed of sound, rays, ducts, absorption and losses.
+- The tides and the soundings are not meant for navigation.
+
+Vocabularies and documentation:
+
+- Two provisional kinds, each with its pull request to QUDT:
+  `TransferResistance` (qudt/qudt-public-repo#1655) and
+  `PsychrometricConstant` (#1656). Many kinds, units and links to CF
+  standard names join the bundled subset.
+- Guides: [a clear day of a radiation station](docs/radiation-day.md),
+  [the duct and the sea state](docs/duct-sea-state.md),
+  [from a sounding to a column](docs/sounding-column.md),
+  [thermodynamic diagrams](docs/thermodynamic-diagrams.md),
+  [sound ducts of the sea](docs/sound-ducts.md),
+  [a rain of ten years](docs/extreme-rainfall.md) and
+  [the variables of the ECMWF](docs/ecmwf-variables.md).
+- `docs/rosetta.md` gathers the origins, directions and signs of the angles
+  and of the fluxes, and tells latitudes, visibilities and return periods
+  apart.
+- The README thanks the programs that results are compared with.
+
+### Changed
+
+- **Incompatible**: the temperature of the lifting condensation level of the IFS
+  (`ecmwf_ifs_lcl_temperature`) has no value for a dew point above the
+  temperature.
+- **Incompatible**: the osmotic coefficient of sea water (`dickson2007_osmotic_coefficient`)
+  states its domain in molality, 0.52 to 1.334 mol/kg, and gives NaN outside
+  by default.
+- **Incompatible**: two formulas of the saturation vapour pressure state their domain, and give
+  NaN outside by default: `bolton1980`, from -35 to 35 degC, and
+  `schumann2012_saturation_vapour_pressure_liquid`, from -100 to 100 degC.
+  `basis="physical"` still computes beyond.
+- **Incompatible**: `Citation.assumptions` holds `Assumption` objects, as
+  `Formulation.assumptions` does, and no longer texts: read their `text`.
+  In `Formulation.assumptions`, a deduced assumption may have names and no
+  text, which is then `None`. A catalog that writes them as texts loads as
+  before.
+- **Incompatible**: the physical validity domains of a formulation (an air mass
+  only with the Sun above the horizon) always apply. `basis` is now
+  `"all"`, the default, or `"physical"`, which leaves aside the domains the
+  sources state; `"stated"`, the former default, is refused with a message.
+  `outside="ignore"` still computes everywhere.
+- **Incompatible**: a division by zero or an overflow gives NaN, no longer an infinity, in a
+  formulation as in a chain. So does a division by 0, or the logarithm of 0,
+  inside the expression, even where the arithmetic gives a number:
+  `exp(-1 / x)` at 0. `outside="ignore"` still gives what the arithmetic does.
+  The Obukhov length keeps its infinite value, that of a neutral atmosphere
+  (`KindBounds.infinite`).
+- A value outside a validity domain counts only where it is used. In a
+  composition and in a system, a piece of a piecewise definition that does
+  without it stands, instead of NaN; a system gives NaN for the variables
+  that use the equation outside its domain, no longer for all of them. An
+  input that the active piece does not use is no longer checked either.
+- A system without a loop solves its implicit equations in turn: the
+  maximum threshold temperature of contrail formation is given where the
+  threshold temperature has no solution, instead of NaN for both.
+- An enhancement factor, an emissivity, and the general kinds of radiant and
+  luminous fluxes are bounded by their definition.
+- What an entry takes as input, where it is used and what it is fitted on are
+  told in its notes, no longer among its assumptions. The criterion of
+  saturation in the plume and a constant specific heat of the gas are
+  approximations, an isentropic transformation an idealization.
+- The terrain-following coordinate of the ocean models is linked to the CF
+  standard names of the sigma and s coordinates.
+
+### Fixed
+
+- A search by symbol finds the two ways one source writes a variable, in two
+  of its equations: only the last one was found.
+- The inference of the units of the coefficients accepts a piecewise
+  definition with a branch 0 and an unknown coefficient in the others.
+- A closed-form inverse and a derived profile function keep all the
+  assumptions of their source: those noted on it, or on its parts, were lost.
+- Newton's method no longer gives up on a system where a variable without a
+  value is used only by an inactive piece of a piecewise definition.
+- The surface layer of COARE 3.6 is solved in dry air and in an exactly
+  neutral atmosphere, where Newton's method gave NaN; the Obukhov length of
+  the IFS from the bulk Richardson number is infinite at 0, and the heights
+  of the evaporation duct no longer depend on the sign of an infinite
+  length.
+- The evaporation duct height of the Paulus-Jeske model in unstable
+  conditions is 0 where the potential refractivity does not decrease from the
+  sea surface, as its FORTRAN listing sets it.
+- The background Charnock coefficient of the ECMWF wave model takes the
+  0.0065 of its operational physics; it had the 0.0060 of a former option.
+- The stable evaporation duct height of the Paulus-Jeske model is outside its
+  domain above the length L', where the model takes the limited height.
+- The simplified roughness lengths of the IFS for heat and humidity over the
+  sea state how far they are from the full ones.
+- The stability regime of a gradient or profile function is stated once, by
+  its validity domain, and no longer as an assumption too.
+- The masked values of a numpy array are NaN: they were read as if they had
+  no mask.
+- An infinite input is taken by a system as by a formulation alone.
+- A system no longer takes for a neutral atmosphere a flux that is 0 through
+  the logarithm of a roughness length of 0, and it warns of a loop it does
+  not solve even where an input the loop does not read is NaN.
+- A condition that compares the same two values twice (`a < b < a`) is
+  refused when the catalog is loaded.
+- A quantity equation whose expression gives a unit that no factor brings
+  into that of its output (degC for an output in K, mm⁶/m³ for one in dBZ)
+  is refused when the catalog is loaded; its values were converted as if
+  the units had one zero. No formulation of the catalog was in this case.
+- Newton's method follows a variable that an equation takes in a
+  logarithmic unit (dBZ) and another holds in a linear one.
+- A condition with two bounds (`a <= x < b`) accepts an array for one bound
+  and a number for the other.
+- The units of a formulation that holds the root of a square, which SymPy
+  writes as an absolute value, are checked and inferred: the absolute value
+  was taken for a pure number.
+- A formulation of a personal catalog may call another of its catalog that
+  has coefficients: it did not load.
+- The derivative of an absolute value raises `DerivationError`, which says
+  what is not differentiated.
+- A temperature difference given in degrees Celsius (`Q_(2, "degC")`) is
+  refused, for `K` or `delta_degC`: it was read as a temperature, 275.15 K.
+- The units of an exponent, of the sums and functions in the conditions of a
+  piecewise definition and of those passed to a formulation called are
+  checked when the catalog is loaded: percents, or hPa beside Pa, could give
+  a wrong number. No formulation of the catalog was in these cases.
+- `fixed_units` takes `true` or `false` only: the text `"false"` counted as
+  true.
+- `catalog(extra=...)` reads a file again once it is edited, accepts the byte
+  order mark some editors write, and names a file that is not in UTF-8.
+- `compose` refuses two inputs of one name and different quantities, such as
+  a latitude and an elevation both called `phi`: both took one value.
+- A closed-form inverse is kept only if it has a value wherever the source
+  has one: that of a cube gave NaN below zero.
+- A function that jumps while its simplified slope keeps one sign, such as
+  `atan(sin(x) / cos(x))`, is no longer proven monotonic.
+- The inverse of a sum of sines is searched numerically at once: the search
+  for a closed form did not end.
+- The legend of a quantity equation shows a coefficient without a declared
+  unit as the pure number it is: that of the psychrometric constant read
+  0.622 J/MJ.
+- A search ignores the punctuation around a word and takes typographic dashes
+  as hyphens: "Bolton (1980)" finds what "Bolton 1980" does.
+- Piecewise definitions that combine into more than 256 cases are refused;
+  checking them took a time that doubled with each.
+
 ## [0.12.0] - 2026-12-28
 
 Every solution of an inverse or of an implicit equation, or a plain
@@ -2462,7 +2703,8 @@ First release.
 - Expressions accept `log10`, written `\log_{10}` in LaTeX.
 - README: usage example.
 
-[Unreleased]: https://github.com/miki4iaml/nomogram/compare/v0.12.0...develop
+[Unreleased]: https://github.com/miki4iaml/nomogram/compare/v0.13.0...develop
+[0.13.0]: https://github.com/miki4iaml/nomogram/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/miki4iaml/nomogram/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/miki4iaml/nomogram/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/miki4iaml/nomogram/compare/v0.9.0...v0.10.0

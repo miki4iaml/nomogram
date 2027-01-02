@@ -32,8 +32,8 @@ the Obukhov length COARE gives runs from -326 m to -4.5 m, for winds of
 2.3 to 12.4 m/s.
 
 The skin temperature and the humidity at the sea surface are the ones
-COARE computes, with its warm layer and its cool skin, which the catalog
-does not hold.
+COARE computes, with its warm layer and its cool skin: they are inputs
+here.
 
 ## The surface layer, a system of equations
 
@@ -185,6 +185,9 @@ The script that computes these values and draws the figure is
 test checks that the code shown here is its own and that this page gives
 the values it computes.
 
+[The same air over a young sea, a developed sea and a
+swell](duct-sea-state.md) shows what the waves change to this height.
+
 ## What the chain shows
 
 The catalog holds the alternatives side by side (two algorithms of the
@@ -214,10 +217,13 @@ catalog (`Catalog.uses`) and written by the script:
 - Fairall, C. W.; Bradley, E. F.; Rogers, D. P.; Edson, J. B.; Young, G. S. (1996). *Bulk parameterization of air-sea fluxes for Tropical Ocean-Global Atmosphere Coupled-Ocean Atmosphere Response Experiment*. Journal of Geophysical Research 101(C2), 3747-3764. <https://doi.org/10.1029/95JC03205>
 - Frederickson, P. A., Davidson, K. L. and Jones, F. K. (1994). *The effect of infrared sea surface temperature measurements on evaporation duct height estimation*. Naval Postgraduate School, Monterey, California, report NPS-MR-94-003, November 1994. <https://hdl.handle.net/10945/28715>
 - Holtslag, A. A. M. and De Bruin, H. A. R. (1988). *Applied modeling of the nighttime surface energy balance over land*. Journal of Applied Meteorology, 27, 689-704. <https://doi.org/10.1175/1520-0450(1988)027%3C0689:AMOTNS%3E2.0.CO;2>
+- ITU-R (2017). *Recommendation ITU-R P.834-9: Effects of tropospheric refraction on radiowave propagation*. <https://www.itu.int/rec/R-REC-P.834-9-201712-I>
 - ITU-R (2019). *Recommendation ITU-R P.453-14: The radio refractive index: its formula and refractivity data*. <https://www.itu.int/rec/R-REC-P.453-14-201908-I>
 - Kramm, G., Amaya, D. J., Foken, T. and Molders, N. (2013). *Hans A. Panofsky's integral similarity function, at fifty*. Atmospheric and Climate Sciences, 3, 581-594. <https://doi.org/10.4236/acs.2013.34061>
 - Large, W. G. and Yeager, S. G. (2004). *Diurnal to decadal global forcing for ocean and sea-ice models: the data sets and flux climatologies*. NCAR Technical Note NCAR/TN-460+STR, National Center for Atmospheric Research, Boulder. <https://doi.org/10.5065/D6KK98Q6>
 - NOAA Physical Sciences Laboratory (2026). *COARE 3.6 bulk flux algorithm, Python version (coare36vn_zrf_et.py)*. <https://github.com/NOAA-PSL/COARE-algorithm/blob/bd1cac80d2dae454e699f9ef46204dfd88086a71/Python/COARE3.6/coare36vn_zrf_et.py>
+- Patterson, W. L.; Hattan, C. P.; Lindem, G. E.; Paulus, R. A.; Hitney, H. V.; Anderson, K. D.; Barrios, A. E. (1994). *Engineer's Refractive Effects Prediction System (EREPS) Version 3.0*. Naval Command, Control and Ocean Surveillance Center, San Diego, Technical Document 2648, May 1994 (AD-A283 748). <https://archive.org/details/DTIC_ADA283748>
 - Paulson, C. A. (1970). *The mathematical representation of wind speed and temperature profiles in the unstable atmospheric surface layer*. Journal of Applied Meteorology, 9, 857-861. <https://doi.org/10.1175/1520-0450(1970)009%3C0857:TMROWS%3E2.0.CO;2>
 - Paulus, R. A. (1989). *Specification for evaporation duct height calculations*. Naval Ocean Systems Center, San Diego, Technical Document 1596, July 1989 (AD-A213 841). <https://archive.org/details/DTIC_ADA213841>
+- Paulus, R. A. (1990). *Evaporation duct effects on sea clutter*. IEEE Transactions on Antennas and Propagation, 38 (11), 1765-1771. <https://doi.org/10.1109/8.102737>
 - World Meteorological Organization (2024). *Guide to Instruments and Methods of Observation (WMO-No. 8), Volume I*. <https://doi.org/10.59327/WMO/CIMO/1>

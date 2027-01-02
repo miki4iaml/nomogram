@@ -28,6 +28,23 @@ url = "https://archive.org/details/DTIC_ADA213841"
 status = "verified"
 note = "Read in the copy of the Internet Archive (DTIC collection), approved for public release, distribution unlimited: section 1.0 (potential refractivity), Table 1 (inputs, outputs and limits), section 3.0 (the six steps of the model), Table 2 (37 test cases, to within 0.1 m), appendix A (development, after Jeske) and the FORTRAN listing of appendix D. No DOI. The model, proposed as a Navy standard of the Oceanographic and Atmospheric Master Library, is called Paulus-Jeske; it follows Jeske (1965, 1971, 1973) with the modifications of Paulus (1985), not read."
 
+[references.paulus1990]
+authors = "Paulus, R. A."
+year = 1990
+title = "Evaporation duct effects on sea clutter"
+container = "IEEE Transactions on Antennas and Propagation, 38 (11), 1765-1771"
+doi = "10.1109/8.102737"
+status = "verified"
+note = "Read, p. 1766: the aerodynamic roughness length 'is assumed to be a constant'."
+
+[references.patterson1994_ereps3]
+authors = "Patterson, W. L.; Hattan, C. P.; Lindem, G. E.; Paulus, R. A.; Hitney, H. V.; Anderson, K. D.; Barrios, A. E."
+year = 1994
+title = "Engineer's Refractive Effects Prediction System (EREPS) Version 3.0"
+container = "Naval Command, Control and Ocean Surveillance Center, San Diego, Technical Document 2648, May 1994 (AD-A283 748)"
+url = "https://archive.org/details/DTIC_ADA283748"
+status = "verified"
+
 [references.fairall1978_nps]
 authors = "Fairall, C. W., Davidson, K. L., Schacher, G. E. and Houlihan, T. M."
 year = 1978
@@ -45,6 +62,14 @@ container = "Naval Postgraduate School, Monterey, California, report NPS-MR-94-0
 url = "https://hdl.handle.net/10945/28715"
 status = "verified"
 note = "Read in the copy of the NPS archive (Calhoun), approved for public release, distribution unlimited: the bulk method after Smith (1988), not read (p. 3-4, equations 1 and 2), the evaporation duct height after Fairall et al. (1978) (equation 3) and the scalar gradient function (equation 4)."
+
+# --- Assumptions ------------------------------------------------------
+
+[assumptions.constant_roughness_length]
+label = "Constant roughness length"
+category = "approximation"
+definition = "The roughness length of the surface is a fixed number, whatever the wind and the waves."
+sources = [{ reference = "paulus1990", section = "p. 1766" }]
 
 # --- Quantity kinds ---------------------------------------------------
 
@@ -91,7 +116,7 @@ bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The square of a 
 label = "Saturation vapour pressure over water (Paulus 1989, NOSC TD 1596)"
 expression = "C * exp(A * (T - T_0) / T - B * ln(T / T_0))"
 fixed_units = true
-note = "Step 3, for the air (at T_ak) and for the sea surface (at T_sk, e_0), the effect of salinity on vapour pressure neglected. The source states no origin for the formula, hence no conventional scale; T_0 = 273.2 K is also the offset of its conversion from Celsius (step 1), T_ak = T_a + 273.2."
+note = "Step 3, for the air (at T_ak) and for the sea surface (at T_sk, e_0). The source states no origin for the formula, hence no conventional scale; T_0 = 273.2 K is also the offset of its conversion from Celsius (step 1), T_ak = T_a + 273.2."
 output = { identifier = "e_s", kind = "SaturationVapourPressureOverWater", unit = "HectoPA", description = "Saturation vapour pressure over water" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
@@ -106,6 +131,9 @@ keywords = ["saturation vapour pressure", "Paulus-Jeske", "evaporation duct"]
 reference = "paulus1989_td1596"
 note = "Step 3, p. 5; the same formula in the FORTRAN listing (appendix D, p. D-3)."
 notation = { e_s = "e_s", T = "T_{ak}", T_0 = "273.2" }
+assumptions = [
+  "The effect of salinity on vapour pressure is neglected, also at the sea surface (step 3).",
+]
 
 [[formulations.paulus1989_saturation_vapour_pressure.citations.domains]]
 bounds = { T = [253.2, 323.2] }
@@ -158,7 +186,7 @@ notation = { Delta_N_p = '\Delta N_p' }
 label = "Bulk Richardson number of Jeske, wind in knots (Paulus 1989, NOSC TD 1596)"
 expression = "c * z_1 * (T_a - T_s) / (T_a * u ** 2)"
 fixed_units = true
-note = "Step 2, equation A-4 with g = 9.8 m s-2 and the profile coefficient Gamma of about 0.1 (A-5), the wind in knots: g/(Gamma (0.5144 m/s per knot)^2) = 370, against the 369 printed (computed by nomogram). The model restricts Ri_b to 1 at most (step 2), a step of the algorithm, not a validity domain. Below 0.01 knot, the model sets the evaporation duct height to 0 (step 1); its FORTRAN listing also raises the wind to 1 knot at least (appendix D, p. D-3), which the text does not say."
+note = "Step 2, equation A-4 with g = 9.8 m s-2 and the profile coefficient Gamma of about 0.1 (A-5), the wind in knots: g/(Gamma (0.5144 m/s per knot)^2) = 370, against the 369 printed (computed by nomogram). The model restricts Ri_b to 1 at most (step 2), a step of the algorithm, not a validity domain. Below 0.01 knot, the model sets the evaporation duct height to 0 (step 1, paulus1989_evaporation_duct_height_of_wind); its FORTRAN listing also raises the wind to 1 knot at least (appendix D, p. D-3), which the text does not say."
 output = { identifier = "Ri_b", kind = "BulkRichardsonNumberOverProfileCoefficient", unit = "UNITLESS", description = "Bulk Richardson number of Jeske" }
 inputs = [
   { identifier = "T_a", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature at the reference height" },
@@ -167,6 +195,9 @@ inputs = [
 ]
 coefficients = { c = 369.0, z_1 = 6.0 }
 keywords = ["Richardson number", "stability", "Jeske", "Paulus-Jeske", "evaporation duct"]
+assumptions = [
+  { text = "The buoyancy of water vapour is left out: the stability comes from the difference of temperature alone (A-4).", names = ["dry_buoyancy_flux"], status = "deduced" },
+]
 
 [[formulations.paulus1989_bulk_richardson_number.citations]]
 reference = "paulus1989_td1596"
@@ -208,6 +239,9 @@ inputs = [
 ]
 coefficients = { n = 10.0, z_1 = 6.0 }
 keywords = ["Obukhov length", "Monin-Obukhov", "stability", "Jeske", "Paulus-Jeske", "evaporation duct"]
+assumptions = [
+  { text = "The buoyancy of water vapour is left out: the stability comes from the difference of temperature alone (A-4).", names = ["dry_buoyancy_flux"], status = "deduced" },
+]
 
 [[formulations.paulus1989_obukhov_length_from_profile_coefficient.citations]]
 reference = "paulus1989_td1596"
@@ -215,6 +249,9 @@ equation = "A-7"
 note = "Also step 6, p. 7; z_1 = 6 m."
 notation = { L = "L'", Gamma_e = '\Gamma_e', n = "10" }
 units = { z_1 = "M" }
+assumptions = [
+  "The neutral profile coefficient is taken as 0.1, 'approximately 0.1 for typical observation heights' (A-5); the same factor in Ri_b cancels it in L'.",
+]
 
 [formulations.paulus1989_obukhov_length]
 label = "Monin-Obukhov length from Jeske's bulk Richardson number (Paulus 1989, NOSC TD 1596)"
@@ -257,6 +294,9 @@ inputs = [
 ]
 coefficients = { a = 5.2, b_1 = -0.125, z_0 = 1.5e-4, z_1 = 6.0, delta_0 = { value = 0.0, unit = "M", unit_basis = "added", note = "The zero height of step 4 (a), in the unit of the height." } }
 keywords = ["evaporation duct height", "evaporation duct", "stable", "Paulus-Jeske", "Jeske"]
+assumptions = [
+  { text = "The roughness length of the sea surface is constant, 1.5e-4 m, whatever the wind and the waves (p. 1766).", names = ["constant_roughness_length"], status = "stated-by-other", reference = "paulus1990" },
+]
 
 [[formulations.paulus1989_evaporation_duct_height_stable.citations]]
 reference = "paulus1989_td1596"
@@ -264,7 +304,10 @@ equation = "A-12"
 note = "Step 4 (a) and (b), p. 5-6; B from A-13. The source gives b_1 = -0.125 m-1, the critical gradient of potential refractivity, counting the N-unit as a pure number; with potential refractivity in ppm, b_1 is in ppm/m (inferred by nomogram)."
 notation = { delta = '\delta', Delta_N_p = '\Delta N_p', L = "L'", delta_0 = "0" }
 units = { z_0 = "M", z_1 = "M" }
-assumptions = ["The flux of potential refractivity is constant with height between the sea surface and z_1 (appendix A, before equation A-8)."]
+assumptions = [
+  { text = "The flux of potential refractivity is constant with height between the sea surface and z_1 (appendix A, before equation A-8).", names = ["constant_flux_layer"] },
+  { text = "The critical gradient is that of a ray of the curvature of the Earth, -0.157 m-1, less the hydrostatic term at 15 degC and 1000 hPa, with theta = T and e_p = e in the surface layer (appendix B).", names = ["hydrostatic"] },
+]
 
 [[formulations.paulus1989_evaporation_duct_height_stable.citations.domains]]
 bounds = { L = [0, inf] }
@@ -274,41 +317,63 @@ criterion = "Neutral and stable conditions, 0 <= Ri_b <= 1 (step 4, p. 5); L', a
 bounds = { delta = [0, 40] }
 criterion = "Limits of the output of the model (Table 1): an evaporation duct height from 0 to 40 m; the model gives none above, limiting it to 40 m (step 6)."
 
+[[formulations.paulus1989_evaporation_duct_height_stable.citations.domains]]
+at_most = { delta = "L" }
+criterion = "delta/L' <= 1: beyond, the model takes the limited height (step 4 (c), p. 6), as Jeske recommends (appendix A, after A-13)."
+
+[[formulations.paulus1989_evaporation_duct_height_stable.citations]]
+reference = "patterson1994_ereps3"
+equation = "166"
+
 [formulations.paulus1989_evaporation_duct_height_limited]
 label = "Evaporation duct height at delta/L' = 1 (Paulus-Jeske, NOSC TD 1596)"
 expression = "(Delta_N_p * (1 + a) - b_1 * a * z_1) / (b_1 * ln(z_1 / z_0))"
 fixed_units = true
-note = "Step 4 (c): equation A-12 with delta = L', which Jeske recommends delta/L' not to exceed (appendix A, after A-13); the model takes it where step 4 (b) gives delta < 0 or delta/L' > 1."
+note = "Step 4 (c): equation A-12 with delta = L', which Jeske recommends delta/L' not to exceed (appendix A, after A-13); the model takes it only where step 4 (b) (paulus1989_evaporation_duct_height_stable) gives delta < 0 or delta/L' > 1: this expression, without L', cannot tell."
 output = { identifier = "delta", kind = "EvaporationDuctHeight", unit = "M", description = "Evaporation duct height" }
 inputs = [
   { identifier = "Delta_N_p", kind = "PotentialRadioRefractivityDifference", unit = "PPM", description = "Potential refractivity of the air minus that at the sea surface" },
 ]
 coefficients = { a = 5.2, b_1 = -0.125, z_0 = 1.5e-4, z_1 = 6.0 }
 keywords = ["evaporation duct height", "evaporation duct", "stable", "Paulus-Jeske", "Jeske"]
+assumptions = [
+  { text = "The roughness length of the sea surface is constant, 1.5e-4 m, whatever the wind and the waves (p. 1766).", names = ["constant_roughness_length"], status = "stated-by-other", reference = "paulus1990" },
+]
 
 [[formulations.paulus1989_evaporation_duct_height_limited.citations]]
 reference = "paulus1989_td1596"
 note = "Step 4 (c), p. 6. The source gives b_1 = -0.125 m-1, the critical gradient of potential refractivity, counting the N-unit as a pure number; with potential refractivity in ppm, b_1 is in ppm/m (inferred by nomogram)."
 notation = { delta = '\delta', Delta_N_p = '\Delta N_p' }
 units = { z_0 = "M", z_1 = "M" }
+assumptions = [
+  { text = "The flux of potential refractivity is constant with height between the sea surface and z_1 (appendix A, before equation A-8).", names = ["constant_flux_layer"] },
+  { text = "The critical gradient is that of a ray of the curvature of the Earth, -0.157 m-1, less the hydrostatic term at 15 degC and 1000 hPa, with theta = T and e_p = e in the surface layer (appendix B).", names = ["hydrostatic"] },
+]
 
 [[formulations.paulus1989_evaporation_duct_height_limited.citations.domains]]
 bounds = { delta = [0, 40] }
 criterion = "Limits of the output of the model (Table 1): an evaporation duct height from 0 to 40 m; the model gives none above, limiting it to 40 m (step 6)."
 
+[[formulations.paulus1989_evaporation_duct_height_limited.citations]]
+reference = "patterson1994_ereps3"
+equation = "167"
+
 [formulations.paulus1989_evaporation_duct_height_unstable]
 label = "Evaporation duct height, unstable conditions (Paulus-Jeske, NOSC TD 1596)"
-expression = "((b_1 * (ln(z_1 / z_0) - Psi_H) / Delta_N_p) ** 4 - 4 * beta / L * (b_1 * (ln(z_1 / z_0) - Psi_H) / Delta_N_p) ** 3) ** (-1 / 4)"
+expression = "piecewise((delta_0, Delta_N_p >= 0), (((b_1 * (ln(z_1 / z_0) - Psi_H) / Delta_N_p) ** 4 - 4 * beta / L * (b_1 * (ln(z_1 / z_0) - Psi_H) / Delta_N_p) ** 3) ** (-1 / 4), Delta_N_p < 0))"
 fixed_units = true
-note = "Step 5, for Ri_b < 0, with B = ln(z_1/z_0) - psi written out, psi the universal function at z_1/L' (paulus1989_profile_function); from the KEYPS relation with alpha = 4.5 (A-3). Its FORTRAN listing sets the height to 0 when the bracket is not positive and, as in stable conditions, when Delta N_p >= 0 (appendix D, p. D-5 to D-7: the default height on D-5, the test on Delta N_p on D-6, the bracket on D-7), which the text says for stable conditions only. The model limits the height to 40 m (step 6): above, a height is outside the domain of its Table 1."
+note = "Step 5, for Ri_b < 0, with B = ln(z_1/z_0) - psi written out, psi the universal function at z_1/L' (paulus1989_profile_function); from the KEYPS relation with alpha = 4.5 (A-3). Its FORTRAN listing sets the height to 0 when the bracket is not positive and, as in stable conditions, when Delta N_p >= 0 (appendix D, p. D-5 to D-7: the default height on D-5, the test on Delta N_p on D-6, the bracket on D-7), which the text says for stable conditions only; the height is 0 here too when Delta N_p >= 0. The model limits the height to 40 m (step 6): above, a height is outside the domain of its Table 1."
 output = { identifier = "delta", kind = "EvaporationDuctHeight", unit = "M", description = "Evaporation duct height" }
 inputs = [
   { identifier = "Delta_N_p", kind = "PotentialRadioRefractivityDifference", unit = "PPM", description = "Potential refractivity of the air minus that at the sea surface" },
   { identifier = "L", kind = "ObukhovLength", unit = "M", description = "Monin-Obukhov length L' of Jeske" },
   { identifier = "Psi_H", kind = "ProfileFunctionForHeat", unit = "UNITLESS", description = "Universal function psi at z_1/L'" },
 ]
-coefficients = { beta = 4.5, b_1 = -0.125, z_0 = 1.5e-4, z_1 = 6.0 }
+coefficients = { beta = 4.5, b_1 = -0.125, z_0 = 1.5e-4, z_1 = 6.0, delta_0 = { value = 0.0, unit = "M", unit_basis = "added", note = "The zero height of the listing, in the unit of the height." } }
 keywords = ["evaporation duct height", "evaporation duct", "unstable", "KEYPS", "Paulus-Jeske", "Jeske"]
+assumptions = [
+  { text = "The roughness length of the sea surface is constant, 1.5e-4 m, whatever the wind and the waves (p. 1766).", names = ["constant_roughness_length"], status = "stated-by-other", reference = "paulus1990" },
+]
 
 [[formulations.paulus1989_evaporation_duct_height_unstable.citations]]
 reference = "paulus1989_td1596"
@@ -316,7 +381,10 @@ equation = "A-14"
 note = "Step 5, p. 6; B from A-15 and psi from A-16 (p. A-3); A-14 writes 4 a/L', step 5 writes 4 beta/L', which nomogram follows. The source gives b_1 = -0.125 m-1, the critical gradient of potential refractivity, counting the N-unit as a pure number; with potential refractivity in ppm, b_1 is in ppm/m (inferred by nomogram)."
 notation = { delta = '\delta', Delta_N_p = '\Delta N_p', L = "L'", Psi_H = '\psi', beta = '\beta' }
 units = { z_0 = "M", z_1 = "M" }
-assumptions = ["The flux of potential refractivity is constant with height between the sea surface and z_1 (appendix A, before equation A-8)."]
+assumptions = [
+  { text = "The flux of potential refractivity is constant with height between the sea surface and z_1 (appendix A, before equation A-8).", names = ["constant_flux_layer"] },
+  { text = "The critical gradient is that of a ray of the curvature of the Earth, -0.157 m-1, less the hydrostatic term at 15 degC and 1000 hPa, with theta = T and e_p = e in the surface layer (appendix B).", names = ["hydrostatic"] },
+]
 
 [[formulations.paulus1989_evaporation_duct_height_unstable.citations.domains]]
 bounds = { L = [-inf, 0] }
@@ -325,6 +393,29 @@ criterion = "Unstable conditions, Ri_b < 0 (step 5, p. 6); L', a positive length
 [[formulations.paulus1989_evaporation_duct_height_unstable.citations.domains]]
 bounds = { delta = [0, 40] }
 criterion = "Limits of the output of the model (Table 1): an evaporation duct height from 0 to 40 m; the model gives none above, limiting it to 40 m (step 6)."
+
+[formulations.paulus1989_evaporation_duct_height_of_wind]
+label = "Evaporation duct height, 0 in a calm (Paulus-Jeske, NOSC TD 1596)"
+expression = "piecewise((delta_0, u < u_0), (delta_c, u >= u_0))"
+fixed_units = true
+note = "Step 1: below 0.01 knot, the model sets the height to 0 without computing it. The bulk Richardson number of step 2, divided by the square of the wind, has no value for a wind of 0, nor has a height computed from it: it is not used here, and the height is 0."
+output = { identifier = "delta", kind = "EvaporationDuctHeight", unit = "M", description = "Evaporation duct height" }
+inputs = [
+  { identifier = "delta_c", kind = "EvaporationDuctHeight", unit = "M", description = "Evaporation duct height computed for the wind (steps 2 to 6)" },
+  { identifier = "u", kind = "Speed", unit = "KN", description = "Wind speed at the reference height" },
+]
+coefficients = { u_0 = 0.01, delta_0 = { value = 0.0, unit = "M", unit_basis = "added", note = "The zero height of step 1, in the unit of the height." } }
+keywords = ["evaporation duct height", "evaporation duct", "calm", "Paulus-Jeske", "Jeske"]
+
+[[formulations.paulus1989_evaporation_duct_height_of_wind.citations]]
+reference = "paulus1989_td1596"
+note = "Step 1, p. 5."
+notation = { delta = '\delta', delta_c = '\delta', delta_0 = "0", u_0 = "0.01" }
+units = { u_0 = "KN" }
+
+[[formulations.paulus1989_evaporation_duct_height_of_wind.citations.domains]]
+bounds = { u = [0.0, 50.0] }
+criterion = "Limits of the inputs of the model (Table 1): wind speed from 0 to 50 knots."
 
 # --- Fairall et al. (1978) and Frederickson et al. (1994) ---------------
 # The explicit formulas of the Monin-Obukhov model of the evaporation duct
@@ -386,7 +477,6 @@ keywords = ["gradient function", "Monin-Obukhov", "unstable", "Fairall", "Busing
 reference = "fairall1978_nps"
 note = "Appendix B, p. B-1; with the diffusivity ratio alpha_u = 1 of equation 8 (p. 20)."
 notation = { Phi_M = '\phi_U', zeta = '\xi' }
-assumptions = ["Unstable conditions, xi = Z/L < 0 (appendix B)."]
 
 [[formulations.fairall1978_gradient_function_momentum_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -397,6 +487,10 @@ reference = "businger1971"
 equation = "8"
 note = "p. 184, the Businger-Dyer form with gamma_2 = 15, fitted with k = 0.35."
 notation = { Phi_M = '\phi_m', zeta = '\zeta' }
+assumptions = [
+  { text = "A steady-state, horizontally homogeneous surface layer, whose fluxes can be assumed constant with height (p. 181).", names = ["monin_obukhov"] },
+  "L is formed with the flux of sensible heat alone (equation 5, p. 181), where Fairall et al. count the vapour (equation 10).",
+]
 
 [[formulations.fairall1978_gradient_function_momentum_unstable.citations]]
 reference = "long1984"
@@ -418,7 +512,6 @@ keywords = ["gradient function", "Monin-Obukhov", "stable", "Fairall", "Businger
 reference = "fairall1978_nps"
 note = "Appendix B, p. B-1; with the diffusivity ratio alpha_u = 1 of equation 8 (p. 20)."
 notation = { Phi_M = '\phi_U', zeta = '\xi' }
-assumptions = ["Stable conditions, xi = Z/L > 0 (appendix B)."]
 
 [[formulations.fairall1978_gradient_function_momentum_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -429,6 +522,10 @@ reference = "businger1971"
 equation = "10"
 note = "p. 184, with a slope between 4.5 and 5.0 allowed by the scatter of the data, fitted with k = 0.35."
 notation = { Phi_M = '\phi_m', zeta = '\zeta' }
+assumptions = [
+  { text = "A steady-state, horizontally homogeneous surface layer, whose fluxes can be assumed constant with height (p. 181).", names = ["monin_obukhov"] },
+  "L is formed with the flux of sensible heat alone (equation 5, p. 181), where Fairall et al. count the vapour (equation 10).",
+]
 
 [[formulations.fairall1978_gradient_function_momentum_stable.citations]]
 reference = "businger1985"
@@ -461,7 +558,7 @@ keywords = ["gradient function", "Monin-Obukhov", "unstable", "Fairall"]
 reference = "fairall1978_nps"
 note = "Appendix B, p. B-1."
 notation = { Phi_H = '\phi_T', zeta = '\xi' }
-assumptions = ["Unstable conditions, xi = Z/L < 0 (appendix B).", "The same function for the water vapour mixing ratio, phi_q = phi_T, with alpha_q = alpha_T (p. 23)."]
+assumptions = [{ text = "The same function for the water vapour mixing ratio, phi_q = phi_T, with alpha_q = alpha_T (p. 23).", names = ["equal_scalar_functions"] }]
 
 [[formulations.fairall1978_gradient_function_heat_unstable.citations.domains]]
 bounds = { zeta = [-inf, 0] }
@@ -482,7 +579,7 @@ keywords = ["gradient function", "Monin-Obukhov", "stable", "Fairall", "Businger
 reference = "fairall1978_nps"
 note = "Appendix B, p. B-1."
 notation = { Phi_H = '\phi_T', zeta = '\xi' }
-assumptions = ["Stable conditions, xi = Z/L > 0 (appendix B).", "The same function for the water vapour mixing ratio, phi_q = phi_T, with alpha_q = alpha_T (p. 23)."]
+assumptions = [{ text = "The same function for the water vapour mixing ratio, phi_q = phi_T, with alpha_q = alpha_T (p. 23).", names = ["equal_scalar_functions"] }]
 
 [[formulations.fairall1978_gradient_function_heat_stable.citations.domains]]
 bounds = { zeta = [0, inf] }
@@ -514,7 +611,7 @@ reference = "frederickson1994_nps"
 equation = "4"
 note = "p. 4."
 notation = { Phi_H = '\phi_s', zeta = 'z/L' }
-assumptions = ["The same function for temperature and humidity, an empirical scalar gradient function (p. 4)."]
+assumptions = [{ text = "The same function for temperature and humidity, an empirical scalar gradient function (p. 4).", names = ["equal_scalar_functions"] }]
 
 [formulations.fairall1978_obukhov_length]
 label = "Monin-Obukhov length from the profile scales, mixing ratio in g/kg (Fairall et al. 1978)"
@@ -532,6 +629,7 @@ inputs = [
 coefficients = { kappa = 0.35, c = 0.18 }
 assumptions = [
   { text = "0.18 q_*, q_* in g/kg, is 0.61 T q_*, q_* in kg/kg, at T = 295 K (computed by nomogram): the virtual temperature correction of the buoyancy flux.", status = "deduced" },
+  { text = "The product of the specific humidity and the temperature flux is left out of the buoyancy flux; coare36_virtual_temperature_flux keeps it.", status = "deduced" },
 ]
 keywords = ["Obukhov length", "Monin-Obukhov", "evaporation duct", "Fairall"]
 
@@ -555,6 +653,9 @@ inputs = [
 ]
 coefficients = { kappa = 0.4, g = 9.8, c = 0.61 }
 keywords = ["Obukhov length", "Monin-Obukhov", "evaporation duct", "Frederickson"]
+assumptions = [
+  { text = "The product of the specific humidity and the temperature flux is left out of the buoyancy flux; coare36_virtual_temperature_flux keeps it.", status = "deduced" },
+]
 
 [[formulations.frederickson1994_obukhov_length.citations]]
 reference = "frederickson1994_nps"
@@ -577,6 +678,9 @@ inputs = [
 ]
 coefficients = { c_0 = -0.032, c_q = 7.2, c_T = 1.3, alpha_T = 1.35, kappa = 0.35 }
 keywords = ["refractivity gradient", "evaporation duct", "Monin-Obukhov", "Fairall"]
+assumptions = [
+  { text = "C_2 = 7.2 and C_3 = -1.3 are the derivatives of the refractivity (equation 1), with q = 0.625 e (p. 19), near 288 K, 1013 hPa and e = 11 hPa; at 303 K and e = 35 hPa they would be 6.5 and -1.8 (computed by nomogram).", status = "deduced" },
+]
 
 [[formulations.fairall1978_vertical_refractivity_gradient.citations]]
 reference = "fairall1978_nps"
@@ -584,7 +688,10 @@ equation = "24"
 note = "p. 22; alpha_T and kappa from p. 23."
 notation = { dN_dz = "dN/dZ", Phi_H = '\phi_T', z = "Z", q_s = "q_*", T_s = "T_*", alpha_T = '\alpha_T', kappa = '\kappa' }
 units = { alpha_T = "UNITLESS", kappa = "UNITLESS" }
-assumptions = ["The fluxes are constant with height in the surface layer (Monin-Obukhov similarity).", "The same gradient function for the mixing ratio and the potential temperature, phi_q = phi_T (p. 23)."]
+assumptions = [
+  { text = "Monin-Obukhov similarity relates the profiles of the surface layer to the surface fluxes (p. 12).", names = ["monin_obukhov"] }, { text = "The same gradient function for the mixing ratio and the potential temperature, phi_q = phi_T (p. 23).", names = ["equal_scalar_functions"] },
+  { text = "Hydrostatic equilibrium gives the pressure term, -0.032 m-1 near sea level (equations 2 and 4).", names = ["hydrostatic"] },
+]
 
 # --- Trade terms ------------------------------------------------------
 
@@ -627,7 +734,7 @@ sources = ["fairall1978_nps"]
 label = "Wind speed at a height from the friction velocity, the profile function as an input (Fairall et al. 1978)"
 expression = "U_0 + u_s / kappa * (ln(z / z_0M) - Psi_M)"
 fixed_units = false
-note = "Equation 11 for the wind, alpha_u = 1 and kappa = 0.35 (p. 23); U(0) = 0 relative to the sea (p. 12). The profile function at z/L only."
+note = "Equation 11 for the wind, alpha_u = 1 and kappa = 0.35 (p. 23), the wind being relative to the sea. The profile function at z/L only."
 output = { identifier = "U", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at the height" }
 inputs = [
   { identifier = "U_0", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at the roughness length, zero relative to the sea" },
@@ -638,12 +745,16 @@ inputs = [
 ]
 coefficients = { kappa = 0.35 }
 keywords = ["wind profile", "Monin-Obukhov", "Fairall"]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = false, conditions = "a friction velocity constant with height and the speed of the surface at the roughness length, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.fairall1978_wind_profile.citations]]
 reference = "fairall1978_nps"
 equation = "11"
 note = "p. 20."
 notation = { U = 'U(Z)', U_0 = 'U(Z_{0u})', u_s = 'U_*', kappa = '\kappa', z = 'Z', z_0M = 'Z_{0u}', Psi_M = '\psi_u(\xi)' }
+assumptions = [
+  "The wind speed at the surface is zero (p. 12).",
+]
 
 [formulations.fairall1978_potential_temperature_profile]
 label = "Potential temperature at a height from its scale, the profile function as an input (Fairall et al. 1978)"
@@ -660,6 +771,7 @@ inputs = [
 ]
 coefficients = { alpha = 1.35, kappa = 0.35 }
 keywords = ["temperature profile", "potential temperature", "Monin-Obukhov", "Fairall"]
+special_case_of = [{ equation = "surface_layer_temperature_gradient", exact = false, conditions = "a scale constant with height and the temperature of the sea at the roughness length, a gradient function of 1/alpha in neutral conditions, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.fairall1978_potential_temperature_profile.citations]]
 reference = "fairall1978_nps"
@@ -672,7 +784,7 @@ notation = { theta = 'T(Z)', theta_0 = 'T(Z_{0T})', T_s = 'T_*', alpha = '\alpha
 label = "Water vapour mixing ratio at a height from its scale, the profile function as an input (Fairall et al. 1978)"
 expression = "r_0 + r_s / (alpha * kappa) * (ln(z / z_0Q) - Psi_H)"
 fixed_units = false
-note = "Equation 11 for the mixing ratio, in g/kg, that of saturation at the sea temperature at the roughness length (H(0) = 100 %, p. 12); phi_q = phi_T (p. 23). alpha_T = alpha_q = 1.35 and kappa = 0.35, from Businger et al. (1971) (p. 23); alpha, the ratio of the diffusivities K_x/K_u, divides the scale (X*/(alpha kappa))."
+note = "Equation 11 for the mixing ratio, in g/kg, that of saturation at the sea temperature at the roughness length. alpha_T = alpha_q = 1.35 and kappa = 0.35, from Businger et al. (1971) (p. 23); alpha, the ratio of the diffusivities K_x/K_u, divides the scale (X*/(alpha kappa))."
 output = { identifier = "r", kind = "MassRatioOfWaterVapourToDryGas", unit = "GM-PER-KiloGM", description = "Water vapour mixing ratio at the height" }
 inputs = [
   { identifier = "r_0", kind = "MassRatioOfWaterVapourToDryGas", unit = "GM-PER-KiloGM", description = "Mixing ratio at the roughness length, saturated at the sea temperature" },
@@ -690,12 +802,16 @@ equation = "11"
 note = "p. 20."
 units = { alpha = "UNITLESS", kappa = "UNITLESS" }
 notation = { r = 'q(Z)', r_0 = 'q(Z_{0q})', r_s = 'q_*', alpha = '\alpha_q', kappa = '\kappa', z = 'Z', z_0Q = 'Z_{0q}', Psi_H = '\psi_q(\xi)' }
+assumptions = [
+  { text = "A relative humidity of 100 % at the surface (p. 12).", names = ["saturated_surface"] },
+  { text = "Water vapour behaves as temperature, phi_q = phi_T with alpha_q = alpha_T: 'a good approximation but not exactly correct' (p. 23).", names = ["equal_scalar_functions"] },
+]
 
 [formulations.fairall1978_friction_velocity]
 label = "Friction velocity from the wind at a height, the profile function as an input (Fairall et al. 1978)"
 expression = "kappa * (U - U_0) / (ln(z / z_0M) - Psi_M)"
 fixed_units = false
-note = "Equation 16 for the wind, the bulk method, alpha_u = 1 and kappa = 0.35 (p. 23); U(0) = 0 relative to the sea (p. 12)."
+note = "Equation 16 for the wind, the bulk method, alpha_u = 1 and kappa = 0.35 (p. 23), the wind being relative to the sea."
 output = { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity" }
 inputs = [
   { identifier = "U", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at the height" },
@@ -706,12 +822,16 @@ inputs = [
 ]
 coefficients = { kappa = 0.35 }
 keywords = ["friction velocity", "bulk method", "Monin-Obukhov", "Fairall"]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = false, conditions = "a friction velocity constant with height and the speed of the surface at the roughness length, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.fairall1978_friction_velocity.citations]]
 reference = "fairall1978_nps"
 equation = "16"
 note = "p. 21."
 notation = { u_s = 'U_*', U = 'U(Z)', U_0 = 'U(0)', kappa = '\kappa', z = 'Z', z_0M = 'Z_{0u}', Psi_M = '\psi_u(\xi)' }
+assumptions = [
+  "The wind speed at the surface is zero (p. 12).",
+]
 
 [formulations.fairall1978_potential_temperature_scale]
 label = "Scale of potential temperature from the air-sea difference, the profile function as an input (Fairall et al. 1978)"
@@ -728,6 +848,7 @@ inputs = [
 ]
 coefficients = { alpha = 1.35, kappa = 0.35 }
 keywords = ["temperature scale", "bulk method", "Monin-Obukhov", "Fairall"]
+special_case_of = [{ equation = "surface_layer_temperature_gradient", exact = false, conditions = "a scale constant with height and the temperature of the sea at the roughness length, a gradient function of 1/alpha in neutral conditions, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.fairall1978_potential_temperature_scale.citations]]
 reference = "fairall1978_nps"
@@ -740,7 +861,7 @@ notation = { T_s = 'T_*', theta = 'T(Z)', theta_0 = 'T(0)', alpha = '\alpha_T', 
 label = "Scale of mixing ratio from the air-sea difference, the profile function as an input (Fairall et al. 1978)"
 expression = "alpha * kappa * (r - r_0) / (ln(z / z_0Q) - Psi_H)"
 fixed_units = false
-note = "Equation 16 for the mixing ratio, in g/kg, the bulk method; phi_q = phi_T (p. 23). alpha_T = alpha_q = 1.35 and kappa = 0.35, from Businger et al. (1971) (p. 23); alpha, the ratio of the diffusivities K_x/K_u, multiplies the scale."
+note = "Equation 16 for the mixing ratio, in g/kg, the bulk method. alpha_T = alpha_q = 1.35 and kappa = 0.35, from Businger et al. (1971) (p. 23); alpha, the ratio of the diffusivities K_x/K_u, multiplies the scale."
 output = { identifier = "r_s", kind = "SurfaceLayerProfileScaleOfMixingRatio", unit = "GM-PER-KiloGM", description = "Scale of mixing ratio" }
 inputs = [
   { identifier = "r", kind = "MassRatioOfWaterVapourToDryGas", unit = "GM-PER-KiloGM", description = "Mixing ratio at the height" },
@@ -758,6 +879,10 @@ equation = "16"
 note = "p. 21."
 units = { alpha = "UNITLESS", kappa = "UNITLESS" }
 notation = { r_s = 'q_*', r = 'q(Z)', r_0 = 'q(0)', alpha = '\alpha_q', kappa = '\kappa', z = 'Z', z_0Q = 'Z_{0q}', Psi_H = '\psi_q(\xi)' }
+assumptions = [
+  { text = "A relative humidity of 100 % at the surface (p. 12).", names = ["saturated_surface"] },
+  { text = "Water vapour behaves as temperature, phi_q = phi_T with alpha_q = alpha_T: 'a good approximation but not exactly correct' (p. 23).", names = ["equal_scalar_functions"] },
+]
 
 [formulations.fairall1978_profile_function_momentum]
 label = "Mean profile function of the gradient function, as printed, with the gradient function of the wind (Fairall et al. 1978)"
@@ -768,14 +893,11 @@ output = { identifier = "Psi_M", kind = "ProfileFunctionForMomentum", unit = "UN
 inputs = [
   { identifier = "Phi_M", kind = "GradientFunctionForMomentum", unit = "UNITLESS", description = "Gradient function for the wind" },
 ]
-assumptions = [
-  { text = "The appendix prints one mean profile function, of phi without subscript; equation 20 takes psi_u and psi_T: nomogram takes it with phi_U for the wind and phi_T for the temperature.", status = "deduced" },
-]
 keywords = ["profile function", "Monin-Obukhov", "Fairall"]
 
 [[formulations.fairall1978_profile_function_momentum.citations]]
 reference = "fairall1978_nps"
-note = "Appendix B, p. B-1."
+note = "Appendix B, p. B-1. It prints one mean profile function, of phi without subscript; equation 20 takes psi_u and psi_T: nomogram takes it with phi_U for the wind and phi_T for the temperature."
 notation = { Psi_M = '\psi_u', Phi_M = '\phi_U' }
 
 [formulations.fairall1978_profile_function_heat]
@@ -787,14 +909,11 @@ output = { identifier = "Psi_H", kind = "ProfileFunctionForHeat", unit = "UNITLE
 inputs = [
   { identifier = "Phi_H", kind = "GradientFunctionForHeat", unit = "UNITLESS", description = "Gradient function for temperature and moisture" },
 ]
-assumptions = [
-  { text = "The appendix prints one mean profile function, of phi without subscript; equation 20 takes psi_u and psi_T: nomogram takes it with phi_U for the wind and phi_T for the temperature.", status = "deduced" },
-]
 keywords = ["profile function", "Monin-Obukhov", "Fairall"]
 
 [[formulations.fairall1978_profile_function_heat.citations]]
 reference = "fairall1978_nps"
-note = "Appendix B, p. B-1."
+note = "Appendix B, p. B-1. It prints one mean profile function, of phi without subscript; equation 20 takes psi_u and psi_T: nomogram takes it with phi_U for the wind and phi_T for the temperature."
 notation = { Psi_H = '\psi_T', Phi_H = '\phi_T' }
 
 [formulations.fairall1978_bulk_stability_parameter]
@@ -826,6 +945,9 @@ reference = "fairall1978_nps"
 equation = "21"
 note = "p. 22."
 notation = { xi_0 = '\xi_0', kappa = '\kappa', z = 'Z', C_UN = 'C_{UN}', C_TN = 'C_{TN}', theta = 'T(Z)', theta_0 = 'T(0)', r = 'q(Z)', r_0 = 'q(0)', U = 'U(Z)' }
+assumptions = [
+  { text = "A relative humidity of 100 % at the surface (p. 12).", names = ["saturated_surface"] },
+]
 
 [formulations.fairall1978_stability_parameter]
 label = "Stability parameter from its bulk estimate, the profile functions as inputs (Fairall et al. 1978)"
@@ -853,7 +975,7 @@ notation = { xi = '\xi', xi_0 = '\xi_0', kappa = '\kappa', alpha = '\alpha_T', C
 label = "Friction velocity from the wind at a height, the profile function as an input (Frederickson et al. 1994)"
 expression = "(U - U_0) * k / (ln(z / z_0M) - Psi_M)"
 fixed_units = false
-note = "Equation 1, k = 0.4, after Smith (1988), whose profile functions the report does not detail; the surface wind is zero (p. 4)."
+note = "Equation 1, k = 0.4, after Smith (1988), whose profile functions the report does not detail."
 output = { identifier = "u_s", kind = "FrictionVelocity", unit = "M-PER-SEC", description = "Friction velocity" }
 inputs = [
   { identifier = "U", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at the height" },
@@ -864,18 +986,22 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["friction velocity", "bulk method", "Monin-Obukhov", "Frederickson", "NPS"]
+special_case_of = [{ equation = "surface_layer_wind_gradient", exact = false, conditions = "a friction velocity constant with height and the speed of the surface at the roughness length, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.frederickson1994_friction_velocity.citations]]
 reference = "frederickson1994_nps"
 equation = "1"
 note = "p. 3."
 notation = { u_s = 'u_*', U = 'u_z', U_0 = 'u_o', k = 'k', z = 'z', z_0M = 'z_{ou}', Psi_M = '\psi_u(z/L)' }
+assumptions = [
+  "The surface value of the wind speed is assumed to be zero (p. 4).",
+]
 
 [formulations.frederickson1994_temperature_scale]
 label = "Scale of temperature from the air-sea difference, the profile function as an input (Frederickson et al. 1994)"
 expression = "(T - T_0) * k / (ln(z / z_0H) - Psi_H)"
 fixed_units = false
-note = "Equation 1, k = 0.4, after Smith (1988), whose profile functions the report does not detail; the surface wind is zero (p. 4). A temperature, not a potential temperature."
+note = "Equation 1, k = 0.4, after Smith (1988), whose profile functions the report does not detail. A temperature, not a potential temperature."
 output = { identifier = "T_s", kind = "SurfaceLayerProfileScaleOfTemperature", unit = "K", description = "Scale of temperature" }
 inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature at the height" },
@@ -886,6 +1012,7 @@ inputs = [
 ]
 coefficients = { k = 0.4 }
 keywords = ["temperature scale", "bulk method", "Monin-Obukhov", "Frederickson", "NPS"]
+special_case_of = [{ equation = "surface_layer_temperature_gradient", exact = false, conditions = "a scale constant with height and the temperature of the surface at the roughness length for heat, the temperature taking the place of the potential temperature, the profile function being left out at the roughness length, far below the Obukhov length" }]
 
 [[formulations.frederickson1994_temperature_scale.citations]]
 reference = "frederickson1994_nps"
@@ -897,7 +1024,7 @@ notation = { T_s = 'T_*', T = 'T_z', T_0 = 'T_o', k = 'k', z = 'z', z_0H = 'z_{o
 label = "Scale of specific humidity from the air-sea difference, the profile function as an input (Frederickson et al. 1994)"
 expression = "(q - q_0) * k / (ln(z / z_0Q) - Psi_H)"
 fixed_units = false
-note = "Equation 1, k = 0.4, after Smith (1988), whose profile functions the report does not detail; the surface wind is zero (p. 4). q_o is the saturation specific humidity at the sea temperature."
+note = "Equation 1, k = 0.4, after Smith (1988), whose profile functions the report does not detail. q_o is the saturation specific humidity at the sea temperature."
 output = { identifier = "q_s", kind = "SurfaceLayerProfileScaleOfSpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Scale of specific humidity" }
 inputs = [
   { identifier = "q", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity at the height" },
@@ -914,6 +1041,10 @@ reference = "frederickson1994_nps"
 equation = "1"
 note = "p. 3."
 notation = { q_s = 'q_*', q = 'q_z', q_0 = 'q_o', k = 'k', z = 'z', z_0Q = 'z_{oq}', Psi_H = '\psi_q(z/L)' }
+assumptions = [
+  { text = "The sea surface is assumed to be saturated at its temperature (p. 4).", names = ["saturated_surface"] },
+  { text = "One gradient function describes the profiles of the temperature and of the humidity (p. 4).", names = ["equal_scalar_functions"] },
+]
 
 # --- Evaporation duct height from the scales (Fairall et al. 1978, Frederickson et al. 1994) ---
 # Implicit equations: the height appears in the gradient function, at z*/L.
@@ -933,8 +1064,10 @@ inputs = [
 coefficients = { c_q = 7.2, c_T = 1.3, alpha_T = 1.35, kappa = 0.35, c = { value = 0.125, unit = "PPM-PER-M", unit_basis = "added", note = "The source writes the number alone: the difference of two gradients of N, in m-1 (equations 3 and 24)." } }
 assumptions = [
   { text = "The critical gradient -0.157 m-1 is that of a modified refractivity constant with height: ITU-R P.453 writes M = N + 157 h, h in km (equation 17, itu_r_p453_modified_refractivity), 157 being about 10^6/a for an Earth of radius a of about 6370 km.", status = "deduced" },
+  { text = "C_2 = 7.2 and C_3 = -1.3 are the derivatives of the refractivity (equation 1), with q = 0.625 e (p. 19), near 288 K, 1013 hPa and e = 11 hPa; at 303 K and e = 35 hPa they would be 6.5 and -1.8 (computed by nomogram).", status = "deduced" },
 ]
 keywords = ["evaporation duct height", "implicit equation", "Monin-Obukhov", "Fairall"]
+special_case_of = [{ equation = "ray_curvature", exact = false, conditions = "a ray horizontal and an index near 1: the height where the curvature of the ray is that of the Earth, 0.157 per million and per metre, rounded, the gradient of the index being that of the surface layer" }]
 
 [[formulations.fairall1978_evaporation_duct_height.domains]]
 bounds = { z_s = [0, inf] }
@@ -946,7 +1079,7 @@ equation = "25"
 note = "p. 22; alpha_T and kappa from p. 23."
 notation = { z_s = "Z_*", q_s = "q_*", T_s = "T_*", alpha_T = '\alpha_T', kappa = '\kappa' }
 units = { alpha_T = "UNITLESS", kappa = "UNITLESS" }
-assumptions = ["A horizontal wave is ducted when its refraction exceeds the curvature of the Earth (p. 11).", "Near sea level, the hydrostatic term of the gradient of N is -0.032 m-1 (equations 4 and 24).", "The fluxes are constant with height in the surface layer (Monin-Obukhov similarity)."]
+assumptions = ["A horizontal wave is ducted when its refraction exceeds the curvature of the Earth (p. 11).", { text = "Near sea level, the hydrostatic term of the gradient of N is -0.032 m-1 (equations 4 and 24).", names = ["hydrostatic"] }, { text = "Monin-Obukhov similarity relates the profiles of the surface layer to the surface fluxes (p. 12).", names = ["monin_obukhov"] }]
 
 [formulations.frederickson1994_evaporation_duct_height]
 label = "Evaporation duct height from the scales, an implicit equation (Frederickson et al. 1994, after Fairall et al. 1978)"
@@ -962,9 +1095,11 @@ inputs = [
 ]
 coefficients = { c_q = 7.2, c_T = 1.3, k = { value = 0.4, unit = "UNITLESS", unit_basis = "added", note = "Von Karman's constant, a pure number." }, c = { value = 0.125, unit = "PPM-PER-M", unit_basis = "added", note = "The source writes the number alone: as in Fairall et al. (1978), the difference of two gradients of N, in m-1." } }
 assumptions = [
-  { text = "As in Fairall et al. (1978), 0.125 = 0.157 - 0.032 m-1: the critical gradient for ducting, that of a modified refractivity constant with height for an Earth of radius of about 6370 km (ITU-R P.453, equation 17), and the hydrostatic term of the gradient of N near sea level.", status = "deduced" },
+  { text = "As in Fairall et al. (1978), 0.125 = 0.157 - 0.032 m-1: the critical gradient for ducting, that of a modified refractivity constant with height for an Earth of radius of about 6370 km (ITU-R P.453, equation 17), and the hydrostatic term of the gradient of N near sea level.", names = ["hydrostatic"], status = "deduced" },
+  { text = "The coefficients 7.2 and 1.3 of Fairall et al. (1978), for the mixing ratio and the potential temperature near 288 K and e = 11 hPa, are applied to the specific humidity and the temperature.", status = "deduced" },
 ]
 keywords = ["evaporation duct height", "implicit equation", "Monin-Obukhov", "Frederickson", "NPS"]
+special_case_of = [{ equation = "ray_curvature", exact = false, conditions = "a ray horizontal and an index near 1: the height where the curvature of the ray is that of the Earth, 0.157 per million and per metre, rounded, the gradient of the index being that of the surface layer" }]
 
 [[formulations.frederickson1994_evaporation_duct_height.domains]]
 bounds = { z_s = [0, inf] }

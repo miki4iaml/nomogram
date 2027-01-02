@@ -39,7 +39,9 @@ def catalog_variants(document: Any, where: str = "") -> list[str]:
     found: list[str] = []
     if isinstance(document, dict):
         for key, value in document.items():
-            if key not in QUOTING:
+            # The other names a named assumption goes by are its keywords.
+            named = re.fullmatch(r"assumptions\.[^.]+", where) and key == "keywords"
+            if key not in QUOTING and not named:
                 found += catalog_variants(value, f"{where}.{key}" if where else key)
     elif isinstance(document, list):
         for index, value in enumerate(document):
@@ -88,6 +90,7 @@ def test_a_variant_is_found_outside_a_citation_only() -> None:
             }
         },
         "references": {"r": {"note": "The source writes perfect gas."}},
+        "assumptions": {"ideal_gas": {"keywords": ["perfect gas"]}},
     }
     assert catalog_variants(document) == ["formulations.f.label: perfect gas"]
     assert text_variants('A pseudo-adiabatic ascent, "a dry-adiabatic one".') == [

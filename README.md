@@ -24,14 +24,21 @@ nomogram does not hard-code functions: it catalogs formulas, each one
 
 - **meaningful**: QUDT quantity kinds and units, links to CF,
   Wikidata and the SI Digital Framework, its source, its validity domain
-  when stated;
+  and its assumptions when stated;
 - **checked**: dimensions and units on loading, equivalences proved
   symbolically, monotonicity proved by interval arithmetic, values
   cross-checked against references;
 - **ready to use**: compute, compose, invert (with the set of solutions
   where there is not exactly one), differentiate, solve with others as a
   system of equations, plot, compare with its alternatives, and draw with
-  its system as a graph.
+  its system as a graph;
+- **explained**: the effect of each input on a result, its uncertainty
+  budget, and the assumptions a formula makes.
+
+Its 1,370 formulas cover the humidity and the physics of the air,
+radiation, clouds and rain, visibility, the surface layer and the
+propagation of radio waves, hydrology, and the ocean, its waves and its
+sound.
 
 Built for trust, not for speed: to show that a calculation is right, and
 where it comes from.
@@ -139,13 +146,22 @@ references. The guides:
 | [Rosetta](docs/rosetta.md) | the vocabulary across QUDT, SI, pint, SymPy, CF, OM |
 | [Shared vocabularies](docs/shared-vocabularies.md) | QUDT, CF, Wikidata: what nomogram takes and gives back |
 | [Displaying formulas](docs/display.md) | notebooks, Markdown, plots |
+| [When the inputs change](docs/sensitivity.md) | the effect of chosen changes of the inputs on a result |
+| [The uncertainty of a result](docs/uncertainty.md) | uncertainty budgets: first order of the GUM, and Monte Carlo |
 | [Graphs of kinds and systems](docs/graphs.md) | the tree of kinds and the equations of a system, with their sources and the driver of a loop, as JSON in the format protee draws |
 | **Case studies** | |
-| [Sea water](docs/sea-water.md) | salinity scales, the 2 % lowering of vapour pressure |
+| [Sea water](docs/sea-water.md) | salinity scales, the 2 % lowering of vapour pressure, density, speed of sound, stratification |
 | [Humidity aloft](docs/humidity-aloft.md) | a radiosonde's formula against its users', along a profile |
 | [The evaporation duct](docs/evaporation-duct.md) | from a ship's measurements to the duct height, four ways |
+| [The duct and the sea state](docs/duct-sea-state.md) | the same air over a young sea, a developed sea and a swell |
 | [COARE 3.6 as a system](docs/coare-system.md) | the loop of the code solved by Newton's method, and drawn |
+| [A clear day of a radiation station](docs/radiation-day.md) | the Sun, the sky and the balance computed, against measurements |
 | [Contrails](docs/contrails.md) | when an aircraft's exhaust saturates the air: Schumann's thresholds, Appleman's criterion of 1953 |
+| [From a sounding to a column](docs/sounding-column.md) | the water, CAPE and CIN of a sounding, summed over its layers |
+| [Thermodynamic diagrams](docs/thermodynamic-diagrams.md) | one sounding on an emagram, a skewed emagram, a tephigram and a Stüve diagram, against a model |
+| [Sound ducts of the sea](docs/sound-ducts.md) | from a measured profile to what traps the sound: cutoff, rays, convergence zone |
+| [A rain of ten years](docs/extreme-rainfall.md) | intensity, duration and return period by the relations of several countries |
+| [The variables of the ECMWF](docs/ecmwf-variables.md) | which quantity a variable of ERA5 is, its sign, its duration |
 | **Using it in a laboratory** | |
 | [Security and compliance](docs/security-and-compliance.md) | how it is developed, checked, published; a checklist |
 | [The logo](docs/logo.md) | a working nomogram |
@@ -175,6 +191,36 @@ bundles a subset of each source:
 
 What nomogram selects, changes and adds is listed in
 [NOTICE.md](src/nomogram/data/NOTICE.md).
+
+## Acknowledgements
+
+nomogram compares its results with those of other open programs. None of
+them is needed to run it, and none of their code is copied. Our thanks to
+their authors; the last column gives the work to cite for each:
+
+| Program | What it checks | To cite |
+|---|---|---|
+| [MetPy](https://github.com/Unidata/MetPy) | humidity, vertical interpolation | [May et al.](https://doi.org/10.5065/D6WW7G29) |
+| [PsychroLib](https://github.com/psychrometrics/psychrolib) | psychrometrics | [Meyer and Thevenard (2019)](https://doi.org/10.21105/joss.01137) |
+| [earthkit-meteo](https://github.com/ecmwf/earthkit-meteo) | humidity | ECMWF |
+| [ITU-Rpy](https://github.com/inigodelportillo/ITU-Rpy) | radio refractivity, rain attenuation | [del Portillo (2017)](https://github.com/inigodelportillo/ITU-Rpy/) |
+| [lcl.py](https://davidromps.com/papers/pubs-2016-lcl.html) | lifting condensation and deposition levels | [Romps (2017)](https://doi.org/10.1175/JAS-D-17-0102.1) |
+| [pycontrails](https://github.com/contrailcirrus/pycontrails) | contrail formation | [Shapiro et al.](https://doi.org/10.5281/zenodo.7775435) |
+| [COARE 3.6](https://github.com/NOAA-PSL/COARE-algorithm) | air-sea fluxes | [Fairall et al. (2003)](https://doi.org/10.1175/1520-0442(2003)016%3C0571:BPOASF%3E2.0.CO;2), [Edson et al. (2013)](https://doi.org/10.1175/JPO-D-12-0173.1) |
+| [pySeaFlux](https://github.com/lukegre/pySeaFlux) | vapour pressure of sea water | [Gregor and Humphreys (2021)](https://doi.org/10.5281/zenodo.4045403) |
+| [Skyfield](https://github.com/skyfielders/python-skyfield) | positions of the Sun and the Moon | [Rhodes (2019)](https://ui.adsabs.harvard.edu/abs/2019ascl.soft07024R) |
+| [ERFA](https://github.com/liberfa/erfa) | positions of the Sun and the Moon | [Tollerud et al.](https://doi.org/10.5281/zenodo.3564896) |
+| [pvlib](https://github.com/pvlib/pvlib-python) | position of the Sun, diffuse radiation | [Anderson et al. (2023)](https://doi.org/10.21105/joss.05994) |
+| [pyet](https://github.com/pyet-org/pyet) | evapotranspiration | [Vremec et al. (2024)](https://doi.org/10.5194/gmd-17-7083-2024) |
+| [pedon](https://github.com/martinvonk/pedon) | soil water | [Vonk and Peche (2026)](https://doi.org/10.21105/joss.10409) |
+| [AnaFlow](https://github.com/GeoStat-Framework/AnaFlow) | flow to wells | [Müller](https://doi.org/10.5281/zenodo.1135723) |
+| [fluids](https://github.com/CalebBell/fluids) | pipe and channel flow | [Bell and contributors](https://github.com/CalebBell/fluids) |
+| [xclim](https://github.com/Ouranosinc/xclim) | snowfall | [Bourgault et al. (2023)](https://doi.org/10.21105/joss.05415) |
+| [SciPy](https://github.com/scipy/scipy) | laws of extremes, integration | [Virtanen et al. (2020)](https://doi.org/10.1038/s41592-019-0686-2) |
+
+The versions and the points compared are in the
+[catalog](docs/catalog.md#cross-checks-against-other-implementations) and
+in the tests.
 
 ## License
 

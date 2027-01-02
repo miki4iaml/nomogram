@@ -41,7 +41,7 @@ title = "The international thermodynamic equation of seawater - 2010: Calculatio
 container = "Intergovernmental Oceanographic Commission, Manuals and Guides No. 56, UNESCO"
 url = "https://www.teos-10.org/pubs/TEOS-10_Manual.pdf"
 status = "verified"
-note = "Read: eq. 2.1.1 and A.1.2 (Saunders conversion, -2 to 40 degC), 2.4.1 and A.3.3 (Reference Salinity, 2 < S_P < 42), A.3.4 (Knudsen), A.4 (historical data)."
+note = "Read: eq. 3.12.3, p. 34 (thermal wind), 3.10.1 and 3.10.2, p. 32 (buoyancy frequency), 2.1.1 and A.1.2 (Saunders conversion, -2 to 40 degC), 2.4.1 and A.3.3 (Reference Salinity, 2 < S_P < 42), A.3.4 (Knudsen), A.4 (historical data)."
 
 [references.fofonoff_bryden1975]
 authors = "Fofonoff, N. P.; Bryden, H."
@@ -67,7 +67,7 @@ year = 2024
 title = "Guide to Instruments and Methods of Observation (WMO-No. 8), Volume I"
 doi = "10.59327/WMO/CIMO/1"
 status = "verified"
-note = "Annex 4.A read (2024 edition, pp. 193-196): definitions 4.A.1 to 4.A.21, among them e' = x_v p (4.A.6) and the relative humidities U_w and U_i (4.A.15, 4.A.17), which do not apply when the pressure is below the saturation vapour pressure of the pure phase. Annex 4.B read (pp. 197-198): formulae 4.B.1 (water, -45 to 60 degC) and 4.B.3 (ice, -65 to 0 degC), written e_w(t) and e_i(t); 'sufficiently accurate for all normal meteorological applications', not suitable below -45 degC (water) and -65 degC (ice). Section 4.3.1.1 read (p. 167): the psychrometric formulae 4.1 and 4.2; section 4.3.3.1 (p. 175): the coefficients of screen psychrometers. No uncertainty is stated for them; the 0.6 % of the annex's note is the pressure dependence of the enhancement factor f(p). Vertical coordinates read: chapter 1, list of units (p. 14), item (o), the geopotential of upper-air observations in standard geopotential metres, 0.980665 dynamic metre, and the note that heights refer to a stated reference (MSL, station altitude, the 1013.2 hPa plane); 1.3.3.2 (p. 7), the elevation of a station; 3.7.2 (p. 142), the reduction of pressure to sea level, equations 3.1 and 3.2; 12.5.5.2 (pp. 442-444), equations 12.11 to 12.18: geopotential and geopotential height from a geometric height and the normal gravity, the hypsometric equation with the mean virtual temperature. Radiosondes read: 12.4.1 (p. 430), at the lowest temperatures manufacturers 'should use one of the following expressions for calculating saturation vapour pressure relative to water', Wexler (1976, 1977), Hyland and Wexler (1983) or Sonntag (1994), 'and not the Goff-Gratch equation recommended in earlier WMO publications'; 12.1.2 (p. 410) refers radiosonde computations to the physical functions and constants of WMO-No. 49, Volume I, Appendix A, which its 2019 and 2025 editions no longer hold (wmo49_vol1_2025). Wind read: 5.1.1 (p. 205), the definitions, gusts and gustiness, the peak gust; 5.8.2 (p. 213), peak gusts and standard deviations; the annex of chapter 5, gust factors, the ratios of the maximum gusts to the averages of the same period."
+note = "Annex 4.A read (2024 edition, pp. 193-196): definitions 4.A.1 to 4.A.21, among them e' = x_v p (4.A.6) and the relative humidities U_w and U_i (4.A.15, 4.A.17), which do not apply when the pressure is below the saturation vapour pressure of the pure phase. Annex 4.B read (pp. 197-198): formulae 4.B.1 (water, -45 to 60 degC) and 4.B.3 (ice, -65 to 0 degC), written e_w(t) and e_i(t); 'sufficiently accurate for all normal meteorological applications', not suitable below -45 degC (water) and -65 degC (ice). Section 4.3.1.1 read (p. 167): the psychrometric formulae 4.1 and 4.2; section 4.3.3.1 (p. 175): the coefficients of screen psychrometers. No uncertainty is stated for them; the 0.6 % of the annex's note is the pressure dependence of the enhancement factor f(p). Vertical coordinates read: chapter 1, list of units (p. 14), item (o), the geopotential of upper-air observations in standard geopotential metres, 0.980665 dynamic metre, and the note that heights refer to a stated reference (MSL, station altitude, the 1013.2 hPa plane); 1.3.3.2 (p. 7), the elevation of a station; 3.7.2 (p. 142), the reduction of pressure to sea level, equations 3.1 and 3.2; 12.5.5.2 (pp. 442-444), equations 12.11 to 12.18: geopotential and geopotential height from a geometric height and the normal gravity, the hypsometric equation with the mean virtual temperature. Radiosondes read: 12.4.1 (p. 430), at the lowest temperatures manufacturers 'should use one of the following expressions for calculating saturation vapour pressure relative to water', Wexler (1976, 1977), Hyland and Wexler (1983) or Sonntag (1994), 'and not the Goff-Gratch equation recommended in earlier WMO publications'; 12.1.2 (p. 410) refers radiosonde computations to the physical functions and constants of WMO-No. 49, Volume I, Appendix A, which its 2019 and 2025 editions no longer hold (wmo49_vol1_2025). Wind read: 5.1.1 (p. 205), the definitions, gusts and gustiness, the peak gust; 5.8.2 (p. 213), peak gusts and standard deviations; the annex of chapter 5, gust factors, the ratios of the maximum gusts to the averages of the same period. Solar geometry read: annex 7.F (pp. 328-330), the approximate formulae of the Astronomical Almanac of 1993 for the position of the Sun, the refraction, the distance, the air mass and the equation of time. Visibility read: 9.1.4 (pp. 354-357), equations 9.1 to 9.13; 9.2.3 (pp. 359-360), tables 9.1 and 9.2. Precipitation read: 6.1.2 (p. 224), its units."
 
 [references.wmo_etqtc2025]
 authors = "World Meteorological Organization, INFCOM SC-MINT Expert Team on Quality, Traceability and Calibration (ET-QTC)"
@@ -113,6 +113,33 @@ doi = "10.1103/RevModPhys.97.025002"
 url = "https://physics.nist.gov/constants"
 status = "verified"
 note = "Table XXXIII (p. 025002-49): molar gas constant N_A k = 8.314 462 618... J/(mol K) and Stefan-Boltzmann constant (pi^2/60) k^4/(hbar^3 c^2) = 5.670 374 419... e-8 W/(m2 K4), both exact and printed truncated; the same values in the NIST listing of the 2022 adjustment."
+
+[references.stull2017]
+authors = "Stull, R."
+year = 2017
+title = "Practical Meteorology: An Algebra-based Survey of Atmospheric Science"
+container = "University of British Columbia, version 1.02b"
+url = "https://www.eoas.ubc.ca/books/Practical_Meteorology/"
+status = "verified"
+note = "Read: equation 8.2 (p. 224), the brightness temperature, 'the temperature of a hypothetical blackbody that produces the same radiance as the measured radiance', and its example, 1.1 W m-2 um-1 sr-1 at 6.7 um, about 239 K. Read on the page images: equations 1.3 and 1.4 (p. 3), the components of the wind; 3.39 (p. 69), the Deardorff velocity; 4.16a (p. 93), the lifting condensation level; 4.37a (p. 101), the saturated adiabatic lapse rate; 5.3a and 5.3b (p. 135), the buoyancy; 14.7 and 14.8 (p. 508), the updraught; 14.17 (p. 515) and 14.20 to 14.23 (p. 521), the shear and the bulk Richardson number; 14.24 (p. 523), the convective inhibition; table 14-6 (p. 531), the stability indices; 18.6 to 18.9 (p. 698), the entrainment. CC BY-NC-SA 4.0."
+
+[references.reno2012]
+authors = "Reno, M. J.; Hansen, C. W.; Stein, J. S."
+year = 2012
+title = "Global Horizontal Irradiance Clear Sky Models: Implementation and Analysis"
+container = "Sandia National Laboratories, SAND2012-2389"
+doi = "10.2172/1039404"
+status = "verified"
+note = "Section 2.3 read on the page images (pp. 14 and 15): equations 14 to 25, 'empirical correlations based on measurements for a site location'."
+
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.regional_fit]
+label = "Regional fit"
+category = "approximation"
+definition = "The formula is fitted on the measurements of a place or of a region: its coefficients are those of that place, and hold elsewhere only where the conditions are alike."
+sources = [{ reference = "reno2012", section = "section 2.3, p. 14" }]
+keywords = ["region", "site", "local", "empirical"]
 
 # --- Notations --------------------------------------------------------
 

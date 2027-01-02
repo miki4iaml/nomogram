@@ -1,0 +1,776 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Sound in the sea: its speed from the depth, the rays and the ducts that
+# trap them, what is lost on the way. The profile of Munk and the cutoffs
+# of the ducts are in the family ocean-profiles.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "ocean-acoustics"
+label = "Sound in the sea"
+format = 2
+requires = ["ocean-profiles"]
+keywords = ["oceanography", "underwater acoustics", "sound propagation", "acoustique sous-marine"]
+
+# --- References -------------------------------------------------------
+
+[references.coppens1981]
+authors = "Coppens, A. B."
+year = 1981
+title = "Simple equations for the speed of sound in Neptunian waters"
+container = "The Journal of the Acoustical Society of America, 69(3), 862-863"
+doi = "10.1121/1.385486"
+status = "to-confirm"
+note = "Not read: taken from the manual C-13 of the IHO and from Huang et al. (2023), which give it two forms with the depth."
+
+[references.medwin1975]
+authors = "Medwin, H."
+year = 1975
+title = "Speed of sound in water: A simple equation for realistic parameters"
+container = "The Journal of the Acoustical Society of America, 58(6), 1318-1319"
+doi = "10.1121/1.380790"
+status = "to-confirm"
+note = "Not read: taken from arXiv:2310.08251."
+
+[references.iho_c13_chapter3]
+authors = "International Hydrographic Organization"
+year = 2011
+title = "Manuel d'hydrographie, publication C-13, chapitre 3"
+container = "International Hydrographic Bureau, Monaco"
+url = "https://iho.int/uploads/user/pubs/cb/c-13/french/C-13_e1.0.0_FR_Ch3.pdf"
+status = "verified"
+note = "Read in the French edition, on the page images: p. 120, the speed of sound; pp. 161 and 162, the path of a ray."
+
+[references.marsh_schulkin1962]
+authors = "Marsh, H. W.; Schulkin, M."
+year = 1962
+title = "Underwater Sound Transmission"
+container = "Avco Corporation, Marine Electronics Office"
+url = "https://dtic.minsky.ai/index/AD0294962"
+status = "verified"
+note = "Read on the page image: p. 58, the number of trapped modes."
+
+[references.coppens1979]
+authors = "Coppens, A. B.; Dahl, H. A.; Sanders, J. V."
+year = 1979
+title = "An Introduction to the Sonar Equations with Applications (Revised)"
+container = "Naval Postgraduate School, Monterey"
+url = "https://dtic.minsky.ai/index/ADA071133"
+status = "verified"
+note = "Approved for public release. Read on the page images: pp. 37 to 43, the mixed layer and the convergence zone."
+
+[references.colossus1985]
+authors = "Schulkin, M.; Mercer, J. A."
+year = 1985
+title = "Colossus Revisited: A Review and Extension of the Marsh-Schulkin Shallow Water Transmission Loss Model (1962)"
+container = "Applied Physics Laboratory, University of Washington, APL-UW 8508"
+url = "https://dtic.minsky.ai/index/ADA164588"
+status = "verified"
+note = "Approved for public release. Read on the page images: pp. 20 to 24."
+
+[references.baker1975]
+authors = "Baker, W. F."
+year = 1975
+title = "New formula for calculating acoustic propagation loss in a surface duct in the sea"
+container = "The Journal of the Acoustical Society of America, 57(5), 1198-1200"
+doi = "10.1121/1.380579"
+status = "to-confirm"
+note = "Not read: taken from Coppens et al. (1979)."
+
+[references.schulkin1968]
+authors = "Schulkin, M."
+year = 1968
+title = "Surface-Coupled Losses in Surface Sound Channels"
+container = "The Journal of the Acoustical Society of America, 44(4), 1152-1154"
+doi = "10.1121/1.1911213"
+status = "to-confirm"
+note = "Not read: taken from Coppens et al. (1979) and from Urick (1979)."
+
+[references.mellen1987]
+authors = "Mellen, R. H.; Scheifele, P. M.; Browning, D. G."
+year = 1987
+title = "Global Model for Sound Absorption in Sea Water"
+container = "Naval Underwater Systems Center, Technical Report 7923"
+url = "https://dtic.minsky.ai/index/ADA181688"
+status = "verified"
+note = "Approved for public release. Read on the page image: p. 45, figure 43."
+
+[references.ainslie_mccolm1998]
+authors = "Ainslie, M. A.; McColm, J. G."
+year = 1998
+title = "A simplified formula for viscous and chemical absorption in sea water"
+container = "The Journal of the Acoustical Society of America, 103(3), 1671-1672"
+doi = "10.1121/1.421258"
+status = "to-confirm"
+note = "Not read: taken from van Moll et al. (2008), one of whose authors wrote it."
+
+[references.vanmoll2008]
+authors = "van Moll, C. A. M.; Ainslie, M. A.; Janmaat, J."
+year = 2008
+title = "Improving an empirical formula for the absorption of sound in the sea"
+container = "TNO, report TNO-DV 2008 A202"
+url = "https://dtic.minsky.ai/index/ADA486388"
+status = "verified"
+note = "Unlimited distribution. Read on the page image: p. 14, section 3.1 and table 1."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.TrappedSoundModeNumber]
+label = "Number of Trapped Modes of Sound"
+specialization_of = "Count"
+description = "Number of normal modes a duct traps, before it is rounded down to an integer: below 1, the duct traps none."
+
+[kinds.SoundChannelDepthExcess]
+label = "Depth Excess of the Sound Channel"
+specialization_of = "Length"
+description = "Depth of the sea below the critical depth of the sound channel: where it is negative, the bottom stops the rays that would come back up to the surface."
+
+[kinds.SoundRayGrazingAngle]
+label = "Grazing Angle of a Sound Ray"
+specialization_of = "PlaneAngle"
+bounds = { low = 0, high = 90, unit = "DEG", criterion = "An angle from the horizontal, upward or downward, without sign." }
+description = "Angle between a ray of sound and the horizontal. Its complement is the angle of incidence, from the vertical, that hydrographic surveys use."
+
+[kinds.SoundRayIncidenceAngle]
+label = "Incidence Angle of a Sound Ray"
+specialization_of = "PlaneAngle"
+bounds = { low = 0, high = 90, unit = "DEG", criterion = "An angle from the vertical, without sign." }
+description = "Angle between a ray of sound and the vertical: that of a beam of a multibeam echo sounder. Its complement is the grazing angle."
+
+[kinds.LimitingSoundRayAngle]
+label = "Angle of the Limiting Ray of a Sound Duct"
+specialization_of = "SoundRayGrazingAngle"
+bounds = { low = 0, high = 90, unit = "DEG", criterion = "An angle from the horizontal, without sign." }
+description = "Grazing angle, at the source, of the steepest ray that stays in a duct: the ray that is horizontal at its limit."
+
+[kinds.CriticalGrazingAngleOfSeabed]
+label = "Critical Grazing Angle of the Sea Bed"
+specialization_of = "SoundRayGrazingAngle"
+bounds = { low = 0, high = 90, unit = "DEG", criterion = "An angle from the horizontal, without sign." }
+description = "Grazing angle below which a bottom where the sound is faster than in the water reflects it all, its own absorption apart."
+
+[kinds.SoundSkipDistance]
+label = "Skip Distance of a Sound Ray"
+specialization_of = "Distance"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
+description = "Horizontal distance between two successive contacts of a ray of sound with the same boundary, the surface or the bottom: the cycle distance, or bounce distance."
+
+[kinds.SoundTransitionRange]
+label = "Transition Range of a Sound Duct"
+specialization_of = "Distance"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
+description = "Range at which the sound fills a duct: spherical spreading nearer, cylindrical spreading farther."
+
+[kinds.ConvergenceZoneRange]
+label = "Range of the Convergence Zone"
+specialization_of = "Distance"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
+description = "Distance from a source near the surface to where the rays bent back by the deep water focus near the surface again."
+
+[kinds.HorizontalDistanceOfSoundRay]
+label = "Horizontal Distance along a Sound Ray"
+specialization_of = "Distance"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
+description = "Horizontal distance a ray of sound travels between two depths."
+
+[kinds.UnderwaterTransmissionLoss]
+label = "Transmission Loss of Sound in the Sea"
+specialization_of = "DimensionlessRatio"
+units = ["DeciB"]
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two intensities." }
+description = "Intensity of the sound at a reference distance of its source, 1 m here, over that at a range, in decibels. Older American works take 1 yard, which makes the loss 0.8 dB larger."
+
+[kinds.SoundLossPerBounce]
+label = "Loss of Sound per Bounce"
+specialization_of = "DimensionlessRatio"
+units = ["DeciB"]
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two intensities." }
+description = "Loss of the sound of a surface duct over one skip distance: scattered out of it by the waves, or leaking through its base."
+
+[kinds.ConvergenceZoneGain]
+label = "Convergence Zone Gain"
+specialization_of = "DimensionlessRatio"
+units = ["DeciB"]
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two intensities." }
+description = "Intensity of the sound in the convergence zone over that of a spherical spreading to the same range, the absorption being the same."
+
+[kinds.SoundAbsorptionInSeaWater]
+label = "Absorption Coefficient of Sound in Sea Water"
+specialization_of = "Log10RatioPerLength"
+description = "Loss of sound per distance, turned into heat by the viscosity of the water and by the relaxation of its dissolved magnesium sulphate and boric acid."
+
+[kinds.SeaStateNumber]
+label = "Sea State Number"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 9, unit = "UNITLESS", criterion = "The scale goes from 0 to 9." }
+description = "Number of a scale that ranks the roughness of the sea from 0, calm, to 9. Several scales exist, and the sources of this family do not name theirs."
+
+[kinds.MeanWaveHeight]
+label = "Mean Wave Height"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A height, never negative." }
+description = "Mean of the heights, from crest to hollow, of the waves of a record: less than the significant height."
+
+[kinds.SeaWaterPH]
+label = "pH of Sea Water"
+specialization_of = "Acidity"
+description = "pH of sea water, about 7.7 to 8.3. The scales in use, NBS, total, free and of the sea water, differ by about a tenth, and the sources of this family do not name theirs."
+cf_standard_names = [{ name = "sea_water_ph_reported_on_total_scale", relation = "close", verified = 2027-01-01 }]
+
+# --- Speed of sound from the depth ------------------------------------
+
+[formulations.coppens1981_speed_of_sound]
+label = "Speed of sound in sea water from the depth (Coppens 1981)"
+expression = "a_0 + a_1 * T - a_2 * T ** 2 + a_3 * T ** 3 + (b_0 - b_1 * T + b_2 * T ** 2) * (S - 35) + d_1 * Z * (1 - e * cos(2 * phi)) + d_2 * (Z * (1 - e * cos(2 * phi))) ** 2"
+fixed_units = true
+note = "Takes the depth itself, not the pressure. Keep one formula for a whole profile: two formulas differ by a few tenths of a metre per second in deep water, which moves the critical depth by tens of metres."
+output = { identifier = "c", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound" }
+inputs = [
+  { identifier = "T", kind = "Temperature", unit = "DEG_C", description = "Temperature of the water in place" },
+  { identifier = "S", kind = "SeaWaterSalinity", unit = "PERMILLE", description = "Salinity" },
+  { identifier = "Z", kind = "Depth", unit = "KiloM", description = "Depth" },
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude" },
+]
+coefficients = { a_0 = 1449.05, a_1 = 4.57, a_2 = 0.0521, a_3 = 0.00023, b_0 = 1.333, b_1 = 0.0126, b_2 = 0.00009, d_1 = 16.3, d_2 = 0.18, e = 0.0026 }
+keywords = ["sound speed", "sound velocity", "sonar", "célérité"]
+
+[[formulations.coppens1981_speed_of_sound.domains]]
+bounds = { Z = [0, inf] }
+criterion = "The depth is counted downward from the surface."
+
+[[formulations.coppens1981_speed_of_sound.citations]]
+reference = "iho_c13_chapter3"
+equation = "3.17"
+note = "Page 120, after Kinsler et al. (1982), not read: the term of the depth is given as approximate, and the latitude changes the depth."
+
+[[formulations.coppens1981_speed_of_sound.citations]]
+reference = "coppens1981"
+note = "arXiv:2310.08251, equation 6, gives the domain and the same terms of temperature and salinity, with a term of depth where they enter too."
+notation = { T = "t" }
+
+[[formulations.coppens1981_speed_of_sound.citations.domains]]
+bounds = { T = [0, 35], S = [0, 45], Z = [0, 4] }
+criterion = "Ranges given with the formula."
+
+[formulations.medwin1975_speed_of_sound]
+label = "Speed of sound in sea water from the depth, simple form (Medwin 1975)"
+expression = "a_0 + a_1 * T - a_2 * T ** 2 + a_3 * T ** 3 + (b_0 - b_1 * T) * (S - 35) + d * z"
+fixed_units = true
+note = "For the first kilometre."
+output = { identifier = "c", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound" }
+inputs = [
+  { identifier = "T", kind = "Temperature", unit = "DEG_C", description = "Temperature of the water in place" },
+  { identifier = "S", kind = "SeaWaterSalinity", unit = "PERMILLE", description = "Salinity" },
+  { identifier = "z", kind = "Depth", unit = "M", description = "Depth" },
+]
+coefficients = { a_0 = 1449.2, a_1 = 4.6, a_2 = 0.055, a_3 = 0.00029, b_0 = 1.34, b_1 = 0.01, d = 0.016 }
+keywords = ["sound speed", "sound velocity", "sonar", "célérité"]
+
+[[formulations.medwin1975_speed_of_sound.domains]]
+bounds = { z = [0, inf] }
+criterion = "The depth is counted downward from the surface."
+
+[[formulations.medwin1975_speed_of_sound.citations]]
+reference = "medwin1975"
+note = "Read in arXiv:2310.08251, equation 3, with its domain."
+notation = { T = "t", z = "Z" }
+
+[[formulations.medwin1975_speed_of_sound.citations.domains]]
+bounds = { T = [0, 35], S = [0, 45], z = [0, 1000] }
+criterion = "Ranges given with the formula."
+
+[formulations.sound_speed_gradient_between_levels]
+label = "Gradient of the speed of sound between two levels"
+expression = "(c_2 - c_1) / (z_2 - z_1)"
+fixed_units = false
+note = "Near 0.017 s-1 in a layer of uniform temperature and salinity, where the pressure alone acts."
+output = { identifier = "g", kind = "VerticalGradientOfSoundSpeed", unit = "PER-SEC", description = "Gradient of the speed of sound, positive where it increases downward" }
+inputs = [
+  { identifier = "c_1", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound at the upper level" },
+  { identifier = "c_2", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound at the lower level" },
+  { identifier = "z_1", kind = "Depth", unit = "M", description = "Depth of the upper level" },
+  { identifier = "z_2", kind = "Depth", unit = "M", description = "Depth of the lower level" },
+]
+keywords = ["sound speed profile", "célérité"]
+
+[[formulations.sound_speed_gradient_between_levels.domains]]
+at_least = { z_2 = "z_1" }
+criterion = "The second level is the lower one."
+
+[[formulations.sound_speed_gradient_between_levels.citations]]
+reference = "iho_c13_chapter3"
+equation = "3.61"
+note = "Page 161."
+notation = { g = 'g_i', c_1 = 'c_{i-1}', c_2 = 'c_i', z_1 = 'z_{i-1}', z_2 = 'z_i' }
+
+# --- What the duct traps ----------------------------------------------
+
+[formulations.marsh_schulkin1962_trapped_modes]
+label = "Number of modes a surface sound duct traps (Marsh and Schulkin 1962)"
+expression = "2 / (3 * pi) * (2 * c_0 * Z_1 / gamma_0 * (pi * f * gamma_0 ** 2) ** (2 / 3) / c_0 ** 2) ** (3 / 2) + 1 / 4"
+fixed_units = false
+note = "The number of modes is the integer below. It reaches 1 at the cutoff of the duct: the same condition as the longest trapped wavelength of a channel of uniform gradient."
+output = { identifier = "N", kind = "TrappedSoundModeNumber", unit = "UNITLESS", description = "Number of trapped modes, before rounding down" }
+inputs = [
+  { identifier = "f", kind = "Frequency", unit = "HZ", description = "Frequency of the sound" },
+  { identifier = "c_0", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound at the surface" },
+  { identifier = "Z_1", kind = "SoundDuctThickness", unit = "M", description = "Thickness of the duct" },
+  { identifier = "gamma_0", kind = "VerticalGradientOfSoundSpeed", unit = "PER-SEC", description = "Gradient of the speed of sound in the duct" },
+]
+keywords = ["normal modes", "surface duct", "cutoff frequency", "mixed layer"]
+
+[[formulations.marsh_schulkin1962_trapped_modes.domains]]
+bounds = { gamma_0 = [0, inf] }
+criterion = "The speed increases downward in a surface duct; the formula divides by its gradient."
+excluded = { gamma_0 = "low" }
+
+[[formulations.marsh_schulkin1962_trapped_modes.citations]]
+reference = "marsh_schulkin1962"
+note = "Page 58, in three steps: Gamma, M, then N."
+notation = { c_0 = 'C_0', Z_1 = 'Z_1', gamma_0 = '\gamma_0' }
+
+[formulations.sound_channel_depth_excess]
+label = "Depth excess of the sound channel"
+expression = "D - z_c"
+fixed_units = false
+note = "A convergence zone forms with a few hundred metres at least."
+output = { identifier = "d", kind = "SoundChannelDepthExcess", unit = "M", description = "Depth excess" }
+inputs = [
+  { identifier = "D", kind = "WaterDepth", unit = "M", description = "Depth of the sea" },
+  { identifier = "z_c", kind = "CriticalDepthOfSoundChannel", unit = "M", description = "Critical depth" },
+]
+keywords = ["convergence zone", "critical depth", "deep sound channel"]
+
+[[formulations.sound_channel_depth_excess.citations]]
+reference = "coppens1979"
+note = "Page 41, in words: the depth of the water must exceed by it the depth where the speed of sound is again that of the surface, or of the base of the mixed layer."
+
+[[formulations.sound_channel_depth_excess.citations]]
+reference = "urick1979"
+note = "Chapter 7. Page 7-3, in words."
+
+# --- Path of the rays -------------------------------------------------
+
+[formulations.snell_sound_ray_angle]
+label = "Angle of a sound ray at another depth (Snell)"
+expression = "2 * atan(sqrt((c_1 - c_2 * cos(theta_1)) / (c_1 + c_2 * cos(theta_1))))"
+fixed_units = false
+note = "The speed over the cosine of the angle does not change along a ray; the arc cosine is written with an arc tangent, more accurate near the horizontal. No value where the ray turns back before this depth."
+output = { identifier = "theta_2", kind = "SoundRayGrazingAngle", unit = "RAD", description = "Angle of the ray from the horizontal, where the speed is c_2" }
+inputs = [
+  { identifier = "theta_1", kind = "SoundRayGrazingAngle", unit = "RAD", description = "Angle of the ray from the horizontal, where the speed is c_1" },
+  { identifier = "c_1", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound at the first depth" },
+  { identifier = "c_2", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound at the second depth" },
+]
+keywords = ["ray tracing", "refraction", "Snell-Descartes"]
+special_case_of = [{ equation = "ray_curvature", exact = true, conditions = "sound, whose index is the inverse of its speed, in a sea whose speed of sound depends on the depth alone" }]
+
+[[formulations.snell_sound_ray_angle.citations]]
+reference = "urick1979"
+note = "Chapter 2. Page 2-5, as c_0/cos(theta_0) = c/cos(theta), where the speed changes with the depth alone."
+notation = { theta_1 = '\theta_0', c_1 = 'c_0', theta_2 = '\theta', c_2 = 'c' }
+
+[[formulations.snell_sound_ray_angle.citations]]
+reference = "iho_c13_chapter3"
+equation = "3.59"
+note = "Page 161, with the sine of the angle from the vertical."
+
+[formulations.sound_duct_limiting_ray_angle]
+label = "Angle of the limiting ray of a surface sound duct"
+expression = "sqrt(-2 * (H - d_s) / R)"
+fixed_units = false
+note = "For small angles. Of two rays that leave the source at this angle, one grazes the base of the duct and the other is reflected by the surface first."
+output = { identifier = "theta", kind = "LimitingSoundRayAngle", unit = "RAD", description = "Angle of the limiting ray at the source, from the horizontal" }
+inputs = [
+  { identifier = "H", kind = "SoundDuctThickness", unit = "M", description = "Thickness of the duct" },
+  { identifier = "d_s", kind = "Depth", unit = "M", description = "Depth of the source" },
+  { identifier = "R", kind = "RadiusOfCurvatureOfSoundRay", unit = "M", description = "Radius of curvature of the rays, negative as they bend towards the surface" },
+]
+keywords = ["surface duct", "limiting ray", "mixed layer"]
+special_case_of = [{ equation = "ray_curvature", exact = false, conditions = "a speed of sound linear with the depth, the ray, an arc of circle, being replaced by a parabola, for small angles; the ray is horizontal at the base of the duct" }]
+
+[[formulations.sound_duct_limiting_ray_angle.domains]]
+bounds = { R = [-inf, 0], d_s = [0, inf] }
+at_least = { H = "d_s" }
+criterion = "The source is in the duct, whose rays bend towards the surface; the formula divides by their radius."
+excluded = { R = "high" }
+
+[[formulations.sound_duct_limiting_ray_angle.citations]]
+reference = "urick1979"
+note = "Chapter 5. Page 5-3, as the square of the angle, R being taken positive."
+notation = { theta = '\theta' }
+
+[formulations.surface_duct_skip_distance]
+label = "Skip distance of the limiting ray in a surface sound duct"
+expression = "sqrt(-8 * R * H)"
+fixed_units = false
+note = "For small angles. Coppens et al. (1979, p. 38) write 840 sqrt(H) in metres, for a layer of uniform temperature."
+output = { identifier = "x_0", kind = "SoundSkipDistance", unit = "M", description = "Skip distance" }
+inputs = [
+  { identifier = "R", kind = "RadiusOfCurvatureOfSoundRay", unit = "M", description = "Radius of curvature of the rays, negative as they bend towards the surface" },
+  { identifier = "H", kind = "SoundDuctThickness", unit = "M", description = "Thickness of the duct" },
+]
+keywords = ["surface duct", "bounce distance", "cycle distance", "mixed layer"]
+special_case_of = [{ equation = "ray_curvature", exact = false, conditions = "a speed of sound linear with the depth, the ray, an arc of circle, being replaced by a parabola, for small angles; the ray is horizontal at the base of the duct" }]
+
+[[formulations.surface_duct_skip_distance.domains]]
+bounds = { R = [-inf, 0] }
+criterion = "The rays bend towards the surface."
+
+[[formulations.surface_duct_skip_distance.citations]]
+reference = "urick1979"
+note = "Chapter 5. Page 5-8, R being taken positive: about 100 kiloyards."
+notation = { x_0 = 'x_0' }
+
+[formulations.colossus1985_bottom_skip_distance]
+label = "Skip distance along the bottom, where the speed of sound decreases down to it (Colossus)"
+expression = "2 * sqrt(-2 * D * c_m / g)"
+fixed_units = false
+note = "For small angles: the ray that grazes the surface, and is reflected by the bottom."
+output = { identifier = "H", kind = "SoundSkipDistance", unit = "M", description = "Skip distance" }
+inputs = [
+  { identifier = "D", kind = "WaterDepth", unit = "M", description = "Depth of the sea" },
+  { identifier = "c_m", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound at the surface, where it is the largest" },
+  { identifier = "g", kind = "VerticalGradientOfSoundSpeed", unit = "PER-SEC", description = "Gradient of the speed of sound, negative here" },
+]
+keywords = ["shallow water", "bottom reflection", "downward refraction", "bounce distance"]
+special_case_of = [{ equation = "ray_curvature", exact = false, conditions = "a speed of sound linear with the depth, the ray, an arc of circle, being replaced by a parabola, for small angles; the ray is horizontal at the surface" }]
+
+[[formulations.colossus1985_bottom_skip_distance.domains]]
+bounds = { g = [-inf, 0] }
+criterion = "The speed decreases downward; the formula divides by its gradient."
+excluded = { g = "high" }
+
+[[formulations.colossus1985_bottom_skip_distance.citations]]
+reference = "colossus1985"
+note = "Page 24, with the magnitude of the gradient. Example: 0.2 s-1 and 100 m give 2.45 km."
+notation = { g = 'g_\mathrm{N}' }
+
+[formulations.sound_duct_transition_range]
+label = "Transition range of a sound duct, from the angle of its limiting ray"
+expression = "H / (2 * sin(theta))"
+fixed_units = false
+note = "The sound sent within this angle on both sides of the horizontal is spread evenly over the duct at long range."
+output = { identifier = "r_0", kind = "SoundTransitionRange", unit = "M", description = "Transition range" }
+inputs = [
+  { identifier = "H", kind = "SoundDuctThickness", unit = "M", description = "Thickness of the duct" },
+  { identifier = "theta", kind = "LimitingSoundRayAngle", unit = "RAD", description = "Angle of the limiting ray at the source, from the horizontal" },
+]
+keywords = ["surface duct", "cylindrical spreading", "spherical spreading"]
+
+[[formulations.sound_duct_transition_range.domains]]
+bounds = { theta = [0, 1.5707963267948966] }
+criterion = "The formula divides by the sine of the angle."
+excluded = { theta = "low" }
+
+[[formulations.sound_duct_transition_range.citations]]
+reference = "urick1979"
+note = "Chapter 5. Page 5-3, which writes H/(2 theta) too, for a small angle."
+notation = { r_0 = 'r_0', theta = '\theta' }
+
+[formulations.coppens1979_transition_range]
+label = "Transition range of a surface sound duct (Coppens 1979)"
+expression = "a * sqrt(D ** 2 / (D - z_s))"
+fixed_units = true
+note = "For a layer of uniform temperature."
+output = { identifier = "r_t", kind = "SoundTransitionRange", unit = "M", description = "Transition range" }
+inputs = [
+  { identifier = "D", kind = "SoundDuctThickness", unit = "M", description = "Thickness of the duct" },
+  { identifier = "z_s", kind = "Depth", unit = "M", description = "Depth of the deeper of the source and the receiver" },
+]
+coefficients = { a = 105 }
+keywords = ["surface duct", "mixed layer", "cylindrical spreading", "spherical spreading"]
+
+[[formulations.coppens1979_transition_range.domains]]
+bounds = { z_s = [0, inf] }
+at_least = { D = "z_s" }
+criterion = "The source and the receiver are in the duct."
+
+[[formulations.coppens1979_transition_range.citations]]
+reference = "coppens1979"
+note = "Page 38. Example: 40 m and 20 m give 940 m."
+notation = { r_t = 'r_t' }
+
+[formulations.coppens1979_convergence_zone_range]
+label = "Range of the convergence zone, from the sound speeds (Coppens 1979)"
+expression = "a * Z * sqrt(c_0 / (c_0 - c_e))"
+fixed_units = false
+note = "A rough estimate, of the outer edge of the zone, whose width is about a tenth of its range. With a mixed layer, its skip distance is added where the source and the receiver are both near the surface, half of it where one of them is. The sum of the distances layer by layer is closer, for a measured profile."
+output = { identifier = "r_CZ", kind = "ConvergenceZoneRange", unit = "M", description = "Range of the convergence zone" }
+inputs = [
+  { identifier = "Z", kind = "Length", unit = "M", description = "Vertical distance between the two depths where the speed of sound is c_0" },
+  { identifier = "c_0", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Largest speed of sound above the axis of the channel" },
+  { identifier = "c_e", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound at the elbow of the profile drawn with two straight lines" },
+]
+coefficients = { a = 2.8 }
+keywords = ["convergence zone", "deep sound channel", "SOFAR"]
+special_case_of = [{ equation = "ray_curvature", exact = false, conditions = "a speed of sound linear with the depth above and below the elbow, the two arcs of circle being replaced by parabolas, for small angles, the ray horizontal at both depths of speed c_0, and 2 sqrt(2) rounded to 2.8" }]
+
+[[formulations.coppens1979_convergence_zone_range.domains]]
+bounds = { Z = [0, inf] }
+at_least = { c_0 = "c_e" }
+criterion = "The speed is the smallest at the elbow."
+
+[[formulations.coppens1979_convergence_zone_range.citations]]
+reference = "coppens1979"
+note = "Pages 41 and 42, with the difference of the two speeds. The coefficient is 2 sqrt(2), rounded: the sum of two arcs of constant gradient, for small angles."
+notation = { r_CZ = 'r_\mathrm{CZ}' }
+
+[formulations.sound_ray_distance_in_layer]
+label = "Horizontal distance of a sound ray through a layer of constant gradient"
+expression = "(cos(theta_1) - sqrt(1 - (c_2 / c_1 * sin(theta_1)) ** 2)) * c_1 / (g * sin(theta_1))"
+fixed_units = false
+note = "The distances of the layers of a measured profile add up; the angle at the next layer follows from the law of Snell. No value where the ray turns back inside the layer: cut it at this depth, where the speed is c_1 / sin(theta_1). Nor in a layer of constant speed, where the ray is straight."
+output = { identifier = "x", kind = "HorizontalDistanceOfSoundRay", unit = "M", description = "Horizontal distance" }
+inputs = [
+  { identifier = "theta_1", kind = "SoundRayIncidenceAngle", unit = "RAD", description = "Angle of the ray from the vertical where it enters the layer" },
+  { identifier = "c_1", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound where the ray enters the layer" },
+  { identifier = "c_2", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound where it leaves the layer" },
+  { identifier = "g", kind = "VerticalGradientOfSoundSpeed", unit = "PER-SEC", description = "Gradient of the speed of sound along the vertical, in the direction of the ray" },
+]
+keywords = ["ray tracing", "convergence zone", "multibeam echo sounder", "refraction"]
+special_case_of = [{ equation = "ray_curvature", exact = true, conditions = "sound, whose index is the inverse of its speed, in a layer where the speed is linear with the depth" }]
+
+[[formulations.sound_ray_distance_in_layer.domains]]
+bounds = { theta_1 = [0, 1.5707963267948966] }
+criterion = "From the vertical to the horizontal; the formula divides by the sine of the angle."
+excluded = { theta_1 = "low" }
+
+[[formulations.sound_ray_distance_in_layer.citations]]
+reference = "iho_c13_chapter3"
+equation = "3.64"
+note = "Page 162, with the parameter of the ray, sin(theta)/c."
+notation = { x = '\Delta x_i', theta_1 = '\theta_{i-1}', c_1 = 'c_{i-1}', c_2 = 'c_i', g = 'g_i' }
+
+[formulations.seabed_critical_grazing_angle]
+label = "Critical grazing angle of the sea bed"
+expression = "2 * atan(sqrt((c_2 - c_1) / (c_2 + c_1)))"
+fixed_units = false
+note = "The arc cosine of c_1 / c_2, written with an arc tangent. No value where the sound is slower in the bottom than in the water, as in some muds: there is no total reflection."
+output = { identifier = "theta_c", kind = "CriticalGrazingAngleOfSeabed", unit = "RAD", description = "Critical angle, from the horizontal" }
+inputs = [
+  { identifier = "c_1", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound in the water at the bottom" },
+  { identifier = "c_2", kind = "SpeedOfSound", unit = "M-PER-SEC", description = "Speed of sound in the sediment" },
+]
+keywords = ["bottom reflection", "total reflection", "sediment", "shallow water"]
+
+[[formulations.seabed_critical_grazing_angle.domains]]
+at_least = { c_2 = "c_1" }
+criterion = "The sound is faster in the bottom."
+
+[[formulations.seabed_critical_grazing_angle.citations]]
+reference = "urick1979"
+note = "Chapter 10. Page 10-5, figure 3."
+notation = { theta_c = '\theta_\mathrm{c}', c_1 = 'C_1', c_2 = 'C_2' }
+
+[[formulations.seabed_critical_grazing_angle.citations]]
+reference = "colossus1985"
+note = "Page 20."
+notation = { theta_c = '\theta_c' }
+
+[formulations.seabed_critical_cycle_distance]
+label = "Distance between two contacts with the bottom at the critical angle"
+expression = "2 * D * cos(theta_c) / sin(theta_c)"
+fixed_units = false
+note = "For a straight ray, its refraction neglected."
+output = { identifier = "R_c", kind = "SoundSkipDistance", unit = "M", description = "Distance between two contacts" }
+inputs = [
+  { identifier = "D", kind = "WaterDepth", unit = "M", description = "Depth of the sea" },
+  { identifier = "theta_c", kind = "CriticalGrazingAngleOfSeabed", unit = "RAD", description = "Critical angle, from the horizontal" },
+]
+keywords = ["bottom reflection", "shallow water", "bounce distance"]
+
+[[formulations.seabed_critical_cycle_distance.domains]]
+bounds = { theta_c = [0, 1.5707963267948966] }
+criterion = "The formula divides by the sine of the angle."
+excluded = { theta_c = "low" }
+
+[[formulations.seabed_critical_cycle_distance.citations]]
+reference = "colossus1985"
+note = "Page 20. Table VII, for 100 m: 359 m at 29.12 degrees, and 1191 m at 9.45 degrees, where the formula gives 1202 m."
+notation = { R_c = 'R_c' }
+
+# --- What is lost on the way ------------------------------------------
+
+[formulations.coppens1979_surface_duct_transmission_loss]
+label = "Transmission loss in a surface sound duct (Coppens 1979)"
+expression = "piecewise((20 * log10(r) + a * r / 1000, r <= r_t), (10 * log10(r_t) + 10 * log10(r) + a * r / 1000 + b * r / r_s, r > r_t))"
+fixed_units = true
+note = "Spherical spreading up to the transition range, cylindrical beyond. The loss per bounce starts at the transition range, where the curve jumps by a fraction of it. Below the cutoff frequency of the duct, the spherical law with the absorption holds at any range."
+output = { identifier = "TL", kind = "UnderwaterTransmissionLoss", unit = "DeciB", description = "Transmission loss" }
+inputs = [
+  { identifier = "r", kind = "Distance", unit = "M", description = "Range" },
+  { identifier = "r_t", kind = "SoundTransitionRange", unit = "M", description = "Transition range" },
+  { identifier = "r_s", kind = "SoundSkipDistance", unit = "M", description = "Skip distance" },
+  { identifier = "a", kind = "SoundAbsorptionInSeaWater", unit = "DeciB-PER-KiloM", description = "Absorption coefficient" },
+  { identifier = "b", kind = "SoundLossPerBounce", unit = "DeciB", description = "Loss per bounce" },
+]
+keywords = ["transmission loss", "propagation loss", "spherical spreading", "cylindrical spreading", "surface duct"]
+
+[[formulations.coppens1979_surface_duct_transmission_loss.domains]]
+bounds = { r = [0, inf] }
+criterion = "The logarithm of the range."
+excluded = { r = "low" }
+
+[[formulations.coppens1979_surface_duct_transmission_loss.citations]]
+reference = "coppens1979"
+note = "Page 38, with an absorption in dB/m; both the source and the receiver in the layer. Example, p. 39: a layer of 40 m, a source at 20 m, 2 kHz, sea state 3."
+notation = { TL = '\mathrm{TL}', r_t = 'r_t', r_s = 'r_s' }
+
+[formulations.coppens1979_convergence_zone_transmission_loss]
+label = "Transmission loss in the convergence zone (Coppens 1979)"
+expression = "20 * log10(r_CZ) + a * r_CZ / 1000 - G"
+fixed_units = true
+note = "Holds in the zone, and not elsewhere."
+output = { identifier = "TL", kind = "UnderwaterTransmissionLoss", unit = "DeciB", description = "Transmission loss" }
+inputs = [
+  { identifier = "r_CZ", kind = "ConvergenceZoneRange", unit = "M", description = "Range of the convergence zone" },
+  { identifier = "a", kind = "SoundAbsorptionInSeaWater", unit = "DeciB-PER-KiloM", description = "Absorption coefficient" },
+  { identifier = "G", kind = "ConvergenceZoneGain", unit = "DeciB", description = "Convergence zone gain, about 5 to 15 dB" },
+]
+keywords = ["transmission loss", "propagation loss", "convergence zone"]
+
+[[formulations.coppens1979_convergence_zone_transmission_loss.domains]]
+bounds = { r_CZ = [0, inf] }
+criterion = "The logarithm of the range."
+excluded = { r_CZ = "low" }
+
+[[formulations.coppens1979_convergence_zone_transmission_loss.citations]]
+reference = "coppens1979"
+note = "Page 42, with an absorption in dB/m."
+notation = { TL = '\mathrm{TL}', r_CZ = 'r_\mathrm{CZ}' }
+
+[formulations.thorp_sound_absorption]
+label = "Absorption of sound in sea water, from the frequency (Thorp)"
+expression = "(a_0 + a_1 * f ** 2 / (1 + f ** 2) + a_2 * f ** 2 / (b + f ** 2) + a_3 * f ** 2) / 0.9144"
+fixed_units = true
+note = "Useful as an approximation: neither the temperature nor the pressure enter. The terms are, in order, a scattering by the medium, the boric acid, the magnesium sulphate and the viscosity. Divided by 0.9144, a kiloyard in kilometres, as the source counts in decibels per kiloyard."
+output = { identifier = "alpha", kind = "SoundAbsorptionInSeaWater", unit = "DeciB-PER-KiloM", description = "Absorption coefficient" }
+inputs = [
+  { identifier = "f", kind = "Frequency", unit = "KiloHZ", description = "Frequency of the sound" },
+]
+coefficients = { a_0 = 0.003, a_1 = 0.1, a_2 = 40, b = 4100, a_3 = 0.000275 }
+keywords = ["attenuation", "boric acid", "magnesium sulfate"]
+
+[[formulations.thorp_sound_absorption.citations]]
+reference = "urick1979"
+note = "Chapter 4. Page 4-9, in dB/kyd, without the name of Thorp."
+notation = { alpha = '\alpha' }
+
+[formulations.mellen1987_sound_absorption]
+label = "Absorption of sound in sea water (Mellen 1987)"
+expression = "S / 35 * (a_1 * 10 ** (-D / 20) * f ** 2 * (b_1 * 10 ** (T / 60)) / (f ** 2 + (b_1 * 10 ** (T / 60)) ** 2) + a_2 * 10 ** (pH - 8) * f ** 2 * (b_2 * 10 ** (T / 70)) / (f ** 2 + (b_2 * 10 ** (T / 70)) ** 2) + a_3 * 10 ** (pH - 8) * f ** 2 * (b_3 * 10 ** (T / 30)) / (f ** 2 + (b_3 * 10 ** (T / 30)) ** 2))"
+fixed_units = true
+note = "Magnesium sulphate, boric acid and magnesium carbonate; without the viscosity, which counts above about 100 kHz. The pH limits its accuracy."
+output = { identifier = "A", kind = "SoundAbsorptionInSeaWater", unit = "DeciB-PER-KiloM", description = "Absorption coefficient" }
+inputs = [
+  { identifier = "f", kind = "Frequency", unit = "KiloHZ", description = "Frequency of the sound" },
+  { identifier = "T", kind = "Temperature", unit = "DEG_C", description = "Temperature of the water" },
+  { identifier = "S", kind = "SeaWaterSalinity", unit = "PERMILLE", description = "Salinity" },
+  { identifier = "D", kind = "Depth", unit = "KiloM", description = "Depth" },
+  { identifier = "pH", kind = "SeaWaterPH", unit = "UNITLESS", description = "pH" },
+]
+coefficients = { a_1 = 0.5, b_1 = 50, a_2 = 0.1, b_2 = 0.9, a_3 = 0.03, b_3 = 4.5 }
+keywords = ["attenuation", "boric acid", "magnesium sulfate"]
+
+[[formulations.mellen1987_sound_absorption.citations]]
+reference = "mellen1987"
+note = "Page 45, figure 43."
+notation = { pH = '\mathrm{pH}' }
+
+[formulations.ainslie_mccolm1998_sound_absorption]
+label = "Absorption of sound in sea water (Ainslie and McColm 1998)"
+expression = "a_1 * (b_1 * sqrt(S / 35) * exp(T / 26)) * f ** 2 / ((b_1 * sqrt(S / 35) * exp(T / 26)) ** 2 + f ** 2) * exp((pH - 8) / 0.56) + a_2 * (1 + T / 43) * (S / 35) * (b_2 * exp(T / 17)) * f ** 2 / ((b_2 * exp(T / 17)) ** 2 + f ** 2) * exp(-z / 6) + a_3 * f ** 2 * exp(-(T / 27 + z / 17))"
+fixed_units = true
+note = "Boric acid, magnesium sulphate and pure water."
+output = { identifier = "alpha", kind = "SoundAbsorptionInSeaWater", unit = "DeciB-PER-KiloM", description = "Absorption coefficient" }
+inputs = [
+  { identifier = "f", kind = "Frequency", unit = "KiloHZ", description = "Frequency of the sound" },
+  { identifier = "T", kind = "Temperature", unit = "DEG_C", description = "Temperature of the water" },
+  { identifier = "S", kind = "SeaWaterSalinity", unit = "PERMILLE", description = "Salinity" },
+  { identifier = "z", kind = "Depth", unit = "KiloM", description = "Depth" },
+  { identifier = "pH", kind = "SeaWaterPH", unit = "UNITLESS", description = "pH" },
+]
+coefficients = { a_1 = 0.106, b_1 = 0.78, a_2 = 0.52, b_2 = 42, a_3 = 0.00049 }
+keywords = ["attenuation", "boric acid", "magnesium sulfate"]
+
+[[formulations.ainslie_mccolm1998_sound_absorption.citations]]
+reference = "ainslie_mccolm1998"
+notation = { alpha = '\alpha', pH = '\mathrm{pH}' }
+
+[[formulations.ainslie_mccolm1998_sound_absorption.citations]]
+reference = "vanmoll2008"
+note = "Page 14, section 3.1, with the setting of table 1."
+notation = { alpha = '\alpha', pH = '\mathrm{pH}' }
+
+[formulations.schulkin1968_loss_per_bounce]
+label = "Loss of sound per bounce in a surface duct, from the sea state (Schulkin 1968)"
+expression = "a * n * sqrt(f)"
+fixed_units = true
+output = { identifier = "b", kind = "SoundLossPerBounce", unit = "DeciB", description = "Loss per bounce" }
+inputs = [
+  { identifier = "n", kind = "SeaStateNumber", unit = "UNITLESS", description = "Sea state" },
+  { identifier = "f", kind = "Frequency", unit = "KiloHZ", description = "Frequency of the sound" },
+]
+coefficients = { a = 1.04 }
+keywords = ["surface duct", "leakage", "surface scattering", "mixed layer"]
+
+[[formulations.schulkin1968_loss_per_bounce.citations]]
+reference = "coppens1979"
+note = "Page 37, after Schulkin (1968); said to hold from 3 to 14 dB."
+notation = { n = '\mathrm{SS}' }
+
+[[formulations.schulkin1968_loss_per_bounce.citations.domains]]
+bounds = { f = [2, 25] }
+criterion = "Range of frequencies given with the formula."
+
+[[formulations.schulkin1968_loss_per_bounce.citations]]
+reference = "schulkin1968"
+
+[formulations.schulkin1968_loss_per_bounce_wave_height]
+label = "Loss of sound per bounce in a surface duct, from the height of the waves (Schulkin 1968)"
+expression = "a * sqrt(f * h)"
+fixed_units = true
+note = "Divided by the skip distance, it gives a leakage coefficient. With h = 0.4 n^2 (p. 5-8), it is the formula with the sea state n."
+output = { identifier = "b", kind = "SoundLossPerBounce", unit = "DeciB", description = "Loss per bounce" }
+inputs = [
+  { identifier = "f", kind = "Frequency", unit = "KiloHZ", description = "Frequency of the sound" },
+  { identifier = "h", kind = "MeanWaveHeight", unit = "FT", description = "Mean height of the waves" },
+]
+coefficients = { a = 1.64 }
+keywords = ["surface duct", "leakage", "surface scattering", "mixed layer"]
+
+[[formulations.schulkin1968_loss_per_bounce_wave_height.citations]]
+reference = "urick1979"
+note = "Chapter 5. Page 5-8, after Schulkin (1968); said to hold for a product f h from 3 to 70 kHz ft."
+notation = { b = '\alpha_\mathrm{L}^1' }
+
+[[formulations.schulkin1968_loss_per_bounce_wave_height.citations]]
+reference = "schulkin1968"
+
+[formulations.baker1975_loss_per_bounce]
+label = "Loss of sound per bounce in a surface duct, from the sea state (Baker 1975)"
+expression = "a * b_0 ** n * f"
+fixed_units = true
+note = "Coppens et al. (1979) find it in fair agreement with that of Schulkin from 3 to 5 kHz, and prefer the latter elsewhere. A technical note of the same author (AUWE 511/74, 1974) writes it as a leakage per distance, with the thickness of the duct in feet: over a skip distance, this gives 1.8 times less; with the thickness in metres, it gives the same loss."
+output = { identifier = "b", kind = "SoundLossPerBounce", unit = "DeciB", description = "Loss per bounce" }
+inputs = [
+  { identifier = "n", kind = "SeaStateNumber", unit = "UNITLESS", description = "Sea state" },
+  { identifier = "f", kind = "Frequency", unit = "KiloHZ", description = "Frequency of the sound" },
+]
+coefficients = { a = 0.63, b_0 = 1.4 }
+keywords = ["surface duct", "leakage", "surface scattering", "mixed layer"]
+
+[[formulations.baker1975_loss_per_bounce.citations]]
+reference = "coppens1979"
+note = "Page 37, after Baker (1975); for layers of 25 to 70 m and sources at 10 to 20 m."
+notation = { n = '\mathrm{SS}' }
+
+[[formulations.baker1975_loss_per_bounce.citations.domains]]
+bounds = { n = [2, 5], f = [3, 8] }
+criterion = "Approximate range given with the formula."
+
+[[formulations.baker1975_loss_per_bounce.citations]]
+reference = "baker1975"

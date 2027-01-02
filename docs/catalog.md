@@ -17,7 +17,7 @@ can also be proposed through an issue (see the
   syntax: numbers, declared identifiers, `+ - * / **`, parentheses, the
   functions `exp`, `ln`, `log10`, `sqrt`, `sin`, `cos`, `atan` (the
   arctangent of one argument; `atan2` is not allowed) and `tanh`, the
-  constant
+  largest of several values `max(a, b, ...)`, the constant
   `pi` (a reserved name, which no identifier may take), and a
   [piecewise definition](#piecewise-definitions). LaTeX, numeric
   functions and symbolic results all derive from it. An angle in the
@@ -92,9 +92,19 @@ keywords = ["humidity", "psychrometrics"]
 Families are layered: a **core** without dependency (conventional
 scales, notation conventions), **pure** families holding one domain
 (`water-vapour`, `moist-air`, `atmosphere`, `radio`, `sea-water`,
-`boundary-layer`, `evaporation-duct`, `contrail`), and **aggregates** holding no entry, only
-`requires` (`humidity`). An entry belongs to the family of its file:
-nothing is written in the entry itself. `catalog()` loads every family;
+`sea-water-state`, `boundary-layer`, `evaporation-duct`, `contrail`,
+`radiation`, `geodesy`, `sun-moon-geometry`, `surface-radiation`,
+`atmospheric-optics`, `moonlight`, `sky-radiation`, `multispectral`,
+`land-surface-temperature`, `clouds`, `rain`, `visibility`,
+`precipitation-frequency`, `ocean-waves`, `wind-sea`,
+`sea-surface-temperature`, `tides`, `hydrography`, `ocean-dynamics`,
+`ocean-models`, `ocean-profiles`, `ocean-acoustics`, `ocean-optics`,
+`ocean-numerics`, `sea-ice`, `soil-water`, `runoff`, `evapotranspiration`, `crop-water`,
+`surface-resistance`, `soil-heat`, `snow`, `groundwater`,
+`open-channel-flow`, `sediment`, `convection`), and **aggregates**
+holding no entry, only `requires` (`humidity`, `hydrology`). An entry
+belongs to the family of its file: nothing is written in the entry
+itself. `catalog()` loads every family;
 `catalog("water-vapour")` loads one family with the families it requires.
 
 Checked when loading:
@@ -136,12 +146,14 @@ All sections are optional; a key may be defined in one file only.
 |---|---|---|
 | `[catalog]` (one per file) | `name`, `format` | `label`, `requires`, `matches`, `keywords` |
 | `[references.<key>]` | `authors`, `title`, `status` (`verified`, `to-confirm`) | `year`, `container`, `doi`, `url`, `note`, `matches` |
-| `[formulations.<key>]` | `label`, `expression`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `nature`, `conditions`, `assumptions`, `root` (an implicit equation) |
-| `[formulations.<key>]`, composed | `label`, `composition` (`outer`, `inner`, optional `bind`) | `output`, `citations`, `note`, `matches`, `keywords` |
-| `[formulations.<key>]`, calling others | `label`, `expression`, `calls`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `conditions`, `assumptions`, `root` (an implicit equation) |
-| `[formulations.<key>]`, a derivative | `label`, `derivative` (`of`, `with_respect_to`, optional `order`), `output` | `citations`, `note`, `matches`, `keywords` |
+| `[formulations.<key>]` | `label`, `expression`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `nature`, `conditions`, `assumptions`, `root` (an implicit equation), `special_case_of` |
+| `[formulations.<key>]`, composed | `label`, `composition` (`outer`, `inner`, optional `bind`) | `output`, `citations`, `note`, `matches`, `keywords`, `special_case_of` |
+| `[formulations.<key>]`, calling others | `label`, `expression`, `calls`, `fixed_units`, `output`, `inputs` | `coefficients`, `constants`, `domains`, `citations`, `note`, `matches`, `keywords`, `conditions`, `assumptions`, `root` (an implicit equation), `special_case_of` |
+| `[formulations.<key>]`, a derivative | `label`, `derivative` (`of`, `with_respect_to`, optional `order`), `output` | `citations`, `note`, `matches`, `keywords`, `special_case_of` |
+| `[assumptions.<key>]` | `label`, `category` (`regime`, `idealization`, `approximation`, `framework`), `definition`, `sources` (`reference`, optional `section`) | `implies`, `criterion`, `keywords`, `matches`, `equation` (the general equation it states) |
+| `[general_equations.<key>]` | `label`, `equation`, `variables` (`identifier`, `kind`, `description`), `citations` | `note`, `keywords`, `matches`, `special_case_of` |
 | `[constants.<key>]` | `identifier`, `value`, `unit`, `description`, `reference` | `nature`, `uncertainty`, `conditions`, `definition`, `constants`, `tolerance`, `note`, `matches` |
-| `[kinds.<Name>]` | `label`, `specialization_of` (a QUDT kind, or a kind of the catalog in any family loaded) | `description`, `matches`, `scale_type` (`ratio`, `interval`), `cf_standard_names` (from the frozen CF subset, with a canonical unit of the kind's dimension), `units` (units of the parent's dimension it takes besides the parent's), `bounds` (`{ low, high, unit, criterion }`, the values its definition admits) |
+| `[kinds.<Name>]` | `label`, `specialization_of` (a QUDT kind, or a kind of the catalog in any family loaded) | `description`, `matches`, `scale_type` (`ratio`, `interval`), `cf_standard_names` (from the frozen CF subset, with a canonical unit of the kind's dimension), `units` (units of the parent's dimension it takes besides the parent's), `bounds` (`{ low, high, unit, criterion }`, the values its definition admits; with `infinite = true`, an infinite end is a value too, as the Obukhov length of a neutral atmosphere, where an infinite result is otherwise NaN) |
 | `[notations.<key>]` | `label`, `symbols` (identifier to LaTeX) | `reference` |
 | `[trade_terms.<key>]` | `term`, `language`, `meanings` | `matches` |
 | `[scales.<key>]` | `label`, `kinds` (quantity kinds it applies to, and their specializations) | `reference_scale`, `unit`, `differences` (`[reference value, reference value - value]` pairs) or `conversion` (expression of `x`), `base` (the scale a table or a conversion leads to), `bounds` (of a conversion), `convertible`, `reference`, `symbol` (short name, `"ITS-90"`), `subscript` (marks a quantity on the scale in axis labels, `"90"`), `cf_standard_names` (from the frozen CF subset), `note` |
@@ -153,9 +165,13 @@ All sections are optional; a key may be defined in one file only.
 
 - **`output` and `inputs`** are variables: `identifier` (used in the
   expression), `kind` (a quantity kind), `unit` (a QUDT unit name, or
-  one of the units QUDT lacks that the extraction script declares, one
-  since QUDT 3.5.4, g/(kg K), `GM-PER-KiloGM-K`) and `description`. The unit must apply to the
-  kind.
+  one of the units QUDT lacks that the extraction script declares
+  (`LOCAL_UNITS`: g/(kg K), `GM-PER-KiloGM-K`; mm⁶/m³, `MilliM6-PER-M3`;
+  dBZ, `DeciBZ`; °/km, `DEG-PER-KiloM`; g/(m³ s), `GM-PER-M3-SEC`; MJ/(ha mm), `MegaJ-PER-HA-MilliM`;
+  in/d, `IN-PER-DAY`; L/(s ha), `L-PER-SEC-HA`; m²/d, `M2-PER-DAY`; mm/(d K),
+  `MilliM-PER-DAY-K`; kW/m, `KiloW-PER-M`; hPa⁻¹, `PER-HectoPA`; Mm⁻¹,
+  `PER-MegaM`) and
+  `description`. The unit must apply to the kind.
 - **`fixed_units`**: `true` when the coefficients only hold in the
   declared units (most empirical fits, such as the Magnus form). Inputs
   are then converted to the declared unit and scale before evaluation;
@@ -173,8 +189,12 @@ All sections are optional; a key may be defined in one file only.
   input identifier, in the input's unit, and of the output by its
   identifier, in its unit), and optionally `criterion` and `reference`.
   One end may be open, written `inf` (`{ z = [0, inf] }` for z ≥ 0);
-  never both, a domain bounds at least one end. Bounds are closed: a
-  strict inequality is not written. A bound on the output states its
+  never both, a domain bounds at least one end. Bounds are closed, except
+  at an end where the formula has no value, which `excluded` names
+  (`"low"`, `"high"` or `"both"`): `bounds = { mu_0 = [0, 1] }` with
+  `excluded = { mu_0 = "low" }` for a division by mu_0. Values within
+  10⁻⁹ of that end, times the larger bound when it is above 1, are
+  excluded with it. A bound on the output states its
   `criterion`. A domain stated by a source belongs to its citation; so
   does the regime it gives a function for (stable, z/L > 0, or unstable,
   z/L < 0), stated on the input the source writes it with (z/L, Ri, L). A physical domain takes no `tolerance`.
@@ -206,8 +226,33 @@ All sections are optional; a key may be defined in one file only.
   at publication; weak, scales took years to be applied) or
   `inferred-from-numbers` (evidence given in the note). The scale must
   apply to the input's kind.
+- **Spectral band**: a formulation that takes one kind in several bands,
+  such as the red and the near infrared reflectances of a vegetation
+  index, names the `band` of each input (`band = "red"`). The names are
+  the common names of the STAC electro-optical extension
+  (`nomogram.semantics.SPECTRAL_BANDS`: `blue`, `green`, `red`, `nir`,
+  `swir16`, `swir22`...); the exact interval of a sensor is said in the
+  citation. Two formulations of one form in other bands are two
+  formulations; a value of one band feeds no input of another; an input
+  or an output without band, as that of a calibration, holds in any.
+  `compare` takes a value by kind and band (`"ReflectanceFactor:red"`),
+  and the search finds a band by its name or its words
+  (`input="near infrared"`).
 - Every declared identifier must be used by the expression, and every
   identifier of the expression must be declared.
+
+### The largest of several values
+
+`max(a, b, ...)` takes two values or more, of the inputs as well as of
+expressions of them: the visibility for aeronautical purposes is
+`max(P, x)`, the greater of two ranges. The values are in one unit, 0 having every unit; loading
+checks it, except with `fixed_units`, where the numbers are compared as
+they are. The result is NaN where one of the values is. Unlike a
+[piecewise definition](#piecewise-definitions), it compares inputs with
+each other. LaTeX writes the values in an order that may not be that of the
+expression. A formulation that holds `max` is evaluated, compared and
+[examined for its monotonicity](approach.md); it is neither inverted,
+differentiated nor integrated, and an implicit equation holds none.
 
 ### Piecewise definitions
 
@@ -224,6 +269,13 @@ expression = "piecewise((0, T <= T_ice), (((T - T_ice) / (T_0 - T_ice)) ** 2, T_
   numbers, coefficients or constants. No `and`, `or` or `True`: where no
   condition holds, the formulation gives NaN. Loading refuses intervals
   that overlap, are empty, or bound two inputs.
+- **Conditions may compare several inputs** (`tau <= eps_M - eps_S`, an
+  eclipse) in an explicit expression. Loading then does not check that
+  they exclude one another: the first condition that holds gives the
+  value, so their order matters. Each comparison reads an input, and
+  joins two values of one unit; loading checks it, except with
+  `fixed_units`, where the numbers are compared as they are. Such a
+  formulation is not differentiated, nor its monotonicity proven.
 - Conditions are kept as written (a last condition is not turned into
   "otherwise"), and are in the units and on the scale of the input, like
   the expression. Bounds take the unit of their input (T_ice in K when T
@@ -417,7 +469,7 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   10^(1/16) on the geometric grids, a 63rd of a finite interval on the
   linear one; its ends count, where the slope is exactly 0 at both)
   escape the search, as do two roots on either side of a pole in one
-  cell; a jump smaller than a millionth of the residual's change across
+  cell: three roots in one cell come back as one, without a warning; a jump smaller than a millionth of the residual's change across
   its bracket is taken for a root; the size of the terms
   does not see a compensation buried under a function, such as the
   terms of an exponent, so that the criterion of a zero may miss a root
@@ -496,6 +548,10 @@ bounds = { t = [-40.0, 50.0] }
   apply to the values it receives and to the value it gives,
   intermediate values included: a bound on the vapour pressure an inner
   part computes is a bound on that part's inputs, whatever its shape.
+  A value outside the domains of its part counts only where it is used: a
+  piece of a [piecewise definition](#piecewise-definitions) that does
+  without it, such as a flux of 0 with the Sun below the horizon, stands;
+  where the condition itself has no value, neither has the result.
   One exception: a domain stated by a source of the composed formulation
   itself on its inputs (ITU-R P.453 for its equation 9) replaces the
   domains the sources of the parts state, since that source speaks of
@@ -618,6 +674,8 @@ inputs = [
     (`A__sonntag1990_magnus`), however it is reached (through a
     composition, branches or another call), so that those of two
     formulations never meet, and two calls of one formulation share them;
+    what an identifier cannot hold in a key, such as the colon of a
+    personal one, is coded there;
   - a constant keeps its identifier when it is the same constant
     everywhere; one of the same identifier but another constant (the
     epsilon of another source) takes a name qualified by its key
@@ -764,25 +822,32 @@ are written, never turned into a validity domain without a criterion:
 [formulations.mass_concentration_ideal_gas]
 ...
 assumptions = [
-  { text = "Water vapour is an ideal gas: rho_v = e / (R_v T).", status = "deduced" },
+  { text = "Water vapour is an ideal gas: rho_v = e / (R_v T).", names = ["ideal_gas"], status = "deduced" },
 ]
 
 [[formulations.ecmwf_ifs_latent_heat_vaporization.citations]]
 reference = "ecmwf_ifs_cy49r1"
-assumptions = ["The specific heat of liquid water is taken as constant, its value holding at the triple point (section 12.5, p. 246)."]
+assumptions = [
+  { text = "The specific heat of liquid water is taken as constant, its value holding at the triple point (section 12.5, p. 246).", names = ["constant_condensate_specific_heat"] },
+]
 ```
 
-- An assumption the source states belongs to its citation, as a list of
-  texts: its status is *stated*.
+- An assumption the source states belongs to its citation, as a text, or
+  as a table of a `text` and the `names` it amounts to: its status is
+  *stated*. The text keeps the words and the page of the source.
 - Any other goes on the formulation, with its `status`:
   `"stated-by-other"` (stated about the formula by another source, whose
   `reference` is given), `"deduced"` (from the form of the formula, its
-  coefficients or its kinds) or `"suspected"` (to be checked).
+  coefficients or its kinds) or `"suspected"` (to be checked). Only a
+  deduced assumption with a name may leave out its `text`.
 - `Formulation.assumptions` gives them all, stated first, then those of
   the parts and branches of a formulation built from others, which holds
   under them too, each once; the legend lists them with their status;
-  `search(assumption="ideal gas*")` finds the formulations that assume an
-  ideal gas. The source an assumption refers to is linked to the
+  `search(assumption="ideal_gas")` finds the formulations that assume an
+  ideal gas, whatever the words of their sources. A
+  closed-form inverse and a derived profile function hold under those of
+  their source; a numerical inverse gives that source
+  (`NumericalInverse.source`). The source an assumption refers to is linked to the
   formulation (`uses`, `used_by`) and found by `search(source=...)`.
 - **A source rarely restates the assumptions and approximations that
   are classical in the trade it addresses**: in meteorology, an
@@ -797,6 +862,125 @@ assumptions = ["The specific heat of liquid water is taken as constant, its valu
   computes (`nomogram.comparison.compare`), which is an observation and
   which a documentation page may show. Neither becomes a validity
   domain.
+- No assumption declared does not mean none.
+
+An assumption several formulations share has a **name**, an entry of its
+own:
+
+```toml
+[assumptions.isothermal_layer]
+label = "Isothermal layer"
+category = "idealization"
+definition = "The temperature of the layer (kinetic, molecular-scale or virtual, as the text says) does not change with height."
+sources = [{ reference = "ussa1976", section = "p. 10, equations 25 and 26" }]
+implies = ["constant_lapse_rate"]
+keywords = ["constant temperature"]
+```
+
+- `category` says what kind of statement it makes: a *regime*, true or
+  false on a given day (no phase change); an *idealization*, an object
+  replaced by a simpler one (an ideal gas); an *approximation*, a term
+  left out or replaced (the volume of the condensate); a *framework*,
+  several of them that go together.
+- `definition` is written by nomogram: which object, which quantity,
+  where in the formula. `sources` gives where its statement was read, at
+  least one.
+- `implies` names those that hold wherever it holds, without any further
+  assumption; a search finds a formulation under them too. An assumption
+  is not named beside one that implies it, here or in one assumption of
+  a formulation; two sources may each state their own.
+- A formulation inherits the assumptions of those it calls: one of them
+  may bear on a quantity it does not use, such as the humidity in a
+  formula of the temperature alone.
+- `criterion` says where it stops holding, with its source: a remark,
+  never a check. A bound the source of a formula states on one of its
+  inputs is a validity domain.
+- **A name enters when three formulations declare it themselves** and a
+  source that states it was read; until then, a text is enough. It goes
+  in the lowest family that all of them load; `regional_fit`, which
+  belongs to no field, stays in `core`.
+- **To choose a name**: a bound on an input is a domain; a value agreed
+  on is a scale, a constant or a coefficient; the origin of a formula goes
+  in its citation or its note. None of these is an assumption; using a
+  formula away from the place of its data is one, `regional_fit`, whose
+  text names the place. Otherwise, take the name
+  whose definition the text implies, and the strongest one if one
+  implies another; failing that, the text alone. "Neglected here" does
+  not imply "nil everywhere".
+
+### General equations
+
+A formula of the catalog often comes from a more general relation, written
+with derivatives: the hydrostatic equation, the Clausius-Clapeyron
+equation, the gradients of the surface layer, the transfer of radiation,
+the laws of Fourier and of Darcy, the geostrophic balance.
+Such a relation gives no value from inputs, so it is not a formulation. It
+is written once, in a section of its own, and the formulas refer to it:
+
+```toml
+[general_equations.beam_attenuation]
+label = "Attenuation of a beam"
+equation = "derivative(F, x) == -sigma * F"
+variables = [
+  { identifier = "F", kind = "Irradiance", description = "Flux of the beam through a unit area" },
+  { identifier = "x", kind = "Length", description = "Distance along the beam" },
+  { identifier = "sigma", kind = "AttenuationCoefficient", description = "Extinction coefficient of the medium" },
+]
+citations = [{ reference = "wmo2024", equation = "9.2" }]
+
+[formulations.exponential_light_fraction_at_depth]
+...
+special_case_of = [
+  { equation = "beam_attenuation", exact = true, conditions = "an attenuation coefficient constant with depth" },
+]
+```
+
+- `equation` is written as an implicit equation, `left == right`, with two
+  operators that exist only here: `derivative(f, x)` and
+  `partial_derivative(f, x)`, where `x` is a variable of the equation. They
+  stay as written: nothing is differentiated. Integrals are written as the
+  derivative they undo; a divergence or a curl would need vectors, and has
+  no operator. A balance that holds for every horizontal axis is written
+  once, for one axis, and its variables say how the components lie to it:
+  `geostrophic_balance` gives the two components of the current.
+- **An equation without any of them is refused**: a relation between
+  quantities alone is a formulation, possibly implicit.
+- `variables` have a quantity kind and no unit. Both members, and every
+  sum, must have one dimension, checked from the kinds when the catalog is
+  loaded. A quantity on an interval scale, such as an altitude or a Celsius
+  temperature, may stand only alone, as the function or the variable of a
+  derivative.
+- `citations` take `reference`, `equation`, `notation`, `note` and
+  `assumptions`; an equation that gives no value has no domain nor
+  accuracy. One source at least, read.
+- A general equation is displayed (`latex`, `markdown`), searched and
+  linked. It is never evaluated, solved nor plotted.
+
+`special_case_of`, on a formulation or on another general equation, gives
+for each equation it comes from:
+
+- `conditions`: what it supposes beyond the equation;
+- `exact`: `true` when it follows exactly under these conditions, `false`
+  when it approximates what follows (a truncated series, rounded
+  coefficients, a term left out at a boundary);
+- `reference`: the source that derives the one from the other. Without it,
+  nomogram deduced the link.
+
+**Every link has its computation in the tests**
+(`tests/test_general_equations.py`): the formula is put back into the
+equation, with the derivatives SymPy gives. For an approximate link, this
+check covers what the formula keeps, and another one measures what it leaves
+out, against the exact solution. A general equation enters when three
+formulas of the catalog come from it, in the lowest family that all of them
+load. A formulation made of others does not inherit the links of its parts.
+
+Coming from an equation is not supposing it: a formula may need a
+hydrostatic atmosphere without integrating the hydrostatic equation. A
+named assumption that states an equation gives its key (`equation =
+"hydrostatic"`), and two methods keep the two apart:
+`Catalog.special_cases_of("hydrostatic")` gives the formulations that come
+from it, `Catalog.formulations_supposing("hydrostatic")` those that suppose
+it.
 
 ### Formulations by branches
 
@@ -866,7 +1050,8 @@ states:
   (`{ T = "its90" }`);
 - `accuracy`: the accuracy the source claims, as stated;
 - `assumptions`: the assumptions the source states for the formula,
-  as a list of texts (see [assumptions](#assumptions));
+  texts or tables of a `text` and its `names` (see
+  [assumptions](#assumptions));
 - `note`;
 - `domains`: validity domains the source states, as
   `[[formulations.<key>.citations.domains]]` tables with `bounds`,
@@ -884,8 +1069,8 @@ A source cited for a domain or a unit must be one of the citations: the
 link is never implicit. **By default, domains of different citations
 combine by union** (a value is inside if one source says so); the
 domains of one citation apply together. Physical domains combine with no
-citation: `basis="physical"` applies them alone, `basis="all"` with the
-stated ones. Bounds on the output combine apart from those on the inputs: the
+citation and always apply: with the stated ones by default
+(`basis="all"`), alone with `basis="physical"`. Bounds on the output combine apart from those on the inputs: the
 union runs on the inputs over the citations that bound them, and on the
 output over those that bound it, and a value is outside if either
 places it there. A source that only bounds the output thus never widens
@@ -1038,13 +1223,19 @@ bounds = { low = 0, high = inf, unit = "M", criterion = "A height above the sea 
   is); beyond the conversion, it is compared as it is, which bounds
   holding on every scale (0 K) do rightly. A numerical inverse applies
   the bounds of its own variables, as a closed form does.
-- A signed quantity has none (a component of the wind, a gradient, an
-  Obukhov length, a scale of the surface layer), nor a general kind
+- A signed quantity has none (a component of the wind, a gradient, a
+  scale of the surface layer), nor a general kind
   whose values may be negative in some medium: the pressure (a liquid
   under tension), the latent heat of fusion (helium 3 below 0.3 K), the
   height and the altitude (below their reference), a plane angle (which
-  counts turns), where only the geodetic latitude, from −90 to 90
-  degrees, is bounded. 100 % is no bound of a relative humidity:
+  counts turns), where only the angles bounded by their definition have
+  bounds: the geodetic latitude, from −90 to 90 degrees, or a zenith
+  angle, from 0 to 180. The spectral radiance and the reflectance factor
+  have none either: the offset of a sensor is often a negative radiance,
+  and a reflectance factor retrieved from a measurement carries its
+  error, which can make it negative over a dark surface. The other
+  radiant quantities are bounded: the offset of an instrument is corrected
+  before its measurement is given to a formulation. 100 % is no bound of a relative humidity:
   supersaturation exists; a model without it bounds its own formulations.
 
 CF standard names are links to an external vocabulary, like Wikidata
@@ -1372,6 +1563,11 @@ reference = "coare36"
   otherwise in the system (`bind = { u = "T" }`). A variable given by one
   equation and taken by another must be of a kind that may feed it, in a
   unit of the same dimension; no two equations give the same variable.
+- **Validity domains** apply to the values each equation takes and gives.
+  With `outside="nan"`, a variable is NaN where its equation is outside
+  one, and where it uses a variable that is NaN: every variable of a loop
+  that needs it, but neither those computed before it nor an inactive
+  piece of a [piecewise definition](#piecewise-definitions).
 - **`outside`**: the source's own practice for the domains of an
   equation, in place of the option of `evaluate`: `"ignore"` where the
   source takes a value beyond them, which the note says.
@@ -1387,6 +1583,24 @@ reference = "coare36"
   variables it gives (`search(kind=...)`, `Catalog.systems_of`), by its
   reference (`search(source=...)`), and through its links: `uses` lists
   its formulations, kinds and reference.
+
+## Logarithmic units
+
+The decibel is a unit of a value, not a quantity of its own. A reflectivity
+factor is in mm⁶/m³ or in dBZ, as a temperature is in K or in °C, and a
+differential reflectivity is a number or in dB: an input takes both, and
+`.to("dBZ")` writes a result as a level. The specific attenuation of a
+radio wave is in dB/km.
+
+- **Average the factor, not its level**: the mean of 20 and 40 dBZ is
+  37.0 dBZ, `.to("mm^6/m^3").mean().to("dBZ")`, not 30 dBZ.
+- **pint does not convert dB/km**, not even to dB/m, and does not multiply
+  it by a distance: it raises an error. Do so with the magnitudes. The
+  extinction coefficient, which takes the natural logarithm, is
+  ln(10)/10 = 0.230 times the attenuation in dB per length.
+- **No rain has no level**: 0 mm⁶/m³ gives an infinite negative one.
+- In the extraction script, a logarithmic unit has the multiplier 0, as in
+  QUDT.
 
 ## Units of coefficients
 

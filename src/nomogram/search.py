@@ -5,6 +5,7 @@
 
 Every entry of a catalog (formulations, quantity kinds, references,
 constants, notations, trade terms, scales, relations, cross-checks,
+general equations, named assumptions, systems,
 families, units) is indexed once, the first time a search needs it, and
 the index is frozen. A search is a conjunction of terms and field
 filters:
@@ -42,10 +43,12 @@ from functools import lru_cache
 from typing import TYPE_CHECKING, Any, overload
 
 from nomogram.model import Formulation, _origin
+from nomogram.semantics import SPECTRAL_BANDS
 
 if TYPE_CHECKING:
     from nomogram.catalog import Catalog
-    from nomogram.model import Variable
+    from nomogram.general import SpecialCase
+    from nomogram.model import Assumption, Variable
     from nomogram.semantics import UnitDefinition
 
 __all__ = [
@@ -63,6 +66,8 @@ SECTIONS = (
     "formulations",
     "kinds",
     "references",
+    "assumptions",
+    "general_equations",
     "constants",
     "notations",
     "trade_terms",
@@ -80,7 +85,7 @@ FIELDS: Mapping[str, str] = {
     "key": "the key of the entry",
     "kind": (
         "the output kind of a formulation, a kind a system gives, or a "
-        "quantity kind itself; with "
+        "quantity kind itself, or that of a variable of a general equation; with "
         "specializations=True (default), kinds specializing it as well, and "
         "those QUDT organizes under it (organizedUnder)"
     ),
@@ -91,7 +96,10 @@ FIELDS: Mapping[str, str] = {
         "symbol, UCUM code, label or pint expression, compared whole"
     ),
     "output": "the output variable of a formulation: identifier, symbols, kind, description",
-    "input": "an input variable of a formulation: identifier, symbols, kind, description",
+    "input": (
+        "an input variable of a formulation: identifier, symbols, kind, "
+        "description, spectral band"
+    ),
     "variable": "any variable, coefficient or constant of a formulation",
     "symbol": "a symbol of a formulation, as written by a notation (see notation=)",
     "notation": (
@@ -102,9 +110,18 @@ FIELDS: Mapping[str, str] = {
     "source": "a cited reference: key and authors",
     "equation": "the equation number of a citation, with source= in the same citation",
     "family": "the family the entry belongs to",
-    "keyword": "a keyword of a formulation or a family",
+    "keyword": (
+        "a keyword of a formulation, a family, a named assumption or a general equation"
+    ),
     "nature": "the nature of a formulation: definition or identity",
-    "assumption": "an assumption of a formulation, stated or noted",
+    "assumption": (
+        "an assumption of a formulation, stated or noted: its text, or the key, "
+        "label and keywords of its names and of those they imply"
+    ),
+    "general_equation": (
+        "the general equation an entry comes from, directly or through others: "
+        "its key, label and keywords"
+    ),
     "provenance": (
         "where a formulation comes from: cited (a source gives it), derived "
         "(by nomogram, from others) or uncited (written without a source)"
@@ -308,16 +325,19 @@ class _Index:
 def _symbols_of(
     catalog: Catalog, formulation: Formulation, identifier: str
 ) -> list[tuple[str, str]]:
-    """(notation key, symbol) for an identifier, in every notation that has it."""
-    found = {"default": identifier}
+    """(notation key, symbol) for an identifier, in every notation that has it.
+
+    One source may write it in two ways, in two citations: both are found.
+    """
+    found = [("default", identifier)]
     for citation in formulation.citations:
         notation = citation.notation
         if notation is not None and identifier in notation.symbols:
-            found[notation.key] = notation.symbols[identifier]
+            found.append((notation.key, notation.symbols[identifier]))
     for key, notation in catalog.notations.items():
         if identifier in notation.symbols:
-            found[key] = notation.symbols[identifier]
-    return list(found.items())
+            found.append((key, notation.symbols[identifier]))
+    return list(dict.fromkeys(found))
 
 
 def _written_symbols(
@@ -341,7 +361,14 @@ def _written_symbols(
 def _variable_words(
     catalog: Catalog, formulation: Formulation, variable: Variable
 ) -> frozenset[str]:
-    found = words(_join(variable.description, _kind_text(catalog, variable.kind)))
+    band = SPECTRAL_BANDS.get(variable.band or "")
+    found = words(
+        _join(
+            variable.description,
+            _kind_text(catalog, variable.kind),
+            *(() if band is None else (band.name, band.label)),
+        )
+    )
     for _, tex in _symbols_of(catalog, formulation, variable.identifier):
         found |= _symbol_words(tex)
     return found
@@ -363,7 +390,10 @@ def _formulation(
         _matches_text(f.matches),
         f.nature.value if f.nature is not None else None,
         f.conditions,
-        *(a.text for a in f.assumptions),
+        *(_assumption_text(a) for a in f.assumptions),
+        # Its keywords are for the field: a search for "scattering" is not
+        # one for every formula of the transfer of radiation.
+        *(c.equation.label for c in f.special_case_of),
     )
     inputs = tuple(_variable_words(catalog, f, v) for v in f.inputs)
     output = _variable_words(catalog, f, f.output)
@@ -416,7 +446,10 @@ def _formulation(
             "variable": (output, *inputs, *others),
             "keyword": tuple(words(k) for k in f.keywords),
             "nature": (words(f.nature.value),) if f.nature is not None else (),
-            "assumption": tuple(words(a.text) for a in f.assumptions),
+            "assumption": tuple(words(_assumption_text(a)) for a in f.assumptions),
+            "general_equation": tuple(
+                words(t) for t in _equation_texts(f.special_case_of)
+            ),
             "provenance": _provenance(f),
             "implicit": (words("true" if f.implicit else "false"),),
         },
@@ -424,6 +457,21 @@ def _formulation(
         citations=citations,
         symbols=symbols,
     )
+
+
+def _assumption_text(assumption: Assumption) -> str:
+    """An assumption with its names, and those they imply, as searched."""
+    names = {n.key: n for named in assumption.names for n in (named, *named.implied)}
+    return _join(
+        assumption.text,
+        *(_join(n.key, n.label, *n.keywords) for n in names.values()),
+    )
+
+
+def _equation_texts(cases: Iterable[SpecialCase]) -> list[str]:
+    """The general equations an entry comes from, each with its names."""
+    found = {e.key: e for c in cases for e in (c.equation, *c.equation.generalizations)}
+    return [_join(e.key, e.label, *e.keywords) for e in found.values()]
 
 
 def _provenance(formulation: Formulation) -> tuple[frozenset[str], ...]:
@@ -488,6 +536,71 @@ def _records(catalog: Catalog) -> list[_Record]:
                 citations=_sourced(catalog, key),
             )
         )
+    for key, a in catalog.assumptions.items():
+        records.append(
+            _Record(
+                Entry("assumptions", key, a.label, a),
+                words(
+                    _join(
+                        key,
+                        a.label,
+                        a.category.value,
+                        a.definition,
+                        a.criterion,
+                        *a.keywords,
+                        _matches_text(a.matches),
+                    )
+                ),
+                {"keyword": tuple(words(k) for k in a.keywords)},
+                citations=_sourced(catalog, *(s.reference for s in a.sources)),
+            )
+        )
+    for key, g in catalog.general_equations.items():
+        notations = {
+            "default": {v.identifier: v.identifier for v in g.variables},
+            **{c.notation.key: c.notation.symbols for c in g.citations if c.notation},
+        }
+        records.append(
+            _Record(
+                Entry("general_equations", key, g.label, g),
+                words(
+                    _join(
+                        key,
+                        g.label,
+                        g.note,
+                        *g.keywords,
+                        *(
+                            _join(v.description, _kind_text(catalog, v.kind))
+                            for v in g.variables
+                        ),
+                        *_equation_texts(g.special_case_of),
+                        _matches_text(g.matches),
+                    )
+                ),
+                {
+                    "keyword": tuple(words(k) for k in g.keywords),
+                    "general_equation": tuple(
+                        words(t) for t in _equation_texts(g.special_case_of)
+                    ),
+                },
+                kinds=tuple(v.kind for v in g.variables),
+                citations=tuple(
+                    (
+                        c.reference,
+                        words(
+                            _join(c.reference, catalog.references[c.reference].authors)
+                        ),
+                        c.equation,
+                    )
+                    for c in g.citations
+                ),
+                symbols=tuple(
+                    (name, _symbol_words(tex))
+                    for name, symbols in notations.items()
+                    for tex in symbols.values()
+                ),
+            )
+        )
     for key, k in catalog.constants.items():
         records.append(
             _Record(
@@ -535,7 +648,7 @@ def _records(catalog: Catalog) -> list[_Record]:
         records.append(
             _Record(
                 Entry("trade_terms", key, f"{t.term} ({t.language})", t),
-                words(text),
+                words(text) | _whole(t.term),
                 {},
                 kinds=tuple(m.kind for m in t.meanings),
                 citations=_sourced(
@@ -689,6 +802,28 @@ def index(catalog: Catalog) -> _Index:
 _SYMBOLIC = frozenset({"output", "input", "variable"})
 
 
+#: Marks around a word that name nothing: "Bolton (1980)", as legends write it.
+_PUNCTUATION = ",;:.\"'"
+
+#: The dashes and apostrophes of typography, as the catalog writes them.
+_TYPOGRAPHY = str.maketrans(
+    {"\u2010": "-", "\u2011": "-", "\u2013": "-", "\u2014": "-", "\u2019": "'"}
+)
+
+
+def _bare(word: str) -> str:
+    """A word without the marks around it; the brackets it holds whole, as
+    the unit g/(kg K) does, are its own."""
+    word = word.strip(_PUNCTUATION)
+    while word[:1] == "(" and (
+        word.count("(") > word.count(")") or (word[-1:] == ")" and "(" not in word[1:])
+    ):
+        word = word[1:].strip(_PUNCTUATION)
+    while word[-1:] == ")" and word.count(")") > word.count("("):
+        word = word[:-1].strip(_PUNCTUATION)
+    return word
+
+
 @lru_cache(maxsize=4096)
 def _terms(pattern: str, symbol: bool = False) -> tuple[str, ...]:
     """The terms of a pattern, folded or in the normal form of a symbol.
@@ -696,7 +831,10 @@ def _terms(pattern: str, symbol: bool = False) -> tuple[str, ...]:
     Cached: a search matches the same pattern against every entry, and
     the normal form of a symbol parses its LaTeX.
     """
-    return tuple(symbol_form(t) if symbol else fold(t) for t in pattern.split())
+    if symbol:
+        return tuple(symbol_form(t) for t in pattern.split())
+    words = (_bare(fold(t.translate(_TYPOGRAPHY))) for t in pattern.split())
+    return tuple(word for word in words if word) or ("*",)
 
 
 def _notation_matches(key: str, pattern: str) -> bool:

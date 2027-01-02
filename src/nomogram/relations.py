@@ -196,8 +196,9 @@ def _canonical(formulation: Formulation, *, keep_coefficients: bool) -> str:
     """The expression with canonical input names, as SymPy writes it.
 
     Inputs are renamed by quantity kind and unit; when several share both,
-    every order is tried and the smallest text kept, so that the result
-    does not depend on the identifiers chosen by the source. The crossing
+    every order that writes another expression is tried and the smallest
+    text kept, so that the result does not depend on the identifiers chosen
+    by the source. The crossing
     of the root an implicit equation gives enters the text only where it is
     written, so that the other texts stay as they were; it is that of the
     writing kept, reversed with its sign.
@@ -218,7 +219,7 @@ def _canonical(formulation: Formulation, *, keep_coefficients: bool) -> str:
         ways = [f"|root crossing {w}" for w in (crossing, reverse[crossing])]
     texts: list[tuple[str, str]] = []
     for orders in itertools.product(
-        *(itertools.permutations(groups[k]) for k in sorted(groups))
+        *(_distinct_orders(groups[k], expr) for k in sorted(groups))
     ):
         renaming = dict(base)
         for index, name in enumerate(n for order in orders for n in order):
@@ -230,6 +231,37 @@ def _canonical(formulation: Formulation, *, keep_coefficients: bool) -> str:
     text, way = min(texts)
     head = _head(formulation, keep_coefficients=keep_coefficients)
     return f"{head}{way}|{text}"
+
+
+def _distinct_orders(names: list[str], expression: Any) -> list[tuple[str, ...]]:
+    """The orders of inputs of one kind and unit that write another expression.
+
+    Two inputs whose exchange leaves the expression as it is are alike, as the
+    twelve monthly temperatures of a sum: the orders that differ only by such
+    exchanges give one text, and one of them is enough.
+    """
+    classes: list[list[str]] = []
+    for name in names:
+        symbol = sympy.Symbol(name, real=True)
+        for alike in classes:
+            first = sympy.Symbol(alike[0], real=True)
+            exchanged = expression.xreplace({symbol: first, first: symbol})
+            if exchanged == expression:
+                alike.append(name)
+                break
+        else:
+            classes.append([name])
+
+    def orders(left: list[list[str]]) -> Iterable[tuple[str, ...]]:
+        if not any(left):
+            yield ()
+        for index, alike in enumerate(left):
+            if alike:
+                rest = [*left[:index], alike[1:], *left[index + 1 :]]
+                for order in orders(rest):
+                    yield (alike[0], *order)
+
+    return list(orders(classes))
 
 
 def _expression(formulation: Formulation) -> Any:
@@ -257,6 +289,9 @@ def _numbers(formulation: Formulation, *, keep_coefficients: bool) -> Any:
 #: Relative gap under which two shapes are alike (:func:`_alike`).
 SHAPE_TOLERANCE = 1e-6
 
+#: Inputs of one kind and unit up to which a shape takes every order.
+MAX_PERMUTED = 6
+
 
 def _shape(formulation: Formulation) -> Any:
     """A fingerprint that does not depend on the names of the inputs.
@@ -280,10 +315,16 @@ def _shape(formulation: Formulation) -> Any:
     function = compile_numeric(_expression(formulation), names)
     position = {v.identifier: i for i, v in enumerate(formulation.inputs)}
     values = []
+    # Every order, so that two writings whose symmetry SymPy sees in one alone
+    # give as many values; the distinct ones where that would never end.
+    ways: list[Iterable[tuple[str, ...]]] = [
+        itertools.permutations(groups[g])
+        if len(groups[g]) <= MAX_PERMUTED
+        else _distinct_orders(groups[g], _expression(formulation))
+        for g in sorted(groups)
+    ]
     with np.errstate(all="ignore"):
-        for orders in itertools.product(
-            *(itertools.permutations(groups[g]) for g in sorted(groups))
-        ):
+        for orders in itertools.product(*ways):
             arguments = [0.0] * len(position)
             for index, order in enumerate(orders):
                 for rank, name in enumerate(order):
@@ -314,12 +355,14 @@ def _alike(shape: Any, other: Any) -> bool:
 
 
 def _input_groups(formulation: Formulation) -> dict[tuple[str, str], list[str]]:
-    """The identifiers of the inputs, by quantity kind and unit."""
+    """The identifiers of the inputs, by quantity kind, with its band when it
+    has one, and unit: the red and the near infrared are not exchanged."""
     groups: dict[tuple[str, str], list[str]] = {}
     for variable in formulation.inputs:
-        groups.setdefault((variable.kind, variable.unit), []).append(
-            variable.identifier
-        )
+        kind = variable.kind
+        if variable.band is not None:
+            kind = f"{kind}:{variable.band}"
+        groups.setdefault((kind, variable.unit), []).append(variable.identifier)
     return groups
 
 
@@ -331,9 +374,10 @@ def _head(formulation: Formulation, *, keep_coefficients: bool = True) -> str:
     canonical expression is needed only where heads meet.
     """
     groups = _input_groups(formulation)
+    output = formulation.output
     parts = [
-        formulation.output.kind,
-        formulation.output.unit,
+        output.kind if output.band is None else f"{output.kind}:{output.band}",
+        output.unit,
         str(formulation.fixed_units),
     ]
     if formulation.implicit:
@@ -382,19 +426,22 @@ def form(formulation: Formulation) -> str:
 def match_inputs(subject: Formulation, other: Formulation) -> dict[str, str]:
     """Which input of the subject feeds each input of the object.
 
-    By identifier first, then by quantity kind when a single input of the
-    subject has a matching kind (a Celsius temperature feeds a
-    thermodynamic one). An input left without match is absent from the
-    result.
+    By identifier first, in the same spectral band, then by quantity kind
+    when a single input of the subject has a matching kind (a Celsius
+    temperature feeds a thermodynamic one). An input left without match is
+    absent from the result.
     """
     names = {v.identifier: v for v in subject.inputs}
     matched = {}
     for variable in other.inputs:
-        if variable.identifier in names:
+        same = names.get(variable.identifier)
+        if same is not None and same.same_band(variable):
             matched[variable.identifier] = variable.identifier
             continue
         candidates = [
-            v.identifier for v in subject.inputs if same_state(v.kind, variable.kind)
+            v.identifier
+            for v in subject.inputs
+            if same_state(v.kind, variable.kind) and v.same_band(variable)
         ]
         if len(candidates) == 1:
             matched[variable.identifier] = candidates[0]

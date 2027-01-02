@@ -365,7 +365,8 @@ def system_graph(
         ``variables.<name>``, their ``role`` (``nomogram:input``,
         ``nomogram:unknown``, ``nomogram:intermediate``), the reference of
         their ``nomogram:kind``, their ``nomogram:unit`` (its QUDT name)
-        and its symbol (``nomogram:unit_symbol``), and their description.
+        and its symbol (``nomogram:unit_symbol``), their spectral band where
+        they have one (``nomogram:band``), and their description.
         Last, the sources (:func:`system_references`): ``id``
         ``references.<key>``, the type ``nomogram:reference``, the label a
         text cites them by (``Edson et al. (2013)``), the title as
@@ -665,6 +666,8 @@ def _variable_node(system: System, name: str, role: str) -> dict[str, Any]:
     }
     if variable.description:
         node["description"] = variable.description
+    if variable.band is not None:
+        node["nomogram:band"] = variable.band
     return node
 
 

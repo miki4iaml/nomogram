@@ -1,0 +1,899 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Resistances between a land surface and the air: what slows the water that
+# leaves the leaves and the soil, as resistances slow a current, and the
+# evaporation that follows. Hand-written, validated when loaded by
+# nomogram.catalog. Entries whose details were not checked against the source
+# carry status = "to-confirm".
+
+[catalog]
+name = "surface-resistance"
+label = "Resistances of a land surface to evaporation, and the evaporation through them"
+format = 2
+requires = ["boundary-layer", "crop-water", "land-surface-temperature"]
+keywords = ["evapotranspiration", "transpiration", "stomata", "land surface model", "resistance analogy"]
+
+# --- References -------------------------------------------------------
+
+[references.noilhan_planton1989]
+authors = "Noilhan, J.; Planton, S."
+year = 1989
+title = "A simple parameterization of land surface processes for meteorological models"
+container = "Monthly Weather Review 117, 536-549"
+doi = "10.1175/1520-0493(1989)117<0536:ASPOLS>2.0.CO;2"
+status = "verified"
+note = "Pages 538, 542, 544 and 545 read, the equations on the page images."
+
+[references.surfex2012]
+authors = "Le Moigne, P. (ed.)"
+year = 2012
+title = "SURFEX scientific documentation"
+container = "Version 7.2, issue 2, CNRM, Météo-France, Toulouse"
+status = "verified"
+note = "Pages 116 and 117 read on the page images."
+
+[references.marti2026]
+authors = "Martí, B.; Groh, J.; Canut, G.; Boone, A."
+year = 2026
+title = "Implementation of a dry surface layer soil resistance in two contrasting semi-arid sites with SURFEX-ISBA V9.0"
+container = "Geoscientific Model Development 19, 1991-2021"
+doi = "10.5194/gmd-19-1991-2026"
+status = "verified"
+note = "CC BY 4.0. Pages 1993 and 1994 read on the page images."
+
+[references.schymanski_or2017]
+authors = "Schymanski, S. J.; Or, D."
+year = 2017
+title = "Leaf-scale experiments reveal an important omission in the Penman-Monteith equation"
+container = "Hydrology and Earth System Sciences 21, 685-706"
+doi = "10.5194/hess-21-685-2017"
+status = "verified"
+note = "Page 702 read on the page image."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.BowenRatio]
+label = "Bowen Ratio"
+specialization_of = "DimensionlessRatio"
+description = "Sensible heat flux over latent heat flux from a surface: large over a desert, small over a wet surface, negative when one of the two goes down."
+
+[kinds.AerodynamicResistance]
+label = "Aerodynamic Resistance"
+specialization_of = "TransferResistance"
+bounds = { low = 0, high = inf, unit = "SEC-PER-M", criterion = "A resistance, never negative." }
+description = "Resistance of the air to the transfer of heat or water vapour, from a surface up to a height: the difference of concentration between the two over the flux."
+cf_standard_names = [{ name = "aerodynamic_resistance", relation = "close", verified = 2027-01-01 }]
+
+[kinds.InterceptionReservoirCapacity]
+label = "Storage Capacity of the Leaves and of the Bare Ground"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A depth of water." }
+description = "Largest depth of water that the leaves and the surface of the bare ground hold, over the area of ground. That of the leaves and the branches alone is the storage capacity of a canopy."
+
+[kinds.ZeroPlaneDisplacementHeight]
+label = "Zero-Plane Displacement Height"
+specialization_of = "Height"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A height above the ground." }
+description = "Height, above the ground, from which the wind profile over a tall vegetation counts its own: the plane where the wind would vanish, less the roughness length."
+
+[kinds.SurfaceResistance]
+label = "Surface Resistance to Evaporation"
+specialization_of = "TransferResistance"
+bounds = { low = 0, high = inf, unit = "SEC-PER-M", criterion = "A resistance, never negative." }
+description = "Resistance that the water vapour meets before it reaches the air at the surface: in the stomata of the leaves, in the pores of the soil. 0 for a wet surface."
+
+[kinds.CanopyResistance]
+label = "Canopy Resistance"
+specialization_of = "SurfaceResistance"
+bounds = { low = 0, high = inf, unit = "SEC-PER-M", criterion = "A resistance, never negative." }
+description = "Surface resistance of a canopy, all its leaves together, per area of ground."
+cf_standard_names = [{ name = "canopy_resistance_to_evapotranspiration", relation = "close", verified = 2027-01-01 }]
+
+[kinds.SoilSurfaceResistance]
+label = "Surface Resistance of a Bare Soil"
+specialization_of = "SurfaceResistance"
+bounds = { low = 0, high = inf, unit = "SEC-PER-M", criterion = "A resistance, never negative." }
+description = "Surface resistance of a soil without plants, larger as its surface dries."
+
+[kinds.StomatalResistance]
+label = "Stomatal Resistance of a Leaf"
+specialization_of = "TransferResistance"
+bounds = { low = 0, high = inf, unit = "SEC-PER-M", criterion = "A resistance, never negative." }
+description = "Resistance of the stomata of a leaf to the water vapour, per area of leaf."
+
+[kinds.MinimumStomatalResistance]
+label = "Minimum Stomatal Resistance"
+specialization_of = "StomatalResistance"
+bounds = { low = 0, high = inf, unit = "SEC-PER-M", criterion = "A resistance, never negative." }
+description = "Stomatal resistance of a leaf that lacks neither light nor water, in an air neither dry, hot nor cold."
+cf_standard_names = [{ name = "stomatal_resistance_to_transpiration_assuming_fully_open", relation = "close", verified = 2027-01-01 }]
+
+[kinds.LeafAreaIndex]
+label = "Leaf Area Index"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two areas." }
+description = "Area of the leaves, one side only, over the area of the ground below them."
+cf_standard_names = [{ name = "leaf_area_index", relation = "close", verified = 2027-01-01 }]
+
+[kinds.ActiveLeafAreaIndex]
+label = "Active Leaf Area Index"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two areas." }
+description = "Area of the leaves in the light, which exchange heat and water vapour, over the area of the ground below them: about half of the leaf area index for a dense grass."
+
+[kinds.CanopyConductanceFactor]
+label = "Stress Factor of the Conductance of a Canopy"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A stress only reduces the conductance." }
+description = "Conductance of a canopy, one over its resistance, over the one without a given stress: 1 without stress, 0 when the stomata are closed."
+
+[kinds.LightStressFactor]
+label = "Stress Factor of a Canopy for the Light"
+specialization_of = "CanopyConductanceFactor"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A stress only reduces the conductance." }
+description = "Stress factor of the conductance of a canopy for the lack of light."
+
+[kinds.SoilWaterStressFactor]
+label = "Stress Factor of a Canopy for the Soil Water"
+specialization_of = "CanopyConductanceFactor"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A stress only reduces the conductance." }
+description = "Stress factor of the conductance of a canopy for the dryness of the soil."
+
+[kinds.AirDrynessStressFactor]
+label = "Stress Factor of a Canopy for the Dryness of the Air"
+specialization_of = "CanopyConductanceFactor"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A stress only reduces the conductance." }
+description = "Stress factor of the conductance of a canopy for the dryness of the air."
+
+[kinds.AirTemperatureStressFactor]
+label = "Stress Factor of a Canopy for the Air Temperature"
+specialization_of = "CanopyConductanceFactor"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A stress only reduces the conductance." }
+description = "Stress factor of the conductance of a canopy for an air too cold or too hot."
+
+[kinds.CanopyLimitingSolarIrradiance]
+label = "Solar Irradiance that Scales the Light Response of a Canopy"
+specialization_of = "Irradiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "An irradiance, never negative." }
+description = "Solar irradiance, R_GL, by which a formula divides that received by a canopy, to tell how well it is lit: a parameter of the plants."
+
+[kinds.SoilWaterContentAtEndOfEvaporation]
+label = "Water Content at which a Bare Soil Stops Evaporating"
+specialization_of = "SoilWaterContent"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The water is a part of the volume of the soil." }
+description = "Water content of the surface of a soil at which the evaporation of its bare part stops."
+
+[kinds.AirDrySoilWaterContent]
+label = "Water Content of an Air-Dry Soil"
+specialization_of = "SoilWaterContent"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The water is a part of the volume of the soil." }
+description = "Water content of a soil left to dry in the air, at a suction that the formula states."
+
+[kinds.DrySoilLayerThickness]
+label = "Thickness of the Dry Layer on a Soil"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A thickness, never negative." }
+description = "Thickness of the dry layer at the top of a soil, through which the water moves as vapour only."
+
+[kinds.WaterVapourDiffusivityInAir]
+label = "Diffusivity of Water Vapour in Air"
+specialization_of = "AreaPerTime"
+bounds = { low = 0, high = inf, unit = "M2-PER-SEC", criterion = "The vapour diffuses toward the drier air." }
+description = "Molecular diffusivity of water vapour in the air."
+
+[kinds.SoilVapourTortuosityFactor]
+label = "Tortuosity Factor of the Vapour in a Soil"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A soil only slows the diffusion." }
+description = "Diffusivity of a vapour in a soil over that in free air: below 1, the pores being few and winding."
+
+[kinds.SurfaceUpwardLatentHeatFlux]
+label = "Surface Upward Latent Heat Flux"
+specialization_of = "HeatFluxDensity"
+description = "Energy that the water evaporated by a surface takes away, per area and time, positive upward. The same flux positive downward is a surface downward latent heat flux."
+
+# --- Resistance of the air --------------------------------------------
+
+[formulations.aerodynamic_resistance_from_transfer_coefficient]
+label = "Aerodynamic resistance from the transfer coefficient for heat"
+expression = "1 / (C_H * U)"
+fixed_units = false
+note = "The stability of the air acts through the transfer coefficient. The same resistance serves for the heat and for the water vapour."
+output = { identifier = "r_a", kind = "AerodynamicResistance", unit = "SEC-PER-M", description = "Aerodynamic resistance" }
+inputs = [
+  { identifier = "C_H", kind = "SurfaceDragCoefficientForHeat", unit = "UNITLESS", description = "Transfer coefficient for heat" },
+  { identifier = "U", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed, at the height of the transfer coefficient" },
+]
+keywords = ["conductance", "bulk transfer", "ra"]
+
+[[formulations.aerodynamic_resistance_from_transfer_coefficient.domains]]
+bounds = { C_H = [0, inf], U = [0, inf] }
+criterion = "Without wind or exchange the resistance has no bound."
+excluded = { C_H = "low", U = "low" }
+
+[[formulations.aerodynamic_resistance_from_transfer_coefficient.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.10"
+note = "Page 165, in the text below the equation."
+notation = { C_H = 'C_{\mathrm{H}}', U = '|U_{\mathrm{L}}|' }
+
+[[formulations.aerodynamic_resistance_from_transfer_coefficient.citations]]
+reference = "noilhan_planton1989"
+equation = "33"
+note = "Page 544, in the text above the equation."
+notation = { r_a = 'R_a', C_H = 'C_H', U = 'V_a' }
+
+[formulations.fao56_aerodynamic_resistance]
+label = "Aerodynamic resistance of a crop in a neutral air (FAO-56)"
+expression = "ln((z_m - d) / z_0m) * ln((z_h - d) / z_0h) / (kappa**2 * u_z)"
+fixed_units = false
+note = "For a wide range of crops of height h, the source gives d = 2 h / 3, z_0m = 0.123 h and z_0h = 0.1 z_0m; a grass of 0.12 m then has 208 / u_2 s/m, with the measurements at 2 m (box 2.1). Each measurement must be above the displacement height by more than the roughness length: nearer, the formula has no meaning, even where it gives a number, as for a tall crop measured at 2 m. Over periods of an hour or less, the formula may need a correction for the stability."
+output = { identifier = "r_a", kind = "AerodynamicResistance", unit = "SEC-PER-M", description = "Aerodynamic resistance" }
+inputs = [
+  { identifier = "z_m", kind = "Height", unit = "M", description = "Height of the wind measurement" },
+  { identifier = "z_h", kind = "Height", unit = "M", description = "Height of the humidity measurement" },
+  { identifier = "d", kind = "ZeroPlaneDisplacementHeight", unit = "M", description = "Zero-plane displacement height" },
+  { identifier = "z_0m", kind = "RoughnessLengthForMomentum", unit = "M", description = "Roughness length for momentum" },
+  { identifier = "z_0h", kind = "RoughnessLengthForHeat", unit = "M", description = "Roughness length for heat and water vapour" },
+  { identifier = "u_z", kind = "Speed", unit = "M-PER-SEC", description = "Wind speed at the height z_m" },
+]
+coefficients = { kappa = 0.41 }
+keywords = ["logarithmic profile", "neutral", "ra", "Penman-Monteith"]
+special_case_of = [
+  { equation = "surface_layer_wind_gradient", exact = true, conditions = "neutral conditions (phi_M = 1), a friction velocity constant with height, no wind at the roughness length, the height counted from the displacement height" },
+  { equation = "surface_layer_temperature_gradient", exact = true, conditions = "neutral conditions (phi_H = 1), scales constant with height, the temperature of the surface at the roughness length for heat, the height counted from the displacement height" },
+]
+
+[[formulations.fao56_aerodynamic_resistance.domains]]
+at_least = { z_m = "d", z_h = "d" }
+criterion = "The measurements are above the displacement height."
+
+[[formulations.fao56_aerodynamic_resistance.domains]]
+bounds = { u_z = [0, inf] }
+criterion = "Without wind the resistance has no bound."
+excluded = { u_z = "low" }
+
+[[formulations.fao56_aerodynamic_resistance.citations]]
+reference = "pereira2025"
+equation = "2.2"
+note = "Pages 24 and 25."
+notation = { z_0m = 'z_{\mathrm{om}}', z_0h = 'z_{\mathrm{oh}}', kappa = 'k' }
+assumptions = [
+  { text = "The air is neutral or nearly so: little heat exchanged, little buoyancy (p. 25).", names = ["neutral_stratification"] },
+]
+
+# --- Resistance of the leaves -----------------------------------------
+
+[formulations.fao56_surface_resistance]
+label = "Surface resistance of a dense canopy from that of a leaf (FAO-56)"
+expression = "r_l / LAI_active"
+fixed_units = false
+note = "The leaves are resistances in parallel. For a grass of height h, the source takes LAI = 24 h and half of it active: 0.12 m and 100 s/m give 70 s/m, for a day; 70 s/m give 50 s/m, for an hour of daylight."
+output = { identifier = "r_s", kind = "CanopyResistance", unit = "SEC-PER-M", description = "Surface resistance" }
+inputs = [
+  { identifier = "r_l", kind = "StomatalResistance", unit = "SEC-PER-M", description = "Bulk stomatal resistance of a well-lit leaf" },
+  { identifier = "LAI_active", kind = "ActiveLeafAreaIndex", unit = "UNITLESS", description = "Active leaf area index" },
+]
+keywords = ["bulk surface resistance", "rs", "leaves in parallel", "Penman-Monteith"]
+
+[[formulations.fao56_surface_resistance.domains]]
+bounds = { LAI_active = [0, inf] }
+criterion = "Without leaves the formula has no value."
+excluded = { LAI_active = "low" }
+
+[[formulations.fao56_surface_resistance.citations]]
+reference = "pereira2025"
+equation = "2.3"
+note = "Pages 25 and 26; box 2.2, p. 27."
+notation = { r_s = 'r_s', LAI_active = '\mathrm{LAI}_{\mathrm{active}}' }
+assumptions = [
+  "The vegetation is dense and covers the ground (p. 25).",
+]
+
+[formulations.ecmwf_ifs_canopy_resistance]
+label = "Canopy resistance from the light, the soil water and the dryness of the air (IFS CY50R1)"
+expression = "r_smin / (LAI * F_R * F_w * F_D)"
+fixed_units = false
+note = "The minimum resistance of table 8.1 goes from 45 s/m for a tundra to 395 s/m for evergreen needleleaf trees; 80 s/m for a short grass, 125 s/m for crops. Since CY49R1 the leaf area index is scaled by the vegetation cover; the open code of the model, ECLand, divides by it, for the leaves over the vegetated part of the ground only."
+output = { identifier = "r_c", kind = "CanopyResistance", unit = "SEC-PER-M", description = "Canopy resistance" }
+inputs = [
+  { identifier = "r_smin", kind = "MinimumStomatalResistance", unit = "SEC-PER-M", description = "Minimum stomatal resistance" },
+  { identifier = "LAI", kind = "LeafAreaIndex", unit = "UNITLESS", description = "Leaf area index" },
+  { identifier = "F_R", kind = "LightStressFactor", unit = "UNITLESS", description = "Stress factor for the light" },
+  { identifier = "F_w", kind = "SoilWaterStressFactor", unit = "UNITLESS", description = "Stress factor for the soil water" },
+  { identifier = "F_D", kind = "AirDrynessStressFactor", unit = "UNITLESS", description = "Stress factor for the dryness of the air" },
+]
+assumptions = [{ text = "Each stress acts as if it were alone, and their effects multiply.", status = "deduced" }]
+keywords = ["Jarvis", "stomatal resistance", "HTESSEL", "ECLand", "rc"]
+
+[[formulations.ecmwf_ifs_canopy_resistance.domains]]
+bounds = { LAI = [0, inf], F_R = [0, 1], F_w = [0, 1], F_D = [0, 1] }
+criterion = "A closed canopy, whose factor is 0, lets no water out; without leaves there is none."
+excluded = { LAI = "low", F_R = "low", F_w = "low", F_D = "low" }
+
+[[formulations.ecmwf_ifs_canopy_resistance.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.11"
+note = "Page 166, after Jarvis (1976), not read. The source multiplies by f_1, f_2 and f_3, which are one over the factors used here."
+notation = { r_c = 'r_{\mathrm{c}}', r_smin = 'r_{\mathrm{S,min}}', F_R = '(1/f_1)', F_w = '(1/f_2)', F_D = '(1/f_3)' }
+
+[formulations.isba_surface_resistance]
+label = "Canopy resistance from the light, the soil water, the dryness and the temperature of the air (ISBA)"
+expression = "r_smin / (LAI * F_R * F_w * F_D * F_T)"
+fixed_units = false
+note = "The minimum resistance is that of a soil well supplied with water. For the southwest of France, the authors took 100 s/m for a forest and 450 s/m for mature oats, against 40 s/m for a growing crop (p. 545)."
+output = { identifier = "r_c", kind = "CanopyResistance", unit = "SEC-PER-M", description = "Canopy resistance" }
+inputs = [
+  { identifier = "r_smin", kind = "MinimumStomatalResistance", unit = "SEC-PER-M", description = "Minimum stomatal resistance" },
+  { identifier = "LAI", kind = "LeafAreaIndex", unit = "UNITLESS", description = "Leaf area index" },
+  { identifier = "F_R", kind = "LightStressFactor", unit = "UNITLESS", description = "Stress factor for the light" },
+  { identifier = "F_w", kind = "SoilWaterStressFactor", unit = "UNITLESS", description = "Stress factor for the soil water" },
+  { identifier = "F_D", kind = "AirDrynessStressFactor", unit = "UNITLESS", description = "Stress factor for the dryness of the air" },
+  { identifier = "F_T", kind = "AirTemperatureStressFactor", unit = "UNITLESS", description = "Stress factor for the air temperature" },
+]
+assumptions = [{ text = "Each stress acts as if it were alone, and their effects multiply.", status = "deduced" }]
+keywords = ["Jarvis", "stomatal resistance", "Noilhan-Planton", "SURFEX", "Rs"]
+
+[[formulations.isba_surface_resistance.domains]]
+bounds = { LAI = [0, inf], F_R = [0, 1], F_w = [0, 1], F_D = [0, 1], F_T = [0, 1] }
+criterion = "A closed canopy, whose factor is 0, lets no water out; without leaves there is none."
+excluded = { LAI = "low", F_R = "low", F_w = "low", F_D = "low", F_T = "low" }
+
+[[formulations.isba_surface_resistance.citations]]
+reference = "surfex2012"
+equation = "4.158"
+note = "Page 116."
+notation = { r_c = 'R_s', r_smin = 'R_{s\mathrm{min}}', F_R = 'F_1', F_w = 'F_2', F_D = 'F_3', F_T = 'F_4' }
+
+[[formulations.isba_surface_resistance.citations]]
+reference = "noilhan_planton1989"
+equation = "33"
+note = "Page 544, with the exponent of F_4 printed -4 where that of F_2 and F_3 is -1; SURFEX has the plain product, as here. The F_1 of this source is one over that of SURFEX."
+notation = { r_c = 'R_s', r_smin = 'R_{s\mathrm{min}}', F_R = 'F_1^{-1}', F_w = 'F_2', F_D = 'F_3', F_T = 'F_4' }
+
+# --- What closes the stomata ------------------------------------------
+
+[formulations.ecmwf_ifs_light_stress]
+label = "Stress factor of a canopy for the light (IFS CY50R1)"
+expression = "piecewise(((b * R_s + c) / (a * (b * R_s + 1)), R_s < (a - c) / (b * (1 - a))), (1, R_s >= (a - c) / (b * (1 - a))))"
+fixed_units = true
+note = "0.06 in the dark, 1 from 1000 W/m2. The same for all the plants."
+output = { identifier = "F_R", kind = "LightStressFactor", unit = "UNITLESS", description = "Stress factor for the light" }
+inputs = [
+  { identifier = "R_s", kind = "DownwellingShortwaveFlux", unit = "W-PER-M2", description = "Solar radiation received" },
+]
+coefficients = { a = 0.81, b = 0.004, c = 0.05 }
+keywords = ["Jarvis", "photosynthesis", "shortwave radiation", "f1"]
+
+[[formulations.ecmwf_ifs_light_stress.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.12"
+note = "Page 166, where the factor is 1/f_1."
+notation = { F_R = '1/f_1', R_s = 'R_{\mathrm{s}}' }
+
+[formulations.isba_light_stress]
+label = "Stress factor of a canopy for the light (ISBA)"
+expression = "(p * R_s / R_GL * 2 / LAI + r_smin / r_smax) / (1 + p * R_s / R_GL * 2 / LAI)"
+fixed_units = false
+note = "R_GL is 30 W/m2 for a forest and 100 W/m2 for a crop (Noilhan and Planton 1989, p. 544). The maximum resistance of a leaf, in the dark, 5000 s/m, is arbitrary."
+output = { identifier = "F_R", kind = "LightStressFactor", unit = "UNITLESS", description = "Stress factor for the light" }
+inputs = [
+  { identifier = "R_s", kind = "DownwellingShortwaveFlux", unit = "W-PER-M2", description = "Solar radiation received" },
+  { identifier = "R_GL", kind = "CanopyLimitingSolarIrradiance", unit = "W-PER-M2", description = "Solar irradiance that scales the response" },
+  { identifier = "LAI", kind = "LeafAreaIndex", unit = "UNITLESS", description = "Leaf area index" },
+  { identifier = "r_smin", kind = "MinimumStomatalResistance", unit = "SEC-PER-M", description = "Minimum stomatal resistance" },
+]
+coefficients = { p = 0.55, r_smax = 5000 }
+keywords = ["Jarvis", "photosynthetically active radiation", "PAR", "Noilhan-Planton", "SURFEX"]
+
+[[formulations.isba_light_stress.domains]]
+bounds = { LAI = [0, inf], R_GL = [0, inf], r_smin = [0, 5000] }
+criterion = "The formula divides by both; the minimum resistance is below the maximum."
+excluded = { LAI = "low", R_GL = "low" }
+
+[[formulations.isba_light_stress.citations]]
+reference = "surfex2012"
+equation = "4.159, 4.163"
+note = "Page 117."
+notation = { F_R = 'F_1', R_s = 'R_G', R_GL = 'R_{Gl}', r_smin = 'R_{s\mathrm{min}}', r_smax = 'R_{s\mathrm{max}}' }
+units = { r_smax = "SEC-PER-M" }
+
+[[formulations.isba_light_stress.citations]]
+reference = "noilhan_planton1989"
+equation = "34"
+note = "Page 544, where F_1 is one over the factor; R_smax on page 538."
+notation = { F_R = 'F_1^{-1}', R_s = 'R_G', R_GL = 'R_{GL}', r_smin = 'R_{s\mathrm{min}}', r_smax = 'R_{s\mathrm{max}}' }
+units = { r_smax = "SEC-PER-M" }
+assumptions = [
+  "The photosynthetically active radiation is 0.55 of the solar one (p. 544).",
+]
+
+[formulations.ecmwf_ifs_soil_water_stress]
+label = "Stress factor of a canopy for the soil water (IFS CY50R1)"
+expression = "piecewise((0, theta <= theta_wp), (2 * (theta - theta_wp) / (theta_fc - theta_wp) - ((theta - theta_wp) / (theta_fc - theta_wp))**2, theta <= theta_fc), (1, theta > theta_fc))"
+fixed_units = false
+note = "Before CY49R1 the factor was linear between the two water contents; now it is larger in between. The water content counts only the liquid water, weighted by the roots of each layer; a layer drier than the wilting point counts as if it were at it (equation 8.15)."
+output = { identifier = "F_w", kind = "SoilWaterStressFactor", unit = "UNITLESS", description = "Stress factor for the soil water" }
+inputs = [
+  { identifier = "theta", kind = "SoilWaterContent", unit = "UNITLESS", description = "Water content of the soil, over the depth of the roots" },
+  { identifier = "theta_wp", kind = "SoilWaterContentAtWiltingPoint", unit = "UNITLESS", description = "Water content at the wilting point" },
+  { identifier = "theta_fc", kind = "SoilWaterContentAtFieldCapacity", unit = "UNITLESS", description = "Water content at field capacity" },
+]
+keywords = ["soil moisture stress", "Ronda", "field capacity", "wilting point", "f2"]
+
+[[formulations.ecmwf_ifs_soil_water_stress.domains]]
+at_least = { theta_fc = "theta_wp" }
+criterion = "A soil at field capacity holds more water than at the wilting point."
+
+[[formulations.ecmwf_ifs_soil_water_stress.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.13, 8.14"
+note = "Page 166, where the factor is 1/f_2. Equation 8.13 is printed for f_2, which would give it negative values in a dry soil; the open code of the model, ECLand, applies it to 1/f_2, as here."
+notation = { F_w = '1/f_2', theta = '\bar{\theta}', theta_wp = '\theta_{\mathrm{pwp}}', theta_fc = '\theta_{\mathrm{cap}}' }
+
+[formulations.isba_soil_water_stress]
+label = "Stress factor of a canopy for the soil water (ISBA 1989)"
+expression = "piecewise((0, theta <= theta_wp), ((theta - theta_wp) / (c * theta_sat - theta_wp), theta <= c * theta_sat), (1, theta > c * theta_sat))"
+fixed_units = false
+note = "SURFEX (equation 4.160) keeps the line, up to the field capacity in place of 0.75 of the saturation. The wilting point must lie below 0.75 of the saturation."
+output = { identifier = "F_w", kind = "SoilWaterStressFactor", unit = "UNITLESS", description = "Stress factor for the soil water" }
+inputs = [
+  { identifier = "theta", kind = "SoilWaterContent", unit = "UNITLESS", description = "Water content of the soil, over the depth of the roots" },
+  { identifier = "theta_wp", kind = "SoilWaterContentAtWiltingPoint", unit = "UNITLESS", description = "Water content at the wilting point" },
+  { identifier = "theta_sat", kind = "SaturatedSoilWaterContent", unit = "UNITLESS", description = "Water content of the saturated soil" },
+]
+coefficients = { c = 0.75 }
+keywords = ["soil moisture stress", "Noilhan-Planton", "critical water content"]
+
+[[formulations.isba_soil_water_stress.domains]]
+at_least = { theta_sat = "theta_wp" }
+criterion = "A saturated soil holds more water than at the wilting point."
+
+[[formulations.isba_soil_water_stress.citations]]
+reference = "noilhan_planton1989"
+equation = "35"
+note = "Page 544, the critical water content after Thompson et al. (1981), not read."
+notation = { F_w = 'F_2', theta = 'w_2', theta_wp = 'w_{\mathrm{wilt}}', theta_sat = 'w_{\mathrm{sat}}' }
+
+[formulations.ecmwf_ifs_air_dryness_stress]
+label = "Stress factor of a tall vegetation for the dryness of the air (IFS CY50R1)"
+expression = "exp(-g * (e_s - e_a))"
+fixed_units = false
+note = "For trees; for a low vegetation the coefficient is 0 and the factor 1."
+output = { identifier = "F_D", kind = "AirDrynessStressFactor", unit = "UNITLESS", description = "Stress factor for the dryness of the air" }
+inputs = [
+  { identifier = "e_s", kind = "SaturationVapourPressureOverWater", unit = "HectoPA", description = "Saturation vapour pressure at the temperature of the air" },
+  { identifier = "e_a", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure of the air" },
+]
+coefficients = { g = 0.03 }
+keywords = ["vapour pressure deficit", "VPD", "Jarvis", "f3"]
+
+[[formulations.ecmwf_ifs_air_dryness_stress.domains]]
+at_least = { e_s = "e_a" }
+criterion = "An air not supersaturated."
+
+[[formulations.ecmwf_ifs_air_dryness_stress.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.17"
+note = "Page 166, where the factor is 1/f_3; g_D from table 8.1, p. 161."
+notation = { F_D = '1/f_3', g = 'g_{\mathrm{D}}', e_s = 'e_{\mathrm{sat}}(T_{\mathrm{L}})', e_a = 'e_{\mathrm{L}}' }
+units = { g = "PER-HectoPA" }
+
+[formulations.isba_air_dryness_stress]
+label = "Stress factor of a coniferous forest for the dryness of the air (ISBA 1989)"
+expression = "1 - g * (e_s - e_a)"
+fixed_units = false
+note = "0 for a difference of 40 hPa, and negative beyond, where the formula no longer applies. The coefficient depends on the species. SURFEX (equation 4.161) takes the difference of specific humidity."
+output = { identifier = "F_D", kind = "AirDrynessStressFactor", unit = "UNITLESS", description = "Stress factor for the dryness of the air" }
+inputs = [
+  { identifier = "e_s", kind = "SaturationVapourPressureOverWater", unit = "HectoPA", description = "Saturation vapour pressure at the temperature of the surface" },
+  { identifier = "e_a", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure of the air" },
+]
+coefficients = { g = 0.025 }
+keywords = ["vapour pressure deficit", "VPD", "Jarvis", "Noilhan-Planton"]
+
+[[formulations.isba_air_dryness_stress.domains]]
+at_least = { e_s = "e_a" }
+criterion = "Beyond, dew forms and the factor would exceed 1."
+
+[[formulations.isba_air_dryness_stress.citations]]
+reference = "noilhan_planton1989"
+equation = "36"
+note = "Page 544, the coefficient from the data of HAPEX-MOBILHY, in the southwest of France."
+notation = { F_D = 'F_3', e_s = 'e_{\mathrm{sat}}(T_S)', e_a = 'e_a' }
+units = { g = "PER-HectoPA" }
+
+[formulations.isba_temperature_stress]
+label = "Stress factor of a canopy for the temperature of the air (ISBA 1989)"
+expression = "1 - a * (T_opt - T_a)**2"
+fixed_units = true
+note = "1 at 298 K. SURFEX (equation 4.162) takes 298.15 K."
+output = { identifier = "F_T", kind = "AirTemperatureStressFactor", unit = "UNITLESS", description = "Stress factor for the air temperature" }
+inputs = [
+  { identifier = "T_a", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature", scale = "ipts68", scale_basis = "inferred-from-date" },
+]
+coefficients = { a = 0.0016, T_opt = 298 }
+keywords = ["Jarvis", "Noilhan-Planton", "Dickinson", "optimum temperature"]
+
+[[formulations.isba_temperature_stress.domains]]
+bounds = { T_a = [273.1, 322.9] }
+criterion = "The factor falls to 0 at 273 and 323 K, and would be negative beyond: the stomata are closed."
+
+[[formulations.isba_temperature_stress.citations]]
+reference = "noilhan_planton1989"
+equation = "37"
+note = "Page 544, after Dickinson (1984), not read."
+notation = { F_T = 'F_4' }
+
+# --- Resistance of a bare soil ----------------------------------------
+
+[formulations.ecmwf_ifs_bare_soil_resistance]
+label = "Surface resistance of a bare soil (IFS CY50R1)"
+expression = "r_min * (theta_fc - theta_min) / (theta_1 - theta_min)"
+fixed_units = false
+note = "The soil is taken as a canopy of one leaf. The open code of the model, ECLand, applies to the soil the curve 2 x - x^2 of the soil water stress, where the documentation has the line x, kept here: near the lower limit the curve gives half the resistance. The water content counts only the liquid water of the first layer, 7 cm deep."
+output = { identifier = "r_soil", kind = "SoilSurfaceResistance", unit = "SEC-PER-M", description = "Surface resistance of the bare soil" }
+inputs = [
+  { identifier = "theta_1", kind = "SoilWaterContent", unit = "UNITLESS", description = "Water content of the surface layer of the soil" },
+  { identifier = "theta_min", kind = "SoilWaterContentAtEndOfEvaporation", unit = "UNITLESS", description = "Water content at which the evaporation stops" },
+  { identifier = "theta_fc", kind = "SoilWaterContentAtFieldCapacity", unit = "UNITLESS", description = "Water content at field capacity" },
+]
+coefficients = { r_min = 50 }
+keywords = ["HTESSEL", "ECLand", "soil evaporation"]
+
+[[formulations.ecmwf_ifs_bare_soil_resistance.domains]]
+at_least = { theta_1 = "theta_min" }
+criterion = "Below, the soil no longer evaporates."
+
+[[formulations.ecmwf_ifs_bare_soil_resistance.domains]]
+at_most = { theta_1 = "theta_fc" }
+criterion = "At field capacity the resistance has reached its minimum, 50 s/m."
+
+[[formulations.ecmwf_ifs_bare_soil_resistance.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.18, 8.19"
+note = "Page 167."
+notation = { r_soil = 'r_{\mathrm{soil}}', r_min = 'r_{\mathrm{soil,min}}', theta_1 = '\theta_1', theta_min = '\theta_{\mathrm{min}}', theta_fc = '\theta_{\mathrm{cap}}' }
+units = { r_min = "SEC-PER-M" }
+
+[formulations.ecmwf_ifs_end_of_soil_evaporation]
+label = "Water content at which a bare soil stops evaporating (IFS CY50R1)"
+expression = "veg * theta_wp + (1 - veg) * theta_r"
+fixed_units = false
+note = "A desert dries down to the residual water content, lower than what plants can reach."
+output = { identifier = "theta_min", kind = "SoilWaterContentAtEndOfEvaporation", unit = "UNITLESS", description = "Water content at which the evaporation stops" }
+inputs = [
+  { identifier = "veg", kind = "VegetationAreaFraction", unit = "UNITLESS", description = "Part of the ground covered by the vegetation" },
+  { identifier = "theta_wp", kind = "SoilWaterContentAtWiltingPoint", unit = "UNITLESS", description = "Water content at the wilting point" },
+  { identifier = "theta_r", kind = "ResidualSoilWaterContent", unit = "UNITLESS", description = "Residual water content of the soil" },
+]
+keywords = ["HTESSEL", "ECLand", "desert", "bare soil"]
+
+[[formulations.ecmwf_ifs_end_of_soil_evaporation.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.20"
+note = "Page 167."
+notation = { theta_min = '\theta_{\mathrm{min}}', veg = 'veg', theta_wp = '\theta_{\mathrm{pwp}}', theta_r = '\theta_{\mathrm{res}}' }
+
+[formulations.sellers1992_soil_resistance]
+label = "Surface resistance of a bare soil (Sellers et al. 1992)"
+expression = "exp(A - B * theta_1 / theta_sat)"
+fixed_units = true
+note = "From 52 s/m for a saturated soil to 3663 s/m for a dry one. Used in several models: Noah-MP, ISBA-MEB, ORCHIDEE (p. 1993). The source multiplies the saturation specific humidity by a soil humidity factor too, below 1 under the field capacity (equations 2 and 3, p. 1993)."
+output = { identifier = "r_soil", kind = "SoilSurfaceResistance", unit = "SEC-PER-M", description = "Surface resistance of the bare soil" }
+inputs = [
+  { identifier = "theta_1", kind = "SoilWaterContent", unit = "UNITLESS", description = "Water content of the surface layer of the soil" },
+  { identifier = "theta_sat", kind = "SaturatedSoilWaterContent", unit = "UNITLESS", description = "Water content of the saturated soil" },
+]
+coefficients = { A = 8.206, B = 4.255 }
+keywords = ["FIFE", "SiB", "soil evaporation", "Noah-MP"]
+
+[[formulations.sellers1992_soil_resistance.domains]]
+at_least = { theta_sat = "theta_1" }
+criterion = "The saturated soil holds the most water."
+
+[[formulations.sellers1992_soil_resistance.citations]]
+reference = "marti2026"
+equation = "4"
+note = "Page 1994, after Sellers et al. (1992), not read."
+notation = { r_soil = 'R_{\mathrm{soil}}', theta_1 = 'w_{\mathrm{g},1}', theta_sat = 'w_{\mathrm{sat},1}' }
+assumptions = [
+  "The numbers fit the measurements of the FIFE campaign of 1989, in Kansas (p. 1994).",
+]
+
+[formulations.marti2026_dry_layer_thickness]
+label = "Thickness of the dry layer on a soil (Martí et al. 2026)"
+expression = "piecewise((d_max * (K * theta_sat - theta_1) / (K * theta_sat - theta_air), theta_1 < K * theta_sat), (0, theta_1 >= K * theta_sat))"
+fixed_units = false
+note = "The water content of the air-dry soil is that of the retention curve of Clapp and Hornberger for a suction of 10 km (equation 6). The layer forms below 0.8 of the saturation."
+output = { identifier = "d_dry", kind = "DrySoilLayerThickness", unit = "M", description = "Thickness of the dry layer" }
+inputs = [
+  { identifier = "theta_1", kind = "SoilWaterContent", unit = "UNITLESS", description = "Water content of the surface layer of the soil" },
+  { identifier = "theta_sat", kind = "SaturatedSoilWaterContent", unit = "UNITLESS", description = "Water content of the saturated soil" },
+  { identifier = "theta_air", kind = "AirDrySoilWaterContent", unit = "UNITLESS", description = "Water content of the air-dry soil" },
+]
+coefficients = { d_max = 0.015, K = 0.8 }
+keywords = ["dry surface layer", "DSL", "Swenson-Lawrence", "semi-arid"]
+
+[[formulations.marti2026_dry_layer_thickness.domains]]
+at_least = { theta_1 = "theta_air", theta_sat = "theta_1" }
+criterion = "Between the air-dry soil and the saturated one."
+
+[[formulations.marti2026_dry_layer_thickness.citations]]
+reference = "marti2026"
+equation = "5"
+note = "Page 1994, with the numbers of Swenson and Lawrence (2014), not read."
+notation = { d_dry = '\Delta_{\mathrm{DSL}}', d_max = '\Delta z_{\mathrm{dsl}}', K = 'K_{\mathrm{dsl}}', theta_1 = 'w_{\mathrm{g},1}', theta_sat = '\Phi', theta_air = 'w_{\mathrm{air}}' }
+units = { d_max = "M" }
+
+[formulations.marti2026_vapour_tortuosity]
+label = "Tortuosity factor of the vapour in the dry layer of a soil (Martí et al. 2026)"
+expression = "(theta_sat - theta_air)**2 * ((theta_sat - theta_air) / theta_sat)**(3 / b)"
+fixed_units = false
+note = "The porosity is taken as the water content of the saturated soil; less that of the air-dry soil, it is the space filled with air."
+output = { identifier = "tau_v", kind = "SoilVapourTortuosityFactor", unit = "UNITLESS", description = "Tortuosity factor of the vapour" }
+inputs = [
+  { identifier = "theta_sat", kind = "SaturatedSoilWaterContent", unit = "UNITLESS", description = "Water content of the saturated soil" },
+  { identifier = "theta_air", kind = "AirDrySoilWaterContent", unit = "UNITLESS", description = "Water content of the air-dry soil" },
+  { identifier = "b", kind = "ClappHornbergerExponent", unit = "UNITLESS", description = "Exponent of the retention curve" },
+]
+keywords = ["dry surface layer", "porosity", "gas diffusion in soils"]
+
+[[formulations.marti2026_vapour_tortuosity.domains]]
+at_least = { theta_sat = "theta_air" }
+criterion = "The air-dry soil holds less water than the saturated one."
+
+[[formulations.marti2026_vapour_tortuosity.domains]]
+bounds = { b = [0, inf], theta_sat = [0, 1] }
+criterion = "The formula divides by both."
+excluded = { b = "low", theta_sat = "low" }
+
+[[formulations.marti2026_vapour_tortuosity.citations]]
+reference = "marti2026"
+equation = "9"
+note = "Page 1994."
+notation = { tau_v = '\tau_{\mathrm{v}}', theta_sat = '\Phi', theta_air = 'w_{\mathrm{air}}' }
+
+[formulations.marti2026_water_vapour_diffusivity]
+label = "Diffusivity of water vapour in air (Martí et al. 2026)"
+expression = "D_0 * (p_0 / p) * (T / T_f)**n"
+fixed_units = false
+note = "2.17e-5 m2/s at 1000 hPa and at the freezing point."
+output = { identifier = "D_v", kind = "WaterVapourDiffusivityInAir", unit = "M2-PER-SEC", description = "Diffusivity of the water vapour in the air" }
+inputs = [
+  { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Air pressure" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the first layer of the soil", scale = "its90", scale_basis = "inferred-from-date" },
+]
+coefficients = { D_0 = 2.17e-5, p_0 = 1000, T_f = 273.15, n = 1.88 }
+keywords = ["molecular diffusion", "dry surface layer"]
+
+[[formulations.marti2026_water_vapour_diffusivity.domains]]
+bounds = { p = [0, inf], T = [0, inf] }
+criterion = "The formula divides by the pressure."
+excluded = { p = "low", T = "low" }
+
+[[formulations.marti2026_water_vapour_diffusivity.citations]]
+reference = "marti2026"
+equation = "8"
+note = "Page 1994. T_f is the freezing temperature of water, whose value is not printed."
+notation = { D_v = 'D_{\mathrm{v_a}}', T = 'T_{\mathrm{g},1}', T_f = 'T_{\mathrm{f}}' }
+units = { D_0 = "M2-PER-SEC", p_0 = "HectoPA", T_f = "K" }
+
+[formulations.dry_soil_layer_resistance]
+label = "Surface resistance of a bare soil under a dry layer"
+expression = "d_dry / (D_v * tau_v)"
+fixed_units = false
+note = "The longer, the narrower and the more winding the path, the larger the resistance, as for a wire. The source multiplies the saturation specific humidity by a soil humidity factor too, below 1 under the field capacity (equations 2 and 3, p. 1993)."
+output = { identifier = "r_soil", kind = "SoilSurfaceResistance", unit = "SEC-PER-M", description = "Surface resistance of the bare soil" }
+inputs = [
+  { identifier = "d_dry", kind = "DrySoilLayerThickness", unit = "M", description = "Thickness of the dry layer" },
+  { identifier = "D_v", kind = "WaterVapourDiffusivityInAir", unit = "M2-PER-SEC", description = "Diffusivity of the water vapour in the air" },
+  { identifier = "tau_v", kind = "SoilVapourTortuosityFactor", unit = "UNITLESS", description = "Tortuosity factor of the vapour" },
+]
+keywords = ["dry surface layer", "DSL", "Swenson-Lawrence", "soil evaporation"]
+
+[[formulations.dry_soil_layer_resistance.domains]]
+bounds = { D_v = [0, inf], tau_v = [0, 1] }
+criterion = "The formula divides by both."
+excluded = { D_v = "low", tau_v = "low" }
+
+[[formulations.dry_soil_layer_resistance.citations]]
+reference = "marti2026"
+equation = "7"
+note = "Page 1994, after Swenson and Lawrence (2014), not read."
+notation = { r_soil = 'R_{\mathrm{soil}}', d_dry = '\Delta_{\mathrm{DSL}}', D_v = 'D_{\mathrm{v_a}}', tau_v = '\tau_{\mathrm{v}}' }
+assumptions = [
+  "In the dry layer the water moves as vapour only, by diffusion (p. 1994).",
+]
+
+# --- Water on the leaves ----------------------------------------------
+
+[formulations.ecmwf_ifs_interception_capacity]
+label = "Water that the leaves and the bare ground can hold (IFS CY50R1)"
+expression = "w_1 * (1 - c_H - c_L + c_H * LAI_H + c_L * LAI_L)"
+fixed_units = false
+note = "0.2 mm of water on a layer of leaves, and as much on the bare ground. The two parts add up to 1 at most."
+output = { identifier = "W_max", kind = "InterceptionReservoirCapacity", unit = "MilliM", description = "Largest depth of water held" }
+inputs = [
+  { identifier = "c_H", kind = "VegetationAreaFraction", unit = "UNITLESS", description = "Part of the ground under a high vegetation" },
+  { identifier = "c_L", kind = "VegetationAreaFraction", unit = "UNITLESS", description = "Part of the ground under a low vegetation" },
+  { identifier = "LAI_H", kind = "LeafAreaIndex", unit = "UNITLESS", description = "Leaf area index of the high vegetation" },
+  { identifier = "LAI_L", kind = "LeafAreaIndex", unit = "UNITLESS", description = "Leaf area index of the low vegetation" },
+]
+coefficients = { w_1 = 0.0002 }
+keywords = ["interception reservoir", "skin reservoir", "rainfall interception", "HTESSEL"]
+
+[[formulations.ecmwf_ifs_interception_capacity.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.1, 8.2"
+note = "Pages 161 and 162. The part of bare ground is what the two others leave."
+notation = { W_max = 'W_{\mathrm{1m}}', w_1 = 'W_{\mathrm{1max}}', c_H = 'c_{\mathrm{H}}', c_L = 'c_{\mathrm{L}}', LAI_H = 'LAI(T_{\mathrm{H}})', LAI_L = 'LAI(T_{\mathrm{L}})' }
+units = { w_1 = "M" }
+
+[formulations.isba_interception_capacity]
+label = "Water that the leaves can hold (ISBA)"
+expression = "w_1 * veg * LAI"
+fixed_units = false
+note = "0.2 mm of water on a layer of leaves."
+output = { identifier = "W_max", kind = "CanopyStorageCapacity", unit = "MilliM", description = "Largest depth of water held" }
+inputs = [
+  { identifier = "veg", kind = "VegetationAreaFraction", unit = "UNITLESS", description = "Part of the ground covered by the vegetation" },
+  { identifier = "LAI", kind = "LeafAreaIndex", unit = "UNITLESS", description = "Leaf area index" },
+]
+coefficients = { w_1 = 0.2 }
+keywords = ["interception reservoir", "rainfall interception", "Noilhan-Planton", "Dickinson"]
+
+[[formulations.isba_interception_capacity.citations]]
+reference = "noilhan_planton1989"
+equation = "24"
+note = "Page 542, after Dickinson (1984), not read."
+notation = { W_max = 'W_{r\mathrm{max}}', veg = 'veg' }
+units = { w_1 = "MilliM" }
+
+# --- Evaporation through the resistances ------------------------------
+
+[formulations.evaporation_through_resistances]
+label = "Flux of water vapour through the resistances of the air and of the surface"
+expression = "rho_a / (r_a + r_s) * (q_a - q_sat)"
+fixed_units = false
+note = "The law of Ohm for the water: the flux is the current, the difference of humidity the voltage, and the two resistances are in series. Negative when the surface evaporates. With a surface resistance of 0, the flux is the potential one, that of a wet surface. When the air is more humid than the saturated surface, dew forms at this potential rate (Noilhan and Planton 1989, p. 544): take a surface resistance of 0."
+output = { identifier = "E", kind = "SurfaceDownwardWaterVapourFlux", unit = "KiloGM-PER-M2-SEC", description = "Flux of water vapour, positive downward" }
+inputs = [
+  { identifier = "rho_a", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the air" },
+  { identifier = "r_a", kind = "AerodynamicResistance", unit = "SEC-PER-M", description = "Aerodynamic resistance" },
+  { identifier = "r_s", kind = "SurfaceResistance", unit = "SEC-PER-M", description = "Surface resistance" },
+  { identifier = "q_a", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity of the air" },
+  { identifier = "q_sat", kind = "SaturationSpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Saturation specific humidity at the temperature of the surface" },
+]
+assumptions = [{ text = "The air is saturated in the leaves or in the pores of the soil, at the temperature of the surface.", status = "deduced" }]
+keywords = ["Ohm's law", "bulk formula", "latent heat flux", "transpiration", "potential evaporation"]
+
+[[formulations.evaporation_through_resistances.domains]]
+bounds = { r_a = [0, inf] }
+criterion = "The air always resists."
+excluded = { r_a = "low" }
+
+[[formulations.evaporation_through_resistances.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "8.10"
+note = "Page 165; for a bare soil, with its own resistance, page 167."
+notation = { E = 'E_i', rho_a = '\rho_{\mathrm{a}}', r_s = 'r_{\mathrm{c}}', q_a = 'q_{\mathrm{L}}', q_sat = 'q_{\mathrm{sat}}(T_{\mathrm{sk}})' }
+
+# --- Energy and wind: Penman and Monteith -----------------------------
+
+[formulations.psychrometric_constant]
+label = "Psychrometric constant of the air"
+expression = "c_p * P / (epsilon * lam)"
+fixed_units = false
+note = "A constant for a given place only: it follows the pressure. With c_p = 1013 J/(kg K) and a latent heat of 2.45 MJ/kg, as in the source, it is 0.665e-3 times the pressure: 0.067 kPa/K at sea level. The coefficient of a psychrometer is another quantity, which depends on the ventilation of the instrument."
+output = { identifier = "gamma", kind = "PsychrometricConstant", unit = "KiloPA-PER-K", description = "Psychrometric constant" }
+inputs = [
+  { identifier = "c_p", kind = "SpecificHeatCapacityAtConstantPressure", unit = "J-PER-KiloGM-K", description = "Specific heat of the air at constant pressure" },
+  { identifier = "P", kind = "SurfaceAirPressure", unit = "KiloPA", description = "Atmospheric pressure" },
+  { identifier = "lam", kind = "SpecificLatentHeatOfVaporization", unit = "MegaJ-PER-KiloGM", description = "Latent heat of vaporization" },
+]
+coefficients = { epsilon = 0.622 }
+keywords = ["gamma", "Penman-Monteith", "psychrometer constant", "FAO-56"]
+
+[[formulations.psychrometric_constant.domains]]
+bounds = { lam = [0, inf] }
+criterion = "The formula divides by the latent heat."
+excluded = { lam = "low" }
+
+[[formulations.psychrometric_constant.citations]]
+reference = "pereira2025"
+equation = "3.3"
+note = "Pages 65 and 66."
+notation = { lam = '\lambda', epsilon = '\varepsilon' }
+
+[formulations.bowen_ratio_of_wet_surface]
+label = "Bowen ratio of a wet surface, from the temperature and the humidity"
+expression = "gamma * (T_s - T_a) / (e_s - e_a)"
+fixed_units = false
+note = "The ratio of the sensible heat flux to the latent one. Without a value when the two vapour pressures are equal: nothing evaporates."
+output = { identifier = "B", kind = "BowenRatio", unit = "UNITLESS", description = "Bowen ratio" }
+inputs = [
+  { identifier = "gamma", kind = "PsychrometricConstant", unit = "KiloPA-PER-K", description = "Psychrometric constant" },
+  { identifier = "T_s", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the surface" },
+  { identifier = "T_a", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the air" },
+  { identifier = "e_s", kind = "SaturationVapourPressureOverWater", unit = "KiloPA", description = "Saturation vapour pressure at the temperature of the surface" },
+  { identifier = "e_a", kind = "VapourPressure", unit = "KiloPA", description = "Vapour pressure of the air" },
+]
+assumptions = [
+  { text = "The air is saturated at the surface.", names = ["saturated_surface"], status = "deduced" },
+  { text = "The air carries heat and water vapour alike.", status = "deduced" },
+]
+keywords = ["sensible heat", "latent heat", "energy balance", "Penman"]
+
+[[formulations.bowen_ratio_of_wet_surface.citations]]
+reference = "schymanski_or2017"
+equation = "B25"
+note = "Page 702, after Penman (1948)."
+notation = { B = '\beta_B', gamma = '\gamma_v', T_s = 'T_l', e_s = 'P_{wl}', e_a = 'P_{wa}' }
+
+[formulations.penman_monteith_latent_heat_flux]
+label = "Latent heat flux of a vegetation, Penman-Monteith equation"
+expression = "(Delta * (R_n - G) + rho_a * c_p * (e_s - e_a) / r_a) / (Delta + gamma * (1 + r_s / r_a))"
+fixed_units = false
+note = "The temperature of the surface is not needed: the energy balance gives it, with a saturation curve taken as straight between the air and the surface. Divided by the latent heat of vaporization, the flux is the evapotranspiration. With a surface resistance of 0, the equation has the form of that of Penman for a wet surface."
+output = { identifier = "LE", kind = "SurfaceUpwardLatentHeatFlux", unit = "W-PER-M2", description = "Latent heat flux" }
+inputs = [
+  { identifier = "R_n", kind = "NetDownwardRadiativeFlux", unit = "W-PER-M2", description = "Net radiation at the surface" },
+  { identifier = "G", kind = "DownwardSoilHeatFlux", unit = "W-PER-M2", description = "Heat flux into the soil" },
+  { identifier = "rho_a", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the air" },
+  { identifier = "c_p", kind = "SpecificHeatCapacityAtConstantPressure", unit = "J-PER-KiloGM-K", description = "Specific heat of the air at constant pressure" },
+  { identifier = "e_s", kind = "SaturationVapourPressureOverWater", unit = "KiloPA", description = "Saturation vapour pressure at the temperature of the air" },
+  { identifier = "e_a", kind = "VapourPressure", unit = "KiloPA", description = "Vapour pressure of the air" },
+  { identifier = "Delta", kind = "SaturationVapourPressureSlopeOverWater", unit = "KiloPA-PER-K", description = "Slope of the saturation vapour pressure curve" },
+  { identifier = "gamma", kind = "PsychrometricConstant", unit = "KiloPA-PER-K", description = "Psychrometric constant" },
+  { identifier = "r_a", kind = "AerodynamicResistance", unit = "SEC-PER-M", description = "Aerodynamic resistance" },
+  { identifier = "r_s", kind = "SurfaceResistance", unit = "SEC-PER-M", description = "Surface resistance" },
+]
+assumptions = [{ text = "The air resists the transfer of heat and that of water vapour alike.", status = "deduced" }]
+keywords = ["Penman", "Monteith", "combination equation", "evapotranspiration", "latent heat"]
+
+[[formulations.penman_monteith_latent_heat_flux.domains]]
+bounds = { r_a = [0, inf] }
+criterion = "The formula divides by the aerodynamic resistance."
+excluded = { r_a = "low" }
+
+[[formulations.penman_monteith_latent_heat_flux.citations]]
+reference = "pereira2025"
+equation = "2.1"
+note = "Page 24."
+notation = { LE = '\lambda ET', rho_a = '\rho_a', e_s = 'e_s', e_a = 'e_a' }
+assumptions = [
+  "The vegetation is extensive and uniform (p. 24).",
+  "The air was measured above the vegetation itself: above a dry ground, hotter and drier, it makes the result too large (p. 24).",
+]
+
+[formulations.fao56_hourly_reference_evapotranspiration]
+label = "Hourly reference evapotranspiration, Penman-Monteith equation (FAO-56)"
+expression = "(k * Delta * (R_n - G) + gamma * a / (T + T_0) * u_2 * (e_s - e_a)) / (Delta + gamma * (1 + piecewise((b_d, R_n >= 0), (b_n, R_n < 0)) * u_2))"
+fixed_units = true
+note = "The surface resistance is 50 s/m by day and 200 s/m by night, which the sign of the net radiation tells. The source takes the radiation in MJ/(m2 h), with a coefficient k of 0.408; for W/m2 it is 0.408 x 0.0036. The hours of a day add up to about the daily formula. For steps from half an hour to three hours too, the result being a rate."
+output = { identifier = "ET_o", kind = "ReferenceEvapotranspiration", unit = "MilliM-PER-HR", description = "Reference evapotranspiration" }
+inputs = [
+  { identifier = "R_n", kind = "NetDownwardRadiativeFlux", unit = "W-PER-M2", description = "Net radiation at the surface of the grass, over the hour" },
+  { identifier = "G", kind = "DownwardSoilHeatFlux", unit = "W-PER-M2", description = "Heat flux into the soil, over the hour" },
+  { identifier = "T", kind = "CelsiusTemperature", unit = "DEG_C", description = "Mean hourly air temperature at 2 m", scale = "its90", scale_basis = "inferred-from-date" },
+  { identifier = "u_2", kind = "Speed", unit = "M-PER-SEC", description = "Mean wind speed at 2 m" },
+  { identifier = "e_s", kind = "SaturationVapourPressureOverWater", unit = "KiloPA", description = "Saturation vapour pressure at the mean hourly temperature" },
+  { identifier = "e_a", kind = "VapourPressure", unit = "KiloPA", description = "Actual vapour pressure" },
+  { identifier = "Delta", kind = "SaturationVapourPressureSlopeOverWater", unit = "KiloPA-PER-K", description = "Slope of the saturation vapour pressure curve" },
+  { identifier = "gamma", kind = "PsychrometricConstant", unit = "KiloPA-PER-K", description = "Psychrometric constant" },
+]
+coefficients = { k = 0.0014688, a = 37, T_0 = 273, b_d = 0.24, b_n = 0.96 }
+keywords = ["ETo", "Penman-Monteith", "night", "FAO-56"]
+
+[[formulations.fao56_hourly_reference_evapotranspiration.citations]]
+reference = "pereira2025"
+equation = "2.5a, 2.5b"
+note = "Page 30; the resistances on pages 31 and 122, the other time steps on page 123."
+notation = { gamma = '\gamma' }
+assumptions = [
+  { text = "The grass is extensive, green, of uniform height, shades the ground and has enough water (p. 28).", names = ["well_watered_surface"] },
+  { text = "The latent heat of vaporization is 2.45 MJ/kg (p. 31).", names = ["constant_latent_heat"] },
+  "The stability of the air is not taken into account (p. 122).",
+]

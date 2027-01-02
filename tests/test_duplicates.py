@@ -128,6 +128,35 @@ def test_the_bundled_catalog_has_no_duplicates() -> None:
     assert len(set(signatures)) == len(signatures)
 
 
+def monthly_sum(key: str, months: list[int]) -> str:
+    terms = " + ".join(f"(T_{m} / b) ** n" for m in months)
+    inputs = ", ".join(
+        f'{{ identifier = "T_{m}", kind = "CelsiusTemperature", unit = "DEG_C", '
+        f'description = "Month {m}" }}'
+        for m in months
+    )
+    return f"""
+[formulations.{key}]
+label = "A sum over the months"
+expression = "{terms}"
+fixed_units = true
+output = {{ identifier = "e", kind = "Pressure", unit = "HectoPA", description = "out" }}
+inputs = [{inputs}]
+coefficients = {{ b = 5, n = 1.514 }}
+"""
+
+
+def test_twelve_inputs_of_one_kind_are_compared() -> None:
+    # They have 479 001 600 orders, which all write the same sum.
+    months = list(range(1, 13))
+    first, second = monthly_sum("a", months), monthly_sum("b", months[::-1])
+    assert signature(one(first)) == signature(one(second))  # type: ignore[arg-type]
+    with pytest.raises(
+        CatalogError, match="formulations.b: identical to formulations.a"
+    ):
+        load_catalog([first + second])
+
+
 def test_report_gives_observations() -> None:
     text = report(CATALOG, ["alduchov_eskridge1996"])
     assert text.startswith("alduchov_eskridge1996 (SaturationVapourPressureOverWater)")

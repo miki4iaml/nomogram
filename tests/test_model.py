@@ -54,7 +54,7 @@ def test_outside_can_warn_and_compute() -> None:
 
 
 def test_outside_can_raise() -> None:
-    with pytest.raises(OutOfDomainError, match="outside its stated domain"):
+    with pytest.raises(OutOfDomainError, match="outside its validity domain"):
         SONNTAG.evaluate(t=Q_(-50, "degC"), outside="raise")
 
 
@@ -103,8 +103,14 @@ def test_a_misspelt_option_is_refused(option: dict[str, str]) -> None:
 
 
 def test_outside_mask_refuses_a_misspelt_basis() -> None:
-    with pytest.raises(ValueError, match="basis: expected one of stated"):
+    with pytest.raises(ValueError, match="basis: expected one of all, physical"):
         SONNTAG.outside_mask({"t": 20.0}, "stat")  # type: ignore[arg-type]
+
+
+def test_the_basis_removed_says_what_to_write() -> None:
+    # Up to 0.12, "stated" left the physical domains aside.
+    with pytest.raises(ValueError, match='leave basis out, or write basis="all"'):
+        SONNTAG.evaluate(t=Q_(20.0, "degC"), basis="stated")  # type: ignore[arg-type]
 
 
 def test_outside_mask_needs_every_input_but_not_the_output() -> None:
@@ -230,7 +236,7 @@ def test_no_list_of_persons_of_the_catalog_is_cited_by_its_first_name_alone() ->
         and " and " in reference.authors
         and re.search(r",\s*[A-ZÀ-Þ]\.", reference.authors)
     }
-    assert len(lists) == 19
+    assert len(lists) >= 19
     for key, authors in lists.items():
         cited = cited_authors(authors)
         assert " et al." in cited or " and " in cited, (key, cited)

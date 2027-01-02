@@ -1,5 +1,9 @@
 {
   "cf_standard_names": {
+    "aerodynamic_resistance": {
+      "canonical_units": "m-1 s",
+      "pint": "m ** -1 * s"
+    },
     "air_density": {
       "canonical_units": "kg m-3",
       "pint": "kg * m ** -3"
@@ -20,6 +24,10 @@
       "canonical_units": "Pa",
       "pint": "Pa"
     },
+    "air_pseudo_equivalent_potential_temperature": {
+      "canonical_units": "K",
+      "pint": "K"
+    },
     "air_temperature": {
       "canonical_units": "K",
       "pint": "K"
@@ -32,11 +40,115 @@
       "canonical_units": "m",
       "pint": "m"
     },
+    "angle_of_incidence": {
+      "canonical_units": "degree",
+      "pint": "degree"
+    },
+    "angstrom_exponent_of_ambient_aerosol_in_air": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "asymmetry_factor_of_ambient_aerosol_particles": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "atmosphere_absorption_optical_thickness_due_to_ambient_aerosol_particles": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "atmosphere_convective_available_potential_energy": {
+      "canonical_units": "J kg-1",
+      "pint": "J * kg ** -1"
+    },
+    "atmosphere_convective_inhibition": {
+      "canonical_units": "J kg-1",
+      "pint": "J * kg ** -1"
+    },
     "atmosphere_layer_thickness_expressed_as_geopotential_height_difference": {
       "canonical_units": "m",
       "pint": "m"
     },
+    "atmosphere_lifting_condensation_level": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "atmosphere_mass_content_of_cloud_liquid_water": {
+      "canonical_units": "kg m-2",
+      "pint": "kg * m ** -2"
+    },
+    "atmosphere_mass_content_of_water_vapor": {
+      "canonical_units": "kg m-2",
+      "pint": "kg * m ** -2"
+    },
+    "atmosphere_net_rate_of_absorption_of_longwave_energy": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "atmosphere_net_rate_of_absorption_of_shortwave_energy": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
     "atmosphere_obukhov_length": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "atmosphere_optical_thickness_due_to_ambient_aerosol_particles": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "atmosphere_optical_thickness_due_to_cloud": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "atmosphere_stability_k_index": {
+      "canonical_units": "K",
+      "pint": "K"
+    },
+    "atmosphere_stability_showalter_index": {
+      "canonical_units": "K",
+      "pint": "K"
+    },
+    "atmosphere_stability_total_totals_index": {
+      "canonical_units": "K",
+      "pint": "K"
+    },
+    "barometric_altitude": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "brightness_temperature": {
+      "canonical_units": "K",
+      "pint": "K"
+    },
+    "canopy_height": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "canopy_resistance_to_evapotranspiration": {
+      "canonical_units": "s m-1",
+      "pint": "s * m ** -1"
+    },
+    "cloud_area_fraction": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "cloud_area_fraction_in_atmosphere_layer": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "compressive_strength_of_sea_ice": {
+      "canonical_units": "Pa m",
+      "pint": "Pa * m"
+    },
+    "convective_cloud_longwave_emissivity": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "coriolis_parameter": {
+      "canonical_units": "s-1",
+      "pint": "s ** -1"
+    },
+    "depth": {
       "canonical_units": "m",
       "pint": "m"
     },
@@ -44,9 +156,37 @@
       "canonical_units": "K",
       "pint": "K"
     },
+    "distance_from_sun": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "downward_heat_flux_at_ground_level_in_soil": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "duration_of_sunshine": {
+      "canonical_units": "s",
+      "pint": "s"
+    },
     "eastward_wind": {
       "canonical_units": "m s-1",
       "pint": "m * s ** -1"
+    },
+    "effective_radius_of_cloud_liquid_water_particles": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "effective_radius_of_stratiform_cloud_ice_particles": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "equivalent_reflectivity_factor": {
+      "canonical_units": "dBZ",
+      "pint": "dBZ"
+    },
+    "freezing_temperature_of_sea_water": {
+      "canonical_units": "K",
+      "pint": "K"
     },
     "geoid_height_above_reference_ellipsoid": {
       "canonical_units": "m",
@@ -59,6 +199,18 @@
     "geopotential_height": {
       "canonical_units": "m",
       "pint": "m"
+    },
+    "global_average_steric_sea_level_change": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "ground_slope_angle": {
+      "canonical_units": "degree",
+      "pint": "degree"
+    },
+    "ground_slope_direction": {
+      "canonical_units": "degree",
+      "pint": "degree"
     },
     "height": {
       "canonical_units": "m",
@@ -76,9 +228,81 @@
       "canonical_units": "1",
       "pint": "dimensionless"
     },
+    "integral_wrt_depth_of_sea_water_conservative_temperature_expressed_as_heat_content": {
+      "canonical_units": "J m-2",
+      "pint": "J * m ** -2"
+    },
+    "integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content": {
+      "canonical_units": "J m-2",
+      "pint": "J * m ** -2"
+    },
     "latitude": {
       "canonical_units": "degree_north",
       "pint": "degree"
+    },
+    "leaf_area_index": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "longitude": {
+      "canonical_units": "degree_east",
+      "pint": "degree"
+    },
+    "lwe_convective_precipitation_rate": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
+    },
+    "lwe_convective_snowfall_rate": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
+    },
+    "lwe_precipitation_rate": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
+    },
+    "lwe_snowfall_rate": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
+    },
+    "lwe_stratiform_precipitation_rate": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
+    },
+    "lwe_stratiform_snowfall_rate": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
+    },
+    "lwe_thickness_of_canopy_water_amount": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "lwe_thickness_of_convective_precipitation_amount": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "lwe_thickness_of_precipitation_amount": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "lwe_thickness_of_snowfall_amount": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "lwe_thickness_of_stratiform_precipitation_amount": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "lwe_thickness_of_surface_snow_amount": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "lwe_thickness_of_water_evaporation_amount": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "lwe_water_evaporation_rate": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
     },
     "magnitude_of_surface_downward_stress": {
       "canonical_units": "Pa",
@@ -88,11 +312,63 @@
       "canonical_units": "m s-1",
       "pint": "m * s ** -1"
     },
+    "mass_concentration_of_chlorophyll_a_in_sea_water": {
+      "canonical_units": "kg m-3",
+      "pint": "kg * m ** -3"
+    },
+    "mass_concentration_of_chlorophyll_in_sea_water": {
+      "canonical_units": "kg m-3",
+      "pint": "kg * m ** -3"
+    },
+    "mass_concentration_of_cloud_liquid_water_in_air": {
+      "canonical_units": "kg m-3",
+      "pint": "kg * m ** -3"
+    },
+    "mass_concentration_of_rain_in_air": {
+      "canonical_units": "kg m-3",
+      "pint": "kg * m ** -3"
+    },
     "mass_concentration_of_water_vapor_in_air": {
       "canonical_units": "kg m-3",
       "pint": "kg * m ** -3"
     },
+    "mass_content_of_water_in_soil_layer": {
+      "canonical_units": "kg m-2",
+      "pint": "kg * m ** -2"
+    },
+    "mass_content_of_water_vapor_in_atmosphere_layer": {
+      "canonical_units": "kg m-2",
+      "pint": "kg * m ** -2"
+    },
+    "mass_fraction_of_cloud_condensed_water_in_air": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "mass_fraction_of_cloud_ice_in_air": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "mass_fraction_of_cloud_liquid_water_in_air": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "mass_fraction_of_liquid_precipitation_in_air": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "mass_fraction_of_snow_in_air": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "mass_fraction_of_water_in_air": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
     "mole_fraction_of_water_vapor_in_air": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "normalized_difference_vegetation_index": {
       "canonical_units": "1",
       "pint": "dimensionless"
     },
@@ -100,29 +376,209 @@
       "canonical_units": "m s-1",
       "pint": "m * s ** -1"
     },
+    "number_concentration_of_ambient_aerosol_particles_in_air": {
+      "canonical_units": "m-3",
+      "pint": "m ** -3"
+    },
+    "number_concentration_of_cloud_liquid_water_particles_in_air": {
+      "canonical_units": "m-3",
+      "pint": "m ** -3"
+    },
+    "number_concentration_of_ice_crystals_in_air": {
+      "canonical_units": "m-3",
+      "pint": "m ** -3"
+    },
+    "ocean_mixed_layer_thickness": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "ocean_momentum_xy_laplacian_diffusivity": {
+      "canonical_units": "m2 s-1",
+      "pint": "m ** 2 * s ** -1"
+    },
+    "ocean_s_coordinate": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "ocean_s_coordinate_g1": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "ocean_s_coordinate_g2": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "ocean_sigma_coordinate": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "ocean_vertical_heat_diffusivity": {
+      "canonical_units": "m2 s-1",
+      "pint": "m ** 2 * s ** -1"
+    },
+    "ocean_vertical_momentum_diffusivity": {
+      "canonical_units": "m2 s-1",
+      "pint": "m ** 2 * s ** -1"
+    },
+    "optical_thickness_of_atmosphere_layer_due_to_ambient_aerosol_particles": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "planetary_albedo": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "radiation_frequency": {
+      "canonical_units": "s-1",
+      "pint": "s ** -1"
+    },
+    "radiation_wavelength": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "rainfall_rate": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
+    },
     "relative_humidity": {
       "canonical_units": "1",
       "pint": "dimensionless"
+    },
+    "richardson_number_in_sea_water": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "root_depth": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "runoff_amount": {
+      "canonical_units": "kg m-2",
+      "pint": "kg * m ** -2"
+    },
+    "sea_floor_depth_below_sea_surface": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "sea_floor_sediment_grain_size": {
+      "canonical_units": "m",
+      "pint": "m"
     },
     "sea_ice_area_fraction": {
       "canonical_units": "1",
       "pint": "dimensionless"
     },
+    "sea_ice_thickness": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "sea_surface_height_above_geoid": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "sea_surface_skin_temperature": {
+      "canonical_units": "K",
+      "pint": "K"
+    },
+    "sea_surface_subskin_temperature": {
+      "canonical_units": "K",
+      "pint": "K"
+    },
+    "sea_surface_wave_energy_flux": {
+      "canonical_units": "W m-1",
+      "pint": "W * m ** -1"
+    },
+    "sea_surface_wave_frequency_at_variance_spectral_density_maximum": {
+      "canonical_units": "s-1",
+      "pint": "s ** -1"
+    },
+    "sea_surface_wave_maximum_height": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "sea_surface_wave_maximum_steepness": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "sea_surface_wave_mean_height": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "sea_surface_wave_mean_height_of_highest_tenth": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "sea_surface_wave_mean_period": {
+      "canonical_units": "s",
+      "pint": "s"
+    },
+    "sea_surface_wave_mean_period_from_variance_spectral_density_first_frequency_moment": {
+      "canonical_units": "s",
+      "pint": "s"
+    },
+    "sea_surface_wave_mean_period_from_variance_spectral_density_inverse_frequency_moment": {
+      "canonical_units": "s",
+      "pint": "s"
+    },
+    "sea_surface_wave_mean_period_from_variance_spectral_density_second_frequency_moment": {
+      "canonical_units": "s",
+      "pint": "s"
+    },
+    "sea_surface_wave_period_at_variance_spectral_density_maximum": {
+      "canonical_units": "s",
+      "pint": "s"
+    },
+    "sea_surface_wave_significant_height": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "sea_surface_wave_significant_period": {
+      "canonical_units": "s",
+      "pint": "s"
+    },
+    "sea_surface_wave_stokes_drift_speed": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
+    },
+    "sea_surface_wave_variance_spectral_density": {
+      "canonical_units": "m2 s",
+      "pint": "m ** 2 * s"
+    },
     "sea_water_absolute_salinity": {
       "canonical_units": "g kg-1",
       "pint": "g * kg ** -1"
+    },
+    "sea_water_conservative_temperature": {
+      "canonical_units": "K",
+      "pint": "K"
     },
     "sea_water_cox_salinity": {
       "canonical_units": "1e-3",
       "pint": "permille"
     },
+    "sea_water_density": {
+      "canonical_units": "kg m-3",
+      "pint": "kg * m ** -3"
+    },
     "sea_water_knudsen_salinity": {
       "canonical_units": "1e-3",
       "pint": "permille"
     },
+    "sea_water_ph_reported_on_total_scale": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "sea_water_potential_temperature": {
+      "canonical_units": "K",
+      "pint": "K"
+    },
     "sea_water_practical_salinity": {
       "canonical_units": "1",
       "pint": "dimensionless"
+    },
+    "sea_water_pressure_due_to_sea_water": {
+      "canonical_units": "dbar",
+      "pint": "dbar"
     },
     "sea_water_reference_salinity": {
       "canonical_units": "g kg-1",
@@ -132,11 +588,71 @@
       "canonical_units": "1e-3",
       "pint": "permille"
     },
+    "sea_water_speed_due_to_ekman_drift": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
+    },
+    "secchi_depth_of_sea_water": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "sensor_azimuth_angle": {
+      "canonical_units": "degree",
+      "pint": "degree"
+    },
+    "sensor_zenith_angle": {
+      "canonical_units": "degree",
+      "pint": "degree"
+    },
+    "single_scattering_albedo_in_air_due_to_ambient_aerosol_particles": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "soil_hydraulic_conductivity_at_saturation": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
+    },
+    "soil_temperature": {
+      "canonical_units": "K",
+      "pint": "K"
+    },
+    "soil_thermal_conductivity": {
+      "canonical_units": "W m-1 K-1",
+      "pint": "W * m ** -1 * K ** -1"
+    },
+    "solar_azimuth_angle": {
+      "canonical_units": "degree",
+      "pint": "degree"
+    },
+    "solar_elevation_angle": {
+      "canonical_units": "degree",
+      "pint": "degree"
+    },
+    "solar_irradiance": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "solar_irradiance_per_unit_wavelength": {
+      "canonical_units": "W m-2 m-1",
+      "pint": "W * m ** -2 * m ** -1"
+    },
+    "solar_zenith_angle": {
+      "canonical_units": "degree",
+      "pint": "degree"
+    },
     "specific_humidity": {
       "canonical_units": "1",
       "pint": "dimensionless"
     },
+    "specific_turbulent_kinetic_energy_dissipation_in_sea_water": {
+      "canonical_units": "W kg-1",
+      "pint": "W * kg ** -1"
+    },
     "speed_of_sound_in_air": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
+    },
+    "speed_of_sound_in_sea_water": {
       "canonical_units": "m s-1",
       "pint": "m * s ** -1"
     },
@@ -144,19 +660,71 @@
       "canonical_units": "s-2",
       "pint": "s ** -2"
     },
+    "square_of_brunt_vaisala_frequency_in_sea_water": {
+      "canonical_units": "s-2",
+      "pint": "s ** -2"
+    },
+    "steric_change_in_sea_surface_height": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "stomatal_resistance_to_transpiration_assuming_fully_open": {
+      "canonical_units": "s m-1",
+      "pint": "s * m ** -1"
+    },
+    "subsurface_runoff_amount": {
+      "canonical_units": "kg m-2",
+      "pint": "kg * m ** -2"
+    },
     "surface_air_pressure": {
       "canonical_units": "Pa",
       "pint": "Pa"
     },
+    "surface_albedo": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
     "surface_altitude": {
       "canonical_units": "m",
       "pint": "m"
+    },
+    "surface_bidirectional_reflectance": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "surface_diffuse_downwelling_shortwave_flux_in_air": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "surface_direct_along_beam_shortwave_flux_in_air": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
     },
     "surface_downward_latent_heat_flux": {
       "canonical_units": "W m-2",
       "pint": "W * m ** -2"
     },
     "surface_downward_sensible_heat_flux": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "surface_downwelling_longwave_flux_in_air": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "surface_downwelling_longwave_flux_in_air_assuming_clear_sky": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "surface_downwelling_photosynthetic_radiative_flux_in_air": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "surface_downwelling_shortwave_flux_in_air": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "surface_downwelling_shortwave_flux_in_air_assuming_clear_sky": {
       "canonical_units": "W m-2",
       "pint": "W * m ** -2"
     },
@@ -167,6 +735,38 @@
     "surface_drag_coefficient_for_momentum_in_air": {
       "canonical_units": "1",
       "pint": "dimensionless"
+    },
+    "surface_geostrophic_eastward_sea_water_velocity": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
+    },
+    "surface_geostrophic_northward_sea_water_velocity": {
+      "canonical_units": "m s-1",
+      "pint": "m * s ** -1"
+    },
+    "surface_longwave_emissivity": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "surface_net_downward_longwave_flux": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "surface_net_downward_radiative_flux": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "surface_net_downward_shortwave_flux": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "surface_net_upward_longwave_flux": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "surface_ratio_of_upwelling_radiance_emerging_from_sea_water_to_downwelling_radiative_flux_in_air": {
+      "canonical_units": "sr-1",
+      "pint": "sr ** -1"
     },
     "surface_roughness_length_for_heat_in_air": {
       "canonical_units": "m",
@@ -180,6 +780,94 @@
       "canonical_units": "m",
       "pint": "m"
     },
+    "surface_runoff_amount": {
+      "canonical_units": "kg m-2",
+      "pint": "kg * m ** -2"
+    },
+    "surface_skin_temperature": {
+      "canonical_units": "K",
+      "pint": "K"
+    },
+    "surface_snow_density": {
+      "canonical_units": "kg m-3",
+      "pint": "kg * m ** -3"
+    },
+    "surface_snow_thickness": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "surface_temperature": {
+      "canonical_units": "K",
+      "pint": "K"
+    },
+    "surface_upward_latent_heat_flux": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "surface_upwelling_longwave_flux_in_air": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "surface_upwelling_shortwave_flux_in_air": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "temperature_difference_between_ambient_air_and_air_lifted_adiabatically": {
+      "canonical_units": "K",
+      "pint": "K"
+    },
+    "temperature_in_surface_snow": {
+      "canonical_units": "K",
+      "pint": "K"
+    },
+    "thickness_of_rainfall_amount": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "tidal_sea_surface_height_above_lowest_astronomical_tide": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
+    "toa_bidirectional_reflectance": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "toa_brightness_temperature": {
+      "canonical_units": "K",
+      "pint": "K"
+    },
+    "toa_incoming_shortwave_flux": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "toa_net_downward_longwave_flux": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "toa_net_downward_radiative_flux": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "toa_net_downward_shortwave_flux": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "toa_outgoing_longwave_flux": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "toa_outgoing_radiance_per_unit_wavelength": {
+      "canonical_units": "W m-2 sr-1 m-1",
+      "pint": "W * m ** -2 * sr ** -1 * m ** -1"
+    },
+    "toa_outgoing_shortwave_flux": {
+      "canonical_units": "W m-2",
+      "pint": "W * m ** -2"
+    },
+    "vegetation_area_fraction": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
     "virtual_temperature": {
       "canonical_units": "K",
       "pint": "K"
@@ -188,17 +876,85 @@
       "canonical_units": "m",
       "pint": "m"
     },
+    "volume_absorption_coefficient_of_radiative_flux_in_sea_water": {
+      "canonical_units": "m-1",
+      "pint": "m ** -1"
+    },
+    "volume_attenuation_coefficient_of_downwelling_radiative_flux_in_sea_water": {
+      "canonical_units": "m-1",
+      "pint": "m ** -1"
+    },
+    "volume_backwards_scattering_coefficient_of_radiative_flux_in_sea_water": {
+      "canonical_units": "m-1",
+      "pint": "m ** -1"
+    },
+    "volume_extinction_coefficient_of_radiative_flux_in_air_due_to_cloud_particles": {
+      "canonical_units": "m-1",
+      "pint": "m ** -1"
+    },
+    "volume_fraction_of_condensed_water_in_soil": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "volume_fraction_of_condensed_water_in_soil_at_field_capacity": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "volume_fraction_of_condensed_water_in_soil_at_wilting_point": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "volume_fraction_of_water_in_soil_at_saturation": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "water_evapotranspiration_flux": {
+      "canonical_units": "kg m-2 s-1",
+      "pint": "kg * m ** -2 * s ** -1"
+    },
+    "water_potential_evaporation_amount": {
+      "canonical_units": "kg m-2",
+      "pint": "kg * m ** -2"
+    },
+    "water_potential_evapotranspiration_amount": {
+      "canonical_units": "kg m-2",
+      "pint": "kg * m ** -2"
+    },
+    "water_surface_height_above_reference_datum": {
+      "canonical_units": "m",
+      "pint": "m"
+    },
     "water_vapor_partial_pressure_in_air": {
       "canonical_units": "Pa",
       "pint": "Pa"
+    },
+    "water_vapor_saturation_deficit_in_air": {
+      "canonical_units": "Pa",
+      "pint": "Pa"
+    },
+    "water_volume_transport_in_river_channel": {
+      "canonical_units": "m3 s-1",
+      "pint": "m ** 3 * s ** -1"
+    },
+    "wet_bulb_potential_temperature": {
+      "canonical_units": "K",
+      "pint": "K"
     },
     "wet_bulb_temperature": {
       "canonical_units": "K",
       "pint": "K"
     },
+    "wind_from_direction": {
+      "canonical_units": "degree",
+      "pint": "degree"
+    },
     "wind_speed": {
       "canonical_units": "m s-1",
       "pint": "m * s ** -1"
+    },
+    "zenith_angle": {
+      "canonical_units": "degree",
+      "pint": "degree"
     }
   },
   "quantity_kinds": {
@@ -206,7 +962,9 @@
       "added_units": [],
       "applicable_units": [
         "GM-PER-M3",
-        "KiloGM-PER-M3"
+        "KiloGM-PER-M3",
+        "MicroGM-PER-M3",
+        "MilliGM-PER-M3"
       ],
       "bounds": null,
       "delta": false,
@@ -218,6 +976,33 @@
       "organized_under": null,
       "scale_type": "ratio",
       "specialization_of": "Density"
+    },
+    "Acceleration": {
+      "added_units": [],
+      "applicable_units": [
+        "M-PER-SEC2"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L1I0M0H0T-2D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Acceleration",
+      "label": "Acceleration",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q11376",
+          "verified": "2027-01-01"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/ACCE",
+          "verified": "2027-01-01"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
     },
     "AccelerationOfGravity": {
       "added_units": [],
@@ -246,12 +1031,37 @@
       "scale_type": "ratio",
       "specialization_of": "Acceleration"
     },
+    "Acidity": {
+      "added_units": [
+        "UNITLESS"
+      ],
+      "applicable_units": [
+        "UNITLESS"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/quantitykind/Acidity",
+      "label": "Acidity",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "interval",
+      "specialization_of": null
+    },
     "Altitude": {
       "added_units": [],
       "applicable_units": [
+        "AU",
+        "CentiM",
         "FT",
+        "IN",
         "KiloM",
-        "M"
+        "M",
+        "MI_N",
+        "MicroM",
+        "MilliM",
+        "NanoM"
       ],
       "bounds": null,
       "delta": false,
@@ -312,11 +1122,174 @@
       "scale_type": "ratio",
       "specialization_of": null
     },
+    "AngularFrequency": {
+      "added_units": [],
+      "applicable_units": [
+        "DEG-PER-HR",
+        "RAD-PER-SEC"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/AngularFrequency",
+      "label": "Angular Frequency",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q834020",
+          "verified": "2026-12-31"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "AngularVelocity": {
+      "added_units": [],
+      "applicable_units": [
+        "DEG-PER-HR",
+        "RAD-PER-SEC"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/AngularVelocity",
+      "label": "Angular Velocity",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q161635",
+          "verified": "2026-12-31"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/VELA",
+          "verified": "2026-12-31"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "AngularWavenumber": {
+      "added_units": [
+        "PER-M"
+      ],
+      "applicable_units": [
+        "PER-M",
+        "RAD-PER-M"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/AngularWavenumber",
+      "label": "Angular Wavenumber",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q30338487",
+          "verified": "2026-12-31"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "Area": {
+      "added_units": [],
+      "applicable_units": [
+        "HA",
+        "KiloM2",
+        "M2",
+        "MI2"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L2I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Area",
+      "label": "Area",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q11500",
+          "verified": "2026-12-31"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/AREA",
+          "verified": "2026-12-31"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "AreaPerTime": {
+      "added_units": [],
+      "applicable_units": [
+        "M2-PER-DAY",
+        "M2-PER-SEC"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L2I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/AreaPerTime",
+      "label": "Area per Time",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "AreaRatio": {
+      "added_units": [
+        "UNITLESS"
+      ],
+      "applicable_units": [
+        "M2-PER-M2",
+        "UNITLESS"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/quantitykind/AreaRatio",
+      "label": "Area Ratio",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": "DimensionlessRatio",
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "AreaTime": {
+      "added_units": [
+        "M2-PER-HZ"
+      ],
+      "applicable_units": [
+        "M2-PER-HZ"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L2I0M0H0T1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/AreaTime",
+      "label": "Area Time",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
     "AttenuationCoefficient": {
       "added_units": [],
       "applicable_units": [
+        "PER-CentiM",
         "PER-KiloM",
-        "PER-M"
+        "PER-M",
+        "PER-MegaM",
+        "PER-MilliM"
       ],
       "bounds": {
         "criterion": "An attenuation, never negative in a passive medium.",
@@ -339,6 +1312,54 @@
       "organized_under": null,
       "scale_type": "ratio",
       "specialization_of": null
+    },
+    "Azimuth": {
+      "added_units": [],
+      "applicable_units": [
+        "DEG",
+        "RAD"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/quantitykind/Azimuth",
+      "label": "Azimuth",
+      "matches": [
+        {
+          "relation": "narrow",
+          "target": "http://vocab.nerc.ac.uk/standard_name/sensor_azimuth_angle/",
+          "verified": "2026-12-31"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "Angle"
+    },
+    "CartesianCoordinates": {
+      "added_units": [],
+      "applicable_units": [
+        "AU",
+        "CentiM",
+        "FT",
+        "IN",
+        "KiloM",
+        "M",
+        "MI_N",
+        "MicroM",
+        "MilliM",
+        "NanoM"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/CartesianCoordinates",
+      "label": "Cartesian Coordinates",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "interval",
+      "specialization_of": "Length"
     },
     "CelsiusTemperature": {
       "added_units": [],
@@ -366,6 +1387,16 @@
           "relation": "narrow",
           "target": "http://vocab.nerc.ac.uk/standard_name/air_temperature/",
           "verified": "2026-12-26"
+        },
+        {
+          "relation": "narrow",
+          "target": "http://vocab.nerc.ac.uk/standard_name/soil_temperature/",
+          "verified": "2026-12-26"
+        },
+        {
+          "relation": "narrow",
+          "target": "http://vocab.nerc.ac.uk/standard_name/temperature_in_surface_snow/",
+          "verified": "2026-12-26"
         }
       ],
       "never_feeds": [],
@@ -373,11 +1404,75 @@
       "scale_type": "interval",
       "specialization_of": "Temperature"
     },
+    "CoefficientOfHeatTransfer": {
+      "added_units": [],
+      "applicable_units": [
+        "W-PER-M2-K"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M1H-1T-3D0",
+      "iri": "http://qudt.org/vocab/quantitykind/CoefficientOfHeatTransfer",
+      "label": "Coefficient of Heat Transfer",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "Count": {
+      "added_units": [
+        "UNITLESS"
+      ],
+      "applicable_units": [
+        "UNITLESS"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/quantitykind/Count",
+      "label": "Count",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q614112",
+          "verified": "2026-12-26"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "CubicExpansionCoefficient": {
+      "added_units": [],
+      "applicable_units": [
+        "PER-K"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H-1T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/CubicExpansionCoefficient",
+      "label": "Cubic Expansion Coefficient",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q74761076",
+          "verified": "2026-12-31"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "ExpansionRatio"
+    },
     "Density": {
       "added_units": [],
       "applicable_units": [
         "GM-PER-M3",
-        "KiloGM-PER-M3"
+        "KiloGM-PER-M3",
+        "MicroGM-PER-M3",
+        "MilliGM-PER-M3"
       ],
       "bounds": {
         "criterion": "A mass per volume, never negative by its definition.",
@@ -410,7 +1505,9 @@
       "added_units": [],
       "applicable_units": [
         "GM-PER-M3",
-        "KiloGM-PER-M3"
+        "KiloGM-PER-M3",
+        "MicroGM-PER-M3",
+        "MilliGM-PER-M3"
       ],
       "bounds": null,
       "delta": false,
@@ -433,7 +1530,9 @@
       "added_units": [],
       "applicable_units": [
         "GM-PER-M3",
-        "KiloGM-PER-M3"
+        "KiloGM-PER-M3",
+        "MicroGM-PER-M3",
+        "MilliGM-PER-M3"
       ],
       "bounds": null,
       "delta": false,
@@ -456,6 +1555,42 @@
       "organized_under": null,
       "scale_type": "ratio",
       "specialization_of": "Density"
+    },
+    "Depth": {
+      "added_units": [],
+      "applicable_units": [
+        "AU",
+        "CentiM",
+        "FT",
+        "IN",
+        "KiloM",
+        "M",
+        "MI_N",
+        "MicroM",
+        "MilliM",
+        "NanoM"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Depth",
+      "label": "Depth",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q930412",
+          "verified": "2026-12-31"
+        },
+        {
+          "relation": "exact",
+          "target": "http://vocab.nerc.ac.uk/standard_name/depth/",
+          "verified": "2026-12-31"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "Length"
     },
     "DewPointTemperature": {
       "added_units": [],
@@ -481,6 +1616,42 @@
       "scale_type": "interval",
       "specialization_of": "Temperature"
     },
+    "Diameter": {
+      "added_units": [],
+      "applicable_units": [
+        "AU",
+        "CentiM",
+        "FT",
+        "IN",
+        "KiloM",
+        "M",
+        "MI_N",
+        "MicroM",
+        "MilliM",
+        "NanoM"
+      ],
+      "bounds": {
+        "criterion": "A length, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "M"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Diameter",
+      "label": "Diameter",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q37221",
+          "verified": "2026-12-30"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "Length"
+    },
     "DimensionlessRatio": {
       "added_units": [],
       "applicable_units": [
@@ -499,6 +1670,37 @@
       "organized_under": "Dimensionless",
       "scale_type": "ratio",
       "specialization_of": null
+    },
+    "Distance": {
+      "added_units": [],
+      "applicable_units": [
+        "AU",
+        "CentiM",
+        "FT",
+        "IN",
+        "KiloM",
+        "M",
+        "MI_N",
+        "MicroM",
+        "MilliM",
+        "NanoM"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Distance",
+      "label": "Distance",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q126017",
+          "verified": "2026-12-26"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "Length"
     },
     "DynamicViscosity": {
       "added_units": [],
@@ -554,6 +1756,80 @@
       "scale_type": "ratio",
       "specialization_of": null
     },
+    "Emissivity": {
+      "added_units": [],
+      "applicable_units": [
+        "PERCENT",
+        "UNITLESS"
+      ],
+      "bounds": {
+        "criterion": "The part of the radiation of a black body, at the same temperature, that is emitted.",
+        "high": 1.0,
+        "low": 0.0,
+        "unit": "UNITLESS"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/quantitykind/Emissivity",
+      "label": "Emissivity",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q899670",
+          "verified": "2026-12-26"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "EnergyDensity": {
+      "added_units": [],
+      "applicable_units": [
+        "J-PER-M3",
+        "MegaJ-PER-HA-MilliM"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-1I0M1H0T-2D0",
+      "iri": "http://qudt.org/vocab/quantitykind/EnergyDensity",
+      "label": "Energy Density",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q828402",
+          "verified": "2026-12-30"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/ENGD",
+          "verified": "2026-12-30"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "EnergyPerArea": {
+      "added_units": [],
+      "applicable_units": [
+        "GigaJ-PER-M2",
+        "J-PER-M2",
+        "MegaJ-PER-M2"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M1H0T-2D0",
+      "iri": "http://qudt.org/vocab/quantitykind/EnergyPerArea",
+      "label": "Energy per Area",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
     "Force": {
       "added_units": [],
       "applicable_units": [
@@ -579,6 +1855,87 @@
       ],
       "never_feeds": [],
       "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "ForcePerArea": {
+      "added_units": [],
+      "applicable_units": [
+        "ATM",
+        "BAR",
+        "DeciBAR",
+        "HectoPA",
+        "KiloPA",
+        "MilliM_HG",
+        "PA"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-1I0M1H0T-2D0",
+      "iri": "http://qudt.org/vocab/quantitykind/ForcePerArea",
+      "label": "Force per Area",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "ForcePerLength": {
+      "added_units": [],
+      "applicable_units": [
+        "KiloN-PER-M",
+        "N-PER-M"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M1H0T-2D0",
+      "iri": "http://qudt.org/vocab/quantitykind/ForcePerLength",
+      "label": "Force per Length",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "Frequency": {
+      "added_units": [],
+      "applicable_units": [
+        "GigaHZ",
+        "HZ",
+        "KiloHZ",
+        "PER-HR",
+        "PER-SEC",
+        "TeraHZ"
+      ],
+      "bounds": {
+        "criterion": "A frequency, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "HZ"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Frequency",
+      "label": "Frequency",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q11652",
+          "verified": "2026-12-29"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/FREQ",
+          "verified": "2026-12-29"
+        },
+        {
+          "relation": "narrow",
+          "target": "http://vocab.nerc.ac.uk/standard_name/radiation_frequency/",
+          "verified": "2026-12-29"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": "InverseTime",
       "scale_type": "ratio",
       "specialization_of": null
     },
@@ -615,9 +1972,16 @@
     "GeopotentialHeight": {
       "added_units": [],
       "applicable_units": [
+        "AU",
+        "CentiM",
         "FT",
+        "IN",
         "KiloM",
-        "M"
+        "M",
+        "MI_N",
+        "MicroM",
+        "MilliM",
+        "NanoM"
       ],
       "bounds": null,
       "delta": false,
@@ -640,6 +2004,27 @@
       "organized_under": null,
       "scale_type": "interval",
       "specialization_of": "Length"
+    },
+    "Gradient": {
+      "added_units": [
+        "UNITLESS"
+      ],
+      "applicable_units": [
+        "M-PER-M",
+        "PERCENT",
+        "PERMILLE",
+        "UNITLESS"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/quantitykind/Gradient",
+      "label": "Gradient",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
     },
     "HeatFluxDensity": {
       "added_units": [],
@@ -684,9 +2069,16 @@
     "Height": {
       "added_units": [],
       "applicable_units": [
+        "AU",
+        "CentiM",
         "FT",
+        "IN",
         "KiloM",
-        "M"
+        "M",
+        "MI_N",
+        "MicroM",
+        "MilliM",
+        "NanoM"
       ],
       "bounds": null,
       "delta": false,
@@ -710,11 +2102,69 @@
       "scale_type": "ratio",
       "specialization_of": "Length"
     },
+    "HydraulicPermeability": {
+      "added_units": [],
+      "applicable_units": [
+        "KiloM2",
+        "M2"
+      ],
+      "bounds": {
+        "criterion": "A permeability, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "M2"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L2I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/HydraulicPermeability",
+      "label": "Hydraulic Permeability",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": "Area",
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "Illuminance": {
+      "added_units": [],
+      "applicable_units": [
+        "FC",
+        "LUX"
+      ],
+      "bounds": {
+        "criterion": "A luminous power received, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "LUX"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L-2I1M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Illuminance",
+      "label": "Illuminance",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q194411",
+          "verified": "2026-12-26"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/ILLU",
+          "verified": "2026-12-26"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "LuminousFluxPerArea"
+    },
     "InverseLength": {
       "added_units": [],
       "applicable_units": [
+        "PER-CentiM",
         "PER-KiloM",
         "PER-M",
+        "PER-MegaM",
+        "PER-MilliM",
         "PPM-PER-M"
       ],
       "bounds": null,
@@ -729,6 +2179,23 @@
           "verified": "2026-12-26"
         }
       ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "InversePressure": {
+      "added_units": [],
+      "applicable_units": [
+        "PER-HectoPA",
+        "PER-PA"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L1I0M-1H0T2D0",
+      "iri": "http://qudt.org/vocab/quantitykind/InversePressure",
+      "label": "Inverse Pressure",
+      "matches": [],
       "never_feeds": [],
       "organized_under": null,
       "scale_type": "ratio",
@@ -772,6 +2239,60 @@
       "organized_under": null,
       "scale_type": "ratio",
       "specialization_of": null
+    },
+    "InverseTime": {
+      "added_units": [
+        "PER-HR",
+        "PER-SEC"
+      ],
+      "applicable_units": [
+        "PER-HR",
+        "PER-SEC"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/InverseTime",
+      "label": "Inverse Time",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q98690850",
+          "verified": "2026-12-30"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "Irradiance": {
+      "added_units": [],
+      "applicable_units": [
+        "MegaJ-PER-M2-DAY",
+        "W-PER-M2"
+      ],
+      "bounds": {
+        "criterion": "A radiant power received, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "W-PER-M2"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Irradiance",
+      "label": "Irradiance",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q830654",
+          "verified": "2026-12-29"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "PowerPerArea"
     },
     "KinematicHeatFlux": {
       "added_units": [],
@@ -846,9 +2367,16 @@
     "Length": {
       "added_units": [],
       "applicable_units": [
+        "AU",
+        "CentiM",
         "FT",
+        "IN",
         "KiloM",
-        "M"
+        "M",
+        "MI_N",
+        "MicroM",
+        "MilliM",
+        "NanoM"
       ],
       "bounds": null,
       "delta": false,
@@ -865,6 +2393,104 @@
           "relation": "exact",
           "target": "https://si-digital-framework.org/quantities/LENG",
           "verified": "2026-12-26"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "LineicPower": {
+      "added_units": [],
+      "applicable_units": [
+        "KiloW-PER-M",
+        "W-PER-M"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L1I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/quantitykind/LineicPower",
+      "label": "Lineic Power",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "Log10RatioPerLength": {
+      "added_units": [],
+      "applicable_units": [
+        "DeciB-PER-KiloM"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Log10RatioPerLength",
+      "label": "Logarithmic Ratio to Base 10 per Length",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "Luminance": {
+      "added_units": [],
+      "applicable_units": [
+        "CD-PER-M2",
+        "LA"
+      ],
+      "bounds": {
+        "criterion": "A luminous power per area and solid angle, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "CD-PER-M2"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L-2I1M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Luminance",
+      "label": "Luminance",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q355386",
+          "verified": "2026-12-26"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/LUMA",
+          "verified": "2026-12-26"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "LuminousIntensity": {
+      "added_units": [],
+      "applicable_units": [
+        "CD"
+      ],
+      "bounds": {
+        "criterion": "A luminous power per solid angle, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "CD"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L0I1M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/LuminousIntensity",
+      "label": "Luminous Intensity",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q104831",
+          "verified": "2026-12-30"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/LUIN",
+          "verified": "2026-12-30"
         }
       ],
       "never_feeds": [],
@@ -905,11 +2531,76 @@
       "scale_type": "ratio",
       "specialization_of": null
     },
+    "MassAttenuationCoefficient": {
+      "added_units": [],
+      "applicable_units": [
+        "M2-PER-GM",
+        "M2-PER-KiloGM"
+      ],
+      "bounds": {
+        "criterion": "A cross section per mass, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "M2-PER-KiloGM"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L2I0M-1H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/MassAttenuationCoefficient",
+      "label": "Mass Attenuation Coefficient",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q1907558",
+          "verified": "2026-12-26"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "MassConcentration": {
+      "added_units": [],
+      "applicable_units": [
+        "GM-PER-M3",
+        "KiloGM-PER-M3",
+        "MicroGM-PER-M3",
+        "MilliGM-PER-M3"
+      ],
+      "bounds": {
+        "criterion": "A mass per volume, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "KiloGM-PER-M3"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L-3I0M1H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/MassConcentration",
+      "label": "Mass Concentration",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q589446",
+          "verified": "2026-12-30"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/MACO",
+          "verified": "2026-12-30"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "Density"
+    },
     "MassConcentrationOfWaterVapour": {
       "added_units": [],
       "applicable_units": [
         "GM-PER-M3",
-        "KiloGM-PER-M3"
+        "KiloGM-PER-M3",
+        "MicroGM-PER-M3",
+        "MilliGM-PER-M3"
       ],
       "bounds": {
         "criterion": "A mass per volume, never negative by its definition.",
@@ -938,6 +2629,25 @@
       "scale_type": "ratio",
       "specialization_of": "MassConcentration"
     },
+    "MassConcentrationRateOfChange": {
+      "added_units": [
+        "KiloGM-PER-M3-SEC"
+      ],
+      "applicable_units": [
+        "GM-PER-M3-SEC",
+        "KiloGM-PER-M3-SEC"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-3I0M1H0T-1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/MassConcentrationRateOfChange",
+      "label": "Mass Concentration Rate of Change",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
     "MassFlowRate": {
       "added_units": [],
       "applicable_units": [
@@ -963,7 +2673,8 @@
     "MassFluxDensity": {
       "added_units": [],
       "applicable_units": [
-        "KiloGM-PER-M2-SEC"
+        "KiloGM-PER-M2-SEC",
+        "TONNE-PER-HA-YR"
       ],
       "bounds": null,
       "delta": false,
@@ -1003,6 +2714,42 @@
           "verified": "2026-12-26"
         }
       ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "MassPerArea": {
+      "added_units": [],
+      "applicable_units": [
+        "GM-PER-CentiM2",
+        "GM-PER-M2",
+        "KiloGM-PER-M2",
+        "TONNE-PER-HA"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-2I0M1H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/MassPerArea",
+      "label": "Mass per Area",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "MassPerAreaTime": {
+      "added_units": [],
+      "applicable_units": [
+        "KiloGM-PER-M2-SEC",
+        "TONNE-PER-HA-YR"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-2I0M1H0T-1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/MassPerAreaTime",
+      "label": "Mass per Area Time",
+      "matches": [],
       "never_feeds": [],
       "organized_under": null,
       "scale_type": "ratio",
@@ -1154,6 +2901,36 @@
       "scale_type": "ratio",
       "specialization_of": null
     },
+    "NumberDensity": {
+      "added_units": [
+        "PER-CentiM3"
+      ],
+      "applicable_units": [
+        "PER-CentiM3",
+        "PER-M3"
+      ],
+      "bounds": {
+        "criterion": "A number per volume, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "PER-M3"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L-3I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/NumberDensity",
+      "label": "Number Density",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q176449",
+          "verified": "2026-12-30"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
     "OsmoticCoefficient": {
       "added_units": [],
       "applicable_units": [
@@ -1171,6 +2948,102 @@
           "verified": "2026-12-26"
         }
       ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "Period": {
+      "added_units": [],
+      "applicable_units": [
+        "SEC"
+      ],
+      "bounds": {
+        "criterion": "A duration of a cycle, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "SEC"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Period",
+      "label": "Period",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q2642727",
+          "verified": "2026-12-31"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": "Time",
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "PermeabilityRatio": {
+      "added_units": [
+        "UNITLESS"
+      ],
+      "applicable_units": [
+        "UNITLESS"
+      ],
+      "bounds": {
+        "criterion": "A ratio, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "UNITLESS"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/quantitykind/PermeabilityRatio",
+      "label": "Permeability Ratio",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "PhaseCoefficient": {
+      "added_units": [],
+      "applicable_units": [
+        "DEG-PER-KiloM",
+        "PER-KiloM",
+        "PER-M",
+        "PER-MilliM"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/PhaseCoefficient",
+      "label": "Phase Coefficient",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q32745742",
+          "verified": "2026-12-30"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "PhotosyntheticPhotonFluxDensity": {
+      "added_units": [],
+      "applicable_units": [
+        "MicroMOL-PER-M2-SEC"
+      ],
+      "bounds": {
+        "criterion": "A number of photons received, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "MicroMOL-PER-M2-SEC"
+      },
+      "delta": false,
+      "dimension_vector": "A1E0L-2I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/PhotosyntheticPhotonFluxDensity",
+      "label": "Photosynthetic Photon Flux Density",
+      "matches": [],
       "never_feeds": [],
       "organized_under": null,
       "scale_type": "ratio",
@@ -1199,10 +3072,74 @@
       "scale_type": "ratio",
       "specialization_of": null
     },
+    "Power": {
+      "added_units": [],
+      "applicable_units": [
+        "W"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L2I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Power",
+      "label": "Power",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q25342",
+          "verified": "2026-12-30"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/POWR",
+          "verified": "2026-12-30"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "PowerPerArea": {
+      "added_units": [
+        "MegaJ-PER-M2-DAY"
+      ],
+      "applicable_units": [
+        "MegaJ-PER-M2-DAY",
+        "W-PER-M2"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/quantitykind/PowerPerArea",
+      "label": "Power per Area",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "PowerPerAreaAngle": {
+      "added_units": [],
+      "applicable_units": [
+        "W-PER-M2-SR"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/quantitykind/PowerPerAreaAngle",
+      "label": "Power per Area Angle",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
     "Pressure": {
       "added_units": [],
       "applicable_units": [
         "ATM",
+        "BAR",
+        "DeciBAR",
         "HectoPA",
         "KiloPA",
         "MilliM_HG",
@@ -1238,9 +3175,16 @@
     "PressureAltitude": {
       "added_units": [],
       "applicable_units": [
+        "AU",
+        "CentiM",
         "FT",
+        "IN",
         "KiloM",
-        "M"
+        "M",
+        "MI_N",
+        "MicroM",
+        "MilliM",
+        "NanoM"
       ],
       "bounds": null,
       "delta": false,
@@ -1251,7 +3195,12 @@
         {
           "relation": "close",
           "target": "http://www.wikidata.org/entity/Q17130615",
-          "verified": "2026-12-26"
+          "verified": "2026-12-31"
+        },
+        {
+          "relation": "close",
+          "target": "http://vocab.nerc.ac.uk/standard_name/barometric_altitude/",
+          "verified": "2026-12-31"
         }
       ],
       "never_feeds": [
@@ -1260,6 +3209,193 @@
       "organized_under": null,
       "scale_type": "interval",
       "specialization_of": "GeopotentialHeight"
+    },
+    "PsychrometricConstant": {
+      "added_units": [
+        "HectoPA-PER-K",
+        "KiloPA-PER-K",
+        "PA-PER-K"
+      ],
+      "applicable_units": [
+        "HectoPA-PER-K",
+        "KiloPA-PER-K",
+        "PA-PER-K"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-1I0M1H-1T-2D0",
+      "iri": null,
+      "label": "Psychrometric Constant",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "pending": {
+        "opened": "2027-01-01",
+        "pull_request": "https://github.com/qudt/qudt-public-repo/pull/1656"
+      },
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "Radiance": {
+      "added_units": [],
+      "applicable_units": [
+        "W-PER-M2-SR"
+      ],
+      "bounds": {
+        "criterion": "A radiant power emitted or received, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "W-PER-M2-SR"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Radiance",
+      "label": "Radiance",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q1411145",
+          "verified": "2026-12-29"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/RADI",
+          "verified": "2026-12-29"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "PowerPerAreaAngle"
+    },
+    "RadiantExitance": {
+      "added_units": [],
+      "applicable_units": [
+        "W-PER-M2"
+      ],
+      "bounds": {
+        "criterion": "A radiant power emitted, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "W-PER-M2"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/quantitykind/RadiantExitance",
+      "label": "Radiant Exitance",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q15054698",
+          "verified": "2026-12-29"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "PowerPerArea"
+    },
+    "Radiosity": {
+      "added_units": [],
+      "applicable_units": [
+        "W-PER-M2"
+      ],
+      "bounds": {
+        "criterion": "A radiant power leaving a surface, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "W-PER-M2"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Radiosity",
+      "label": "Radiosity",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "PowerPerArea"
+    },
+    "RadiusOfCurvature": {
+      "added_units": [],
+      "applicable_units": [
+        "AU",
+        "CentiM",
+        "FT",
+        "IN",
+        "KiloM",
+        "M",
+        "MI_N",
+        "MicroM",
+        "MilliM",
+        "NanoM"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/RadiusOfCurvature",
+      "label": "Radius of Curvature",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q1136069",
+          "verified": "2027-01-01"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "Length"
+    },
+    "Reflectance": {
+      "added_units": [],
+      "applicable_units": [
+        "PERCENT",
+        "UNITLESS"
+      ],
+      "bounds": {
+        "criterion": "A ratio of two radiant powers, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "UNITLESS"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/quantitykind/Reflectance",
+      "label": "Reflectance",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q663650",
+          "verified": "2026-12-26"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": "DimensionlessRatio",
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "ReflectanceFactor": {
+      "added_units": [],
+      "applicable_units": [
+        "UNITLESS"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/quantitykind/ReflectanceFactor",
+      "label": "Reflectance Factor",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q86078369",
+          "verified": "2026-12-29"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
     },
     "RefractiveIndex": {
       "added_units": [],
@@ -1383,6 +3519,33 @@
       "scale_type": "ratio",
       "specialization_of": "PressureRatio"
     },
+    "ReynoldsNumber": {
+      "added_units": [],
+      "applicable_units": [
+        "UNITLESS"
+      ],
+      "bounds": {
+        "criterion": "A Reynolds number, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "UNITLESS"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/quantitykind/ReynoldsNumber",
+      "label": "Reynolds Number",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q178932",
+          "verified": "2026-12-31"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": "DimensionlessRatio",
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
     "SaturationVapourPressureSlope": {
       "added_units": [],
       "applicable_units": [
@@ -1400,6 +3563,34 @@
       "organized_under": null,
       "scale_type": "ratio",
       "specialization_of": null
+    },
+    "ShearStress": {
+      "added_units": [],
+      "applicable_units": [
+        "ATM",
+        "BAR",
+        "DeciBAR",
+        "HectoPA",
+        "KiloPA",
+        "MilliM_HG",
+        "PA"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-1I0M1H0T-2D0",
+      "iri": "http://qudt.org/vocab/quantitykind/ShearStress",
+      "label": "Shear Stress",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q657936",
+          "verified": "2026-12-31"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "Stress"
     },
     "SpecificEnergy": {
       "added_units": [
@@ -1521,6 +3712,125 @@
       "scale_type": "ratio",
       "specialization_of": "SpecificEnergy"
     },
+    "SpecificPower": {
+      "added_units": [],
+      "applicable_units": [
+        "W-PER-KiloGM"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L2I0M0H0T-3D0",
+      "iri": "http://qudt.org/vocab/quantitykind/SpecificPower",
+      "label": "Specific Power",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "SpecificVolume": {
+      "added_units": [],
+      "applicable_units": [
+        "M3-PER-KiloGM"
+      ],
+      "bounds": {
+        "criterion": "A volume per mass, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "M3-PER-KiloGM"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L3I0M-1H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/SpecificVolume",
+      "label": "Specific Volume",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q683556",
+          "verified": "2026-12-26"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/SPVO",
+          "verified": "2026-12-26"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "SpectralEmittance": {
+      "added_units": [
+        "W-PER-M2-MicroM"
+      ],
+      "applicable_units": [
+        "W-PER-M2-M",
+        "W-PER-M2-MicroM",
+        "W-PER-M2-NanoM"
+      ],
+      "bounds": {
+        "criterion": "A radiant power emitted, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "W-PER-M2-M"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L-1I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/quantitykind/SpectralEmittance",
+      "label": "Spectral Emittance",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "SpectralIrradiance": {
+      "added_units": [],
+      "applicable_units": [
+        "W-PER-M2-M",
+        "W-PER-M2-NanoM"
+      ],
+      "bounds": {
+        "criterion": "A radiant power received, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "W-PER-M2-NanoM"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L-1I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/quantitykind/SpectralIrradiance",
+      "label": "Measurement Unit of Spectral Irradiance",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "SpectralRadiance": {
+      "added_units": [],
+      "applicable_units": [
+        "W-PER-M2-M-SR",
+        "W-PER-M2-MicroM",
+        "W-PER-M2-MicroM-SR"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-1I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/quantitykind/SpectralRadiance",
+      "label": "Spectral Radiance",
+      "matches": [
+        {
+          "relation": "narrow",
+          "target": "http://vocab.nerc.ac.uk/standard_name/toa_outgoing_radiance_per_unit_wavelength/",
+          "verified": "2026-12-29"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
     "Speed": {
       "added_units": [
         "KN"
@@ -1576,6 +3886,11 @@
           "relation": "narrow",
           "target": "http://vocab.nerc.ac.uk/standard_name/speed_of_sound_in_air/",
           "verified": "2026-12-26"
+        },
+        {
+          "relation": "narrow",
+          "target": "http://vocab.nerc.ac.uk/standard_name/speed_of_sound_in_sea_water/",
+          "verified": "2026-12-26"
         }
       ],
       "never_feeds": [],
@@ -1583,10 +3898,39 @@
       "scale_type": "ratio",
       "specialization_of": "Speed"
     },
+    "StandardGravitationalParameter": {
+      "added_units": [],
+      "applicable_units": [
+        "M3-PER-SEC2"
+      ],
+      "bounds": {
+        "criterion": "A mass times a constant, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "M3-PER-SEC2"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L3I0M0H0T-2D0",
+      "iri": "http://qudt.org/vocab/quantitykind/StandardGravitationalParameter",
+      "label": "Standard Gravitational Parameter",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q579338",
+          "verified": "2026-12-31"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
     "Stress": {
       "added_units": [],
       "applicable_units": [
         "ATM",
+        "BAR",
+        "DeciBAR",
         "HectoPA",
         "KiloPA",
         "MilliM_HG",
@@ -1636,6 +3980,22 @@
       "never_feeds": [],
       "organized_under": null,
       "scale_type": "interval",
+      "specialization_of": null
+    },
+    "TemperatureBasedVelocity": {
+      "added_units": [],
+      "applicable_units": [
+        "MilliM-PER-DAY-K"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L1I0M0H-1T-1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/TemperatureBasedVelocity",
+      "label": "Temperature-based Velocity",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
       "specialization_of": null
     },
     "TemperatureDifference": {
@@ -1702,6 +4062,28 @@
       "scale_type": "ratio",
       "specialization_of": null
     },
+    "ThermalInsulance": {
+      "added_units": [],
+      "applicable_units": [
+        "M2-K-PER-W"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M-1H1T3D0",
+      "iri": "http://qudt.org/vocab/quantitykind/ThermalInsulance",
+      "label": "Thermal Insulance",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q2596212",
+          "verified": "2027-01-01"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
     "ThermodynamicTemperature": {
       "added_units": [],
       "applicable_units": [
@@ -1726,6 +4108,16 @@
         {
           "relation": "narrow",
           "target": "http://vocab.nerc.ac.uk/standard_name/air_temperature/",
+          "verified": "2026-12-26"
+        },
+        {
+          "relation": "narrow",
+          "target": "http://vocab.nerc.ac.uk/standard_name/soil_temperature/",
+          "verified": "2026-12-26"
+        },
+        {
+          "relation": "narrow",
+          "target": "http://vocab.nerc.ac.uk/standard_name/temperature_in_surface_snow/",
           "verified": "2026-12-26"
         }
       ],
@@ -1757,10 +4149,132 @@
       "scale_type": "ratio",
       "specialization_of": "Force"
     },
+    "Time": {
+      "added_units": [],
+      "applicable_units": [
+        "DAY",
+        "HR",
+        "MIN",
+        "SEC",
+        "YR"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Time",
+      "label": "Time",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q2199864",
+          "verified": "2026-12-26"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/TIME",
+          "verified": "2026-12-26"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "TimePerCount": {
+      "added_units": [
+        "YR"
+      ],
+      "applicable_units": [
+        "YR"
+      ],
+      "bounds": {
+        "criterion": "A time per occurrence, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "YR"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/TimePerCount",
+      "label": "Time per Count",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "TimeTemperature": {
+      "added_units": [],
+      "applicable_units": [
+        "K-DAY"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H1T1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/TimeTemperature",
+      "label": "Time Temperature",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "TransferResistance": {
+      "added_units": [
+        "SEC-PER-M"
+      ],
+      "applicable_units": [
+        "SEC-PER-M"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-1I0M0H0T1D0",
+      "iri": null,
+      "label": "Transfer Resistance",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "pending": {
+        "opened": "2027-01-01",
+        "pull_request": "https://github.com/qudt/qudt-public-repo/pull/1655"
+      },
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "Transmittance": {
+      "added_units": [],
+      "applicable_units": [
+        "PERCENT",
+        "UNITLESS"
+      ],
+      "bounds": {
+        "criterion": "The part of a flux that is transmitted.",
+        "high": 1.0,
+        "low": 0.0,
+        "unit": "UNITLESS"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/quantitykind/Transmittance",
+      "label": "Transmittance",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q1427863",
+          "verified": "2026-12-26"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": "DimensionlessRatio",
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
     "VapourPressure": {
       "added_units": [],
       "applicable_units": [
         "ATM",
+        "BAR",
+        "DeciBAR",
         "HectoPA",
         "KiloPA",
         "MilliM_HG",
@@ -1791,8 +4305,15 @@
     "Velocity": {
       "added_units": [],
       "applicable_units": [
+        "CentiM-PER-HR",
+        "FT-PER-SEC",
+        "IN-PER-HR",
         "KN",
-        "M-PER-SEC"
+        "M-PER-DAY",
+        "M-PER-SEC",
+        "MilliM-PER-DAY",
+        "MilliM-PER-HR",
+        "MilliM-PER-YR"
       ],
       "bounds": null,
       "delta": false,
@@ -1830,7 +4351,8 @@
       "added_units": [],
       "applicable_units": [
         "L",
-        "M3"
+        "M3",
+        "MilliM6-PER-M3"
       ],
       "bounds": {
         "criterion": "A volume, never negative by its definition.",
@@ -1859,6 +4381,213 @@
       "scale_type": "ratio",
       "specialization_of": null
     },
+    "VolumeFlowRate": {
+      "added_units": [],
+      "applicable_units": [
+        "FT3-PER-SEC",
+        "L-PER-SEC",
+        "M3-PER-DAY",
+        "M3-PER-SEC"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L3I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/VolumeFlowRate",
+      "label": "Volume Flow Rate",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q1134348",
+          "verified": "2026-12-31"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "VolumePerTime"
+    },
+    "VolumeFraction": {
+      "added_units": [
+        "PERCENT",
+        "UNITLESS"
+      ],
+      "applicable_units": [
+        "M3-PER-M3",
+        "PERCENT",
+        "PPM",
+        "UNITLESS"
+      ],
+      "bounds": {
+        "criterion": "A part of a volume over the whole volume, from 0 to 1 by its definition.",
+        "high": 1.0,
+        "low": 0.0,
+        "unit": "UNITLESS"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/quantitykind/VolumeFraction",
+      "label": "Volume Fraction",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q909482",
+          "verified": "2026-12-31"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": "DimensionlessRatio",
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "VolumePerTime": {
+      "added_units": [],
+      "applicable_units": [
+        "FT3-PER-SEC",
+        "L-PER-SEC",
+        "M3-PER-DAY",
+        "M3-PER-SEC"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L3I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/VolumePerTime",
+      "label": "Volume per Time",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "VolumetricFlux": {
+      "added_units": [
+        "CentiM-PER-HR",
+        "IN-PER-HR",
+        "M-PER-DAY",
+        "M-PER-SEC",
+        "MilliM-PER-DAY",
+        "MilliM-PER-HR",
+        "MilliM-PER-YR"
+      ],
+      "applicable_units": [
+        "CentiM-PER-HR",
+        "IN-PER-DAY",
+        "IN-PER-HR",
+        "L-PER-SEC-HA",
+        "M-PER-DAY",
+        "M-PER-SEC",
+        "MilliM-PER-DAY",
+        "MilliM-PER-HR",
+        "MilliM-PER-YR"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L1I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/quantitykind/VolumetricFlux",
+      "label": "Volumetric Flux",
+      "matches": [],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "VolumetricHeatCapacity": {
+      "added_units": [],
+      "applicable_units": [
+        "J-PER-M3-K"
+      ],
+      "bounds": null,
+      "delta": false,
+      "dimension_vector": "A0E0L-1I0M1H-1T-2D0",
+      "iri": "http://qudt.org/vocab/quantitykind/VolumetricHeatCapacity",
+      "label": "Volumetric Heat Capacity",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q900661",
+          "verified": "2027-01-01"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
+    "Wavelength": {
+      "added_units": [],
+      "applicable_units": [
+        "AU",
+        "CentiM",
+        "FT",
+        "IN",
+        "KiloM",
+        "M",
+        "MI_N",
+        "MicroM",
+        "MilliM",
+        "NanoM"
+      ],
+      "bounds": {
+        "criterion": "A wavelength, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "M"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Wavelength",
+      "label": "Wavelength",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q41364",
+          "verified": "2026-12-29"
+        },
+        {
+          "relation": "narrow",
+          "target": "http://vocab.nerc.ac.uk/standard_name/radiation_wavelength/",
+          "verified": "2026-12-29"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "Length"
+    },
+    "Wavenumber": {
+      "added_units": [
+        "PER-CentiM"
+      ],
+      "applicable_units": [
+        "PER-CentiM",
+        "PER-M"
+      ],
+      "bounds": {
+        "criterion": "A wavenumber, never negative by its definition.",
+        "high": null,
+        "low": 0.0,
+        "unit": "PER-M"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L-1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/quantitykind/Wavenumber",
+      "label": "Wavenumber",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q192510",
+          "verified": "2026-12-29"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/quantities/WANU",
+          "verified": "2026-12-29"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": "InverseLength",
+      "scale_type": "ratio",
+      "specialization_of": null
+    },
     "WetBulbTemperature": {
       "added_units": [],
       "applicable_units": [
@@ -1882,6 +4611,39 @@
       "organized_under": null,
       "scale_type": "interval",
       "specialization_of": "Temperature"
+    },
+    "ZenithAngle": {
+      "added_units": [],
+      "applicable_units": [
+        "DEG",
+        "RAD"
+      ],
+      "bounds": {
+        "criterion": "The angle between two directions, from 0 to 180 degrees.",
+        "high": 180.0,
+        "low": 0.0,
+        "unit": "DEG"
+      },
+      "delta": false,
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/quantitykind/ZenithAngle",
+      "label": "Zenith Angle",
+      "matches": [
+        {
+          "relation": "exact",
+          "target": "http://vocab.nerc.ac.uk/standard_name/zenith_angle/",
+          "verified": "2026-12-29"
+        },
+        {
+          "relation": "narrow",
+          "target": "http://vocab.nerc.ac.uk/standard_name/solar_zenith_angle/",
+          "verified": "2026-12-29"
+        }
+      ],
+      "never_feeds": [],
+      "organized_under": null,
+      "scale_type": "ratio",
+      "specialization_of": "PlaneAngle"
     }
   },
   "sources": {
@@ -1916,6 +4678,147 @@
       "ucum": "atm",
       "udunits": "atm"
     },
+    "AU": {
+      "dimension_vector": "A0E0L1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/AU",
+      "label": "Astronomical-unit",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q1811",
+          "verified": "2026-12-29"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/SI/units/astronomicalunit",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 149597870691.6,
+      "offset": 0.0,
+      "pint": "astronomical_unit",
+      "symbol": "AU",
+      "ucum": "AU",
+      "udunits": "au"
+    },
+    "BAR": {
+      "dimension_vector": "A0E0L-1I0M1H0T-2D0",
+      "iri": "http://qudt.org/vocab/unit/BAR",
+      "label": "Bar",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q103510",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 100000.0,
+      "offset": 0.0,
+      "pint": "bar",
+      "symbol": "bar",
+      "ucum": "bar",
+      "udunits": null
+    },
+    "CD": {
+      "dimension_vector": "A0E0L0I1M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/CD",
+      "label": "Candela",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q83216",
+          "verified": "2026-12-30"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/SI/units/candela",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "cd",
+      "symbol": "cd",
+      "ucum": "cd",
+      "udunits": "cd"
+    },
+    "CD-PER-M2": {
+      "dimension_vector": "A0E0L-2I1M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/CD-PER-M2",
+      "label": "Candela per Square Metre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q281096",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "cd/m^2",
+      "symbol": "cd/m\u00b2",
+      "ucum": "cd.m-2",
+      "udunits": "nt"
+    },
+    "CentiM": {
+      "dimension_vector": "A0E0L1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/CentiM",
+      "label": "Centimetre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q174728",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 0.01,
+      "offset": 0.0,
+      "pint": "cm",
+      "symbol": "cm",
+      "ucum": "cm",
+      "udunits": null
+    },
+    "CentiM-PER-HR": {
+      "dimension_vector": "A0E0L1I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/CentiM-PER-HR",
+      "label": "Centimetre per Hour",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q106611483",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 2.777777777777778e-06,
+      "offset": 0.0,
+      "pint": "cm/hour",
+      "symbol": "cm/h",
+      "ucum": "cm.h-1",
+      "udunits": null
+    },
+    "DAY": {
+      "dimension_vector": "A0E0L0I0M0H0T1D0",
+      "iri": "http://qudt.org/vocab/unit/DAY",
+      "label": "Day",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q573",
+          "verified": "2026-12-29"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/SI/units/day",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 86400.0,
+      "offset": 0.0,
+      "pint": "day",
+      "symbol": "d",
+      "ucum": "d",
+      "udunits": "d"
+    },
     "DEG": {
       "dimension_vector": "A0E0L0I0M0H0T0D1",
       "iri": "http://qudt.org/vocab/unit/DEG",
@@ -1938,6 +4841,30 @@
       "symbol": "\u00b0",
       "ucum": "deg",
       "udunits": "\u00b0"
+    },
+    "DEG-PER-HR": {
+      "dimension_vector": "A0E0L0I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/DEG-PER-HR",
+      "label": "Degree per Hour",
+      "matches": [],
+      "multiplier": 4.84813681109536e-06,
+      "offset": 0.0,
+      "pint": "degree/hour",
+      "symbol": "\u00b0/h",
+      "ucum": "deg.h-1",
+      "udunits": null
+    },
+    "DEG-PER-KiloM": {
+      "dimension_vector": "A0E0L-1I0M0H0T0D0",
+      "iri": null,
+      "label": "Degree per Kilometre",
+      "matches": [],
+      "multiplier": 1.7453292519943296e-05,
+      "offset": 0.0,
+      "pint": "degree/km",
+      "symbol": "\u00b0/km",
+      "ucum": "deg.km-1",
+      "udunits": null
     },
     "DEG_C": {
       "dimension_vector": "A0E0L0I0M0H1T0D0",
@@ -1980,6 +4907,84 @@
       "ucum": "[degF]",
       "udunits": "\u00b0F"
     },
+    "DeciB": {
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/unit/DeciB",
+      "label": "Decibel",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q5329",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 0.0,
+      "offset": 0.0,
+      "pint": "dB",
+      "symbol": "dB",
+      "ucum": "dB",
+      "udunits": null
+    },
+    "DeciB-PER-KiloM": {
+      "dimension_vector": "A0E0L-1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/DeciB-PER-KiloM",
+      "label": "Decibel per Kilometre",
+      "matches": [],
+      "multiplier": 0.0,
+      "offset": 0.0,
+      "pint": "dB/km",
+      "symbol": "dB/km",
+      "ucum": "dB.km-1",
+      "udunits": null
+    },
+    "DeciBAR": {
+      "dimension_vector": "A0E0L-1I0M1H0T-2D0",
+      "iri": "http://qudt.org/vocab/unit/DeciBAR",
+      "label": "Decibar",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q101428098",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 10000.0,
+      "offset": 0.0,
+      "pint": "dbar",
+      "symbol": "dbar",
+      "ucum": "dbar",
+      "udunits": null
+    },
+    "DeciBZ": {
+      "dimension_vector": "A0E0L3I0M0H0T0D0",
+      "iri": null,
+      "label": "Decibel relative to 1 mm\u2076/m\u00b3",
+      "matches": [],
+      "multiplier": 0.0,
+      "offset": 0.0,
+      "pint": "dBZ",
+      "symbol": "dBZ",
+      "ucum": null,
+      "udunits": null
+    },
+    "FC": {
+      "dimension_vector": "A0E0L-2I1M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/FC",
+      "label": "Foot Candle",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q2064166",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 10.764,
+      "offset": 0.0,
+      "pint": "lumen/ft^2",
+      "symbol": "fc",
+      "ucum": null,
+      "udunits": null
+    },
     "FT": {
       "dimension_vector": "A0E0L1I0M0H0T0D0",
       "iri": "http://qudt.org/vocab/unit/FT",
@@ -1998,6 +5003,42 @@
       "ucum": "[ft_i]",
       "udunits": "ft"
     },
+    "FT-PER-SEC": {
+      "dimension_vector": "A0E0L1I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/FT-PER-SEC",
+      "label": "Foot per Second",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q748716",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 0.3048,
+      "offset": 0.0,
+      "pint": "foot/s",
+      "symbol": "ft/s",
+      "ucum": "[ft_i].s-1",
+      "udunits": null
+    },
+    "FT3-PER-SEC": {
+      "dimension_vector": "A0E0L3I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/FT3-PER-SEC",
+      "label": "Cubic Foot per Second",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q5196162",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 0.028316846592,
+      "offset": 0.0,
+      "pint": "foot^3/s",
+      "symbol": "ft\u00b3/s",
+      "ucum": "[ft_i]3.s-1",
+      "udunits": null
+    },
     "GM": {
       "dimension_vector": "A0E0L0I0M1H0T0D0",
       "iri": "http://qudt.org/vocab/unit/GM",
@@ -2015,6 +5056,24 @@
       "symbol": "g",
       "ucum": "g",
       "udunits": "g"
+    },
+    "GM-PER-CentiM2": {
+      "dimension_vector": "A0E0L-2I0M1H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/GM-PER-CentiM2",
+      "label": "Gram per Square Centimetre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q107133637",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 10.0,
+      "offset": 0.0,
+      "pint": "g/cm^2",
+      "symbol": "g/cm\u00b2",
+      "ucum": "g.cm-2",
+      "udunits": null
     },
     "GM-PER-KiloGM": {
       "dimension_vector": "A0E0L0I0M0H0T0D1",
@@ -2046,6 +5105,24 @@
       "ucum": "g.kg-1.K-1",
       "udunits": null
     },
+    "GM-PER-M2": {
+      "dimension_vector": "A0E0L-2I0M1H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/GM-PER-M2",
+      "label": "Gram per Square Metre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q107133676",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 0.001,
+      "offset": 0.0,
+      "pint": "g/m^2",
+      "symbol": "g/m\u00b2",
+      "ucum": "g.m-2",
+      "udunits": null
+    },
     "GM-PER-M3": {
       "dimension_vector": "A0E0L-3I0M1H0T0D0",
       "iri": "http://qudt.org/vocab/unit/GM-PER-M3",
@@ -2062,6 +5139,18 @@
       "pint": "g/m^3",
       "symbol": "g/m\u00b3",
       "ucum": "g.m-3",
+      "udunits": null
+    },
+    "GM-PER-M3-SEC": {
+      "dimension_vector": "A0E0L-3I0M1H0T-1D0",
+      "iri": null,
+      "label": "Gram per Cubic Metre Second",
+      "matches": [],
+      "multiplier": 0.001,
+      "offset": 0.0,
+      "pint": "g/(m^3*s)",
+      "symbol": "g/(m\u00b3\u00b7s)",
+      "ucum": "g.m-3.s-1",
       "udunits": null
     },
     "GM-PER-MOL": {
@@ -2081,6 +5170,105 @@
       "symbol": "g/mol",
       "ucum": "g.mol-1",
       "udunits": null
+    },
+    "GigaHZ": {
+      "dimension_vector": "A0E0L0I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/GigaHZ",
+      "label": "Gigahertz",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q3276763",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 1000000000.0,
+      "offset": 0.0,
+      "pint": "GHz",
+      "symbol": "GHz",
+      "ucum": "GHz",
+      "udunits": null
+    },
+    "GigaJ-PER-M2": {
+      "dimension_vector": "A0E0L0I0M1H0T-2D0",
+      "iri": "http://qudt.org/vocab/unit/GigaJ-PER-M2",
+      "label": "Gigajoule per Square Metre",
+      "matches": [],
+      "multiplier": 1000000000.0,
+      "offset": 0.0,
+      "pint": "GJ/m^2",
+      "symbol": "GJ/m\u00b2",
+      "ucum": "GJ.m-2",
+      "udunits": null
+    },
+    "HA": {
+      "dimension_vector": "A0E0L2I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/HA",
+      "label": "Hectare",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q35852",
+          "verified": "2026-12-31"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/SI/units/hectare",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 10000.0,
+      "offset": 0.0,
+      "pint": "hectare",
+      "symbol": "ha",
+      "ucum": "har",
+      "udunits": null
+    },
+    "HR": {
+      "dimension_vector": "A0E0L0I0M0H0T1D0",
+      "iri": "http://qudt.org/vocab/unit/HR",
+      "label": "Hour",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q25235",
+          "verified": "2026-12-29"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/SI/units/hour",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 3600.0,
+      "offset": 0.0,
+      "pint": "h",
+      "symbol": "h",
+      "ucum": "h",
+      "udunits": "h"
+    },
+    "HZ": {
+      "dimension_vector": "A0E0L0I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/HZ",
+      "label": "Hertz",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q39369",
+          "verified": "2026-12-29"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/SI/units/hertz",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "Hz",
+      "symbol": "Hz",
+      "ucum": "Hz",
+      "udunits": "Hz"
     },
     "HectoPA": {
       "dimension_vector": "A0E0L-1I0M1H0T-2D0",
@@ -2110,6 +5298,48 @@
       "pint": "hPa/K",
       "symbol": "hPa/K",
       "ucum": "hPa.K-1",
+      "udunits": null
+    },
+    "IN": {
+      "dimension_vector": "A0E0L1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/IN",
+      "label": "Inch",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q218593",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 0.0254,
+      "offset": 0.0,
+      "pint": "inch",
+      "symbol": "in",
+      "ucum": "[in_i]",
+      "udunits": "in"
+    },
+    "IN-PER-DAY": {
+      "dimension_vector": "A0E0L1I0M0H0T-1D0",
+      "iri": null,
+      "label": "Inch per Day",
+      "matches": [],
+      "multiplier": 2.939814814814815e-07,
+      "offset": 0.0,
+      "pint": "inch/day",
+      "symbol": "in/d",
+      "ucum": "[in_i].d-1",
+      "udunits": null
+    },
+    "IN-PER-HR": {
+      "dimension_vector": "A0E0L1I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/IN-PER-HR",
+      "label": "Inch per Hour",
+      "matches": [],
+      "multiplier": 7.055555555555556e-06,
+      "offset": 0.0,
+      "pint": "inch/hour",
+      "symbol": "in/h",
+      "ucum": "[in_i].h-1",
       "udunits": null
     },
     "J-PER-K": {
@@ -2164,6 +5394,60 @@
       "pint": "J/(kg*K)",
       "symbol": "J/(kg\u00b7K)",
       "ucum": "J.kg-1.K-1",
+      "udunits": null
+    },
+    "J-PER-M2": {
+      "dimension_vector": "A0E0L0I0M1H0T-2D0",
+      "iri": "http://qudt.org/vocab/unit/J-PER-M2",
+      "label": "Joule per Square Metre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q80374519",
+          "verified": "2027-01-01"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "J/m^2",
+      "symbol": "J/m\u00b2",
+      "ucum": "J.m-2",
+      "udunits": null
+    },
+    "J-PER-M3": {
+      "dimension_vector": "A0E0L-1I0M1H0T-2D0",
+      "iri": "http://qudt.org/vocab/unit/J-PER-M3",
+      "label": "Joule per Cubic Metre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q69424806",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "J/m^3",
+      "symbol": "J/m\u00b3",
+      "ucum": "J.m-3",
+      "udunits": null
+    },
+    "J-PER-M3-K": {
+      "dimension_vector": "A0E0L-1I0M1H-1T-2D0",
+      "iri": "http://qudt.org/vocab/unit/J-PER-M3-K",
+      "label": "Joule per Cubic Metre Kelvin",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q3186734",
+          "verified": "2027-01-01"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "J/(m^3*K)",
+      "symbol": "J/(m\u00b3\u00b7K)",
+      "ucum": "J.m-3.K-1",
       "udunits": null
     },
     "J-PER-MOL-K": {
@@ -2224,6 +5508,18 @@
       "symbol": "K",
       "ucum": "K",
       "udunits": "K"
+    },
+    "K-DAY": {
+      "dimension_vector": "A0E0L0I0M0H1T1D0",
+      "iri": "http://qudt.org/vocab/unit/K-DAY",
+      "label": "Kelvin Day",
+      "matches": [],
+      "multiplier": 86400.0,
+      "offset": 0.0,
+      "pint": "K*day",
+      "symbol": "K\u00b7d",
+      "ucum": "K.d",
+      "udunits": null
     },
     "K-M-PER-SEC": {
       "dimension_vector": "A0E0L1I0M0H1T-1D0",
@@ -2308,6 +5604,24 @@
       "ucum": "kg.kg-1",
       "udunits": null
     },
+    "KiloGM-PER-M2": {
+      "dimension_vector": "A0E0L-2I0M1H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/KiloGM-PER-M2",
+      "label": "Kilogram per Square Metre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q25377184",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "kg/m^2",
+      "symbol": "kg/m\u00b2",
+      "ucum": "kg.m-2",
+      "udunits": null
+    },
     "KiloGM-PER-M2-SEC": {
       "dimension_vector": "A0E0L-2I0M1H0T-1D0",
       "iri": "http://qudt.org/vocab/unit/KiloGM-PER-M2-SEC",
@@ -2336,6 +5650,18 @@
       "pint": "kg/m^3",
       "symbol": "kg/m\u00b3",
       "ucum": "kg.m-3",
+      "udunits": null
+    },
+    "KiloGM-PER-M3-SEC": {
+      "dimension_vector": "A0E0L-3I0M1H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/KiloGM-PER-M3-SEC",
+      "label": "Kilogram per Cubic Metre Second",
+      "matches": [],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "kg/(m^3*s)",
+      "symbol": "kg/(m\u00b3\u00b7s)",
+      "ucum": "kg.m-3.s-1",
       "udunits": null
     },
     "KiloGM-PER-MOL": {
@@ -2372,6 +5698,24 @@
       "pint": "kg/s",
       "symbol": "kg/s",
       "ucum": "kg.s-1",
+      "udunits": null
+    },
+    "KiloHZ": {
+      "dimension_vector": "A0E0L0I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/KiloHZ",
+      "label": "Kilohertz",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q2143992",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 1000.0,
+      "offset": 0.0,
+      "pint": "kHz",
+      "symbol": "kHz",
+      "ucum": "kHz",
       "udunits": null
     },
     "KiloJ-PER-KiloGM": {
@@ -2428,6 +5772,18 @@
       "ucum": "km",
       "udunits": null
     },
+    "KiloM2": {
+      "dimension_vector": "A0E0L2I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/KiloM2",
+      "label": "Square Kilometre",
+      "matches": [],
+      "multiplier": 1000000.0,
+      "offset": 0.0,
+      "pint": "km^2",
+      "symbol": "km\u00b2",
+      "ucum": "km2",
+      "udunits": null
+    },
     "KiloN": {
       "dimension_vector": "A0E0L1I0M1H0T-2D0",
       "iri": "http://qudt.org/vocab/unit/KiloN",
@@ -2444,6 +5800,18 @@
       "pint": "kN",
       "symbol": "kN",
       "ucum": "kN",
+      "udunits": null
+    },
+    "KiloN-PER-M": {
+      "dimension_vector": "A0E0L0I0M1H0T-2D0",
+      "iri": "http://qudt.org/vocab/unit/KiloN-PER-M",
+      "label": "Kilonewton per Metre",
+      "matches": [],
+      "multiplier": 1000.0,
+      "offset": 0.0,
+      "pint": "kN/m",
+      "symbol": "kN/m",
+      "ucum": "kN.m-1",
       "udunits": null
     },
     "KiloPA": {
@@ -2476,6 +5844,18 @@
       "ucum": "kPa.K-1",
       "udunits": null
     },
+    "KiloW-PER-M": {
+      "dimension_vector": "A0E0L1I0M1H0T-3D0",
+      "iri": null,
+      "label": "Kilowatt per Metre",
+      "matches": [],
+      "multiplier": 1000.0,
+      "offset": 0.0,
+      "pint": "kW/m",
+      "symbol": "kW/m",
+      "ucum": "kW.m-1",
+      "udunits": null
+    },
     "L": {
       "dimension_vector": "A0E0L3I0M0H0T0D0",
       "iri": "http://qudt.org/vocab/unit/L",
@@ -2499,6 +5879,77 @@
       "ucum": "L",
       "udunits": "L"
     },
+    "L-PER-SEC": {
+      "dimension_vector": "A0E0L3I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/L-PER-SEC",
+      "label": "Litre per Second",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q61996348",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 0.001,
+      "offset": 0.0,
+      "pint": "L/s",
+      "symbol": "L/s",
+      "ucum": "L.s-1",
+      "udunits": null
+    },
+    "L-PER-SEC-HA": {
+      "dimension_vector": "A0E0L1I0M0H0T-1D0",
+      "iri": null,
+      "label": "Litre per Second Hectare",
+      "matches": [],
+      "multiplier": 1e-07,
+      "offset": 0.0,
+      "pint": "L/s/hectare",
+      "symbol": "L/(s\u00b7ha)",
+      "ucum": "L.s-1.har-1",
+      "udunits": null
+    },
+    "LA": {
+      "dimension_vector": "A0E0L-2I1M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/LA",
+      "label": "Lambert",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q905912",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 3183.0988618,
+      "offset": 0.0,
+      "pint": "lambert",
+      "symbol": "Lb",
+      "ucum": "Lmb",
+      "udunits": null
+    },
+    "LUX": {
+      "dimension_vector": "A0E0L-2I1M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/LUX",
+      "label": "Lux",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q179836",
+          "verified": "2026-12-29"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/SI/units/lux",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "lux",
+      "symbol": "lx",
+      "ucum": "lx",
+      "udunits": "lx"
+    },
     "M": {
       "dimension_vector": "A0E0L1I0M0H0T0D0",
       "iri": "http://qudt.org/vocab/unit/M",
@@ -2521,6 +5972,30 @@
       "symbol": "m",
       "ucum": "m",
       "udunits": "m"
+    },
+    "M-PER-DAY": {
+      "dimension_vector": "A0E0L1I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/M-PER-DAY",
+      "label": "Metre per Day",
+      "matches": [],
+      "multiplier": 1.1574074074074073e-05,
+      "offset": 0.0,
+      "pint": "m/day",
+      "symbol": "m/d",
+      "ucum": "m.d-1",
+      "udunits": null
+    },
+    "M-PER-M": {
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/unit/M-PER-M",
+      "label": "Metre per Metre",
+      "matches": [],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "m/m",
+      "symbol": "m/m",
+      "ucum": "m.m-1",
+      "udunits": null
     },
     "M-PER-SEC": {
       "dimension_vector": "A0E0L1I0M0H0T-1D0",
@@ -2556,6 +6031,108 @@
       "pint": "m/s^2",
       "symbol": "m/s\u00b2",
       "ucum": "m.s-2",
+      "udunits": null
+    },
+    "M2": {
+      "dimension_vector": "A0E0L2I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/M2",
+      "label": "Square Metre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q25343",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "m^2",
+      "symbol": "m\u00b2",
+      "ucum": "m2",
+      "udunits": null
+    },
+    "M2-K-PER-W": {
+      "dimension_vector": "A0E0L0I0M-1H1T3D0",
+      "iri": "http://qudt.org/vocab/unit/M2-K-PER-W",
+      "label": "Square Metre Kelvin per Watt",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q3332092",
+          "verified": "2027-01-01"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "m^2*K/W",
+      "symbol": "m\u00b2\u00b7K/W",
+      "ucum": "m2.K.W-1",
+      "udunits": null
+    },
+    "M2-PER-DAY": {
+      "dimension_vector": "A0E0L2I0M0H0T-1D0",
+      "iri": null,
+      "label": "Square Metre per Day",
+      "matches": [],
+      "multiplier": 1.1574074074074073e-05,
+      "offset": 0.0,
+      "pint": "m^2/day",
+      "symbol": "m\u00b2/d",
+      "ucum": "m2.d-1",
+      "udunits": null
+    },
+    "M2-PER-GM": {
+      "dimension_vector": "A0E0L2I0M-1H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/M2-PER-GM",
+      "label": "Square Metre per Gram",
+      "matches": [],
+      "multiplier": 1000.0,
+      "offset": 0.0,
+      "pint": "m^2/g",
+      "symbol": "m\u00b2/g",
+      "ucum": "m2.g-1",
+      "udunits": null
+    },
+    "M2-PER-HZ": {
+      "dimension_vector": "A0E0L2I0M0H0T1D0",
+      "iri": "http://qudt.org/vocab/unit/M2-PER-HZ",
+      "label": "Square Metre per Hertz",
+      "matches": [],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "m^2/Hz",
+      "symbol": "m\u00b2/Hz",
+      "ucum": "m2.Hz-1",
+      "udunits": null
+    },
+    "M2-PER-KiloGM": {
+      "dimension_vector": "A0E0L2I0M-1H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/M2-PER-KiloGM",
+      "label": "Square Metre per Kilogram",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q86200529",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "m^2/kg",
+      "symbol": "m\u00b2/kg",
+      "ucum": "m2.kg-1",
+      "udunits": null
+    },
+    "M2-PER-M2": {
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/unit/M2-PER-M2",
+      "label": "Square Metre per Square Metre",
+      "matches": [],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "m^2/m^2",
+      "symbol": "m\u00b2/m\u00b2",
+      "ucum": "m2.m-2",
       "udunits": null
     },
     "M2-PER-SEC": {
@@ -2606,6 +6183,149 @@
       "ucum": "m3",
       "udunits": null
     },
+    "M3-PER-DAY": {
+      "dimension_vector": "A0E0L3I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/M3-PER-DAY",
+      "label": "Cubic Metre per Day",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q64448128",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 1.1574074074074073e-05,
+      "offset": 0.0,
+      "pint": "m^3/day",
+      "symbol": "m\u00b3/d",
+      "ucum": "m3.d-1",
+      "udunits": null
+    },
+    "M3-PER-KiloGM": {
+      "dimension_vector": "A0E0L3I0M-1H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/M3-PER-KiloGM",
+      "label": "Cubic Metre per Kilogram",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q3332095",
+          "verified": "2026-12-26"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "m^3/kg",
+      "symbol": "m\u00b3/kg",
+      "ucum": "m3.kg-1",
+      "udunits": null
+    },
+    "M3-PER-M3": {
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/unit/M3-PER-M3",
+      "label": "Cubic Metre per Cubic Metre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q106629974",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "m^3/m^3",
+      "symbol": "m\u00b3/m\u00b3",
+      "ucum": "m3.m-3",
+      "udunits": null
+    },
+    "M3-PER-SEC": {
+      "dimension_vector": "A0E0L3I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/M3-PER-SEC",
+      "label": "Cubic Metre per Second",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q794261",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "m^3/s",
+      "symbol": "m\u00b3/s",
+      "ucum": "m3.s-1",
+      "udunits": null
+    },
+    "M3-PER-SEC2": {
+      "dimension_vector": "A0E0L3I0M0H0T-2D0",
+      "iri": "http://qudt.org/vocab/unit/M3-PER-SEC2",
+      "label": "Cubic Metre per Square Second",
+      "matches": [],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "m^3/s^2",
+      "symbol": "m\u00b3/s\u00b2",
+      "ucum": "m3.s-2",
+      "udunits": null
+    },
+    "MI2": {
+      "dimension_vector": "A0E0L2I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/MI2",
+      "label": "Square International Mile",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q232291",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 2589988.110336,
+      "offset": 0.0,
+      "pint": "mile^2",
+      "symbol": "mi\u00b2",
+      "ucum": "[mi_i]2",
+      "udunits": null
+    },
+    "MIN": {
+      "dimension_vector": "A0E0L0I0M0H0T1D0",
+      "iri": "http://qudt.org/vocab/unit/MIN",
+      "label": "Minute",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q7727",
+          "verified": "2026-12-29"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/SI/units/minute",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 60.0,
+      "offset": 0.0,
+      "pint": "min",
+      "symbol": "min",
+      "ucum": "min",
+      "udunits": "min"
+    },
+    "MI_N": {
+      "dimension_vector": "A0E0L1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/MI_N",
+      "label": "Nautical Mile",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q93318",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 1852.0,
+      "offset": 0.0,
+      "pint": "nautical_mile",
+      "symbol": "nmi",
+      "ucum": "[nmi_i]",
+      "udunits": null
+    },
     "MOL": {
       "dimension_vector": "A1E0L0I0M0H0T0D0",
       "iri": "http://qudt.org/vocab/unit/MOL",
@@ -2647,6 +6367,18 @@
       "ucum": "mol.kg-1",
       "udunits": null
     },
+    "MegaJ-PER-HA-MilliM": {
+      "dimension_vector": "A0E0L-1I0M1H0T-2D0",
+      "iri": null,
+      "label": "Megajoule per Hectare Millimetre",
+      "matches": [],
+      "multiplier": 100000.0,
+      "offset": 0.0,
+      "pint": "MJ/(hectare*mm)",
+      "symbol": "MJ/(ha\u00b7mm)",
+      "ucum": "MJ.har-1.mm-1",
+      "udunits": null
+    },
     "MegaJ-PER-KiloGM": {
       "dimension_vector": "A0E0L2I0M0H0T-2D0",
       "iri": "http://qudt.org/vocab/unit/MegaJ-PER-KiloGM",
@@ -2663,6 +6395,198 @@
       "pint": "MJ/kg",
       "symbol": "MJ/kg",
       "ucum": "MJ.kg-1",
+      "udunits": null
+    },
+    "MegaJ-PER-M2": {
+      "dimension_vector": "A0E0L0I0M1H0T-2D0",
+      "iri": "http://qudt.org/vocab/unit/MegaJ-PER-M2",
+      "label": "Megajoule per Square Metre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q107461064",
+          "verified": "2027-01-01"
+        }
+      ],
+      "multiplier": 1000000.0,
+      "offset": 0.0,
+      "pint": "MJ/m^2",
+      "symbol": "MJ/m\u00b2",
+      "ucum": "MJ.m-2",
+      "udunits": null
+    },
+    "MegaJ-PER-M2-DAY": {
+      "dimension_vector": "A0E0L0I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/unit/MegaJ-PER-M2-DAY",
+      "label": "Megajoule per Square Metre Day",
+      "matches": [],
+      "multiplier": 11.574074074074074,
+      "offset": 0.0,
+      "pint": "MJ/(m^2*day)",
+      "symbol": "MJ/(m\u00b2\u00b7d)",
+      "ucum": "MJ.m-2.d-1",
+      "udunits": null
+    },
+    "MicroGM-PER-M3": {
+      "dimension_vector": "A0E0L-3I0M1H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/MicroGM-PER-M3",
+      "label": "Microgram per Cubic Metre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q106623548",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 1e-09,
+      "offset": 0.0,
+      "pint": "ug/m^3",
+      "symbol": "\u03bcg/m\u00b3",
+      "ucum": "ug.m-3",
+      "udunits": null
+    },
+    "MicroM": {
+      "dimension_vector": "A0E0L1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/MicroM",
+      "label": "Micrometre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q175821",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 1e-06,
+      "offset": 0.0,
+      "pint": "um",
+      "symbol": "\u03bcm",
+      "ucum": "um",
+      "udunits": null
+    },
+    "MicroMOL-PER-M2-SEC": {
+      "dimension_vector": "A1E0L-2I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/MicroMOL-PER-M2-SEC",
+      "label": "Micromole per Square Metre Second",
+      "matches": [],
+      "multiplier": 1e-06,
+      "offset": 0.0,
+      "pint": "umol/(m^2*s)",
+      "symbol": "\u03bcmol/(m\u00b2\u00b7s)",
+      "ucum": "umol.m-2.s-1",
+      "udunits": null
+    },
+    "MilliGM-PER-M3": {
+      "dimension_vector": "A0E0L-3I0M1H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/MilliGM-PER-M3",
+      "label": "Milligram per Cubic Metre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q21077820",
+          "verified": "2027-01-01"
+        }
+      ],
+      "multiplier": 1e-06,
+      "offset": 0.0,
+      "pint": "mg/m^3",
+      "symbol": "mg/m\u00b3",
+      "ucum": "mg.m-3",
+      "udunits": null
+    },
+    "MilliM": {
+      "dimension_vector": "A0E0L1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/MilliM",
+      "label": "Millimetre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q174789",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 0.001,
+      "offset": 0.0,
+      "pint": "mm",
+      "symbol": "mm",
+      "ucum": "mm",
+      "udunits": null
+    },
+    "MilliM-PER-DAY": {
+      "dimension_vector": "A0E0L1I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/MilliM-PER-DAY",
+      "label": "Millimetre per Day",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q104907387",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 1.1574074074074074e-08,
+      "offset": 0.0,
+      "pint": "mm/day",
+      "symbol": "mm/d",
+      "ucum": "mm.d-1",
+      "udunits": null
+    },
+    "MilliM-PER-DAY-K": {
+      "dimension_vector": "A0E0L1I0M0H-1T-1D0",
+      "iri": null,
+      "label": "Millimetre per Day Kelvin",
+      "matches": [],
+      "multiplier": 1.1574074074074074e-08,
+      "offset": 0.0,
+      "pint": "mm/day/K",
+      "symbol": "mm/(d\u00b7K)",
+      "ucum": "mm.d-1.K-1",
+      "udunits": null
+    },
+    "MilliM-PER-HR": {
+      "dimension_vector": "A0E0L1I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/MilliM-PER-HR",
+      "label": "Millimetre per Hour",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q104907383",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 2.7777777777777776e-07,
+      "offset": 0.0,
+      "pint": "mm/hour",
+      "symbol": "mm/h",
+      "ucum": "mm.h-1",
+      "udunits": null
+    },
+    "MilliM-PER-YR": {
+      "dimension_vector": "A0E0L1I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/MilliM-PER-YR",
+      "label": "Millimetre per Year",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q65028392",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 3.168808781402895e-11,
+      "offset": 0.0,
+      "pint": "mm/year",
+      "symbol": "mm/a",
+      "ucum": "mm.a-1",
+      "udunits": null
+    },
+    "MilliM6-PER-M3": {
+      "dimension_vector": "A0E0L3I0M0H0T0D0",
+      "iri": null,
+      "label": "Millimetre to the Sixth Power per Cubic Metre",
+      "matches": [],
+      "multiplier": 1e-18,
+      "offset": 0.0,
+      "pint": "mm^6/m^3",
+      "symbol": "mm\u2076/m\u00b3",
+      "ucum": "mm6.m-3",
       "udunits": null
     },
     "MilliM_HG": {
@@ -2705,6 +6629,42 @@
       "symbol": "N",
       "ucum": "N",
       "udunits": "N"
+    },
+    "N-PER-M": {
+      "dimension_vector": "A0E0L0I0M1H0T-2D0",
+      "iri": "http://qudt.org/vocab/unit/N-PER-M",
+      "label": "Newton per Metre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q12371104",
+          "verified": "2027-01-01"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "N/m",
+      "symbol": "N/m",
+      "ucum": "N.m-1",
+      "udunits": null
+    },
+    "NanoM": {
+      "dimension_vector": "A0E0L1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/NanoM",
+      "label": "Nanometre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q178674",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 1e-09,
+      "offset": 0.0,
+      "pint": "nm",
+      "symbol": "nm",
+      "ucum": "nm",
+      "udunits": null
     },
     "PA": {
       "dimension_vector": "A0E0L-1I0M1H0T-2D0",
@@ -2765,6 +6725,72 @@
       "ucum": "Pa.s",
       "udunits": null
     },
+    "PER-CentiM": {
+      "dimension_vector": "A0E0L-1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/PER-CentiM",
+      "label": "Reciprocal Centimetre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q107226391",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 100.0,
+      "offset": 0.0,
+      "pint": "1/cm",
+      "symbol": "/cm",
+      "ucum": "cm-1",
+      "udunits": null
+    },
+    "PER-CentiM3": {
+      "dimension_vector": "A0E0L-3I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/PER-CentiM3",
+      "label": "Reciprocal Cubic Centimetre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q102068844",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 1000000.0,
+      "offset": 0.0,
+      "pint": "1/cm^3",
+      "symbol": "cm\u207b\u00b3",
+      "ucum": "cm-3",
+      "udunits": null
+    },
+    "PER-HR": {
+      "dimension_vector": "A0E0L0I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/PER-HR",
+      "label": "Reciprocal Hour",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q102129428",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 0.0002777777777777778,
+      "offset": 0.0,
+      "pint": "1/hour",
+      "symbol": "h\u207b\u00b9",
+      "ucum": "h-1",
+      "udunits": null
+    },
+    "PER-HectoPA": {
+      "dimension_vector": "A0E0L1I0M-1H0T2D0",
+      "iri": null,
+      "label": "Reciprocal Hectopascal",
+      "matches": [],
+      "multiplier": 0.01,
+      "offset": 0.0,
+      "pint": "1/hPa",
+      "symbol": "hPa\u207b\u00b9",
+      "ucum": "hPa-1",
+      "udunits": null
+    },
     "PER-K": {
       "dimension_vector": "A0E0L0I0M0H-1T0D0",
       "iri": "http://qudt.org/vocab/unit/PER-K",
@@ -2819,6 +6845,24 @@
       "ucum": "m-1",
       "udunits": null
     },
+    "PER-M3": {
+      "dimension_vector": "A0E0L-3I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/PER-M3",
+      "label": "Reciprocal Cubic Metre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q21401573",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "1/m^3",
+      "symbol": "m\u207b\u00b3",
+      "ucum": "m-3",
+      "udunits": null
+    },
     "PER-MOL": {
       "dimension_vector": "A-1E0L0I0M0H0T0D0",
       "iri": "http://qudt.org/vocab/unit/PER-MOL",
@@ -2837,6 +6881,72 @@
       "ucum": "mol-1",
       "udunits": null
     },
+    "PER-MegaM": {
+      "dimension_vector": "A0E0L-1I0M0H0T0D0",
+      "iri": null,
+      "label": "Reciprocal Megametre",
+      "matches": [],
+      "multiplier": 1e-06,
+      "offset": 0.0,
+      "pint": "1/Mm",
+      "symbol": "Mm\u207b\u00b9",
+      "ucum": "Mm-1",
+      "udunits": null
+    },
+    "PER-MilliM": {
+      "dimension_vector": "A0E0L-1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/PER-MilliM",
+      "label": "Reciprocal Millimetre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q107244316",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 1000.0,
+      "offset": 0.0,
+      "pint": "1/mm",
+      "symbol": "mm\u207b\u00b9",
+      "ucum": "mm-1",
+      "udunits": null
+    },
+    "PER-PA": {
+      "dimension_vector": "A0E0L1I0M-1H0T2D0",
+      "iri": "http://qudt.org/vocab/unit/PER-PA",
+      "label": "Reciprocal Pascal",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q79104611",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "1/Pa",
+      "symbol": "Pa\u207b\u00b9",
+      "ucum": "Pa-1",
+      "udunits": null
+    },
+    "PER-SEC": {
+      "dimension_vector": "A0E0L0I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/PER-SEC",
+      "label": "Reciprocal Second",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q6137407",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "1/s",
+      "symbol": "s\u207b\u00b9",
+      "ucum": "s-1",
+      "udunits": null
+    },
     "PER-SEC2": {
       "dimension_vector": "A0E0L0I0M0H0T-2D0",
       "iri": "http://qudt.org/vocab/unit/PER-SEC2",
@@ -2853,6 +6963,24 @@
       "pint": "1/s^2",
       "symbol": "s\u207b\u00b2",
       "ucum": "s-2",
+      "udunits": null
+    },
+    "PER-SR": {
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/unit/PER-SR",
+      "label": "Reciprocal Steradian",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q108533173",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "1/sr",
+      "symbol": "/sr",
+      "ucum": "sr-1",
       "udunits": null
     },
     "PERCENT": {
@@ -2944,6 +7072,148 @@
       "ucum": "rad",
       "udunits": "rad"
     },
+    "RAD-PER-M": {
+      "dimension_vector": "A0E0L-1I0M0H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/RAD-PER-M",
+      "label": "Radian per Metre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q30338605",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "radian/m",
+      "symbol": "rad/m",
+      "ucum": "rad.m-1",
+      "udunits": null
+    },
+    "RAD-PER-SEC": {
+      "dimension_vector": "A0E0L0I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/RAD-PER-SEC",
+      "label": "Radian per Second",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q1063756",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "radian/s",
+      "symbol": "rad/s",
+      "ucum": "rad.s-1",
+      "udunits": null
+    },
+    "SEC": {
+      "dimension_vector": "A0E0L0I0M0H0T1D0",
+      "iri": "http://qudt.org/vocab/unit/SEC",
+      "label": "Second",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q11574",
+          "verified": "2026-12-29"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/SI/units/second",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "s",
+      "symbol": "s",
+      "ucum": "s",
+      "udunits": "s"
+    },
+    "SEC-PER-M": {
+      "dimension_vector": "A0E0L-1I0M0H0T1D0",
+      "iri": "http://qudt.org/vocab/unit/SEC-PER-M",
+      "label": "Second per Metre",
+      "matches": [],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "s/m",
+      "symbol": "s/m",
+      "ucum": "s.m-1",
+      "udunits": null
+    },
+    "SR": {
+      "dimension_vector": "A0E0L0I0M0H0T0D1",
+      "iri": "http://qudt.org/vocab/unit/SR",
+      "label": "Steradian",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q177612",
+          "verified": "2026-12-29"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/SI/units/steradian",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "sr",
+      "symbol": "sr",
+      "ucum": "sr",
+      "udunits": "sr"
+    },
+    "TONNE-PER-HA": {
+      "dimension_vector": "A0E0L-2I0M1H0T0D0",
+      "iri": "http://qudt.org/vocab/unit/TONNE-PER-HA",
+      "label": "Tonne per Hectare",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q107461160",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 0.1,
+      "offset": 0.0,
+      "pint": "tonne/hectare",
+      "symbol": "t/ha",
+      "ucum": "t.har-1",
+      "udunits": null
+    },
+    "TONNE-PER-HA-YR": {
+      "dimension_vector": "A0E0L-2I0M1H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/TONNE-PER-HA-YR",
+      "label": "Tonne per Hectare Year",
+      "matches": [],
+      "multiplier": 3.168808781402895e-09,
+      "offset": 0.0,
+      "pint": "tonne/hectare/year",
+      "symbol": "t/(ha\u00b7a)",
+      "ucum": "t.har-1.a-1",
+      "udunits": null
+    },
+    "TeraHZ": {
+      "dimension_vector": "A0E0L0I0M0H0T-1D0",
+      "iri": "http://qudt.org/vocab/unit/TeraHZ",
+      "label": "Terahertz",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q13548586",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 1000000000000.0,
+      "offset": 0.0,
+      "pint": "THz",
+      "symbol": "THz",
+      "ucum": "THz",
+      "udunits": null
+    },
     "UNITLESS": {
       "dimension_vector": "A0E0L0I0M0H0T0D1",
       "iri": "http://qudt.org/vocab/unit/UNITLESS",
@@ -2960,6 +7230,65 @@
       "pint": "dimensionless",
       "symbol": "1",
       "ucum": null,
+      "udunits": null
+    },
+    "W": {
+      "dimension_vector": "A0E0L2I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/unit/W",
+      "label": "Watt",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q25236",
+          "verified": "2026-12-30"
+        },
+        {
+          "relation": "exact",
+          "target": "https://si-digital-framework.org/SI/units/watt",
+          "verified": "2026-12-30"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "W",
+      "symbol": "W",
+      "ucum": "W",
+      "udunits": "W"
+    },
+    "W-PER-KiloGM": {
+      "dimension_vector": "A0E0L2I0M0H0T-3D0",
+      "iri": "http://qudt.org/vocab/unit/W-PER-KiloGM",
+      "label": "Watt per Kilogram",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q67060736",
+          "verified": "2027-01-01"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "W/kg",
+      "symbol": "W/kg",
+      "ucum": "W.kg-1",
+      "udunits": null
+    },
+    "W-PER-M": {
+      "dimension_vector": "A0E0L1I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/unit/W-PER-M",
+      "label": "Watt per Metre",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q96192470",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "W/m",
+      "symbol": "W/m",
+      "ucum": "W.m-1",
       "udunits": null
     },
     "W-PER-M-K": {
@@ -2998,6 +7327,24 @@
       "ucum": "W.m-2",
       "udunits": null
     },
+    "W-PER-M2-K": {
+      "dimension_vector": "A0E0L0I0M1H-1T-3D0",
+      "iri": "http://qudt.org/vocab/unit/W-PER-M2-K",
+      "label": "Watt per Square Metre Kelvin",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q3566738",
+          "verified": "2027-01-01"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "W/(m^2*K)",
+      "symbol": "W/(m\u00b2\u00b7K)",
+      "ucum": "W.m-2.K-1",
+      "udunits": null
+    },
     "W-PER-M2-K4": {
       "dimension_vector": "A0E0L0I0M1H-4T-3D0",
       "iri": "http://qudt.org/vocab/unit/W-PER-M2-K4",
@@ -3015,6 +7362,102 @@
       "symbol": "W/(m\u00b2\u00b7K\u2074)",
       "ucum": "W.m-2.K-4",
       "udunits": null
+    },
+    "W-PER-M2-M": {
+      "dimension_vector": "A0E0L-1I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/unit/W-PER-M2-M",
+      "label": "Watt per Square Metre Metre",
+      "matches": [],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "W/(m^2*m)",
+      "symbol": "W/(m\u00b2\u00b7m)",
+      "ucum": "W.m-2.m-1",
+      "udunits": null
+    },
+    "W-PER-M2-M-SR": {
+      "dimension_vector": "A0E0L-1I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/unit/W-PER-M2-M-SR",
+      "label": "Watt per Square Metre Metre Steradian",
+      "matches": [],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "W/(m^2*m*sr)",
+      "symbol": "W/(m\u00b2\u00b7m\u00b7sr)",
+      "ucum": "W.m-2.m-1.sr-1",
+      "udunits": null
+    },
+    "W-PER-M2-MicroM": {
+      "dimension_vector": "A0E0L-1I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/unit/W-PER-M2-MicroM",
+      "label": "Watt per Square Metre Micrometre",
+      "matches": [],
+      "multiplier": 1000000.0,
+      "offset": 0.0,
+      "pint": "W/(m^2*um)",
+      "symbol": "W/(m\u00b2\u00b7\u03bcm)",
+      "ucum": "W.m-2.um-1",
+      "udunits": null
+    },
+    "W-PER-M2-MicroM-SR": {
+      "dimension_vector": "A0E0L-1I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/unit/W-PER-M2-MicroM-SR",
+      "label": "Watt per Square Metre Micrometre Steradian",
+      "matches": [],
+      "multiplier": 1000000.0,
+      "offset": 0.0,
+      "pint": "W/(m^2*um*sr)",
+      "symbol": "W/(m\u00b2\u00b7\u03bcm\u00b7sr)",
+      "ucum": "W.m-2.um-1.sr-1",
+      "udunits": null
+    },
+    "W-PER-M2-NanoM": {
+      "dimension_vector": "A0E0L-1I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/unit/W-PER-M2-NanoM",
+      "label": "Watt per Square Metre Nanometre",
+      "matches": [],
+      "multiplier": 1000000000.0,
+      "offset": 0.0,
+      "pint": "W/(m^2*nm)",
+      "symbol": "W/(m\u00b2\u00b7nm)",
+      "ucum": "W.m-2.nm-1",
+      "udunits": null
+    },
+    "W-PER-M2-SR": {
+      "dimension_vector": "A0E0L0I0M1H0T-3D0",
+      "iri": "http://qudt.org/vocab/unit/W-PER-M2-SR",
+      "label": "Watt per Square Metre Steradian",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q69429226",
+          "verified": "2026-12-29"
+        }
+      ],
+      "multiplier": 1.0,
+      "offset": 0.0,
+      "pint": "W/(m^2*sr)",
+      "symbol": "W/(m\u00b2\u00b7sr)",
+      "ucum": "W.m-2.sr-1",
+      "udunits": null
+    },
+    "YR": {
+      "dimension_vector": "A0E0L0I0M0H0T1D0",
+      "iri": "http://qudt.org/vocab/unit/YR",
+      "label": "Year",
+      "matches": [
+        {
+          "relation": "close",
+          "target": "http://www.wikidata.org/entity/Q577",
+          "verified": "2026-12-31"
+        }
+      ],
+      "multiplier": 31557600.0,
+      "offset": 0.0,
+      "pint": "year",
+      "symbol": "a",
+      "ucum": "a",
+      "udunits": "yr"
     }
   }
 }

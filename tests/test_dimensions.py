@@ -14,6 +14,7 @@ import random
 from fractions import Fraction
 
 import pytest
+import sympy
 
 from nomogram.catalog import catalog, load_catalog
 from nomogram.dimensions import (
@@ -46,6 +47,33 @@ NEEDED = {
     # R = a / (b_1 - b_2 sin^2 phi): b_1 and b_2 could carry the kilometre.
     ("wmo_effective_radius_mahoney", "a"),
     ("wmo_geopotential_height_wgs84", "a"),
+    # Products of factors that are all pure numbers but one: that one leaves
+    # the unit of the others open.
+    ("fao56_net_outgoing_longwave_radiation", "a_1"),
+    ("fao56_net_outgoing_longwave_radiation", "a_c"),
+    ("bodhaine1999_rayleigh_optical_depth", "a_0"),
+    # A reference value that only divides or adds up with a free number.
+    ("castelli1974_thermal_conductivity_of_sea_water", "p_0"),
+    ("ecmwf_ifs_snow_thermal_conductivity", "P_0"),
+    ("johansen1975_dry_soil_thermal_conductivity", "rho_s"),
+    # The density of water times the number of drops, whose unit follows.
+    ("marshall_palmer1948_rain_water_content", "rho_w"),
+    # The same, divided into a factor whose unit follows.
+    ("rasmussen1999_snowfall_rate", "rho_w"),
+    # Ratios of distances: the unit of one length must be declared.
+    ("van_flandern1979_earth_moon_distance", "r_0"),
+    ("miller_turner2008_full_moon_irradiance", "R_s0"),
+    # The same for a temperature and a mass per area.
+    ("dilley_obrien1998_clear_sky", "T_0"),
+    ("dilley_obrien1998_clear_sky", "w_0"),
+    # The ratio of the molar masses, a pure number, divided by it.
+    ("coare36_surface_humidity_of_cool_skin", "R_a"),
+    # A length times the cube of its ratio to a distance.
+    ("equilibrium_tide_of_moon", "a"),
+    # A polynomial in J/kg: one of its numbers must carry the unit.
+    ("unesco1983_depth_from_pressure", "D_0"),
+    # Three numbers of a homogeneous quotient.
+    ("pickering2002_air_mass", "b"),
     # Temperatures appear in ratios only: one must be declared.
     ("itu_r_p835_pressure", "T_0"),
     # rho = r P C / T: r or C must carry a unit.
@@ -69,6 +97,16 @@ NEEDED = {
     ("fairall1978_evaporation_duct_height", "c"),
     ("frederickson1994_evaporation_duct_height", "k"),
     ("frederickson1994_evaporation_duct_height", "c"),
+    # a (m T)^p t^q / h: a hidden months in a year or minutes in an hour leave
+    # the unit of the coefficient open too.
+    ("dahlstrom2010_intensity_sweden", "m"),
+    ("dahlstrom2021_depth_sweden", "m"),
+    ("dahlstrom2021_depth_sweden", "h"),
+    ("dahlstrom2021_depth_london", "m"),
+    ("dahlstrom2021_depth_london", "h"),
+    # alpha R_n / lambda: the unit of lambda follows from that of alpha.
+    ("priestley_taylor1972_potential_evapotranspiration", "alpha_PT"),
+    ("makkink_potential_evapotranspiration", "c_1"),
 }
 
 
@@ -314,6 +352,30 @@ def test_roots_and_fractional_powers() -> None:
         "[temperature]": Fraction(-1, 2),
     }
     assert _dimension(units["D"].unit)["[temperature]"] == Fraction(-3, 2)
+
+
+def test_an_absolute_value_keeps_the_unit_of_its_argument() -> None:
+    # SymPy writes the root of a square as an absolute value.
+    source = make(
+        "(t ** 2 / C) ** (1 / 2)",
+        {"C": None},
+        output=("e", "M"),
+        inputs=(("t", "M2"),),
+        fixed_units=False,
+    )
+    assert source.sympy_expression.atoms(sympy.Abs)
+    assert _dimension(infer_units(source)["C"].unit) == {"[length]": Fraction(2)}
+    assert_methods_agree(source)
+    # Inside it, a sum still needs terms of one unit.
+    wrong = make(
+        "((t + h) ** 2) ** (1 / 2) * C",
+        {"C": None},
+        output=("e", "M"),
+        inputs=(("t", "M"), ("h", "SEC")),
+        fixed_units=False,
+    )
+    with pytest.raises(DimensionError, match="in h \\+ t: h in s, t in m"):
+        infer_units(wrong)
 
 
 def test_exponential_of_a_logarithm() -> None:

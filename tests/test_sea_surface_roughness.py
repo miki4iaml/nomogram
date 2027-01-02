@@ -143,6 +143,10 @@ def test_the_charnock_coefficient_and_its_names_are_found() -> None:
         "edson2013_charnock_coefficient",
         "coare36_charnock_coefficient",
         "fairall2003_charnock_coefficient",
+        "edson2013_charnock_coefficient_wave_age",
+        "charnock_coefficient_from_roughness_length",
+        "ecmwf_wam_charnock_coefficient",
+        "ecmwf_wam_charnock_coefficient_background_roughness",
     }
     term = CATALOG.search("Charnock parameter", section="trade_terms")
     assert [e.ref for e in term.entries] == ["trade_terms.charnock_parameter"]
@@ -218,15 +222,64 @@ def test_the_sea_state_roughness_of_the_ifs_step_by_step(
     assert float(found) == pytest.approx(expected, rel=1e-9)
 
 
+@pytest.mark.parametrize(
+    ("scalar", "departures"), [("heat", (-28, 54, 96)), ("humidity", (-41, 41, 95))]
+)
+def test_the_departure_of_the_simplified_roughness_of_the_ifs(
+    scalar: str, departures: tuple[float, ...]
+) -> None:
+    # Those the notes give, at 0.1, 0.3 and 1 m/s.
+    u_s = speed(0.1, 0.3, 1.0)
+    key = f"ecmwf_ifs_roughness_length_{scalar}_sea"
+    whole = evaluate(f"{key}_state", u_s=u_s, alpha_Ch=Q_(0.018, ""), z_b=Q_(0.0, "m"))
+    z_0m = evaluate("ecmwf_ifs_roughness_length_momentum_sea", u_s=u_s)
+    simplified = evaluate(f"{key}_simplified", u_s=u_s, z_0M=Q_(z_0m, "m"))
+    found = 100 * (np.asarray(simplified) / np.asarray(whole) - 1)
+    np.testing.assert_allclose(found, departures, atol=0.6)
+
+
 def test_the_background_roughness_of_the_wave_model() -> None:
     g_n = CATALOG.constants["g_n_cgpm1901"].value
     alpha = evaluate(
         "ecmwf_wam_background_charnock_coefficient", U_10=speed(10.0, 33.0, 50.0)
     )
-    np.testing.assert_allclose(alpha, [0.006, 0.00305, 0.0001], rtol=1e-6)
+    np.testing.assert_allclose(alpha, [0.0065, 0.0033, 0.0001], rtol=1e-6)
     z_b = evaluate(
         "ecmwf_wam_background_roughness_length",
-        alpha_hat=Q_(0.006, ""),
+        alpha_hat=Q_(0.0065, ""),
         u_s=Q_(0.5, "m/s"),
     )
-    assert float(z_b) == pytest.approx(0.006 * 0.25 / g_n, rel=1e-12)
+    assert float(z_b) == pytest.approx(0.0065 * 0.25 / g_n, rel=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("r_r", "r_t", "r_q"),
+    [
+        (5.820, 0.2705, 0.4226),
+        (5.282, 0.2986, 0.4598),
+        (5.859, 0.2686, 0.4201),
+        (5.481, 0.2875, 0.4452),
+        (0.1279, 0.2036, 0.3306),
+        (0.1119, 0.1799, 0.2962),
+        (25.96, 3.824e-2, 7.315e-2),
+        (25.59, 3.904e-2, 7.449e-2),
+        (5.246, 0.3007, 0.4625),
+        (5.956, 0.2642, 0.4142),
+    ],
+)
+def test_the_table_of_the_lkb_model(r_r: float, r_t: float, r_q: float) -> None:
+    # The test calculations of Liu and Blanc (1984), p. 13 and 14.
+    for scalar, expected in (("heat", r_t), ("humidity", r_q)):
+        key = f"liu1979_roughness_reynolds_number_{scalar}"
+        assert float(evaluate(key, R_r=Q_(r_r, ""))) == pytest.approx(
+            expected, rel=2e-3
+        )
+
+
+def test_the_table_of_the_lkb_model_ends_at_1000() -> None:
+    formula = CATALOG.formulations["liu1979_roughness_reynolds_number_heat"]
+    assert math.isnan(formula.evaluate(R_r=Q_(1001.0, "")).magnitude)
+    edges = np.array([0.11, 0.825, 3.0, 10.0, 30.0, 100.0, 300.0])
+    at = formula.evaluate(R_r=Q_(edges, "")).magnitude
+    beyond = formula.evaluate(R_r=Q_(edges * (1 + 1e-9), "")).magnitude
+    np.testing.assert_allclose(beyond, at, rtol=0.03)

@@ -1,0 +1,1631 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Geometry of the Sun and the Moon: declination, equation of time, hour
+# angle, zenith angle, refraction, distance, and the irradiance at the top
+# of the atmosphere. Hand-written, validated when loaded by nomogram.catalog.
+# Entries whose details were not checked against the source carry
+# status = "to-confirm".
+
+[catalog]
+name = "sun-moon-geometry"
+label = "Geometry of the Sun and the Moon"
+format = 2
+requires = ["geodesy"]
+keywords = ["solar geometry", "sun position", "astronomy", "insolation", "radiation"]
+
+# --- Quantity kinds: times --------------------------------------------
+
+[kinds.DayOfYear]
+label = "Day of Year"
+specialization_of = "Count"
+bounds = { low = 1, high = 366, unit = "UNITLESS", criterion = "The number of the day in the year, 1 on 1 January, 365 or 366 on 31 December, by definition." }
+description = "Number of the day in the year, from 1 on 1 January to 365 or 366 on 31 December. Some sources count from 0; each formulation says so."
+
+[kinds.TimeSinceJ2000]
+label = "Time since J2000.0"
+specialization_of = "Time"
+description = "Time elapsed since the epoch J2000.0, the Julian date 2 451 545.0, 1 January 2000 at 12 h: n = JD - 2 451 545, in days, fraction included, negative before. The position of the Sun and of the Moon hardly depends on the time scale, Universal or Terrestrial (0.01 degrees for the Moon, 0.001 for the Sun); the hour angle takes Universal Time."
+
+[kinds.UniversalTimeOfDay]
+label = "Universal Time of Day"
+specialization_of = "Time"
+bounds = { low = 0, high = 24, unit = "HR", criterion = "The time of a day of 24 hours, by definition." }
+description = "Universal Time (UT) of the day, in hours from 0 h: the clock time minus the offset of its time zone."
+
+[kinds.EquationOfTime]
+label = "Equation of Time"
+specialization_of = "Time"
+description = "Apparent solar time minus mean solar time: positive when the true Sun crosses the meridian before the mean one. Some works take the opposite sign."
+
+[kinds.DaylightDuration]
+label = "Daylight Duration"
+specialization_of = "Time"
+bounds = { low = 0, high = 24, unit = "HR", criterion = "A part of a day of 24 hours." }
+description = "Time between sunrise and sunset in a day, the longest the Sun can shine; not the sunshine duration observed."
+
+# --- Quantity kinds: angles -------------------------------------------
+
+[kinds.Declination]
+label = "Declination"
+specialization_of = "PlaneAngle"
+bounds = { low = -90, high = 90, unit = "DEG", criterion = "The angle between a direction and the plane of the celestial equator, from -90 to 90 degrees by definition." }
+description = "Angle between the direction of a celestial body and the plane of the Earth's equator, positive northward. That of the Sun stays within about 23.4 degrees. The equator is that of the date, which the hour angle needs: a declination of a star catalogue, in ICRS or J2000.0, is brought to the date first."
+
+[kinds.RightAscension]
+label = "Right Ascension"
+specialization_of = "PlaneAngle"
+description = "Angle along the celestial equator from the vernal equinox to the hour circle of a celestial body, positive eastward; often given in hours, 1 h for 15 degrees. The equator and the equinox are those of the date, as for the sidereal time it is subtracted from: a right ascension in ICRS or J2000.0 is brought to the date first, a change of about 0.35 degree in 2026 near the equator, more towards the poles."
+
+[kinds.HourAngle]
+label = "Hour Angle"
+specialization_of = "PlaneAngle"
+description = "Angle from the meridian of the observer to the hour circle of a celestial body, positive westward, after its transit: negative in the morning for the Sun, 0 at its transit. The opposite sign is in use too, as WMO-No. 8 warns."
+
+[kinds.SunsetHourAngle]
+label = "Sunset Hour Angle"
+specialization_of = "HourAngle"
+bounds = { low = 0, high = 180, unit = "DEG", criterion = "From no daylight, 0, to no night, 180 degrees." }
+description = "Hour angle of the Sun when its centre sets, without refraction; sunrise is at its opposite. The refraction and the radius of the disk delay the sunset observed, at a zenith angle of about 90.83 degrees."
+
+[kinds.EarthRotationAngle]
+label = "Earth Rotation Angle"
+specialization_of = "PlaneAngle"
+description = "Angle, along the equator of date, from the celestial to the terrestrial intermediate origin: the rotation of the Earth on itself, proportional to the time UT1. Not the sidereal time, which counts from the equinox, that precession moves."
+
+[kinds.GreenwichMeanSiderealTime]
+label = "Greenwich Mean Sidereal Time"
+specialization_of = "PlaneAngle"
+description = "Hour angle at Greenwich of the mean equinox of date, as an angle, 15 degrees per hour. The apparent sidereal time counts from the true equinox, with the nutation."
+
+[kinds.MeanAnomaly]
+label = "Mean Anomaly"
+specialization_of = "PlaneAngle"
+description = "Angle, from the perihelion, of a body moving uniformly with the period of the orbit: the time since the perihelion, as an angle. Counted here without reduction to one turn."
+
+[kinds.EclipticLongitude]
+label = "Ecliptic Longitude"
+specialization_of = "PlaneAngle"
+description = "Angle along the ecliptic from the vernal equinox to a celestial body, positive eastward: 0 for the Sun at the March equinox. The equinox is that of the date, not of J2000.0. Counted here without reduction to one turn."
+
+[kinds.ObliquityOfTheEcliptic]
+label = "Obliquity of the Ecliptic"
+specialization_of = "PlaneAngle"
+description = "Angle between the plane of the Earth's equator and that of its orbit, about 23.44 degrees."
+
+[kinds.TrueZenithAngle]
+label = "True Zenith Angle"
+specialization_of = "ZenithAngle"
+bounds = { low = 0, high = 180, unit = "DEG", criterion = "The angle between two directions, from 0 to 180 degrees." }
+description = "Zenith angle of the geometric direction of a celestial body, as if there were no atmosphere. The refraction makes the apparent one smaller, by about half a degree at the horizon."
+
+[kinds.AzimuthOfCelestialBody]
+label = "Azimuth of a Celestial Body"
+specialization_of = "Azimuth"
+bounds = { low = 0, high = 360, unit = "DEG", criterion = "A bearing within one turn." }
+description = "Bearing of the vertical plane that holds a celestial body, clockwise from true north, neither magnetic nor grid north: 90 degrees in the east, 180 in the south. Some astronomical and solar works count it from south, positive westward."
+cf_standard_names = [{ name = "solar_azimuth_angle", relation = "narrow", verified = 2026-12-29 }]
+
+[kinds.ApparentZenithAngle]
+label = "Apparent Zenith Angle"
+specialization_of = "ZenithAngle"
+bounds = { low = 0, high = 180, unit = "DEG", criterion = "The angle between two directions, from 0 to 180 degrees." }
+description = "Zenith angle at which a celestial body is seen through the refracting atmosphere: the true zenith angle minus the refraction."
+
+[kinds.ElevationAngleOfCelestialBody]
+label = "Elevation Angle of a Celestial Body"
+specialization_of = "PlaneAngle"
+bounds = { low = -90, high = 90, unit = "DEG", criterion = "The angle between a direction and the horizontal plane, from -90 to 90 degrees by definition." }
+description = "Angle of a celestial body above the horizon, negative below it: 90 degrees minus the zenith angle, true or apparent as that angle is. Astronomy calls it the altitude, which is also a length above mean sea level."
+cf_standard_names = [{ name = "solar_elevation_angle", relation = "narrow", verified = 2026-12-30 }]
+
+[kinds.AstronomicalRefraction]
+label = "Astronomical Refraction"
+specialization_of = "PlaneAngle"
+description = "Angle by which the atmosphere raises a celestial body: its true zenith angle minus the apparent one."
+
+[kinds.EclipticLatitude]
+label = "Ecliptic Latitude"
+specialization_of = "PlaneAngle"
+bounds = { low = -90, high = 90, unit = "DEG", criterion = "The angle between a direction and the plane of the ecliptic, from -90 to 90 degrees by definition." }
+description = "Angle between the direction of a celestial body and the plane of the ecliptic, positive northward: 0 for the Sun, within about 5.3 degrees for the Moon."
+
+[kinds.ElongationOfTheMoon]
+label = "Elongation of the Moon"
+specialization_of = "PlaneAngle"
+bounds = { low = 0, high = 180, unit = "DEG", criterion = "The angle between two directions, from 0 to 180 degrees." }
+description = "Angle, seen from the Earth, between the Moon and the Sun: 0 near the new Moon, 180 degrees near the full Moon."
+
+[kinds.LunarPhaseAngle]
+label = "Lunar Phase Angle"
+specialization_of = "PlaneAngle"
+bounds = { low = 0, high = 180, unit = "DEG", criterion = "The angle between two directions, from 0 to 180 degrees." }
+description = "Angle, seen from the Moon, between the Earth and the Sun: 0 at the full Moon, 180 degrees at the new Moon; within 0.16 degrees of the supplement of the elongation. Some authors give it a sign, to tell the waxing Moon from the waning one."
+
+[kinds.IlluminatedFractionOfTheMoon]
+label = "Illuminated Fraction of the Moon"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the disk." }
+description = "Part of the area of the lunar disk that the Sun lights: 0.5 at the quarters. It is no factor of illuminance: the half Moon gives about 9 % of the light of the full Moon."
+
+[kinds.AngularSeparation]
+label = "Angular Separation"
+specialization_of = "PlaneAngle"
+bounds = { low = 0, high = 180, unit = "DEG", criterion = "The angle between two directions, from 0 to 180 degrees." }
+description = "Angle between the centres of two celestial bodies, seen from a place on the Earth: for the Moon, up to about 1 degree from the angle seen from the centre of the Earth, the elongation."
+
+[kinds.AngularRadiusOfCelestialBody]
+label = "Angular Radius of a Celestial Body"
+specialization_of = "PlaneAngle"
+bounds = { low = 0, high = 90, unit = "DEG", criterion = "Half the angle a sphere covers, less than a right angle from outside it." }
+description = "Half the angle the disk of a celestial body covers, seen from a place on the Earth (semidiameter): about 0.27 degrees for the Sun and for the Moon."
+
+[kinds.SolarEclipseObscuration]
+label = "Obscuration of a Solar Eclipse"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the disk." }
+description = "Part of the area of the solar disk that the Moon hides: 0 without an eclipse, 1 in totality. The magnitude of an eclipse is the part of the diameter, not of the area."
+
+# --- Quantity kinds: distances, ratios and irradiances ----------------
+
+[kinds.EarthMoonDistance]
+label = "Earth-Moon Distance"
+specialization_of = "Distance"
+bounds = { low = 0, high = inf, unit = "KiloM", criterion = "A distance, never negative." }
+description = "Distance between the centres of the Earth and of the Moon, from about 356 400 to 406 700 km."
+
+[kinds.SunEarthDistance]
+label = "Sun-Earth Distance"
+specialization_of = "Distance"
+bounds = { low = 0, high = inf, unit = "AU", criterion = "A distance, never negative." }
+description = "Distance between the centres of the Sun and of the Earth, close to 1 astronomical unit, by which it is mostly given."
+cf_standard_names = [{ name = "distance_from_sun", relation = "broad", verified = 2026-12-29 }]
+
+[kinds.InverseSquareRelativeSunEarthDistance]
+label = "Inverse Square of the Relative Sun-Earth Distance"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A square." }
+description = "(R_0/R)^2, with R_0 = 1 au: the eccentricity correction factor, from the solar irradiance at 1 au to that at the distance of the day, within 3.5 % of 1. FAO-56 calls it 'inverse relative distance', WMO-No. 8 'solar eccentricity'; it is neither R_0/R nor the eccentricity of the orbit."
+
+[kinds.CosineOfZenithAngle]
+label = "Cosine of the Zenith Angle"
+specialization_of = "DimensionlessRatio"
+bounds = { low = -1, high = 1, unit = "UNITLESS", criterion = "A cosine." }
+description = "Cosine of the true zenith angle, the sine of the elevation: negative below the horizon. The factor from an irradiance normal to the beam to that of a horizontal surface."
+
+[kinds.SurfaceTiltAngle]
+label = "Tilt Angle of a Surface"
+specialization_of = "PlaneAngle"
+bounds = { low = 0, high = 180, unit = "DEG", criterion = "The angle between two directions, from 0 to 180 degrees by definition." }
+description = "Angle between the normal of a plane surface and the vertical: 0 for a horizontal surface facing the sky, 90 degrees for a wall, 180 degrees for a surface facing the ground. The slope of a terrain, the tilt of a solar panel."
+cf_standard_names = [{ name = "ground_slope_angle", relation = "narrow", verified = 2026-12-29 }]
+
+[kinds.SurfaceAzimuthAngle]
+label = "Azimuth Angle of a Surface"
+specialization_of = "Azimuth"
+description = "Bearing towards which a tilted surface faces: the azimuth of the horizontal projection of its outward normal, clockwise from true north, neither magnetic nor grid north, 90 degrees for a surface facing east. The aspect of a slope. Some works count it from south, positive westward, as Reda and Andreas (2008) do."
+cf_standard_names = [{ name = "ground_slope_direction", relation = "narrow", verified = 2026-12-29 }]
+
+[kinds.IncidenceAngle]
+label = "Angle of Incidence"
+specialization_of = "PlaneAngle"
+bounds = { low = 0, high = 180, unit = "DEG", criterion = "The angle between two directions, from 0 to 180 degrees by definition." }
+description = "Angle between the direction of a celestial body and the outward normal of a surface: 0 when the beam is normal to it, above 90 degrees when the body is behind it."
+cf_standard_names = [{ name = "angle_of_incidence", relation = "broad", verified = 2026-12-29 }]
+
+[kinds.CosineOfIncidenceAngle]
+label = "Cosine of the Angle of Incidence"
+specialization_of = "DimensionlessRatio"
+bounds = { low = -1, high = 1, unit = "UNITLESS", criterion = "A cosine." }
+description = "Cosine of the angle between the direction of a celestial body and the outward normal of a surface: the factor from an irradiance normal to the beam to that of the surface, negative when the body is behind it. For a horizontal surface, the cosine of the zenith angle."
+
+[kinds.EffectiveCosineOfZenithAngle]
+label = "Effective Cosine of the Zenith Angle"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The inverse of a relative air mass, never negative." }
+description = "Cosine of the zenith angle averaged along the path of the beam through a spherical atmosphere: the inverse of a relative air mass, never 0 at the horizon. It serves the transfer of radiation, not the irradiance of a horizontal surface."
+
+[kinds.RelativeOpticalAirMass]
+label = "Relative Optical Air Mass"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two amounts, never negative." }
+description = "Ratio of the amount of a constituent along the slant path to its amount along the vertical (airmass; WMO-No. 8, annex 7.F): 1 at the zenith, about 38 at the horizon for air."
+
+[kinds.SolarIrradianceOutsideAtmosphere]
+label = "Solar Irradiance outside the Atmosphere"
+specialization_of = "Irradiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power received, never negative." }
+description = "Irradiance of the Sun on a plane normal to its beam, outside the atmosphere, at a stated distance: at 1 au the total solar irradiance (TSI), 1361 W/m2 by the nominal value of the IAU (2015, resolution B3); at the distance of the day, that times the inverse square of the relative distance."
+cf_standard_names = [{ name = "solar_irradiance", relation = "close", verified = 2026-12-29 }]
+
+[kinds.ToaIncomingShortwaveFlux]
+label = "Incoming Shortwave Flux at the Top of the Atmosphere"
+specialization_of = "Irradiance"
+bounds = { low = 0, high = inf, unit = "W-PER-M2", criterion = "A radiant power received, never negative." }
+description = "Irradiance of the Sun on a horizontal surface at the top of the atmosphere, at an instant or averaged over a period."
+cf_standard_names = [{ name = "toa_incoming_shortwave_flux", relation = "exact", verified = 2026-12-29 }]
+
+[kinds.DailyExtraterrestrialRadiation]
+label = "Daily Extraterrestrial Radiation"
+specialization_of = "ToaIncomingShortwaveFlux"
+description = "Irradiance of the Sun on a horizontal surface at the top of the atmosphere, averaged over a day, night included; agrometeorology gives it as an energy per day, 1 MJ m-2 d-1 for 11.574 W/m2."
+cf_standard_names = [{ name = "toa_incoming_shortwave_flux", relation = "broad", verified = 2026-12-29 }]
+
+# --- Trade terms ------------------------------------------------------
+
+[trade_terms.extraterrestrial_radiation]
+term = "extraterrestrial radiation"
+language = "en"
+
+[[trade_terms.extraterrestrial_radiation.meanings]]
+community = "agrometeorology"
+kind = "DailyExtraterrestrialRadiation"
+definition = "The solar radiation received at the top of the Earth's atmosphere on a horizontal surface, R_a, over a day (FAO-56, chapter 3)."
+sources = ["allen1998_ch3"]
+
+[trade_terms.solar_constant]
+term = "solar constant"
+language = "en"
+
+[[trade_terms.solar_constant.meanings]]
+community = "agrometeorology"
+kind = "SolarIrradianceOutsideAtmosphere"
+definition = "The solar irradiance normal to the beam at the mean distance of the Earth, G_sc = 0.0820 MJ m-2 min-1 (FAO-56, chapter 3); it varies with the solar cycle, and CF names it solar_irradiance."
+sources = ["allen1998_ch3"]
+
+# --- Trade terms: the angles astronomy names as heights ---------------
+
+[trade_terms.altitude_of_celestial_body]
+term = "altitude"
+language = "en"
+
+[[trade_terms.altitude_of_celestial_body.meanings]]
+community = "astronomy"
+kind = "ElevationAngleOfCelestialBody"
+definition = "The angular distance of a celestial body above or below the horizon, 90 degrees minus the zenith distance (Glossary of The Astronomical Almanac): an angle, not a length."
+sources = ["usno_glossary"]
+
+[trade_terms.elevation_of_celestial_body]
+term = "elevation"
+language = "en"
+
+[[trade_terms.elevation_of_celestial_body.meanings]]
+community = "solar energy, CF"
+kind = "ElevationAngleOfCelestialBody"
+definition = "The angle between the line of sight to the Sun and the local horizontal (CF, solar_elevation_angle): an angle, not a length."
+sources = ["cf_standard_names_96"]
+
+# --- References -------------------------------------------------------
+
+[references.allen1998_ch3]
+authors = "Allen, R. G.; Pereira, L. S.; Raes, D.; Smith, M."
+year = 1998
+title = "Crop evapotranspiration: Guidelines for computing crop water requirements"
+container = "FAO Irrigation and Drainage Paper 56, chapter 3: Meteorological data"
+url = "https://www.fao.org/4/x0490e/x0490e07.htm"
+status = "verified"
+note = "Read on the web edition, the equations it gives as images included: 21 (R_a), 23 (d_r), 24 (declination), 25 to 27 (sunset hour angle), 32 and 33 (seasonal correction, with 364), 34 (daylight hours), and examples 8 and 9."
+
+[references.spencer1971]
+authors = "Spencer, J. W."
+year = 1971
+title = "Fourier series representation of the position of the sun"
+container = "Search 2(5), 172"
+status = "to-confirm"
+note = "Read in a transcription, not in the original: J. Pickard and M. Oglesby, Sundial mailing list, 7 February 1998. Series fitted on the Nautical Almanac of 1950, for an angle 2 pi d/365 with d from 0 on 1 January to 364 on 31 December. The constant of the equation of time is 0.0000075, as Pickard reports from the author; the original prints 0.000075."
+
+[references.noaa_solar_position]
+authors = "NOAA Global Monitoring Division"
+title = "General Solar Position Calculations"
+url = "https://gml.noaa.gov/grad/solcalc/solareqns.PDF"
+status = "verified"
+note = "Read, 2 pages, undated (the file dates from March 2017), equations not numbered. Its declination and equation of time are the series of Spencer (1971), taken at an angle that includes the hour, with the constant 0.000075 of the original. A work of the United States Government."
+
+[references.van_flandern_pulkkinen1979]
+authors = "Van Flandern, T. C.; Pulkkinen, K. F."
+year = 1979
+title = "Low-precision formulae for planetary positions"
+container = "The Astrophysical Journal Supplement Series 41, 391-411"
+doi = "10.1086/190623"
+status = "verified"
+note = "Read on the page images: the fundamental arguments (p. 392), equations 1 to 6 (pp. 391-393), the truncation of the series (p. 397) and the series of the Moon (table 4, pp. 400-401)."
+
+[references.folkner2009]
+authors = "Folkner, W. M.; Williams, J. G.; Boggs, D. H."
+year = 2009
+title = "The Planetary and Lunar Ephemeris DE 421"
+container = "IPN Progress Report 42-178, Jet Propulsion Laboratory"
+url = "https://ipnpr.jpl.nasa.gov/progress_report/42-178/178C.pdf"
+status = "verified"
+note = "Read: abstract and introduction (pp. 1-2). It gives no formula of this catalogue: it is the ephemeris, integrated from 1900 to 2050, to which nomogram compares series of the Sun and the Moon, through Skyfield 1.55."
+
+[references.krisciunas_schaefer1991]
+authors = "Krisciunas, K.; Schaefer, B. E."
+year = 1991
+title = "A model of the brightness of moonlight"
+container = "Publications of the Astronomical Society of the Pacific 103, 1033-1039"
+doi = "10.1086/132921"
+status = "verified"
+note = "Pages 1034 to 1038 read on the page images: equations 1 to 22 and table 2."
+
+[references.taylor2010]
+authors = "Taylor, D. B.; Bell, S. A.; Hilton, J. L.; Sinclair, A. T."
+year = 2010
+title = "Computation of the quantities describing the lunar librations in The Astronomical Almanac"
+container = "HM Nautical Almanac Office and U.S. Naval Observatory, NAO Technical Note 74"
+url = "https://aa.usno.navy.mil/downloads/reports/Tayloretal2011.pdf"
+status = "verified"
+note = "Read: appendix C (pp. 15-16), equations C.1 to C.7, and the numerical example of 1 June 2011 (pp. 9-11), whose elongation, phase angle and illuminated fraction the formulas give again. The number of the note and its year, not printed on its pages, are those of the index of the technical notes of the office; the file read dates from May 2011."
+
+[references.usno_glossary]
+authors = "U.S. Naval Observatory"
+title = "Glossary of The Astronomical Almanac"
+url = "https://aa.usno.navy.mil/faq/asa_glossary"
+status = "verified"
+note = "Read on 2026-12-30: the entries altitude, horizon and refraction. The page states that its definitions are consistent with those of the 2023 edition of the almanac."
+
+[references.toledano2024]
+authors = "Toledano, C.; Taylor, S.; Barreto, A.; Adriaensen, S.; Berjon, A.; Bialek, A.; Gonzalez, R.; Woolliams, E.; Bouvet, M."
+year = 2024
+title = "LIME: Lunar Irradiance Model of ESA, a new tool for absolute radiometric calibration using the Moon"
+container = "Atmospheric Chemistry and Physics 24, 3649-3671"
+doi = "10.5194/acp-24-3649-2024"
+status = "verified"
+note = "Sections 5.2 and 5.3.1 read (equations 11 and 14, pp. 3659-3660). Its model of the reflectance (equation 15), 18 coefficients for each band of a photometer, is not in the catalogue."
+
+[references.pvlib2023]
+authors = "Anderson, K. S.; Hansen, C. W.; Holmgren, W. F.; Jensen, A. R.; Mikofski, M. A.; Driesse, A."
+year = 2023
+title = "pvlib python: 2023 project update"
+container = "Journal of Open Source Software 8, 5994"
+doi = "10.21105/joss.05994"
+status = "verified"
+note = "Read: the source code of version 0.13.0, function get_relative_airmass, which says whether each formula takes the true or the apparent zenith angle, and gives NaN beyond 90 degrees; functions perez and reindl, the diffuse light on a tilted surface; functions declination_cooper69, declination_spencer71 and equation_of_time_spencer71."
+
+[references.gilman2018]
+authors = "Gilman, P.; Dobos, A.; DiOrio, N.; Freeman, J.; Janzou, S.; Ryberg, D."
+year = 2018
+title = "SAM photovoltaic model technical reference update"
+container = "National Renewable Energy Laboratory, technical report NREL/TP-6A20-67399"
+url = "https://docs.nlr.gov/docs/fy18osti/67399.pdf"
+status = "verified"
+note = "Pages 21, 26 to 29 read on the page images, page 30 in its text: the angle of incidence (equation 5.1); the isotropic model of the diffuse light of the sky (6.5) and the light reflected by the ground (6.21), after Liu and Jordan (1963), not read; the model of Hay, Davies, Klucher and Reindl (6.7 to 6.14), after Duffie and Beckman (2013) and Reindl (1988), and that of Perez et al. (1990, Solar Energy 44, 271-289) (6.15 to 6.20, table 6), none of them read; the direct flux from the global and diffuse ones (6.3); the sum of the fluxes (7.1)."
+
+[references.wrf2026]
+authors = "National Center for Atmospheric Research"
+year = 2026
+title = "Weather Research and Forecasting (WRF) model, version 4.8.1"
+container = "Source code"
+url = "https://github.com/wrf-model/WRF/tree/v4.8.1"
+status = "verified"
+note = "Read: the subroutine TOPO_RAD_ADJ of phys/module_surface_driver.F, the effect of the slope of the terrain on the solar radiation; in phys/module_radiation_driver.F, the direct and diffuse parts of the flux. In the public domain."
+
+[references.reda_andreas2008]
+authors = "Reda, I.; Andreas, A."
+year = 2008
+title = "Solar position algorithm for solar radiation applications (revised)"
+container = "National Renewable Energy Laboratory, technical report NREL/TP-560-34302"
+url = "https://docs.nlr.gov/docs/fy08osti/34302.pdf"
+status = "verified"
+note = "Page 11 read on the page image: the azimuth, equations 45 and 46, and the angle of incidence, equation 47. The algorithm of the position of the Sun itself, within 0.0003 degrees, is not entered."
+
+[references.kasten1965]
+authors = "Kasten, F."
+year = 1965
+title = "A new table and approximation formula for the relative optical air mass"
+container = "Archiv fuer Meteorologie, Geophysik und Bioklimatologie, Serie B 14, 206-223"
+doi = "10.1007/BF02248840"
+status = "to-confirm"
+note = "Not read. Also a technical report 136 of CRREL (1965); often dated 1966."
+
+[references.cooper1969]
+authors = "Cooper, P. I."
+year = 1969
+title = "The absorption of radiation in solar stills"
+container = "Solar Energy 12, 333-346"
+doi = "10.1016/0038-092X(69)90047-4"
+status = "to-confirm"
+note = "Not read: the formula is that which RETScreen (2004) and pvlib attribute to it."
+
+[references.retscreen2004_pv]
+authors = "Natural Resources Canada"
+year = 2004
+title = "Clean Energy Project Analysis: RETScreen Engineering & Cases Textbook, Photovoltaic Project Analysis chapter"
+container = "Minister of Natural Resources Canada, catalogue no. M39-99/2003E-PDF"
+url = "https://publications.gc.ca/collections/collection_2007/nrcan-rncan/M39-99-2003E.pdf"
+status = "verified"
+note = "Page PV.17 read on the page image: equation 1, the declination, which it calls Cooper's equation."
+
+[references.kasten_young1989]
+authors = "Kasten, F.; Young, A. T."
+year = 1989
+title = "Revised optical air mass tables and approximation formula"
+container = "Applied Optics 28, 4735-4738"
+doi = "10.1364/AO.28.004735"
+status = "to-confirm"
+note = "Not read."
+
+[references.young1994]
+authors = "Young, A. T."
+year = 1994
+title = "Air mass and refraction"
+container = "Applied Optics 33, 1108-1110"
+doi = "10.1364/AO.33.001108"
+status = "to-confirm"
+note = "Not read."
+
+[references.pickering2002]
+authors = "Pickering, K. A."
+year = 2002
+title = "The Southern Limits of the Ancient Star Catalog and the Commentary of Hipparchos"
+container = "DIO 12, 3-27"
+status = "verified"
+note = "Read: note 39, page 22."
+
+[references.gueymard2003]
+authors = "Gueymard, C. A."
+year = 2003
+title = "Direct solar transmittance and irradiance predictions with broadband models. Part I: detailed theoretical performance assessment"
+container = "Solar Energy 74, 355-379"
+doi = "10.1016/S0038-092X(03)00195-6"
+status = "to-confirm"
+note = "Not read."
+
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.straight_rays]
+label = "Straight rays"
+category = "approximation"
+definition = "The rays are not bent by the gradient of the refractive index of the air: the apparent direction is the true one."
+sources = [{ reference = "wmo2024_vol3", section = "section 7.2.2, p. 305" }, { reference = "wmo2024", section = "Annex 7.F, p. 330" }]
+keywords = ["no refraction", "nonrefracting atmosphere"]
+
+[assumptions.plane_parallel]
+label = "Plane-parallel atmosphere"
+category = "idealization"
+definition = "The properties of the atmosphere depend on the height alone, and the curvature of the Earth is left out."
+sources = [{ reference = "ecmwf_ifs_cy50r1_part4", section = "p. 11" }, { reference = "wmo2024", section = "Annex 7.F, p. 330" }]
+keywords = ["plane parallel", "flat Earth", "stratified atmosphere"]
+
+[assumptions.clear_sky]
+label = "Clear sky"
+category = "regime"
+definition = "No cloud is on the path of the radiation; the text says whether the whole sky is clear. Nothing is said of the aerosols. Not named where the computed quantity is itself that of a clear sky."
+sources = [{ reference = "cf_standard_names_96", section = "clear_sky_area_fraction" }]
+keywords = ["cloudless", "cloud-free"]
+
+[assumptions.mean_equinox]
+label = "Mean equinox"
+category = "approximation"
+definition = "The nutation is left out: the true equinox is taken at the mean equinox of the date."
+sources = [{ reference = "van_flandern_pulkkinen1979", section = "p. 393" }]
+keywords = ["nutation neglected", "mean sidereal time"]
+
+# --- Sun: almanac, by the time since J2000.0 --------------------------
+
+[formulations.wmo_mean_anomaly_of_sun]
+label = "Mean anomaly of the Sun (Astronomical Almanac, WMO-No. 8)"
+expression = "pi / 180 * (g_0 + g_1 * n)"
+fixed_units = true
+note = "The source gives it in degrees, between 0 and 360; here in radians, not reduced to one turn, which changes no sine or cosine."
+output = { identifier = "g", kind = "MeanAnomaly", unit = "RAD", description = "Mean anomaly of the Sun" }
+inputs = [
+  { identifier = "n", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0" },
+]
+coefficients = { g_0 = 357.528, g_1 = 0.9856003 }
+
+[[formulations.wmo_mean_anomaly_of_sun.citations]]
+reference = "wmo2024"
+note = "Annex 7.F, step (c), p. 328, after the Astronomical Almanac (1993)."
+
+[formulations.wmo_ecliptic_longitude_from_anomaly]
+label = "Ecliptic longitude of the Sun from its mean anomaly (Astronomical Almanac, WMO-No. 8)"
+expression = "pi / 180 * (L_0 + L_1 * n + C_1 * sin(g) + C_2 * sin(2 * g))"
+fixed_units = true
+note = "Steps (b) and (d) of the source in one: the mean longitude, L = L_0 + L_1 n, and the equation of the centre. In radians, not reduced to one turn."
+output = { identifier = "l", kind = "EclipticLongitude", unit = "RAD", description = "Ecliptic longitude of the Sun" }
+inputs = [
+  { identifier = "n", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0" },
+  { identifier = "g", kind = "MeanAnomaly", unit = "RAD", description = "Mean anomaly of the Sun" },
+]
+coefficients = { L_0 = 280.460, L_1 = 0.9856474, C_1 = 1.915, C_2 = 0.020 }
+
+[[formulations.wmo_ecliptic_longitude_from_anomaly.citations]]
+reference = "wmo2024"
+note = "Annex 7.F, steps (b) and (d), p. 328, after the Astronomical Almanac (1993)."
+
+[formulations.wmo_ecliptic_longitude_of_sun]
+label = "Ecliptic longitude of the Sun (Astronomical Almanac, WMO-No. 8)"
+composition = { outer = "wmo_ecliptic_longitude_from_anomaly", inner = { g = "wmo_mean_anomaly_of_sun" } }
+
+[[formulations.wmo_ecliptic_longitude_of_sun.citations]]
+reference = "wmo2024"
+accuracy = "0.014 degrees at most from DE 421 (Folkner et al. 2009), over 1950-2050 (computed)."
+note = "Annex 7.F, steps (b) to (d), p. 328."
+
+[formulations.wmo_obliquity_of_ecliptic]
+label = "Obliquity of the ecliptic (Astronomical Almanac, WMO-No. 8)"
+expression = "pi / 180 * (epsilon_0 - epsilon_1 * n)"
+fixed_units = true
+output = { identifier = "epsilon", kind = "ObliquityOfTheEcliptic", unit = "RAD", description = "Obliquity of the ecliptic" }
+inputs = [
+  { identifier = "n", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0" },
+]
+coefficients = { epsilon_0 = 23.439, epsilon_1 = 4e-7 }
+
+[[formulations.wmo_obliquity_of_ecliptic.citations]]
+reference = "wmo2024"
+note = "Annex 7.F, step (e), p. 328; in degrees in the source."
+
+[formulations.declination_from_ecliptic_longitude]
+label = "Declination of a body on the ecliptic"
+expression = "atan(sin(epsilon) * sin(l) / sqrt(1 - (sin(epsilon) * sin(l)) ** 2))"
+fixed_units = false
+note = "The source prints sin(dec) = sin(ep) sin(l); the arcsine is written with the arctangent, the same value from -90 to 90 degrees."
+output = { identifier = "delta", kind = "Declination", unit = "RAD", description = "Declination" }
+inputs = [
+  { identifier = "l", kind = "EclipticLongitude", unit = "RAD", description = "Ecliptic longitude" },
+  { identifier = "epsilon", kind = "ObliquityOfTheEcliptic", unit = "RAD", description = "Obliquity of the ecliptic" },
+]
+assumptions = [
+  { text = "The body is on the ecliptic, its ecliptic latitude being 0: right for the Sun, not for the Moon.", status = "deduced" },
+]
+
+[[formulations.declination_from_ecliptic_longitude.citations]]
+reference = "wmo2024"
+note = "Annex 7.F, p. 329."
+notation = { delta = '\mathrm{dec}', epsilon = '\mathrm{ep}' }
+
+[formulations.right_ascension_from_ecliptic_longitude]
+label = "Right ascension of a body on the ecliptic"
+expression = "l + atan((cos(epsilon) - 1) * sin(l) * cos(l) / (cos(l) ** 2 + cos(epsilon) * sin(l) ** 2))"
+fixed_units = false
+note = "The source prints tan(ra) = cos(ep) sin(l)/cos(l). This is the same angle written from l, which it never leaves by more than 2.5 degrees: tan(ra - l) from the difference of two tangents. Exact, continuous, and in the turn of l."
+output = { identifier = "alpha", kind = "RightAscension", unit = "RAD", description = "Right ascension" }
+inputs = [
+  { identifier = "l", kind = "EclipticLongitude", unit = "RAD", description = "Ecliptic longitude" },
+  { identifier = "epsilon", kind = "ObliquityOfTheEcliptic", unit = "RAD", description = "Obliquity of the ecliptic" },
+]
+assumptions = [
+  { text = "The body is on the ecliptic, its ecliptic latitude being 0: right for the Sun, not for the Moon.", status = "deduced" },
+]
+
+[[formulations.right_ascension_from_ecliptic_longitude.citations]]
+reference = "wmo2024"
+note = "Annex 7.F, p. 329."
+notation = { alpha = '\mathrm{ra}', epsilon = '\mathrm{ep}' }
+
+[formulations.wmo_declination_of_sun]
+label = "Declination of the Sun (Astronomical Almanac, WMO-No. 8)"
+composition = { outer = "declination_from_ecliptic_longitude", inner = { l = "wmo_ecliptic_longitude_of_sun", epsilon = "wmo_obliquity_of_ecliptic" } }
+
+[[formulations.wmo_declination_of_sun.citations]]
+reference = "wmo2024"
+accuracy = "0.006 degrees at most from DE 421 (Folkner et al. 2009), over 1950-2050 (computed)."
+note = "Annex 7.F, pp. 328-329: 'the best', according to Michalsky (1988), of several sets of approximate formulae."
+
+[formulations.wmo_right_ascension_of_sun]
+label = "Right ascension of the Sun (Astronomical Almanac, WMO-No. 8)"
+composition = { outer = "right_ascension_from_ecliptic_longitude", inner = { l = "wmo_ecliptic_longitude_of_sun", epsilon = "wmo_obliquity_of_ecliptic" } }
+
+[[formulations.wmo_right_ascension_of_sun.citations]]
+reference = "wmo2024"
+accuracy = "0.014 degrees at most from DE 421 (Folkner et al. 2009), over 1950-2050 (computed)."
+note = "Annex 7.F, pp. 328-329."
+
+[formulations.wmo_sun_earth_distance_from_anomaly]
+label = "Sun-Earth distance from the mean anomaly (Astronomical Almanac, WMO-No. 8)"
+expression = "R_a0 - R_a1 * cos(g) - R_a2 * cos(2 * g)"
+fixed_units = true
+output = { identifier = "R", kind = "SunEarthDistance", unit = "AU", description = "Sun-Earth distance" }
+inputs = [
+  { identifier = "g", kind = "MeanAnomaly", unit = "RAD", description = "Mean anomaly of the Sun" },
+]
+coefficients = { R_a0 = 1.00014, R_a1 = 0.01671, R_a2 = 0.00014 }
+
+[[formulations.wmo_sun_earth_distance_from_anomaly.citations]]
+reference = "wmo2024"
+accuracy = "An uncertainty of 1e-4 au."
+note = "Annex 7.F, p. 330."
+
+[formulations.wmo_sun_earth_distance]
+label = "Sun-Earth distance (Astronomical Almanac, WMO-No. 8)"
+composition = { outer = "wmo_sun_earth_distance_from_anomaly", inner = { g = "wmo_mean_anomaly_of_sun" } }
+
+[[formulations.wmo_sun_earth_distance.citations]]
+reference = "wmo2024"
+note = "Annex 7.F, pp. 328 and 330."
+
+[formulations.inverse_square_relative_sun_earth_distance]
+label = "Inverse square of the relative Sun-Earth distance"
+expression = "1 / R ** 2"
+fixed_units = true
+note = "(R_0/R)^2 with R_0 = 1 au, the unit of R."
+output = { identifier = "E_0", kind = "InverseSquareRelativeSunEarthDistance", unit = "UNITLESS", description = "Inverse square of the relative Sun-Earth distance" }
+inputs = [
+  { identifier = "R", kind = "SunEarthDistance", unit = "AU", description = "Sun-Earth distance" },
+]
+
+[[formulations.inverse_square_relative_sun_earth_distance.citations]]
+reference = "wmo2024"
+note = "Annex 7.F, p. 330."
+
+# --- Sun: series, by the day of the year ------------------------------
+
+[formulations.spencer1971_declination]
+label = "Declination of the Sun (Spencer 1971)"
+expression = "a_0 + a_1 * cos(2 * pi * (J - 1) / 365) + b_1 * sin(2 * pi * (J - 1) / 365) + a_2 * cos(4 * pi * (J - 1) / 365) + b_2 * sin(4 * pi * (J - 1) / 365) + a_3 * cos(6 * pi * (J - 1) / 365) + b_3 * sin(6 * pi * (J - 1) / 365)"
+fixed_units = true
+note = "The source counts the day d from 0 on 1 January: d = J - 1. One value a day, of a mean year; the hour is that the comparison gives: 0 h Universal Time. Against DE 421 (Folkner et al. 2009), apparent declination of the date, computed by nomogram: 1.8' at most in 1950 at 0 h, as the source states, but 12' at 12 h; over 2001-2048, 24' at 0 h and 36' at 12 h."
+output = { identifier = "delta", kind = "Declination", unit = "RAD", description = "Declination of the Sun" }
+inputs = [
+  { identifier = "J", kind = "DayOfYear", unit = "UNITLESS", description = "Day of the year, 1 on 1 January" },
+]
+coefficients = { a_0 = 0.006918, a_1 = -0.399912, b_1 = 0.070257, a_2 = -0.006758, b_2 = 0.000907, a_3 = -0.002697, b_3 = 0.001480 }
+assumptions = [
+  { text = "The Sun is at the same place every year on the same day: the cycle of the leap years is left out.", status = "deduced" },
+]
+
+[[formulations.spencer1971_declination.citations]]
+reference = "spencer1971"
+accuracy = "A maximum error of 0.0006 rad (under 3'), against the almanac of 1950; the leap cycle changes the declination by about 10' either way at the equinoxes."
+
+[[formulations.spencer1971_declination.citations]]
+reference = "noaa_solar_position"
+note = "p. 1: the same seven coefficients, taken at an angle that includes the hour, equal to that of Spencer at 12 h in a year of 365 days; NOAA divides by 366 in a leap year."
+notation = { delta = '\mathrm{decl}' }
+
+[[formulations.spencer1971_declination.citations]]
+reference = "pvlib2023"
+
+[formulations.cooper1969_declination]
+label = "Declination of the Sun (Cooper 1969)"
+expression = "a * sin(2 * pi * (b + J) / 365)"
+fixed_units = true
+note = "A single sine, the simplest of the series: up to 1.4 degrees from spencer1971_declination."
+output = { identifier = "delta", kind = "Declination", unit = "DEG", description = "Declination of the Sun" }
+inputs = [
+  { identifier = "J", kind = "DayOfYear", unit = "UNITLESS", description = "Day of the year, 1 on 1 January" },
+]
+coefficients = { a = 23.45, b = 284.0 }
+assumptions = [
+  { text = "The Sun is at the same place every year on the same day: the cycle of the leap years is left out.", status = "deduced" },
+]
+
+[[formulations.cooper1969_declination.citations]]
+reference = "cooper1969"
+
+[[formulations.cooper1969_declination.citations]]
+reference = "retscreen2004_pv"
+equation = "1"
+note = "p. PV.17, as Cooper's equation."
+notation = { J = "n" }
+
+[formulations.spencer1971_equation_of_time]
+label = "Equation of time (Spencer 1971)"
+expression = "720 / pi * (a_0 + a_1 * cos(2 * pi * (J - 1) / 365) + b_1 * sin(2 * pi * (J - 1) / 365) + a_2 * cos(4 * pi * (J - 1) / 365) + b_2 * sin(4 * pi * (J - 1) / 365))"
+fixed_units = true
+note = "The source gives it in radians, one turn for a day; 720/pi makes minutes of them. It counts the day d from 0 on 1 January: d = J - 1. The constant is that of the transcription. Against DE 421 (Folkner et al. 2009), computed by nomogram: 35 s at most in 1950 at 0 h Universal Time, as the source states, and 44 s at 12 h; over 2001-2048, 45 s at 0 h and 53 s at 12 h."
+output = { identifier = "E_q", kind = "EquationOfTime", unit = "MIN", description = "Equation of time" }
+inputs = [
+  { identifier = "J", kind = "DayOfYear", unit = "UNITLESS", description = "Day of the year, 1 on 1 January" },
+]
+coefficients = { a_0 = 0.0000075, a_1 = 0.001868, b_1 = -0.032077, a_2 = -0.014615, b_2 = -0.040849 }
+assumptions = [
+  { text = "The Sun is at the same place every year on the same day: the cycle of the leap years is left out.", status = "deduced" },
+]
+
+[[formulations.spencer1971_equation_of_time.citations]]
+reference = "spencer1971"
+accuracy = "A maximum error of 0.0025 rad, about 35 seconds, against the almanac of 1950."
+notation = { E_q = "E" }
+
+[[formulations.spencer1971_equation_of_time.citations]]
+reference = "pvlib2023"
+note = "With the same constant, 0.0000075. NOAA prints the four other coefficients, with the constant 0.000075."
+
+[formulations.wmo_equation_of_time]
+label = "Equation of time (WMO-No. 8)"
+expression = "a_0 + a_1 * cos(2 * pi * (J - 1) / 365) - b_1 * sin(2 * pi * (J - 1) / 365) - a_2 * cos(4 * pi * (J - 1) / 365) - b_2 * sin(4 * pi * (J - 1) / 365)"
+fixed_units = true
+note = "The source counts the day d_n from 0 on 1 January: d_n = J - 1. The series of Spencer (1971) in minutes, 229.18 times his coefficients; 0.0172 is 229.18 times 0.000075, the constant the original prints: 0.9 s, within the error of the series."
+output = { identifier = "E_q", kind = "EquationOfTime", unit = "MIN", description = "Equation of time" }
+inputs = [
+  { identifier = "J", kind = "DayOfYear", unit = "UNITLESS", description = "Day of the year, 1 on 1 January" },
+]
+coefficients = { a_0 = 0.0172, a_1 = 0.4281, b_1 = 7.3515, a_2 = 3.3495, b_2 = 9.3619 }
+assumptions = [
+  { text = "The Sun is at the same place every year on the same day: the cycle of the leap years is left out.", status = "deduced" },
+]
+
+[[formulations.wmo_equation_of_time.citations]]
+reference = "wmo2024"
+accuracy = "A maximum error of 35 s, 'which is excessive for some purposes, such as airmass determination'. Over 2001-2048, 44 s at most from DE 421 at 0 h Universal Time and 54 s at 12 h (computed)."
+note = "Annex 7.F, p. 330."
+
+[formulations.fao56_declination]
+label = "Declination of the Sun (FAO-56)"
+expression = "A * sin(2 * pi / 365 * J - B)"
+fixed_units = true
+output = { identifier = "delta", kind = "Declination", unit = "RAD", description = "Declination of the Sun" }
+inputs = [
+  { identifier = "J", kind = "DayOfYear", unit = "UNITLESS", description = "Day of the year, 1 on 1 January" },
+]
+coefficients = { A = 0.409, B = 1.39 }
+assumptions = [
+  { text = "The Sun is at the same place every year on the same day: the cycle of the leap years is left out.", status = "deduced" },
+]
+
+[[formulations.fao56_declination.citations]]
+reference = "allen1998_ch3"
+equation = "24"
+accuracy = "1.5 degrees at most from DE 421 (Folkner et al. 2009), over 2001-2048 (computed)."
+
+[formulations.fao56_inverse_relative_distance]
+label = "Inverse square of the relative Sun-Earth distance (FAO-56)"
+expression = "1 + A_r * cos(2 * pi / 365 * J)"
+fixed_units = true
+note = "The source calls it the inverse relative distance; it multiplies the solar constant, so it is the inverse of the square of the distance."
+output = { identifier = "d_r", kind = "InverseSquareRelativeSunEarthDistance", unit = "UNITLESS", description = "Inverse square of the relative Sun-Earth distance" }
+inputs = [
+  { identifier = "J", kind = "DayOfYear", unit = "UNITLESS", description = "Day of the year, 1 on 1 January" },
+]
+coefficients = { A_r = 0.033 }
+assumptions = [
+  { text = "The Sun is at the same place every year on the same day: the cycle of the leap years is left out.", status = "deduced" },
+]
+
+[[formulations.fao56_inverse_relative_distance.citations]]
+reference = "allen1998_ch3"
+equation = "23"
+accuracy = "0.33 % at most from DE 421 (Folkner et al. 2009), over 2001-2048 (computed)."
+
+[formulations.fao56_seasonal_correction]
+label = "Equation of time, seasonal correction for solar time (FAO-56)"
+expression = "A * sin(4 * pi * (J - 81) / 364) - B * cos(2 * pi * (J - 81) / 364) - C * sin(2 * pi * (J - 81) / 364)"
+fixed_units = true
+note = "With b = 2 pi (J - 81)/364, as printed, where the other series of the source divide by 365. Over 2001-2048, 96 s at most from DE 421 (Folkner et al. 2009), computed by nomogram."
+output = { identifier = "S_c", kind = "EquationOfTime", unit = "HR", description = "Seasonal correction for solar time" }
+inputs = [
+  { identifier = "J", kind = "DayOfYear", unit = "UNITLESS", description = "Day of the year, 1 on 1 January" },
+]
+coefficients = { A = 0.1645, B = 0.1255, C = 0.025 }
+assumptions = [
+  { text = "The Sun is at the same place every year on the same day: the cycle of the leap years is left out.", status = "deduced" },
+]
+
+[[formulations.fao56_seasonal_correction.citations]]
+reference = "allen1998_ch3"
+equation = "32, 33"
+
+# --- Hour angle -------------------------------------------------------
+
+[formulations.iers2010_earth_rotation_angle]
+label = "Earth rotation angle (IERS Conventions 2010)"
+expression = "2 * pi * (E_0 + E_1 * n)"
+fixed_units = true
+note = "The definition of the time UT1. Not reduced to one turn: only its sine and cosine have a meaning until a multiple of 2 pi is taken away."
+output = { identifier = "theta", kind = "EarthRotationAngle", unit = "RAD", description = "Earth rotation angle" }
+inputs = [
+  { identifier = "n", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0, in UT1, the fraction of the day included" },
+]
+coefficients = { E_0 = 0.7790572732640, E_1 = 1.00273781191135448 }
+keywords = ["ERA", "UT1", "rotation of the Earth"]
+
+[[formulations.iers2010_earth_rotation_angle.citations]]
+reference = "iers_tn36"
+equation = "5.14"
+note = "Page 52, after Capitaine et al. (2000)."
+notation = { theta = '\mathrm{ERA}', n = 'T_u' }
+
+[formulations.iers2010_greenwich_mean_sidereal_time]
+label = "Greenwich mean sidereal time (IERS Conventions 2010)"
+expression = "theta + pi / 648000 * (G_0 + G_1 * (n_TT / 36525) + G_2 * (n_TT / 36525) ** 2 - G_3 * (n_TT / 36525) ** 3 - G_4 * (n_TT / 36525) ** 4 - G_5 * (n_TT / 36525) ** 5)"
+fixed_units = true
+note = "The rotation of the Earth, in UT1, and the precession, in Terrestrial Time; with UT1 in its place, the angle changes by 0.0001 seconds of arc. The source counts the time in Julian centuries of 36525 days and the precession in seconds of arc. Not reduced to one turn."
+output = { identifier = "GMST", kind = "GreenwichMeanSiderealTime", unit = "RAD", description = "Greenwich mean sidereal time" }
+inputs = [
+  { identifier = "theta", kind = "EarthRotationAngle", unit = "RAD", description = "Earth rotation angle" },
+  { identifier = "n_TT", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0, in Terrestrial Time" },
+]
+coefficients = { G_0 = 0.014506, G_1 = 4612.156534, G_2 = 1.3915817, G_3 = 4.4e-7, G_4 = 2.9956e-5, G_5 = 3.68e-8 }
+keywords = ["GMST", "sidereal time", "precession"]
+
+[[formulations.iers2010_greenwich_mean_sidereal_time.citations]]
+reference = "iers_tn36"
+equation = "5.32"
+note = "Page 61, after Capitaine et al. (2003)."
+notation = { GMST = '\mathrm{GMST}', theta = '\mathrm{ERA}', n_TT = 'n_\mathrm{TT}' }
+
+[formulations.wmo_hour_angle]
+label = "Hour angle from the sidereal time (Astronomical Almanac, WMO-No. 8)"
+expression = "pi / 180 * (W * (G_0 + G_1 * n + t_UT) + lamda_E) - alpha"
+fixed_units = true
+note = "Greenwich mean sidereal time in hours, 15 degrees per hour, plus the longitude, minus the right ascension of any body, the Sun or the Moon. Not reduced to one turn: only its sine and cosine have a meaning until a multiple of 2 pi brings it between -pi and pi. n takes the time of the day with it, as the source computes it."
+output = { identifier = "h", kind = "HourAngle", unit = "RAD", description = "Hour angle, negative before the transit" }
+inputs = [
+  { identifier = "n", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0, the fraction of the day included" },
+  { identifier = "t_UT", kind = "UniversalTimeOfDay", unit = "HR", description = "Universal Time of the day" },
+  { identifier = "lamda_E", kind = "Longitude", unit = "DEG", description = "Longitude, positive eastward" },
+  { identifier = "alpha", kind = "RightAscension", unit = "RAD", description = "Right ascension of the body" },
+]
+coefficients = { G_0 = 6.697375, G_1 = 0.0657098242, W = 15 }
+assumptions = [
+  { text = "The mean sidereal time is taken for the apparent one: the nutation is left out.", names = ["mean_equinox"], status = "deduced" },
+]
+
+[[formulations.wmo_hour_angle.citations]]
+reference = "wmo2024"
+note = "Annex 7.F, p. 329: GMST, LMST and ha in one expression."
+notation = { h = '\mathrm{ha}', alpha = '\mathrm{ra}' }
+
+[formulations.hour_angle_from_equation_of_time]
+label = "Hour angle of the Sun from the equation of time"
+expression = "pi / 180 * (W * t_UT + E_q / V + lamda_E - h_0)"
+fixed_units = true
+note = "The true solar time as an angle, 15 degrees per hour from midnight, minus half a turn. The source starts from the clock time and the offset of its time zone, whose difference is the Universal Time. Not reduced to one turn."
+output = { identifier = "h", kind = "HourAngle", unit = "RAD", description = "Hour angle, negative before the transit" }
+inputs = [
+  { identifier = "t_UT", kind = "UniversalTimeOfDay", unit = "HR", description = "Universal Time of the day" },
+  { identifier = "E_q", kind = "EquationOfTime", unit = "MIN", description = "Equation of time" },
+  { identifier = "lamda_E", kind = "Longitude", unit = "DEG", description = "Longitude, positive eastward" },
+]
+coefficients = { W = 15, V = 4, h_0 = 180 }
+
+[[formulations.hour_angle_from_equation_of_time.citations]]
+reference = "noaa_solar_position"
+note = "p. 1: time_offset, tst and ha in one expression."
+notation = { h = '\mathrm{ha}', E_q = '\mathrm{eqtime}' }
+
+[[formulations.hour_angle_from_equation_of_time.citations]]
+reference = "wmo2024"
+note = "Annex 7.F, p. 330: the local apparent time, LAT = CT + LC + E_q, with 4 min for every degree of longitude."
+
+[formulations.fao56_sunset_hour_angle]
+label = "Sunset hour angle (FAO-56)"
+expression = "pi / 2 - atan(-(sin(phi) / cos(phi) * sin(delta) / cos(delta)) / sqrt(1 - (sin(phi) / cos(phi) * sin(delta) / cos(delta)) ** 2))"
+fixed_units = false
+note = "arccos(-tan(phi) tan(delta)), equation 25, in the arctangent form of equation 26. Without a sunset, in the polar day and night, X = 1 - tan(phi)^2 tan(delta)^2 is not positive and the result is NaN; the source then takes X = 0.00001, which gives nearly pi or 0."
+output = { identifier = "omega_s", kind = "SunsetHourAngle", unit = "RAD", description = "Sunset hour angle" }
+inputs = [
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude, positive northward" },
+  { identifier = "delta", kind = "Declination", unit = "RAD", description = "Declination of the Sun" },
+]
+assumptions = [
+  { text = "Sunset is that of the centre of the Sun on a level horizon, without refraction.", names = ["straight_rays"], status = "deduced" },
+]
+
+[[formulations.fao56_sunset_hour_angle.citations]]
+reference = "allen1998_ch3"
+equation = "25, 26, 27"
+notation = { phi = '\varphi', omega_s = '\omega_s' }
+
+[formulations.fao56_daylight_hours]
+label = "Daylight hours (FAO-56)"
+expression = "24 / pi * omega_s"
+fixed_units = true
+output = { identifier = "N", kind = "DaylightDuration", unit = "HR", description = "Daylight hours" }
+inputs = [
+  { identifier = "omega_s", kind = "SunsetHourAngle", unit = "RAD", description = "Sunset hour angle" },
+]
+
+[[formulations.fao56_daylight_hours.citations]]
+reference = "allen1998_ch3"
+equation = "34"
+notation = { omega_s = '\omega_s' }
+
+# --- Zenith angle, refraction and air mass ----------------------------
+
+[formulations.cosine_of_zenith_angle]
+label = "Cosine of the zenith angle of a celestial body"
+expression = "sin(phi) * sin(delta) + cos(phi) * cos(delta) * cos(h)"
+fixed_units = false
+note = "The spherical law of cosines. The true direction, without refraction."
+output = { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the zenith angle, sine of the elevation" }
+inputs = [
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude, positive northward" },
+  { identifier = "delta", kind = "Declination", unit = "RAD", description = "Declination of the body" },
+  { identifier = "h", kind = "HourAngle", unit = "RAD", description = "Hour angle of the body" },
+]
+assumptions = [
+  { text = "The declination and the hour angle are those the observer sees: with those seen from the centre of the Earth, the parallax is left out: the Moon is up to 1 degree lower.", status = "deduced" },
+]
+
+[[formulations.cosine_of_zenith_angle.citations]]
+reference = "wmo2024"
+note = "Annex 7.F, p. 329, as the sine of the elevation."
+notation = { mu_0 = '\sin(\mathrm{el})', delta = '\mathrm{dec}', phi = '\mathrm{lat}', h = '\mathrm{ha}' }
+
+[[formulations.cosine_of_zenith_angle.citations]]
+reference = "noaa_solar_position"
+note = "p. 1."
+
+[formulations.zenith_angle_from_cosine]
+label = "Zenith angle from its cosine"
+expression = "piecewise((pi, mu_0 <= -1), (2 * atan(sqrt((1 - mu_0) / (1 + mu_0))), -1 < mu_0 < 1), (0, mu_0 >= 1))"
+fixed_units = false
+note = "The arccosine, written with the arctangent of the half angle: tan(z/2)^2 = (1 - cos z)/(1 + cos z); a cosine that rounding leaves beyond 1 or -1 gives 0 or 180 degrees."
+output = { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "True zenith angle" }
+inputs = [
+  { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the zenith angle" },
+]
+
+[[formulations.zenith_angle_from_cosine.citations]]
+reference = "noaa_solar_position"
+note = "p. 1, which gives the cosine; the angle is its arccosine."
+
+[formulations.zenith_angle]
+label = "Zenith angle of a celestial body"
+expression = "pi / 2 - atan((sin(phi) * sin(delta) + cos(phi) * cos(delta) * cos(h)) / sqrt((cos(delta) * sin(h)) ** 2 + (cos(phi) * sin(delta) - sin(phi) * cos(delta) * cos(h)) ** 2))"
+fixed_units = false
+note = "The angle whose cosine is cosine_of_zenith_angle, taken from the vertical and horizontal components of the direction, which keeps its accuracy near the zenith and the nadir."
+output = { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "True zenith angle" }
+inputs = [
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude, positive northward" },
+  { identifier = "delta", kind = "Declination", unit = "RAD", description = "Declination of the body" },
+  { identifier = "h", kind = "HourAngle", unit = "RAD", description = "Hour angle of the body" },
+]
+assumptions = [
+  { text = "The declination and the hour angle are those the observer sees: with those seen from the centre of the Earth, the parallax is left out: the Moon is up to 1 degree lower.", status = "deduced" },
+]
+
+[[formulations.zenith_angle.citations]]
+reference = "noaa_solar_position"
+note = "p. 1."
+
+[formulations.azimuth_of_celestial_body]
+label = "Azimuth of a celestial body"
+expression = "pi + 2 * atan(cos(delta) * sin(h) / (sqrt((cos(delta) * sin(h)) ** 2 + (sin(phi) * cos(delta) * cos(h) - cos(phi) * sin(delta)) ** 2) + sin(phi) * cos(delta) * cos(h) - cos(phi) * sin(delta)))"
+fixed_units = false
+note = "The arctangent of two arguments of the source, atan2(sin h, cos h sin(phi) - tan(delta) cos(phi)), written with the arctangent of the half angle, both arguments times cos(delta); from north, between 0 and 360 degrees. For a body due north, where 0 and 360 degrees meet, and at the zenith, which has no azimuth, the result is NaN; for a body due north, an hour angle of 360 degrees in place of 0 gives the azimuth 0. Refraction leaves the azimuth unchanged."
+output = { identifier = "A", kind = "AzimuthOfCelestialBody", unit = "RAD", description = "Azimuth, clockwise from north" }
+inputs = [
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude, positive northward" },
+  { identifier = "delta", kind = "Declination", unit = "RAD", description = "Declination of the body" },
+  { identifier = "h", kind = "HourAngle", unit = "RAD", description = "Hour angle of the body" },
+]
+
+[[formulations.azimuth_of_celestial_body.citations]]
+reference = "reda_andreas2008"
+equation = "45, 46"
+notation = { A = '\Phi', phi = '\varphi', delta = "\\delta'", h = "H'" }
+
+[formulations.cosine_of_incidence_angle]
+label = "Cosine of the angle of incidence on a tilted surface"
+expression = "cos(delta) * (cos(phi) * cos(h) * cos(beta_s) - sin(phi) * cos(h) * cos(gamma_s) * sin(beta_s) - sin(h) * sin(gamma_s) * sin(beta_s)) + sin(delta) * (cos(phi) * cos(gamma_s) * sin(beta_s) + sin(phi) * cos(beta_s))"
+fixed_units = false
+note = "The scalar product of the direction of the body and of the normal of the surface, exact as cosine_of_zenith_angle is; it needs no azimuth of the body. The direct beam reaches the surface only when this cosine and that of the zenith angle are both positive. The shadow of the terrain is not included."
+output = { identifier = "mu_i", kind = "CosineOfIncidenceAngle", unit = "UNITLESS", description = "Cosine of the angle of incidence" }
+inputs = [
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude, positive northward" },
+  { identifier = "delta", kind = "Declination", unit = "RAD", description = "Declination of the body" },
+  { identifier = "h", kind = "HourAngle", unit = "RAD", description = "Hour angle of the body" },
+  { identifier = "beta_s", kind = "SurfaceTiltAngle", unit = "RAD", description = "Tilt of the surface from the horizontal" },
+  { identifier = "gamma_s", kind = "SurfaceAzimuthAngle", unit = "RAD", description = "Azimuth the surface faces, clockwise from north" },
+]
+assumptions = [
+  { text = "The declination and the hour angle are those the observer sees: with those seen from the centre of the Earth, the parallax is left out: the Moon is up to 1 degree lower.", status = "deduced" },
+]
+
+[[formulations.cosine_of_incidence_angle.citations]]
+reference = "wrf2026"
+note = "TOPO_RAD_ADJ, the variable csza_slp, set to 0 below 0.0001 and in the shadow of the terrain."
+
+[[formulations.cosine_of_incidence_angle.citations]]
+reference = "gilman2018"
+equation = "5.1"
+note = "The same angle, from the zenith angle Z and the azimuth of the Sun: sin Z cos(gamma - gamma_s) sin(beta_s) + cos Z cos(beta_s)."
+notation = { mu_i = "a" }
+
+[formulations.cosine_of_incidence_angle_from_azimuth]
+label = "Cosine of the angle of incidence from the zenith angle and the azimuths"
+expression = "cos(z) * cos(beta_s) + sin(z) * sin(beta_s) * cos(A - gamma_s)"
+fixed_units = false
+note = "The same angle as cosine_of_incidence_angle, when the position of the body is given by its zenith angle and its azimuth. Both azimuths count from the same origin, in the same direction."
+output = { identifier = "mu_i", kind = "CosineOfIncidenceAngle", unit = "UNITLESS", description = "Cosine of the angle of incidence" }
+inputs = [
+  { identifier = "z", kind = "ZenithAngle", unit = "RAD", description = "Zenith angle of the body" },
+  { identifier = "A", kind = "AzimuthOfCelestialBody", unit = "RAD", description = "Azimuth of the body, clockwise from north" },
+  { identifier = "beta_s", kind = "SurfaceTiltAngle", unit = "RAD", description = "Tilt of the surface from the horizontal" },
+  { identifier = "gamma_s", kind = "SurfaceAzimuthAngle", unit = "RAD", description = "Azimuth the surface faces, clockwise from north" },
+]
+
+[[formulations.cosine_of_incidence_angle_from_azimuth.citations]]
+reference = "gilman2018"
+equation = "5.1"
+notation = { mu_i = "a", z = "Z", A = '\gamma' }
+
+[[formulations.cosine_of_incidence_angle_from_azimuth.citations]]
+reference = "reda_andreas2008"
+equation = "47"
+note = "With both azimuths from south, positive westward."
+notation = { z = '\theta', beta_s = '\omega', A = '\Gamma', gamma_s = '\gamma' }
+
+[formulations.incidence_angle_from_cosine]
+label = "Angle of incidence from its cosine"
+expression = "piecewise((pi, mu_i <= -1), (2 * atan(sqrt((1 - mu_i) / (1 + mu_i))), -1 < mu_i < 1), (0, mu_i >= 1))"
+fixed_units = false
+note = "The arccosine, written with the arctangent of the half angle, as in zenith_angle_from_cosine."
+output = { identifier = "theta_i", kind = "IncidenceAngle", unit = "RAD", description = "Angle of incidence" }
+inputs = [
+  { identifier = "mu_i", kind = "CosineOfIncidenceAngle", unit = "UNITLESS", description = "Cosine of the angle of incidence" },
+]
+
+[[formulations.incidence_angle_from_cosine.citations]]
+reference = "gilman2018"
+equation = "5.1"
+notation = { theta_i = '\mathrm{AOI}', mu_i = "a" }
+
+[formulations.incidence_angle]
+label = "Angle of incidence on a tilted surface"
+expression = "pi / 2 - atan((cos(delta) * (cos(phi) * cos(h) * cos(beta_s) - sin(phi) * cos(h) * cos(gamma_s) * sin(beta_s) - sin(h) * sin(gamma_s) * sin(beta_s)) + sin(delta) * (cos(phi) * cos(gamma_s) * sin(beta_s) + sin(phi) * cos(beta_s))) / sqrt((cos(delta) * sin(h) * cos(gamma_s) + (cos(phi) * sin(delta) - sin(phi) * cos(delta) * cos(h)) * sin(gamma_s)) ** 2 + ((sin(phi) * sin(delta) + cos(phi) * cos(delta) * cos(h)) * sin(beta_s) + cos(beta_s) * (cos(delta) * sin(h) * sin(gamma_s) - (cos(phi) * sin(delta) - sin(phi) * cos(delta) * cos(h)) * cos(gamma_s))) ** 2))"
+fixed_units = false
+note = "The angle whose cosine is cosine_of_incidence_angle, taken from the components of the direction of the body along the normal of the surface and in its plane, which keeps its accuracy when the surface faces the body."
+output = { identifier = "theta_i", kind = "IncidenceAngle", unit = "RAD", description = "Angle of incidence" }
+inputs = [
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude, positive northward" },
+  { identifier = "delta", kind = "Declination", unit = "RAD", description = "Declination of the body" },
+  { identifier = "h", kind = "HourAngle", unit = "RAD", description = "Hour angle of the body" },
+  { identifier = "beta_s", kind = "SurfaceTiltAngle", unit = "RAD", description = "Tilt of the surface from the horizontal" },
+  { identifier = "gamma_s", kind = "SurfaceAzimuthAngle", unit = "RAD", description = "Azimuth the surface faces, clockwise from north" },
+]
+assumptions = [
+  { text = "The declination and the hour angle are those the observer sees: with those seen from the centre of the Earth, the parallax is left out: the Moon is up to 1 degree lower.", status = "deduced" },
+]
+
+[[formulations.incidence_angle.citations]]
+reference = "reda_andreas2008"
+equation = "47"
+note = "Which starts from the zenith angle and the azimuth of the Sun."
+
+[formulations.wmo_refraction]
+label = "Astronomical refraction, zenith angles below 75 degrees (Astronomical Almanac, WMO-No. 8)"
+expression = "A * p * sin(z) / cos(z) / (273 + t)"
+fixed_units = true
+output = { identifier = "r", kind = "AstronomicalRefraction", unit = "DEG", description = "Refraction" }
+inputs = [
+  { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Air pressure" },
+  { identifier = "t", kind = "CelsiusTemperature", unit = "DEG_C", description = "Air temperature" },
+  { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "True zenith angle" },
+]
+coefficients = { A = 0.00452 }
+
+[[formulations.wmo_refraction.citations]]
+reference = "wmo2024"
+note = "Annex 7.F, p. 329, expression (a)."
+notation = { p = "P", t = "T" }
+
+[[formulations.wmo_refraction.citations.domains]]
+bounds = { z = [0.0, 1.3089969389957472] }
+criterion = "Zenith angles less than 75 degrees (p. 329)."
+
+[formulations.wmo_refraction_low_sun]
+label = "Astronomical refraction, zenith angles above 75 degrees (Astronomical Almanac, WMO-No. 8)"
+expression = "p * (A_0 + A_1 * (90 - z) + A_2 * (90 - z) ** 2) / ((273 + t) * (1 + B_1 * (90 - z) + B_2 * (90 - z) ** 2))"
+fixed_units = true
+note = "The source writes it with the elevation a = 90 - z. At 1010 hPa and 10 degrees C it gives 34.1' at the horizon and 24.1' at an elevation of 1 degree; equation 42 of Reda and Andreas (2008), also in the true elevation, gives 29.0' and 21.7'."
+output = { identifier = "r", kind = "AstronomicalRefraction", unit = "DEG", description = "Refraction" }
+inputs = [
+  { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Air pressure" },
+  { identifier = "t", kind = "CelsiusTemperature", unit = "DEG_C", description = "Air temperature" },
+  { identifier = "z", kind = "TrueZenithAngle", unit = "DEG", description = "True zenith angle" },
+]
+coefficients = { A_0 = 0.1594, A_1 = 0.0196, A_2 = 0.00002, B_1 = 0.505, B_2 = 0.0845 }
+
+[[formulations.wmo_refraction_low_sun.citations]]
+reference = "wmo2024"
+note = "Annex 7.F, p. 329, expression (b)."
+notation = { p = "P", t = "T" }
+
+[[formulations.wmo_refraction_low_sun.citations.domains]]
+bounds = { z = [75.0, 90.0] }
+criterion = "Zenith angles greater than 75 degrees and altitudes below 15 degrees (p. 329); nothing is said of a body below the horizon."
+
+[formulations.elevation_angle_of_celestial_body]
+label = "Elevation angle of a celestial body from its zenith angle"
+expression = "pi / 2 - z"
+fixed_units = false
+note = "The true zenith angle gives the true elevation, the apparent one the apparent elevation, greater by the refraction."
+output = { identifier = "el", kind = "ElevationAngleOfCelestialBody", unit = "RAD", description = "Elevation angle, negative below the horizon" }
+inputs = [
+  { identifier = "z", kind = "ZenithAngle", unit = "RAD", description = "Zenith angle, true or apparent" },
+]
+
+[[formulations.elevation_angle_of_celestial_body.citations]]
+reference = "usno_glossary"
+note = "Entry 'altitude': 'Altitude is 90° minus the zenith distance.'"
+
+[formulations.apparent_zenith_angle]
+label = "Apparent zenith angle"
+expression = "z - r"
+fixed_units = false
+note = "The refraction raises the body: its apparent elevation is h = el + r, as the source prints, and its apparent zenith angle the complement. The source also prints z_0 = z + r."
+output = { identifier = "z_0", kind = "ApparentZenithAngle", unit = "DEG", description = "Apparent zenith angle" }
+inputs = [
+  { identifier = "z", kind = "TrueZenithAngle", unit = "DEG", description = "True zenith angle" },
+  { identifier = "r", kind = "AstronomicalRefraction", unit = "DEG", description = "Refraction" },
+]
+
+[[formulations.apparent_zenith_angle.citations]]
+reference = "wmo2024"
+note = "Annex 7.F, p. 329, from h = el + r."
+
+[formulations.krisciunas_schaefer1991_air_mass]
+label = "Relative optical air mass, down to the horizon (Rozenberg 1966, Krisciunas and Schaefer 1991)"
+expression = "1 / (cos(z) + a * exp(-b * cos(z)))"
+fixed_units = true
+note = "The 'extinction air mass' of the source, 'the best formula to use for correcting the brightness of an object directly observed': 40 at the horizon. For the light scattered by the sky, the source takes another one, (1 - 0.96 sin(z)^2)^(-1/2). Whether z is the true or the apparent angle is not said."
+output = { identifier = "X", kind = "RelativeOpticalAirMass", unit = "UNITLESS", description = "Relative optical air mass" }
+inputs = [
+  { identifier = "z", kind = "ZenithAngle", unit = "RAD", description = "Zenith angle" },
+]
+coefficients = { a = 0.025, b = 11.0 }
+
+[[formulations.krisciunas_schaefer1991_air_mass.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "Above the horizon: below it, no path goes from the surface to space."
+
+[[formulations.krisciunas_schaefer1991_air_mass.citations]]
+reference = "krisciunas_schaefer1991"
+equation = "14"
+note = "After Rozenberg (1966, equation III.3,17), not read."
+notation = { z = 'Z' }
+
+[[formulations.krisciunas_schaefer1991_air_mass.citations.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "Zenith distances 'all the way to the horizon' (p. 1036)."
+
+[formulations.kasten1965_air_mass]
+label = "Relative optical air mass (Kasten 1965)"
+expression = "1 / (cos(z) + a * (b - 180 / pi * z) ** (-c))"
+fixed_units = true
+note = "36.5 at the horizon; kasten_young1989_air_mass revises it."
+output = { identifier = "m", kind = "RelativeOpticalAirMass", unit = "UNITLESS", description = "Relative optical air mass" }
+inputs = [
+  { identifier = "z", kind = "ApparentZenithAngle", unit = "RAD", description = "Apparent zenith angle" },
+]
+coefficients = { a = 0.15, b = 93.885, c = 1.253 }
+
+[[formulations.kasten1965_air_mass.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "Above the horizon: below it, no path goes from the surface to space."
+
+[[formulations.kasten1965_air_mass.citations]]
+reference = "kasten1965"
+
+[[formulations.kasten1965_air_mass.citations]]
+reference = "pvlib2023"
+
+[[formulations.kasten1965_air_mass.citations.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "Zenith angles up to 90 degrees: the function get_relative_airmass gives NaN beyond."
+
+[formulations.kasten_young1989_air_mass]
+label = "Relative optical air mass (Kasten and Young 1989)"
+expression = "1 / (cos(z) + a * (b - 180 / pi * z) ** (-c))"
+fixed_units = true
+note = "The most used: 37.9 at the horizon."
+output = { identifier = "m", kind = "RelativeOpticalAirMass", unit = "UNITLESS", description = "Relative optical air mass" }
+inputs = [
+  { identifier = "z", kind = "ApparentZenithAngle", unit = "RAD", description = "Apparent zenith angle" },
+]
+coefficients = { a = 0.50572, b = 96.07995, c = 1.6364 }
+
+[[formulations.kasten_young1989_air_mass.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "Above the horizon: below it, no path goes from the surface to space."
+
+[[formulations.kasten_young1989_air_mass.citations]]
+reference = "kasten_young1989"
+
+[[formulations.kasten_young1989_air_mass.citations]]
+reference = "pvlib2023"
+
+[[formulations.kasten_young1989_air_mass.citations.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "Zenith angles up to 90 degrees: the function get_relative_airmass gives NaN beyond."
+
+[[formulations.kasten_young1989_air_mass.citations]]
+reference = "toledano2024"
+equation = "14"
+
+[formulations.young1994_air_mass]
+label = "Relative optical air mass (Young 1994)"
+expression = "(a_2 * cos(z) ** 2 + a_1 * cos(z) + a_0) / (cos(z) ** 3 + b_2 * cos(z) ** 2 + b_1 * cos(z) + b_0)"
+fixed_units = true
+note = "For the true zenith angle: 31.7 when the body, without refraction, is on the horizon, which is then seen half a degree above it."
+output = { identifier = "m", kind = "RelativeOpticalAirMass", unit = "UNITLESS", description = "Relative optical air mass" }
+inputs = [
+  { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "True zenith angle" },
+]
+coefficients = { a_2 = 1.002432, a_1 = 0.148386, a_0 = 0.0096467, b_2 = 0.149864, b_1 = 0.0102963, b_0 = 0.000303978 }
+
+[[formulations.young1994_air_mass.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "Above the horizon: below it, no path goes from the surface to space."
+
+[[formulations.young1994_air_mass.citations]]
+reference = "young1994"
+
+[[formulations.young1994_air_mass.citations]]
+reference = "pvlib2023"
+
+[[formulations.young1994_air_mass.citations.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "Zenith angles up to 90 degrees: the function get_relative_airmass gives NaN beyond."
+
+[formulations.pickering2002_air_mass]
+label = "Relative optical air mass (Pickering 2002)"
+expression = "1 / sin(pi / 180 * (90 - 180 / pi * z + a / (b + c * (90 - 180 / pi * z) ** n)))"
+fixed_units = true
+note = "38.7 at the horizon."
+output = { identifier = "m", kind = "RelativeOpticalAirMass", unit = "UNITLESS", description = "Relative optical air mass" }
+inputs = [
+  { identifier = "z", kind = "ApparentZenithAngle", unit = "RAD", description = "Apparent zenith angle" },
+]
+coefficients = { a = 244.0, b = 165.0, c = 47.0, n = 1.1 }
+
+[[formulations.pickering2002_air_mass.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "Above the horizon: below it, no path goes from the surface to space."
+
+[[formulations.pickering2002_air_mass.citations]]
+reference = "pickering2002"
+note = "Note 39, page 22: the air mass of the molecular atmosphere, fitted on a calculation by layers at sea level, 15 degC, 60 % of relative humidity and 550 nm; the aerosol has other constants."
+assumptions = [
+  "The air holds no aerosol: the air mass is that of the molecules (note 39).",
+]
+
+[[formulations.pickering2002_air_mass.citations]]
+reference = "pvlib2023"
+units = { b = "UNITLESS" }
+
+[[formulations.pickering2002_air_mass.citations.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "Zenith angles up to 90 degrees: the function get_relative_airmass gives NaN beyond."
+
+[formulations.gueymard2003_air_mass]
+label = "Relative optical air mass (Gueymard 2003)"
+expression = "1 / (cos(z) + a * (180 / pi * z) ** n / (b - 180 / pi * z) ** c)"
+fixed_units = true
+note = "38.2 at the horizon."
+output = { identifier = "m", kind = "RelativeOpticalAirMass", unit = "UNITLESS", description = "Relative optical air mass" }
+inputs = [
+  { identifier = "z", kind = "ApparentZenithAngle", unit = "RAD", description = "Apparent zenith angle" },
+]
+coefficients = { a = 0.48353, n = 0.095846, b = 96.741, c = 1.754 }
+
+[[formulations.gueymard2003_air_mass.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "Above the horizon: below it, no path goes from the surface to space."
+
+[[formulations.gueymard2003_air_mass.citations]]
+reference = "gueymard2003"
+
+[[formulations.gueymard2003_air_mass.citations]]
+reference = "pvlib2023"
+
+[[formulations.gueymard2003_air_mass.citations.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "Zenith angles up to 90 degrees: the function get_relative_airmass gives NaN beyond."
+
+[formulations.plane_parallel_air_mass]
+label = "Relative optical air mass of a plane-parallel atmosphere"
+expression = "1 / cos(z)"
+fixed_units = false
+note = "3.86 at 75 degrees, infinite at the horizon, where the air mass of the spherical atmosphere is about 38."
+output = { identifier = "m", kind = "RelativeOpticalAirMass", unit = "UNITLESS", description = "Relative optical air mass" }
+inputs = [
+  { identifier = "z", kind = "ZenithAngle", unit = "RAD", description = "Zenith angle" },
+]
+
+[[formulations.plane_parallel_air_mass.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+excluded = { z = "high" }
+criterion = "Above the horizon: on it, the path is infinite; below it, no path goes from the surface to space."
+
+[[formulations.plane_parallel_air_mass.citations]]
+reference = "wmo2024"
+note = "Annex 7.F, p. 330."
+notation = { z = "z_0" }
+assumptions = [
+  { text = "The atmosphere is plane-parallel and does not refract (p. 330).", names = ["plane_parallel", "straight_rays"] },
+]
+
+[[formulations.plane_parallel_air_mass.citations]]
+reference = "pvlib2023"
+note = "The model 'simple'."
+
+[[formulations.plane_parallel_air_mass.citations.domains]]
+bounds = { z = [0.0, 1.5707963267948966] }
+criterion = "Zenith angles up to 90 degrees: the function get_relative_airmass gives NaN beyond."
+
+[formulations.ecmwf_ifs_effective_cosine]
+label = "Effective cosine of the solar zenith angle (ECMWF IFS)"
+expression = "H_a / (sqrt(mu_a ** 2 + H_a * (2 + H_a)) - mu_a)"
+fixed_units = false
+note = "Its inverse is a relative air mass: 39.6 at the horizon."
+output = { identifier = "mu_0", kind = "EffectiveCosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the zenith angle averaged along the path" }
+inputs = [
+  { identifier = "mu_a", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the zenith angle at the ground" },
+]
+coefficients = { H_a = 0.001277 }
+assumptions = [
+  { text = "The atmosphere is a homogeneous shell of depth H around a spherical Earth, without refraction.", names = ["straight_rays", "spherical_earth"], status = "deduced" },
+]
+
+[[formulations.ecmwf_ifs_effective_cosine.domains]]
+bounds = { mu_a = [0.0, 1.0] }
+criterion = "Above the horizon: below it, no path goes from the surface to space."
+
+[[formulations.ecmwf_ifs_effective_cosine.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.64"
+notation = { mu_0 = '\mu_0', mu_a = '\mu_0^a', H_a = '\frac{H}{a}' }
+
+# --- Moon: position, distance and phase -------------------------------
+
+[formulations.van_flandern1979_moon_ecliptic_longitude]
+label = "Ecliptic longitude of the Moon, six terms (Van Flandern and Pulkkinen 1979)"
+expression = "2 * pi * (L_0 + L_1 * n) + pi / 648000 * (C_1 * sin(2 * pi * (G_0 + G_1 * n)) + C_2 * sin(2 * pi * (G_0 + G_1 * n - 2 * (D_0 + D_1 * n))) + C_3 * sin(4 * pi * (D_0 + D_1 * n)) + C_4 * sin(4 * pi * (G_0 + G_1 * n)) + C_5 * sin(2 * pi * (S_0 + S_1 * n)) + C_6 * sin(4 * pi * (F_0 + F_1 * n)))"
+fixed_units = true
+note = "The six largest terms of the table of the source, in seconds of arc; the mean longitude L, the mean anomalies G of the Moon and S of the Sun, the mean elongation D and the argument of latitude F are in turns. Not reduced to one turn. The source takes the time in dynamical, Universal or Greenwich time alike."
+output = { identifier = "l", kind = "EclipticLongitude", unit = "RAD", description = "Ecliptic longitude of the Moon, from the centre of the Earth" }
+inputs = [
+  { identifier = "n", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0" },
+]
+coefficients = { L_0 = 0.606434, L_1 = 0.03660110129, G_0 = 0.374897, G_1 = 0.03629164709, D_0 = 0.827362, D_1 = 0.03386319198, S_0 = 0.993126, S_1 = 0.00273777850, F_0 = 0.259091, F_1 = 0.03674819520, C_1 = 22640.0, C_2 = -4586.0, C_3 = 2370.0, C_4 = 769.0, C_5 = -668.0, C_6 = -412.0 }
+
+[[formulations.van_flandern1979_moon_ecliptic_longitude.citations]]
+reference = "van_flandern_pulkkinen1979"
+accuracy = "1' for the whole series, within 300 years of 1979. Six terms depart by 0.36 degrees at most from a precise ephemeris, over 2001-2030 (computed)."
+note = "Table 4, p. 400, with the arguments of p. 392. The source allows the truncation of any series, with an error seldom above the sum of the four largest terms omitted (p. 397): here 0.22 degrees."
+notation = { l = '\lambda' }
+assumptions = [
+  { text = "The longitude refers to the mean equinox and ecliptic of the date, the nutation being negligible at this precision (p. 393).", names = ["mean_equinox"] },
+]
+
+[formulations.van_flandern1979_moon_ecliptic_latitude]
+label = "Ecliptic latitude of the Moon, four terms (Van Flandern and Pulkkinen 1979)"
+expression = "pi / 648000 * (B_1 * sin(2 * pi * (F_b0 + F_b1 * n)) + B_2 * sin(2 * pi * (G_b0 + G_b1 * n + F_b0 + F_b1 * n)) + B_3 * sin(2 * pi * (G_b0 + G_b1 * n - F_b0 - F_b1 * n)) + B_4 * sin(2 * pi * (F_b0 + F_b1 * n - 2 * (D_b0 + D_b1 * n))))"
+fixed_units = true
+note = "The four largest terms of the source, in seconds of arc; the arguments F, G and D are those of the longitude, in turns. The source takes the time in dynamical, Universal or Greenwich time alike."
+output = { identifier = "beta", kind = "EclipticLatitude", unit = "RAD", description = "Ecliptic latitude of the Moon, from the centre of the Earth" }
+inputs = [
+  { identifier = "n", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0" },
+]
+coefficients = { F_b0 = 0.259091, F_b1 = 0.03674819520, G_b0 = 0.374897, G_b1 = 0.03629164709, D_b0 = 0.827362, D_b1 = 0.03386319198, B_1 = 18461.0, B_2 = 1010.0, B_3 = 1000.0, B_4 = -624.0 }
+
+[[formulations.van_flandern1979_moon_ecliptic_latitude.citations]]
+reference = "van_flandern_pulkkinen1979"
+accuracy = "1' for the whole series, within 300 years of 1979. Four terms depart by 0.18 degrees at most from a precise ephemeris, over 2001-2030 (computed)."
+note = "Table 4, p. 400 (BETA), truncated as p. 397 allows."
+
+[formulations.van_flandern1979_earth_moon_distance]
+label = "Earth-Moon distance, four terms (Van Flandern and Pulkkinen 1979)"
+expression = "(r_0 + r_1 * cos(2 * pi * (G_r0 + G_r1 * n)) + r_2 * cos(2 * pi * (G_r0 + G_r1 * n - 2 * (D_r0 + D_r1 * n))) + r_3 * cos(4 * pi * (D_r0 + D_r1 * n))) / A_E"
+fixed_units = true
+note = "The source gives it in radii of the Earth, with 1 au = 23 454.8 radii (p. 393), by which it is divided here. The source takes the time in dynamical, Universal or Greenwich time alike."
+output = { identifier = "Delta", kind = "EarthMoonDistance", unit = "AU", description = "Distance from the centre of the Earth to that of the Moon" }
+inputs = [
+  { identifier = "n", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0" },
+]
+coefficients = { r_0 = { value = 60.36298, unit = "UNITLESS", unit_basis = "added", note = "A number of radii of the Earth." }, r_1 = -3.27746, r_2 = -0.57994, r_3 = -0.46357, G_r0 = 0.374897, G_r1 = 0.03629164709, D_r0 = 0.827362, D_r1 = 0.03386319198, A_E = 23454.8 }
+
+[[formulations.van_flandern1979_earth_moon_distance.citations]]
+reference = "van_flandern_pulkkinen1979"
+accuracy = "Four terms depart by 0.42 % at most from DE 421 (Folkner et al. 2009), over 2001-2030 (computed)."
+note = "Table 4, pp. 400-401 (RP), truncated as p. 397 allows."
+notation = { Delta = 'r' }
+
+[formulations.van_flandern1979_obliquity_of_ecliptic]
+label = "Obliquity of the ecliptic, with its nutation (Van Flandern and Pulkkinen 1979)"
+expression = "pi / 648000 * (e_0 - e_1 * (n / 36525 + 1) + e_2 * cos(2 * pi * (N_0 + N_1 * n)))"
+fixed_units = true
+note = "In seconds of arc in the source, which counts the time T in centuries from 1900: T = n/36525 + 1. The cosine is that of the longitude of the ascending node of the Moon."
+output = { identifier = "epsilon", kind = "ObliquityOfTheEcliptic", unit = "RAD", description = "Obliquity of the ecliptic" }
+inputs = [
+  { identifier = "n", kind = "TimeSinceJ2000", unit = "DAY", description = "Time since J2000.0" },
+]
+coefficients = { e_0 = 84428.0, e_1 = 47.0, e_2 = 9.0, N_0 = 0.347343, N_1 = -0.00014709391 }
+
+[[formulations.van_flandern1979_obliquity_of_ecliptic.citations]]
+reference = "van_flandern_pulkkinen1979"
+equation = "5"
+
+[formulations.declination_from_ecliptic_coordinates]
+label = "Declination from the ecliptic longitude and latitude"
+expression = "atan((cos(beta) * sin(l) * sin(epsilon) + sin(beta) * cos(epsilon)) / sqrt(1 - (cos(beta) * sin(l) * sin(epsilon) + sin(beta) * cos(epsilon)) ** 2))"
+fixed_units = false
+note = "The source prints the sine of the declination; the arcsine is written with the arctangent, the same value from -90 to 90 degrees."
+output = { identifier = "delta", kind = "Declination", unit = "RAD", description = "Declination" }
+inputs = [
+  { identifier = "l", kind = "EclipticLongitude", unit = "RAD", description = "Ecliptic longitude" },
+  { identifier = "beta", kind = "EclipticLatitude", unit = "RAD", description = "Ecliptic latitude" },
+  { identifier = "epsilon", kind = "ObliquityOfTheEcliptic", unit = "RAD", description = "Obliquity of the ecliptic" },
+]
+assumptions = [
+  { text = "With a longitude counted from the mean equinox, the nutation, 17 seconds of arc at most, is left out; the source adds it (p. 393).", names = ["mean_equinox"], status = "deduced" },
+]
+
+[[formulations.declination_from_ecliptic_coordinates.citations]]
+reference = "van_flandern_pulkkinen1979"
+equation = "6"
+notation = { l = '\lambda' }
+
+[formulations.right_ascension_from_ecliptic_coordinates]
+label = "Right ascension from the ecliptic longitude and latitude"
+expression = "l + 2 * atan((cos(beta) * (cos(epsilon) - 1) * sin(l) - sin(beta) * sin(epsilon)) * cos(l) / (sqrt((cos(beta) * cos(l)) ** 2 + (cos(beta) * sin(l) * cos(epsilon) - sin(beta) * sin(epsilon)) ** 2) + cos(beta) * (cos(l) ** 2 + cos(epsilon) * sin(l) ** 2) - sin(beta) * sin(epsilon) * sin(l)))"
+fixed_units = false
+note = "The source prints the sine and the cosine of the right ascension, each times that of the declination. This is the same angle written from l with the tangent of (alpha - l)/2, exact for every body, within half a turn of l; the celestial pole has no right ascension, and the result there means nothing."
+output = { identifier = "alpha", kind = "RightAscension", unit = "RAD", description = "Right ascension" }
+inputs = [
+  { identifier = "l", kind = "EclipticLongitude", unit = "RAD", description = "Ecliptic longitude" },
+  { identifier = "beta", kind = "EclipticLatitude", unit = "RAD", description = "Ecliptic latitude" },
+  { identifier = "epsilon", kind = "ObliquityOfTheEcliptic", unit = "RAD", description = "Obliquity of the ecliptic" },
+]
+assumptions = [
+  { text = "With a longitude counted from the mean equinox, the nutation, 17 seconds of arc at most, is left out; the source adds it (p. 393).", names = ["mean_equinox"], status = "deduced" },
+]
+
+[[formulations.right_ascension_from_ecliptic_coordinates.citations]]
+reference = "van_flandern_pulkkinen1979"
+equation = "6"
+notation = { l = '\lambda' }
+
+[formulations.van_flandern1979_declination_of_moon]
+label = "Declination of the Moon (Van Flandern and Pulkkinen 1979)"
+composition = { outer = "declination_from_ecliptic_coordinates", inner = { l = "van_flandern1979_moon_ecliptic_longitude", beta = "van_flandern1979_moon_ecliptic_latitude", epsilon = "van_flandern1979_obliquity_of_ecliptic" } }
+
+[[formulations.van_flandern1979_declination_of_moon.citations]]
+reference = "van_flandern_pulkkinen1979"
+accuracy = "0.24 degrees at most from a precise ephemeris, over 2001-2030 (computed)."
+note = "Seen from the centre of the Earth: from its surface, the parallax lowers the Moon by up to about 1 degree at the horizon, more than the error of the series."
+
+[formulations.van_flandern1979_right_ascension_of_moon]
+label = "Right ascension of the Moon (Van Flandern and Pulkkinen 1979)"
+composition = { outer = "right_ascension_from_ecliptic_coordinates", inner = { l = "van_flandern1979_moon_ecliptic_longitude", beta = "van_flandern1979_moon_ecliptic_latitude", epsilon = "van_flandern1979_obliquity_of_ecliptic" } }
+
+[[formulations.van_flandern1979_right_ascension_of_moon.citations]]
+reference = "van_flandern_pulkkinen1979"
+accuracy = "0.41 degrees at most from a precise ephemeris, over 2001-2030 (computed)."
+note = "Seen from the centre of the Earth, like the declination."
+
+[formulations.elongation_of_moon]
+label = "Elongation of the Moon"
+expression = "2 * atan(sqrt((1 - cos(beta) * cos(l - l_s)) / (1 + cos(beta) * cos(l - l_s))))"
+fixed_units = false
+note = "cos(psi) = cos(beta) cos(l - l_s); the arccosine is written with the arctangent of the half angle."
+output = { identifier = "psi", kind = "ElongationOfTheMoon", unit = "RAD", description = "Elongation of the Moon from the Sun" }
+inputs = [
+  { identifier = "l", kind = "EclipticLongitude", unit = "RAD", description = "Ecliptic longitude of the Moon" },
+  { identifier = "l_s", kind = "EclipticLongitude", unit = "RAD", description = "Ecliptic longitude of the Sun" },
+  { identifier = "beta", kind = "EclipticLatitude", unit = "RAD", description = "Ecliptic latitude of the Moon" },
+]
+assumptions = [
+  { text = "The Sun is on the ecliptic, its ecliptic latitude being 0.", status = "deduced" },
+]
+
+[[formulations.elongation_of_moon.citations]]
+reference = "taylor2010"
+equation = "C.3"
+note = "p. 15, printed with the right ascensions and declinations: the same scalar product of two directions, in ecliptic coordinates here."
+notation = { psi = "E" }
+
+[formulations.lunar_phase_angle]
+label = "Phase angle of the Moon"
+expression = "pi / 2 - atan((Delta - R * cos(psi)) / (R * sin(psi)))"
+fixed_units = false
+note = "The angle at the Moon of the triangle Sun, Earth, Moon: tan(i) = R sin(psi)/(Delta - R cos(psi)), written with the arctangent of the inverse, which keeps the quadrant for an elongation from 0 to 180 degrees."
+output = { identifier = "i", kind = "LunarPhaseAngle", unit = "RAD", description = "Phase angle, 0 at the full Moon" }
+inputs = [
+  { identifier = "psi", kind = "ElongationOfTheMoon", unit = "RAD", description = "Elongation of the Moon from the Sun" },
+  { identifier = "Delta", kind = "EarthMoonDistance", unit = "AU", description = "Earth-Moon distance" },
+  { identifier = "R", kind = "SunEarthDistance", unit = "AU", description = "Sun-Earth distance" },
+]
+
+[[formulations.lunar_phase_angle.citations]]
+reference = "taylor2010"
+equation = "C.5, C.6"
+note = "p. 16: the sine and the cosine, whose quotient gives the tangent."
+notation = { i = "E_S", psi = "E", Delta = "d", R = "d_S" }
+
+[formulations.illuminated_fraction_of_moon]
+label = "Illuminated fraction of the lunar disk"
+expression = "(1 + cos(i)) / 2"
+fixed_units = false
+output = { identifier = "k", kind = "IlluminatedFractionOfTheMoon", unit = "UNITLESS", description = "Illuminated fraction of the disk" }
+inputs = [
+  { identifier = "i", kind = "LunarPhaseAngle", unit = "RAD", description = "Phase angle, 0 at the full Moon" },
+]
+assumptions = [
+  { text = "The Moon is a sphere, lit and seen from afar: the rays are parallel.", status = "deduced" },
+]
+
+[[formulations.illuminated_fraction_of_moon.citations]]
+reference = "taylor2010"
+equation = "C.7"
+note = "p. 16."
+notation = { k = "f_i", i = "E_S" }
+
+# --- Solar eclipse ----------------------------------------------------
+
+[formulations.ecmwf_ifs_solar_eclipse_obscuration]
+label = "Obscuration of a solar eclipse (ECMWF IFS)"
+expression = "piecewise((1, tau <= eps_M - eps_S), ((eps_M / eps_S) ** 2, tau <= eps_S - eps_M), ((eps_S ** 2 * (pi / 2 - atan((tau ** 2 + eps_S ** 2 - eps_M ** 2) / sqrt((eps_S + eps_M - tau) * (tau + eps_S - eps_M) * (tau - eps_S + eps_M) * (tau + eps_S + eps_M)))) + eps_M ** 2 * (pi / 2 - atan((tau ** 2 + eps_M ** 2 - eps_S ** 2) / sqrt((eps_S + eps_M - tau) * (tau + eps_S - eps_M) * (tau - eps_S + eps_M) * (tau + eps_S + eps_M)))) - sqrt((eps_S + eps_M - tau) * (tau + eps_S - eps_M) * (tau - eps_S + eps_M) * (tau + eps_S + eps_M)) / 2) / (pi * eps_S ** 2), tau < eps_S + eps_M), (0, tau >= eps_S + eps_M))"
+fixed_units = false
+note = "The common area of two disks, by the first condition that holds: total, annular, partial, no eclipse. The irradiance left is that of the whole Sun times 1 - f. The angles are those seen from the place, by an ephemeris: the Moon must be placed to a small part of the solar disk, 0.53 degrees wide, more closely than the leading terms of van_flandern1979_moon_ecliptic_longitude do."
+output = { identifier = "f", kind = "SolarEclipseObscuration", unit = "UNITLESS", description = "Part of the solar disk hidden" }
+inputs = [
+  { identifier = "tau", kind = "AngularSeparation", unit = "RAD", description = "Angle between the centres of the Moon and of the Sun" },
+  { identifier = "eps_M", kind = "AngularRadiusOfCelestialBody", unit = "RAD", description = "Angular radius of the Moon" },
+  { identifier = "eps_S", kind = "AngularRadiusOfCelestialBody", unit = "RAD", description = "Angular radius of the Sun" },
+]
+
+[[formulations.ecmwf_ifs_solar_eclipse_obscuration.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.104"
+note = "Section 2.6, p. 35. The source calls the two radii angular sizes, writes arc cosines, here as arc tangents, lists the partial phase before the annular one, and writes the solar flux as multiplied by f."
+notation = { f = 'f_{\mathrm{eclip}}', tau = '\tau', eps_M = '\epsilon_M', eps_S = '\epsilon_S' }
+assumptions = [
+  "The darkening of the solar limb is ignored, which matters mainly near totality: the disk of the Sun is uniform (p. 36).",
+  "The irregularities of the lunar limb are not considered: the two disks are circles (p. 36).",
+  "The altitude of the observer is neglected (p. 36).",
+]
+
+# --- Irradiance at the top of the atmosphere --------------------------
+
+[formulations.toa_incoming_shortwave_flux]
+label = "Incoming shortwave flux at the top of the atmosphere"
+expression = "piecewise((0, mu_0 <= 0), (mu_0 * S_0, mu_0 > 0))"
+fixed_units = true
+note = "S_0 is the irradiance at the distance of the day: the total solar irradiance times the inverse square of the relative Sun-Earth distance. No flux with the Sun below the horizon, where the source takes mu_0 = 0 (p. 27)."
+output = { identifier = "F_TOA", kind = "ToaIncomingShortwaveFlux", unit = "W-PER-M2", description = "Incoming shortwave flux at the top of the atmosphere" }
+inputs = [
+  { identifier = "mu_0", kind = "CosineOfZenithAngle", unit = "UNITLESS", description = "Cosine of the solar zenith angle" },
+  { identifier = "S_0", kind = "SolarIrradianceOutsideAtmosphere", unit = "W-PER-M2", description = "Solar irradiance normal to the beam, at the distance of the day" },
+]
+
+[[formulations.toa_incoming_shortwave_flux.citations]]
+reference = "ecmwf_ifs_cy50r1_part4"
+equation = "2.109"
+
+[formulations.fao56_extraterrestrial_radiation_from_angles]
+label = "Daily extraterrestrial radiation from the angles of the Sun (FAO-56)"
+expression = "G_day / pi * d_r * (omega_s * sin(phi) * sin(delta) + cos(phi) * cos(delta) * sin(omega_s))"
+fixed_units = true
+note = "The irradiance of the top of the atmosphere integrated from sunrise to sunset. The solar constant of the source, 0.0820 MJ m-2 min-1, is 1367 W/m2, 0.4 % above the nominal 1361 W/m2."
+output = { identifier = "R_a", kind = "DailyExtraterrestrialRadiation", unit = "MegaJ-PER-M2-DAY", description = "Daily extraterrestrial radiation" }
+inputs = [
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Latitude, positive northward" },
+  { identifier = "delta", kind = "Declination", unit = "RAD", description = "Declination of the Sun" },
+  { identifier = "omega_s", kind = "SunsetHourAngle", unit = "RAD", description = "Sunset hour angle" },
+  { identifier = "d_r", kind = "InverseSquareRelativeSunEarthDistance", unit = "UNITLESS", description = "Inverse square of the relative Sun-Earth distance" },
+]
+coefficients = { G_day = 118.08 }
+assumptions = [
+  { text = "The declination and the distance of the Sun are constant over the day.", status = "deduced" },
+]
+
+[[formulations.fao56_extraterrestrial_radiation_from_angles.citations]]
+reference = "allen1998_ch3"
+equation = "21"
+note = "The source writes 24 (60)/pi G_sc, G_sc = 0.0820 MJ m-2 min-1; the coefficient is the product 24 (60) G_sc, per day."
+notation = { phi = '\varphi', omega_s = '\omega_s' }
+
+[formulations.fao56_sunset_hour_angle_of_day]
+label = "Sunset hour angle at a latitude on a day of the year (FAO-56)"
+composition = { outer = "fao56_sunset_hour_angle", inner = { delta = "fao56_declination" } }
+
+[[formulations.fao56_sunset_hour_angle_of_day.citations]]
+reference = "allen1998_ch3"
+equation = "24, 25, 26"
+
+[formulations.fao56_extraterrestrial_radiation]
+label = "Daily extraterrestrial radiation at a latitude on a day of the year (FAO-56)"
+composition = { outer = "fao56_extraterrestrial_radiation_from_angles", inner = { delta = "fao56_declination", omega_s = "fao56_sunset_hour_angle_of_day", d_r = "fao56_inverse_relative_distance" } }
+
+[[formulations.fao56_extraterrestrial_radiation.citations]]
+reference = "allen1998_ch3"
+equation = "21"
+note = "With equations 23 to 26. For the winter months at latitudes above 55 degrees, the source says, the equations have limited validity. In the polar day and night, without a sunset, the result is NaN; fao56_extraterrestrial_radiation_from_angles gives the daily total with omega_s = 180 degrees in the polar day and 0 in the polar night."

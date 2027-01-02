@@ -69,6 +69,7 @@ def test_formulations_are_grouped_by_computed_kind() -> None:
         "buck1996",
         "goff_gratch1946",
         "goff1957",
+        "fao56_saturation_vapour_pressure",
         "bechtold2015_saturation_vapour_pressure_constant_latent_heat",
         "bechtold2015_magnus_water",
         "ambaum2020",
@@ -79,6 +80,7 @@ def test_formulations_are_grouped_by_computed_kind() -> None:
         "hardy1998_water",
         "murphy_koop2005_water",
         "paulus1989_saturation_vapour_pressure",
+        "romps2017_saturation_vapour_pressure_liquid",
     }
 
 
@@ -104,17 +106,19 @@ def test_trade_term_points_to_unambiguous_kinds() -> None:
     assert term.meanings[0].sources == ("ams_glossary",)
 
 
-def test_relative_humidity_has_three_meanings() -> None:
+def test_relative_humidity_has_four_meanings() -> None:
     term = CATALOG.trade_terms["relative_humidity"]
     assert [m.kind for m in term.meanings] == [
         "RelativeHumidity",
         "RelativeHumidity",
         "RelativeMassRatioOfVapour",
+        "MixedPhaseRelativeHumidity",
     ]
     assert [m.sources for m in term.meanings] == [
         ("wmo2024", "teos10_manual"),
         ("teos10_manual", "bechtold2015"),
         ("teos10_manual",),
+        ("ecmwf_ifs_cy49r1",),
     ]
     assert "relative_humidity" in [
         e.key for e in CATALOG.search("relative humidity", section="trade_terms")
@@ -548,11 +552,62 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
         for name, unit in f.coefficient_units.items()
         if unit.origin != "inferred"
     }
+    # What calls the saturation of the IFS, over water, ice or both.
+    mixed = (
+        "ecmwf_ifs_saturation_mixed_phase",
+        "ecmwf_ifs_saturation_mixed_phase_slope",
+        "ecmwf_ifs_relative_humidity",
+        "ecmwf_ifs_saturation_specific_humidity",
+        "ecmwf_ifs_saturation_specific_humidity_slope",
+        "ecmwf_ifs_saturation_adjustment_temperature",
+        "ecmwf_ifs_condensate_after_adjustment",
+    )
     # MetPy's reference point is two named constants (sat_pressure_0c, T0),
     # with their units, shared by its phases and by what reaches them.
     assert not any("metpy171" in k[1] for k in origins)
     assert origins == {
+        # The numbers of FAO-56 and of its companions that carry a unit there.
+        ("fao56_air_pressure", "p_0"): "stated",
+        ("fao56_air_pressure", "T_0"): "stated",
+        ("fao56_air_pressure", "Gamma"): "stated",
+        # Products of factors: one pure number must be said to be one.
+        ("priestley_taylor1972_potential_evapotranspiration", "alpha_PT"): "stated",
+        ("makkink_potential_evapotranspiration", "c_1"): "stated",
+        # The haze: extinctions per mass, and the one of the clear air.
+        ("improve_extinction_original", "a_AS"): "stated",
+        ("improve_extinction_original", "a_AN"): "stated",
+        ("improve_extinction_original", "a_OM"): "stated",
+        ("improve_extinction_original", "a_EC"): "stated",
+        ("improve_extinction_original", "a_FS"): "stated",
+        ("improve_extinction_original", "a_CM"): "stated",
+        ("improve_extinction_original", "b_Ray"): "stated",
+        ("us_cfr_deciview_index", "b_0"): "stated",
+        # Seconds, which the source does not write.
+        ("blondel1911_effective_intensity", "a"): "added",
+        # Candles and a constant in 1/mile there; a density left out.
+        ("rasmussen1999_daytime_visual_range", "C_DB"): "added",
+        ("rasmussen1999_daytime_visual_range", "I_0"): "added",
+        ("rasmussen1999_daytime_visual_range", "mi"): "added",
+        ("rasmussen1999_snowfall_rate", "rho_w"): "added",
+        # The density of the water, a number of the source.
+        ("snow_water_equivalent", "rho_w"): "stated",
+        # One number of a ratio says the unit of the others.
+        ("johansen1975_dry_soil_thermal_conductivity", "rho_s"): "added",
+        ("ecmwf_ifs_snow_thermal_conductivity", "P_0"): "added",
+        ("castelli1974_thermal_conductivity_of_sea_water", "p_0"): "added",
+        # The year of a series of annual maxima.
+        ("calvani_perona2026_return_period", "Delta"): "added",
+        ("norma_5_2_ic_mean_rainfall_intensity", "t_d"): "added",
+        ("koutsoyiannis2024_empirical_return_period", "D"): "added",
+        ("koutsoyiannis2024_intensity_annual_maxima", "Delta"): "stated",
+        # The months in a year and the minutes in an hour.
+        ("dahlstrom2010_intensity_sweden", "m"): "stated",
+        ("dahlstrom2021_depth_sweden", "m"): "stated",
+        ("dahlstrom2021_depth_sweden", "h"): "stated",
+        ("dahlstrom2021_depth_london", "m"): "stated",
+        ("dahlstrom2021_depth_london", "h"): "stated",
         ("iapws_sr1_86", "T_c"): "stated",
+        ("marshall_palmer1948_rain_water_content", "rho_w"): "added",
         ("iso2533_acceleration_of_free_fall", "r"): "stated",
         ("iapws_sr1_86", "p_c"): "stated",
         ("iapws_r14_08_sublimation", "T_t"): "stated",
@@ -570,18 +625,60 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
             for name in ("c0", "c1", "c2", "d0", "d1", "d2", "d3")
         },
         ("ecmwf_ifs_mixed_phase_fraction", "T_ice"): "stated",
-        (
-            "ecmwf_ifs_saturation_mixed_phase",
-            "T_ice__ecmwf_ifs_mixed_phase_fraction",
-        ): "stated",
+        ("ecmwf_ifs_mixed_phase_fraction_slope", "T_ice"): "stated",
         **{
-            (
-                "ecmwf_ifs_saturation_mixed_phase",
-                f"{name}__ecmwf_ifs_saturation_{phase}",
-            ): ("added" if name == "A" else "stated")
+            (f"ecmwf_ifs_saturation_slope_{phase}", name): (
+                "added" if name == "A" else "stated"
+            )
             for name in ("e_0", "A", "B")
             for phase in ("water", "ice")
         },
+        ("ecmwf_ifs_homogeneous_nucleation_relative_humidity", "b"): "stated",
+        ("ecmwf_ifs_total_extinction", "V_air"): "stated",
+        (
+            "ecmwf_ifs_ice_nucleation_relative_humidity",
+            "b__ecmwf_ifs_homogeneous_nucleation_relative_humidity",
+        ): "stated",
+        **{
+            (key, "T_ice__ecmwf_ifs_mixed_phase_fraction"): "stated"
+            for key in (*mixed, "ecmwf_ifs_latent_heat_mixed_phase")
+        },
+        **{
+            (key, f"{name}__ecmwf_ifs_saturation_{phase}"): (
+                "added" if name == "A" else "stated"
+            )
+            for key in mixed
+            for name in ("e_0", "A", "B")
+            for phase in ("water", "ice")
+        },
+        # Three factors in a product: the humidity and cloud corrections are
+        # numbers, which leaves its unit to the Stefan-Boltzmann constant.
+        ("fao56_net_outgoing_longwave_radiation", "a_1"): "stated",
+        ("fao56_net_outgoing_longwave_radiation", "a_c"): "stated",
+        ("ecmwf_ifs_sea_direct_albedo", "a_4"): "stated",
+        # Two pure numbers that multiply each other.
+        ("ecmwf_wam_wind_sea_index", "a"): "added",
+        ("ecmwf_wam_wind_sea_index", "b"): "added",
+        # A bound takes the unit of its input: 85 degrees, for z in radians.
+        ("perez1990_sky_diffuse_flux_on_tilted_surface", "z_85"): "added",
+        ("bodhaine1999_rayleigh_optical_depth", "a_0"): "stated",
+        ("payne1972_sea_albedo", "a_4"): "stated",
+        ("pickering2002_air_mass", "b"): "stated",
+        ("marshunova1961_cloudy_sky", "a"): "stated",
+        ("andreas_ackley1982_cloudy_sky", "a"): "stated",
+        ("kimball1982_cloudy_sky", "a_0"): "stated",
+        ("kimball1982_cloudy_sky", "b_0"): "stated",
+        ("bignami1995_net_longwave_flux", "a"): "stated",
+        ("iziomon2003_lowland", "X"): "stated",
+        ("iziomon2003_lowland", "Z"): "stated",
+        ("iziomon2003_mountain", "X"): "stated",
+        ("iziomon2003_mountain", "Z"): "stated",
+        ("dilley_obrien1998_clear_sky", "T_0"): "stated",
+        ("dilley_obrien1998_clear_sky", "w_0"): "stated",
+        # Ratios of distances: the unit of the lengths, kilometres and radii
+        # of the Earth, is left open.
+        ("van_flandern1979_earth_moon_distance", "r_0"): "added",
+        ("miller_turner2008_full_moon_irradiance", "R_s0"): "stated",
         ("ecmwf_ifs_dry_static_energy_2m", "z_2"): "stated",
         ("ecmwf_ifs_specific_humidity_2m", "z_2"): "stated",
         ("ecmwf_ifs_wind_speed_10m", "z_10"): "stated",
@@ -630,6 +727,19 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
         ("ambaum2020_ice", "L_s0"): "added",
         # The kilometre of R = a / (b_1 - b_2 sin^2 phi), from WMO's figure.
         ("wmo_effective_radius_mahoney", "a"): "added",
+        # Evaporation of a land surface: a response to a vapour pressure
+        # deficit, and dimensioned numbers that the sources print with their
+        # unit, or without one for the freezing point.
+        ("ecmwf_ifs_air_dryness_stress", "g"): "stated",
+        ("isba_air_dryness_stress", "g"): "stated",
+        ("isba_light_stress", "r_smax"): "stated",
+        ("ecmwf_ifs_bare_soil_resistance", "r_min"): "stated",
+        ("marti2026_dry_layer_thickness", "d_max"): "stated",
+        ("marti2026_water_vapour_diffusivity", "D_0"): "stated",
+        ("marti2026_water_vapour_diffusivity", "p_0"): "stated",
+        ("marti2026_water_vapour_diffusivity", "T_f"): "stated",
+        ("ecmwf_ifs_interception_capacity", "w_1"): "stated",
+        ("isba_interception_capacity", "w_1"): "stated",
         ("wmo_geopotential_height_wgs84", "a"): "added",
         # Temperatures of P.835 appear in ratios only: T_0 in K fixes the
         # units of the others, of the gradients and of k.
@@ -672,6 +782,9 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
             for name in ("z_0", "z_1")
         },
         ("paulus1989_evaporation_duct_height_stable", "delta_0"): "added",
+        ("paulus1989_evaporation_duct_height_unstable", "delta_0"): "added",
+        ("paulus1989_evaporation_duct_height_of_wind", "delta_0"): "added",
+        ("paulus1989_evaporation_duct_height_of_wind", "u_0"): "stated",
         ("frederickson1994_obukhov_length", "g"): "stated",
         ("fairall1978_vertical_refractivity_gradient", "alpha_T"): "stated",
         ("fairall1978_vertical_refractivity_gradient", "kappa"): "stated",
@@ -685,11 +798,44 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
         # of COARE 3.6, whose code writes no unit for it.
         ("coare36_equivalent_neutral_wind_10m", "z_10"): "stated",
         ("coare36_temperature_scale", "c_pa"): "added",
+        ("coare36_sensible_heat_flux", "c_pa"): "added",
+        # The radius of the Earth and the gravitational constants of the IERS,
+        # with their units; the angles of the IHO list, in degrees.
+        ("equilibrium_tide_of_moon", "a"): "stated",
+        ("equilibrium_tide_of_sun", "a"): "stated",
+        ("equilibrium_tide_of_sun", "GM_S"): "stated",
+        ("equilibrium_tide_of_sun", "GM_E"): "stated",
+        ("iho2017_m2_nodal_phase", "u_1"): "added",
+        # The gravity of the UNESCO algorithm, with its units; its polynomial
+        # of the pressure in decibars, which gives joules per kilogram.
+        ("unesco1983_depth_from_pressure", "g_e"): "stated",
+        ("unesco1983_depth_from_pressure", "gamma"): "stated",
+        ("unesco1983_depth_from_pressure", "p_0"): "added",
+        ("unesco1983_depth_from_pressure", "D_0"): "added",
+        ("coare36_surface_humidity_of_cool_skin", "R_a"): "added",
         ("coare36_temperature_at_height", "c_pa"): "added",
         # The specific heat and the latent heat of Large and Yeager (2004),
         # given with their units, in a quantity equation.
         ("large_yeager2004_sensible_heat_flux", "c_p"): "stated",
+        # The diffusivity of the unstable regime, in m2/s in the source.
+        ("large1994_shear_diffusivity", "kappa_0"): "stated",
+        # A factor of Burgers (1996) and the von Karman constant appear only in
+        # their ratio: two numbers.
+        ("burgers1996_breaking_wave_dissipation", "a"): "stated",
+        ("burgers1996_breaking_wave_dissipation", "k"): "stated",
+        # The strength of the ice in SI3: a pressure, given with its unit.
+        ("hibler1979_ice_strength", "P_s"): "stated",
         ("large_yeager2004_latent_heat_flux", "Lambda_v"): "stated",
+        # The rotation rate and the radius of the Earth, and the specific heat
+        # of sea water, given with their units, in quantity equations.
+        ("coriolis_parameter", "Omega"): "stated",
+        ("chelton1998_rossby_radius", "Omega"): "stated",
+        ("chelton1998_equatorial_rossby_radius", "Omega"): "stated",
+        ("chelton1998_equatorial_rossby_radius", "R_e"): "stated",
+        ("hallberg2014_rossby_radius", "Omega"): "stated",
+        ("hallberg2014_rossby_radius", "R_e"): "stated",
+        ("griffies2016_heat_content_from_conservative_temperature", "c_p"): "stated",
+        ("griffies2016_heat_content_from_potential_temperature", "c_p"): "stated",
         # alpha and kappa of Fairall et al. (1978) appear only in their product.
         **{
             (f"fairall1978_{key}", name): "stated"
@@ -953,7 +1099,8 @@ def test_bundled_constants_state_their_nature() -> None:
 
 def test_bundled_derived_constants_link_to_their_components() -> None:
     # CODATA derives R and sigma from the defining constants of the SI.
-    assert set(CATALOG.used_by("constants.k_si2019").refs) == {
+    derived = CATALOG.used_by("constants.k_si2019").refs
+    assert {ref for ref in derived if ref.startswith("constants.")} == {
         "constants.R_codata2022",
         "constants.sigma_codata2022",
     }
@@ -1313,6 +1460,7 @@ def test_stats_counts_the_indicators_of_the_design_goals() -> None:
     assert lines[1:] == [
         "1. Alternatives side by side",
         "  quantity kinds computed by several formulations: 1 of 2",
+        "  formulations linked to the general equation they come from: 0 of 3",
         "2. Validity, scale and sources stated, never invented",
         "  formulations with a validity domain: 1 of 3",
         (
@@ -1322,6 +1470,7 @@ def test_stats_counts_the_indicators_of_the_design_goals() -> None:
         "  inputs on a conventional scale with their scale recorded: 1 of 2",
         "  references checked against the source: 1 of 2",
         "  formulations derived by nomogram, which no source prints: 0 of 3",
+        "  formulations with an assumption declared (the others: not declared): 0 of 3",
         "5. Linked to shared vocabularies",
         "  quantity kinds used that are QUDT kinds or specialize one: 3 of 3",
         "  quantity kinds used that are provisional, pending a QUDT pull request: 0 of 3",

@@ -4,6 +4,7 @@
 """The values a quantity kind admits by its definition, applied by default."""
 
 import math
+from typing import Any
 
 import numpy as np
 import pytest
@@ -11,7 +12,7 @@ import pytest
 from nomogram.catalog import CatalogError, catalog, load_catalog
 from nomogram.comparison import feeds
 from nomogram.inversion import dew_point, invert
-from nomogram.model import Formulation, ValidityWarning, Variable
+from nomogram.model import Formulation, ValidityWarning, Variable, _beyond_kind
 from nomogram.semantics import KindBounds
 from nomogram.units import Q_
 
@@ -35,6 +36,13 @@ F = CATALOG.formulations
         ("FrictionVelocity", (0.0, math.inf, "M-PER-SEC")),
         ("EvaporationDuctHeight", (0.0, math.inf, "M")),
         ("GeodeticLatitude", (-90.0, 90.0, "DEG")),
+        ("ZenithAngle", (0.0, 180.0, "DEG")),
+        ("Transmittance", (0.0, 1.0, "UNITLESS")),
+        ("Reflectance", (0.0, math.inf, "UNITLESS")),
+        ("SurfaceAlbedo", (0.0, 1.0, "UNITLESS")),  # narrows Reflectance
+        ("ClearnessIndex", (0.0, math.inf, "UNITLESS")),
+        ("Radiance", (0.0, math.inf, "W-PER-M2-SR")),
+        ("PhotosyntheticPhotonFluxDensity", (0.0, math.inf, "MicroMOL-PER-M2-SEC")),
     ],
 )
 def test_bounds_declared_or_inherited(
@@ -55,17 +63,29 @@ def test_bounds_declared_or_inherited(
         "SurfaceLayerProfileScaleOfMixingRatio",
         "SurfaceLayerScaleOfSpecificHumidity",
         "Velocity",
-        "ObukhovLength",
         "GradientFunctionForHeat",
         "Pressure",
         "PlaneAngle",
         "Height",
         "SpecificLatentHeatOfFusion",
         "RadioRefractivity",
+        "NetDownwardShortwaveFlux",
+        "EquationOfTime",
+        "HourAngle",
+        "SpectralRadiance",
+        "ReflectanceFactor",
     ],
 )
 def test_kinds_without_bounds(kind: str) -> None:
     assert CATALOG.bounds_of(kind) is None
+
+
+def test_the_obukhov_length_admits_every_value_infinities_included() -> None:
+    bounds = CATALOG.bounds_of("ObukhovLength")
+    assert bounds is not None
+    assert (bounds.low, bounds.high, bounds.infinite) == (-math.inf, math.inf, True)
+    values = np.array([-math.inf, -1.0, 0.0, math.inf])
+    assert not _beyond_kind(variable("ObukhovLength", "M"), values).any()
 
 
 def variable(kind: str, unit: str, **extra: object) -> Variable:
@@ -96,8 +116,9 @@ def test_a_value_on_another_scale_keeps_the_bounds_of_its_scale() -> None:
 def test_a_value_beyond_the_bounds_of_its_kind_is_nan_whatever_the_domains() -> None:
     tetens = F["tetens1930"]
     t = Q_(np.array([-300.0, 20.0]), "degC")
-    for basis in ("stated", "physical", "all"):
-        result = tetens.evaluate(t=t, basis=basis).magnitude
+    choices: tuple[dict[str, Any], ...] = ({}, {"basis": "physical"}, {"basis": "all"})
+    for options in choices:
+        result = tetens.evaluate(t=t, **options).magnitude
         assert np.isnan(result).tolist() == [True, False]
     assert not math.isnan(tetens.evaluate(t=t, outside="ignore").magnitude[0])
     with pytest.warns(ValidityWarning, match="beyond the bounds of the kinds"):
@@ -234,7 +255,7 @@ criterion = "Where the source of the composition vouches for it."
 """
 
 
-@pytest.mark.parametrize("basis", ["stated", "physical", "all"])
+@pytest.mark.parametrize("basis", ["physical", "all"])
 def test_an_intermediate_value_keeps_the_bounds_of_its_kind(basis: str) -> None:
     # The domain stated for the composition replaces those of its parts,
     # not the bounds of their kinds: a negative vapour pressure stays NaN.

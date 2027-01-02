@@ -5,6 +5,7 @@
 
 import dataclasses
 import datetime
+import math
 
 import pytest
 
@@ -75,6 +76,10 @@ def test_reference_case_kinds_are_present() -> None:
         assert name in CATALOG.quantity_kinds
 
 
+#: Units of levels and of their gradients.
+LOGARITHMIC = {"DeciB", "DeciBZ", "DeciB-PER-KiloM"}
+
+
 @pytest.mark.parametrize("name", sorted(CATALOG.units))
 def test_pint_expression_has_the_qudt_dimension(name: str) -> None:
     unit = CATALOG.units[name]
@@ -85,21 +90,38 @@ def test_pint_expression_has_the_qudt_dimension(name: str) -> None:
 def test_pint_expression_follows_the_qudt_conversion_rule(name: str) -> None:
     # QUDT: a value v in the unit is (v + offset) * multiplier in SI.
     unit = CATALOG.units[name]
+    if name in LOGARITHMIC:
+        # QUDT gives its logarithmic units the multiplier 0: the rule does
+        # not apply to them.
+        assert unit.multiplier == 0.0
+        return
     for value in (0.0, 10.0):
         si = Q_(value, unit.pint).to_base_units().magnitude
-        assert si == pytest.approx((value + unit.offset) * unit.multiplier)
+        # QUDT rounds the foot-candle, 10.7639 lx, to 10.764 lx.
+        rel = 1e-5 if name == "FC" else 1e-6
+        expected = (value + unit.offset) * unit.multiplier
+        assert si == pytest.approx(expected, rel=rel)
 
 
 @pytest.mark.parametrize("name", sorted(CATALOG.units))
 def test_offset_units_are_the_qudt_units_with_an_offset(name: str) -> None:
     unit = CATALOG.units[name]
-    assert is_offset_unit(unit.pint) is (unit.offset != 0.0)
+    # A level has an offset too: 0 dB is a ratio of 1.
+    offset = unit.offset != 0.0 or name in {"DeciB", "DeciBZ"}
+    assert is_offset_unit(unit.pint) is offset
 
 
-#: Interval-scale kinds whose zero is a reference surface rather than a
-#: unit: multiplicative units (``offset_units=False`` in the extraction).
+#: Interval-scale kinds whose zero is a reference surface or point rather
+#: than a unit: multiplicative units (``offset_units=False`` in the extraction).
 SURFACE_ZERO = frozenset(
-    {"Altitude", "Geopotential", "GeopotentialHeight", "PressureAltitude"}
+    {
+        "Acidity",
+        "Altitude",
+        "CartesianCoordinates",
+        "Geopotential",
+        "GeopotentialHeight",
+        "PressureAltitude",
+    }
 )
 
 #: Temperature points written with or without an offset, in degC or in K
@@ -128,7 +150,9 @@ def test_radio_refractivity_kinds_and_units() -> None:
         "PPM",
         "UNITLESS",
     }
-    assert set(kinds["Height"].applicable_units) == {"M", "KiloM", "FT"}
+    lengths = {"M", "KiloM", "FT", "MilliM", "MicroM", "NanoM", "AU", "MI_N"}
+    lengths |= {"CentiM", "IN"}
+    assert set(kinds["Height"].applicable_units) == lengths
     assert kinds["Height"].cf_standard_names == ("height",)
     # ppm, as ITU-R P.453 and QUDT (since 3.5.4) write it.
     assert units["PPM"].symbol == "ppm"
@@ -153,7 +177,9 @@ def test_a_dew_point_is_given_in_degc_or_in_k() -> None:
 
 def test_kinds_of_vertical_coordinates_and_of_the_wind() -> None:
     kinds = CATALOG.quantity_kinds
-    assert set(kinds["Length"].applicable_units) == {"M", "KiloM", "FT"}
+    lengths = {"M", "KiloM", "FT", "MilliM", "MicroM", "NanoM", "AU", "MI_N"}
+    lengths |= {"CentiM", "IN"}
+    assert set(kinds["Length"].applicable_units) == lengths
     assert kinds["AccelerationOfGravity"].applicable_units == ("M-PER-SEC2",)
     assert kinds["TemperatureGradient"].applicable_units == ("K-PER-M",)
     # The wind is the air's velocity: narrower than the kinds.
@@ -177,10 +203,76 @@ def test_specific_energy_is_in_joules_per_kilogram() -> None:
 
 def test_air_temperature_names_both_temperatures() -> None:
     # CF names a temperature by its medium, not by its scale: air_temperature
-    # may be in degC, so it names the Celsius temperature too.
+    # may be in degC, so it names the Celsius temperature too. So do the
+    # temperatures of the soil and of the snow.
     kinds = CATALOG.quantity_kinds
-    assert kinds["ThermodynamicTemperature"].cf_standard_names == ("air_temperature",)
-    assert kinds["CelsiusTemperature"].cf_standard_names == ("air_temperature",)
+    names = ("air_temperature", "soil_temperature", "temperature_in_surface_snow")
+    assert kinds["ThermodynamicTemperature"].cf_standard_names == names
+    assert kinds["CelsiusTemperature"].cf_standard_names == names
+
+
+@pytest.mark.parametrize(
+    ("value", "unit", "expected", "target"),
+    [
+        (1.0, "YR", 365.25 * 86400, "s"),
+        (24.0, "MilliM-PER-DAY", 1.0, "mm/hour"),
+        (365.25, "MilliM-PER-YR", 1.0, "mm/day"),
+        (1.0, "IN-PER-DAY", 25.4 / 24, "mm/hour"),
+        (1.0, "L-PER-SEC-HA", 0.36, "mm/hour"),
+        (86400.0, "M2-PER-DAY", 1.0, "m^2/s"),
+        (1.0, "MilliM-PER-DAY-K", 1e-3 / 86400, "m/s/K"),
+        (1.0, "PER-HectoPA", 0.01, "1/Pa"),
+        (1.0, "TONNE-PER-HA", 0.1, "kg/m^2"),
+        (1.0, "FT3-PER-SEC", 0.3048**3, "m^3/s"),
+        (1.0, "HA", 1e4, "m^2"),
+    ],
+)
+def test_units_of_hydrology(
+    value: float, unit: str, expected: float, target: str
+) -> None:
+    from nomogram.units import ureg
+
+    quantity = value * ureg.Unit(CATALOG.units[unit].pint)
+    assert quantity.to(target).magnitude == pytest.approx(expected, rel=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("value", "unit", "expected", "target"),
+    [
+        (1.0, "KiloW-PER-M", 1000.0, "W/m"),
+        (1.0, "M2-PER-HZ", 1.0, "m^2*s"),
+        (360.0, "DEG-PER-HR", 2 * math.pi / 3600, "radian/s"),
+        (1.0, "RAD-PER-M", 1.0, "1/m"),
+        (1.0, "DeciBAR", 1e4, "Pa"),
+        (1.0, "BAR", 1e5, "Pa"),
+        (1.0, "KiloHZ", 1000.0, "Hz"),
+        (1.0, "M3-PER-SEC2", 1.0, "m^3/s^2"),
+        (1.0, "GigaJ-PER-M2", 1e9, "J/m^2"),
+        (1.0, "MegaJ-PER-M2", 1e6, "J/m^2"),
+        (1.0, "W-PER-KiloGM", 1.0, "m^2/s^3"),
+        (1.0, "KiloN-PER-M", 1000.0, "N/m"),
+        (1.0, "K-DAY", 86400.0, "K*s"),
+        (1.0, "MilliGM-PER-M3", 1e-6, "kg/m^3"),
+    ],
+)
+def test_units_of_the_sea(
+    value: float, unit: str, expected: float, target: str
+) -> None:
+    from nomogram.units import ureg
+
+    quantity = value * ureg.Unit(CATALOG.units[unit].pint)
+    assert quantity.to(target).magnitude == pytest.approx(expected, rel=1e-12)
+
+
+def test_a_depth_of_water_per_time_is_a_volumetric_flux() -> None:
+    units = CATALOG.quantity_kinds["VolumetricFlux"].applicable_units
+    assert {"MilliM-PER-HR", "MilliM-PER-DAY", "IN-PER-HR", "L-PER-SEC-HA"} <= set(
+        units
+    )
+    # A return period is counted in years; it is no duration.
+    period = CATALOG.quantity_kinds["TimePerCount"]
+    assert "YR" in period.applicable_units
+    assert "MO" not in CATALOG.units
 
 
 def test_temperature_difference_is_the_only_delta_kind() -> None:
@@ -221,8 +313,12 @@ def test_links_of_qudt_to_the_si_and_to_wikidata() -> None:
     links = [m for k in CATALOG.quantity_kinds.values() for m in k.matches]
     links += [m for u in CATALOG.units.values() for m in u.matches]
     # 23 with QUDT 3.5.4, and those of Force and the newton, kept for the
-    # thrust of the criterion of contrail formation.
-    assert sum(m.target.startswith(si) for m in links) == 25
+    # thrust of the criterion of contrail formation; then those of the
+    # black body (the hertz, its frequency...) and of the light of the Moon
+    # (the lux, the steradian...), of the mass concentration, and of the
+    # power (the watt...), of the angular velocity of the tides, and of the
+    # acceleration.
+    assert sum(m.target.startswith(si) for m in links) == 50
     # The per mille's own item since QUDT 3.5.4, no longer the percent's.
     assert [m.target for m in CATALOG.units["PERMILLE"].matches] == [
         "http://www.wikidata.org/entity/Q181011"
@@ -243,8 +339,11 @@ def test_external_links_carry_their_relation_and_verification_date() -> None:
         ),
     )
     # CF names the temperature of the air: narrower than the kind.
-    temperature = CATALOG.quantity_kinds["ThermodynamicTemperature"].matches[-1]
-    assert temperature.target == f"{CF_NAMESPACE}air_temperature/"
+    (temperature,) = (
+        m
+        for m in CATALOG.quantity_kinds["ThermodynamicTemperature"].matches
+        if m.target == f"{CF_NAMESPACE}air_temperature/"
+    )
     assert temperature.relation is MatchRelation.NARROW
     altitude = CATALOG.quantity_kinds["Altitude"]
     assert [m.relation.value for m in altitude.matches[1:]] == ["exact", "close"]
@@ -290,8 +389,19 @@ def test_a_provisional_kind_waits_for_its_pull_request_in_qudt() -> None:
     assert Q_(1.0, CATALOG.units["K-M-PER-SEC"].pint).to("K*m/s").magnitude == 1.0
     # So are the two slopes of the criterion of contrail formation since
     # QUDT 3.5.5 (qudt/qudt-public-repo#1621 and #1622), with the units
-    # nomogram gave them: none is left pending.
-    assert all(k.pending is None for k in CATALOG.quantity_kinds.values())
+    # nomogram gave them. Two kinds wait, with the units of their requests.
+    waiting = {
+        name: (k.pending.pull_request.rsplit("/", 1)[-1], k.applicable_units)
+        for name, k in CATALOG.quantity_kinds.items()
+        if k.pending is not None
+    }
+    assert waiting == {
+        "TransferResistance": ("1655", ("SEC-PER-M",)),
+        "PsychrometricConstant": (
+            "1656",
+            ("HectoPA-PER-K", "KiloPA-PER-K", "PA-PER-K"),
+        ),
+    }
     slope = CATALOG.quantity_kinds["MixingLineSlope"]
     assert (slope.origin, slope.iri, slope.applicable_units) == (
         "qudt",

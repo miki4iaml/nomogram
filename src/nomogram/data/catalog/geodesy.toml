@@ -1,0 +1,219 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Position of a point on the Earth: geodetic and geocentric latitudes,
+# longitude, geocentric Cartesian coordinates, on the ellipsoid WGS 84.
+# The geodetic latitude and the ellipsoidal height belong to the family
+# atmosphere. Hand-written, validated when loaded by nomogram.catalog.
+# Entries whose details were not checked against the source carry
+# status = "to-confirm".
+
+[catalog]
+name = "geodesy"
+label = "Position on the Earth"
+format = 2
+requires = ["atmosphere"]
+keywords = ["geodesy", "latitude", "longitude", "ellipsoid", "WGS 84", "georeferencing"]
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.Longitude]
+label = "Longitude"
+specialization_of = "PlaneAngle"
+description = "Geodetic longitude: angle from the plane of the reference meridian to the plane of the meridian of a place, positive eastward (OGC 18-005r5); the reference meridian of WGS 84 passes about 100 m east of the old transit circle of Greenwich. The ellipsoid being of revolution, the geocentric longitude is the same in the same frame; the astronomical one, after the plumb line, is not. Some works count it positive westward, as FAO-56 does."
+cf_standard_names = [{ name = "longitude", relation = "broad", verified = 2026-12-29 }]
+
+[kinds.GeocentricLatitude]
+label = "Geocentric Latitude"
+specialization_of = "PlaneAngle"
+bounds = { low = -90, high = 90, unit = "DEG", criterion = "The angle between a direction and the equatorial plane, from -90 to 90 degrees by definition." }
+description = "Angle from the equatorial plane to the line from the centre of the ellipsoid through a point, positive northward (OGC 18-005r5). Smaller in magnitude than the geodetic latitude between the equator and the poles, by 0.19 degree at most on the ellipsoid, 21 km on the ground: neither replaces the other. It does not give the direction of the vertical."
+
+[kinds.GeocentricCoordinateX]
+label = "Geocentric Coordinate X"
+specialization_of = "CartesianCoordinates"
+description = "Cartesian coordinate X of a point, from the centre of the ellipsoid towards the intersection of the equator and of the reference meridian, in a frame that turns with the Earth (ECEF), not in a celestial one."
+
+[kinds.GeocentricCoordinateY]
+label = "Geocentric Coordinate Y"
+specialization_of = "CartesianCoordinates"
+description = "Cartesian coordinate Y of a point, from the centre of the ellipsoid towards the point of the equator at 90 degrees of longitude east, in a frame that turns with the Earth (ECEF), not in a celestial one."
+
+[kinds.GeocentricCoordinateZ]
+label = "Geocentric Coordinate Z"
+specialization_of = "CartesianCoordinates"
+description = "Cartesian coordinate Z of a point, from the centre of the ellipsoid towards the north pole, along the axis of the ellipsoid, in a frame that turns with the Earth (ECEF), not in a celestial one."
+
+# --- Trade terms ------------------------------------------------------
+
+[trade_terms.geographic_latitude]
+term = "geographic latitude"
+language = "en"
+
+[[trade_terms.geographic_latitude.meanings]]
+community = "cartography"
+kind = "GeodeticLatitude"
+definition = "The geographic or geodetic latitude, the angle a line perpendicular to the surface of the ellipsoid at the given point makes with the plane of the equator (Snyder 1987, p. 13). Hydrography takes the term for the astronomical latitude too (IHO S-32, 2693), and ISO 19111 does not use it."
+sources = ["snyder1987"]
+
+# --- References -------------------------------------------------------
+
+[references.iogp2019_gn7_2]
+authors = "International Association of Oil & Gas Producers"
+year = 2019
+title = "Coordinate conversions and transformations including formulas"
+container = "IOGP Publication 373-7-2, Geomatics Guidance Note number 7, part 2, revised September 2019"
+url = "https://www.iogp.org/wp-content/uploads/2019/09/373-07-02.pdf"
+status = "verified"
+note = "Section 4.1.1 read, p. 95 on the page image, p. 96 in its text: the conversion between geographic and geocentric coordinates (method 9602 of the EPSG registry), its reverse, not entered, and the worked example that the tests take; the semi-major axis and the inverse flattening of WGS 84 (p. 67, 1/f = 298.257223563)."
+
+[references.ogc2021_18_005r5]
+authors = "Open Geospatial Consortium"
+year = 2021
+title = "OGC Abstract Specification Topic 2: Referencing by coordinates, version 5"
+container = "OGC 18-005r5"
+url = "https://docs.ogc.org/as/18-005r5/18-005r5.html"
+status = "verified"
+note = "The text of ISO 19111:2019 and its amendment 1, which OGC publishes. Terms 3.1.30, 3.1.32, 3.1.33 and 3.1.36 read: geocentric latitude, geodetic latitude and longitude, geoid."
+
+[references.snyder1987]
+authors = "Snyder, J. P."
+year = 1987
+title = "Map projections: a working manual"
+container = "U.S. Geological Survey Professional Paper 1395"
+doi = "10.3133/pp1395"
+url = "https://pubs.usgs.gov/pp/1395/report.pdf"
+status = "verified"
+note = "Pages 13 and 17 read on the page images: the definitions of the geographic or geodetic latitude and of the geocentric one, and equation 3-28; its worked example in appendix A (40 degrees on the ellipsoid of Clarke 1866), in the text of the file."
+
+[references.storey2019]
+authors = "Storey, J. C.; Rengarajan, R.; Choate, M. J."
+year = 2019
+title = "Bundle adjustment using space-based triangulation method for improving the Landsat global ground reference"
+container = "Remote Sensing, 11(14), 1640"
+doi = "10.3390/rs11141640"
+status = "verified"
+note = "Equation 5, p. 7, read: the position of a point of the ground from its geodetic latitude, longitude and height, on WGS 84."
+
+# --- Constants: ellipsoid WGS 84 --------------------------------------
+
+[constants.a_wgs84]
+identifier = "a"
+value = 6378137
+unit = "M"
+description = "Semi-major axis of the ellipsoid of WGS 84, the equatorial radius"
+reference = "iogp2019_gn7_2"
+nature = "conventional"
+
+[constants.rf_wgs84]
+identifier = "rf"
+value = 298.257223563
+unit = "UNITLESS"
+description = "Inverse flattening of the ellipsoid of WGS 84, a / (a - b)"
+reference = "iogp2019_gn7_2"
+nature = "conventional"
+note = "The ellipsoid of GRS 80 has the same semi-major axis and an inverse flattening of 298.257222101: the poles of the two are 0.1 mm apart."
+
+# --- Latitudes --------------------------------------------------------
+
+[formulations.wgs84_geocentric_latitude]
+label = "Geocentric latitude of a point of the ellipsoid, WGS 84"
+expression = "phi - atan((2 - 1 / rf) / rf * sin(phi) * cos(phi) / (1 - (2 - 1 / rf) / rf * sin(phi) ** 2))"
+fixed_units = false
+note = "The source prints arctan((1 - e2) tan(phi)), e2 = 2 f - f^2 = (2 - 1/rf) / rf; the same angle, written by its difference with phi, holds at the poles too. For a point on the ellipsoid: at a height h, the difference shrinks, by 1 arcsecond at 9 km, and by much more for a satellite."
+output = { identifier = "psi", kind = "GeocentricLatitude", unit = "RAD", description = "Geocentric latitude" }
+inputs = [
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Geodetic latitude" },
+]
+constants = ["rf_wgs84"]
+keywords = ["latitude conversion", "WGS 84"]
+
+[[formulations.wgs84_geocentric_latitude.citations]]
+reference = "snyder1987"
+equation = "3-28"
+notation = { psi = '\phi_g' }
+
+[formulations.wgs84_geodetic_latitude]
+label = "Geodetic latitude of a point of the ellipsoid, from its geocentric latitude, WGS 84"
+expression = "psi + atan((2 - 1 / rf) / rf * sin(psi) * cos(psi) / (1 - (2 - 1 / rf) / rf * cos(psi) ** 2))"
+fixed_units = false
+note = "Equation 3-28 of the source solved for the geodetic latitude, arctan(tan(psi) / (1 - e2)), written by its difference with psi, which holds at the poles too. For a point on the ellipsoid."
+output = { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Geodetic latitude" }
+inputs = [
+  { identifier = "psi", kind = "GeocentricLatitude", unit = "RAD", description = "Geocentric latitude" },
+]
+constants = ["rf_wgs84"]
+keywords = ["latitude conversion", "WGS 84"]
+
+[[formulations.wgs84_geodetic_latitude.citations]]
+reference = "snyder1987"
+equation = "3-28"
+note = "Solved for the geodetic latitude."
+notation = { psi = '\phi_g' }
+
+# --- Geocentric Cartesian coordinates ---------------------------------
+
+[formulations.wgs84_geocentric_x]
+label = "Geocentric coordinate X from the geodetic latitude, longitude and ellipsoidal height, WGS 84"
+expression = "(a / sqrt(1 - (2 - 1 / rf) / rf * sin(phi) ** 2) + h) * cos(phi) * cos(lamda)"
+fixed_units = false
+note = "a / sqrt(1 - e2 sin(phi)^2) is the radius of curvature in the prime vertical, e2 = 2 f - f^2 = (2 - 1/rf) / rf. The height is above the ellipsoid, not above mean sea level: the two differ by the geoid height, up to about 100 m."
+output = { identifier = "X", kind = "GeocentricCoordinateX", unit = "M", description = "Towards the reference meridian" }
+inputs = [
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Geodetic latitude, positive northward" },
+  { identifier = "lamda", kind = "Longitude", unit = "RAD", description = "Geodetic longitude, positive eastward" },
+  { identifier = "h", kind = "EllipsoidalHeight", unit = "M", description = "Height above the ellipsoid" },
+]
+constants = ["a_wgs84", "rf_wgs84"]
+keywords = ["ECEF", "geocentric coordinates", "WGS 84", "EPSG 9602"]
+
+[[formulations.wgs84_geocentric_x.citations]]
+reference = "iogp2019_gn7_2"
+note = "Section 4.1.1, p. 95, X: coordinate operation method 9602 of the EPSG registry."
+
+[[formulations.wgs84_geocentric_x.citations]]
+reference = "storey2019"
+equation = "5"
+
+[formulations.wgs84_geocentric_y]
+label = "Geocentric coordinate Y from the geodetic latitude, longitude and ellipsoidal height, WGS 84"
+expression = "(a / sqrt(1 - (2 - 1 / rf) / rf * sin(phi) ** 2) + h) * cos(phi) * sin(lamda)"
+fixed_units = false
+note = "a / sqrt(1 - e2 sin(phi)^2) is the radius of curvature in the prime vertical, e2 = 2 f - f^2 = (2 - 1/rf) / rf. The height is above the ellipsoid, not above mean sea level: the two differ by the geoid height, up to about 100 m."
+output = { identifier = "Y", kind = "GeocentricCoordinateY", unit = "M", description = "Towards 90 degrees east" }
+inputs = [
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Geodetic latitude, positive northward" },
+  { identifier = "lamda", kind = "Longitude", unit = "RAD", description = "Geodetic longitude, positive eastward" },
+  { identifier = "h", kind = "EllipsoidalHeight", unit = "M", description = "Height above the ellipsoid" },
+]
+constants = ["a_wgs84", "rf_wgs84"]
+keywords = ["ECEF", "geocentric coordinates", "WGS 84", "EPSG 9602"]
+
+[[formulations.wgs84_geocentric_y.citations]]
+reference = "iogp2019_gn7_2"
+note = "Section 4.1.1, p. 95, Y: coordinate operation method 9602 of the EPSG registry."
+
+[[formulations.wgs84_geocentric_y.citations]]
+reference = "storey2019"
+equation = "5"
+
+[formulations.wgs84_geocentric_z]
+label = "Geocentric coordinate Z from the geodetic latitude, longitude and ellipsoidal height, WGS 84"
+expression = "((1 - (2 - 1 / rf) / rf) * a / sqrt(1 - (2 - 1 / rf) / rf * sin(phi) ** 2) + h) * sin(phi)"
+fixed_units = false
+note = "a / sqrt(1 - e2 sin(phi)^2) is the radius of curvature in the prime vertical, e2 = 2 f - f^2 = (2 - 1/rf) / rf. The height is above the ellipsoid, not above mean sea level: the two differ by the geoid height, up to about 100 m."
+output = { identifier = "Z", kind = "GeocentricCoordinateZ", unit = "M", description = "Towards the north pole" }
+inputs = [
+  { identifier = "phi", kind = "GeodeticLatitude", unit = "RAD", description = "Geodetic latitude, positive northward" },
+  { identifier = "h", kind = "EllipsoidalHeight", unit = "M", description = "Height above the ellipsoid" },
+]
+constants = ["a_wgs84", "rf_wgs84"]
+keywords = ["ECEF", "geocentric coordinates", "WGS 84", "EPSG 9602"]
+
+[[formulations.wgs84_geocentric_z.citations]]
+reference = "iogp2019_gn7_2"
+note = "Section 4.1.1, p. 95, Z: coordinate operation method 9602 of the EPSG registry."
+
+[[formulations.wgs84_geocentric_z.citations]]
+reference = "storey2019"
+equation = "5"

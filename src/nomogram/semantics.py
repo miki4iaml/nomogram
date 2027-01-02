@@ -35,6 +35,7 @@ from nomogram.units import ScaleType
 
 __all__ = [
     "CF_NAMESPACE",
+    "SPECTRAL_BANDS",
     "CFStandardName",
     "ExternalMatch",
     "KindBounds",
@@ -42,6 +43,7 @@ __all__ = [
     "PendingPullRequest",
     "QuantityKind",
     "SemanticCatalog",
+    "SpectralBand",
     "UnitDefinition",
     "semantic_catalog",
 ]
@@ -50,6 +52,60 @@ __all__ = [
 #: publishes the CF table as SKOS concepts: the target of a link to a CF
 #: standard name is this namespace, the name and a slash.
 CF_NAMESPACE = "http://vocab.nerc.ac.uk/standard_name/"
+
+
+@dataclass(frozen=True)
+class SpectralBand:
+    """A spectral band of the sensors of the Earth, by its common name.
+
+    Attributes
+    ----------
+    name : str
+        The common name, for example ``"nir"``.
+    label : str
+        What it stands for, in words.
+    low, high : float
+        The usual range of the band, in micrometres. Each sensor has its
+        own: these bounds serve to choose a band, not to check a value.
+    """
+
+    name: str
+    label: str
+    low: float
+    high: float
+
+
+#: The spectral bands an input may name: the common names of the
+#: electro-optical extension of STAC (``eo:common_name``, version 2.0.0,
+#: read on 2026-12-29 at https://github.com/stac-extensions/eo), with their
+#: ranges.
+SPECTRAL_BANDS: Mapping[str, SpectralBand] = MappingProxyType(
+    {
+        band.name: band
+        for band in (
+            SpectralBand("pan", "panchromatic", 0.40, 1.00),
+            SpectralBand("coastal", "coastal aerosol", 0.40, 0.45),
+            SpectralBand("blue", "blue", 0.45, 0.53),
+            SpectralBand("green", "green", 0.51, 0.60),
+            SpectralBand("green05", "narrow green", 0.51, 0.55),
+            SpectralBand("yellow", "yellow", 0.58, 0.62),
+            SpectralBand("red", "red", 0.62, 0.69),
+            SpectralBand("rededge", "red edge", 0.69, 0.79),
+            SpectralBand("rededge071", "red edge at 0.71 um", 0.69, 0.73),
+            SpectralBand("rededge075", "red edge at 0.75 um", 0.73, 0.76),
+            SpectralBand("rededge078", "red edge at 0.78 um", 0.76, 0.79),
+            SpectralBand("nir", "near infrared", 0.76, 1.00),
+            SpectralBand("nir08", "narrow near infrared", 0.80, 0.90),
+            SpectralBand("nir09", "near infrared of water vapour", 0.90, 1.00),
+            SpectralBand("cirrus", "cirrus", 1.35, 1.40),
+            SpectralBand("swir16", "shortwave infrared at 1.6 um", 1.55, 1.75),
+            SpectralBand("swir22", "shortwave infrared at 2.2 um", 2.08, 2.35),
+            SpectralBand("lwir", "thermal infrared", 10.4, 12.5),
+            SpectralBand("lwir11", "thermal infrared at 11 um", 10.5, 11.5),
+            SpectralBand("lwir12", "thermal infrared at 12 um", 11.5, 12.5),
+        )
+    }
+)
 
 
 def _cf_names(matches: tuple[ExternalMatch, ...]) -> tuple[str, ...]:
@@ -166,16 +222,22 @@ class KindBounds:
         kind.
     criterion : str
         Why the kind admits no other value: its definition.
+    infinite : bool
+        Whether an infinite end is a value too, which formulas take and
+        give: the Obukhov length of a neutral atmosphere. Elsewhere an
+        infinite result, a division by zero, is no value. Both ends may then
+        be infinite.
     """
 
     low: float
     high: float
     unit: str
     criterion: str
+    infinite: bool = False
 
     def __post_init__(self) -> None:
         both_open = math.isinf(self.low) and math.isinf(self.high)
-        if not self.low < self.high or both_open:
+        if not self.low < self.high or (both_open and not self.infinite):
             msg = (
                 "bounds of a kind: expected low < high, one of them finite, "
                 f"not [{self.low}, {self.high}]"
@@ -274,7 +336,8 @@ class UnitDefinition:
     """A QUDT unit definition, with its pint expression.
 
     A value v in this unit is ``(v + offset) * multiplier`` in the coherent
-    SI unit of the same dimension (QUDT's conversion rule).
+    SI unit of the same dimension (QUDT's conversion rule), except in a
+    logarithmic unit (``DeciB``), to which QUDT gives the multiplier 0.
 
     Attributes
     ----------

@@ -22,6 +22,7 @@ keywords = ["humidity", "psychrometrics"]
 label = "Enhancement Factor"
 specialization_of = "DimensionlessRatio"
 description = "Ratio of the saturation vapour pressure of water vapour in moist air to that of pure water vapour, at the same temperature."
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two pressures of water vapour, never negative by its definition." }
 
 [kinds.SaturationVapourPressureInMoistAir]
 label = "Saturation Vapour Pressure in Moist Air"
@@ -42,6 +43,11 @@ description = "Saturation vapour pressure over a plane surface of ice, in moist 
 label = "Saturation Specific Humidity"
 specialization_of = "SpecificHumidity"
 description = "Specific humidity of air saturated with respect to a plane surface of pure water (or ice) at a given temperature and pressure."
+
+[kinds.SaturationSpecificHumiditySlope]
+label = "Slope of the Saturation Specific Humidity"
+specialization_of = "InverseTemperature"
+description = "Derivative with respect to temperature of the saturation specific humidity, at constant pressure, dq_sat/dT: what a warming adds to the vapour that air can hold."
 
 [kinds.DryAirPressure]
 label = "Partial Pressure of Dry Air"
@@ -70,6 +76,11 @@ description = "Latent heat of fusion (melting) per unit mass, at a given tempera
 label = "Relative Humidity with respect to Ice"
 specialization_of = "RelativePartialPressure"
 description = "Relative humidity of moist air with respect to ice: the vapour mole fraction over the one the air would have if saturated with respect to a plane surface of ice at the same pressure and temperature. A sibling of the relative humidity, which QUDT defines with respect to water, as WMO-No. 8 evaluates it even below 0 degC (4.A, para. 17): it never feeds a relative humidity input."
+
+[kinds.MixedPhaseRelativeHumidity]
+label = "Relative Humidity over Water or Ice by the Temperature"
+specialization_of = "RelativePartialPressure"
+description = "Relative humidity with respect to water when warm, to ice when cold, and to a mean of the two saturation vapour pressures in between, as weather models archive it. A sibling of the relative humidity, over water, and of the one over ice: it feeds neither."
 
 [kinds.MixedPhaseLiquidFraction]
 label = "Mixed-Phase Liquid Fraction"
@@ -118,11 +129,23 @@ description = "Potential temperature of the virtual temperature: the effect of w
 [kinds.EquivalentPotentialTemperature]
 label = "Equivalent Potential Temperature"
 specialization_of = "PotentialTemperature"
-description = "Temperature a parcel of air would reach if all its water vapour condensed, the latent heat warming it, and it were brought adiabatically to the reference pressure."
+description = "Temperature a parcel of air would reach if all its water vapour condensed, the latent heat warming it, and it were brought adiabatically to the reference pressure. It is conserved in a reversible moist adiabatic process, in which the parcel keeps its water."
 cf_standard_names = [{ name = "air_equivalent_potential_temperature", relation = "exact", verified = 2026-10-26 }]
 matches = [
   { target = "http://www.wikidata.org/entity/Q3055058", relation = "exact", verified = 2026-10-26 },
 ]
+
+[kinds.PseudoEquivalentPotentialTemperature]
+label = "Pseudo-Equivalent Potential Temperature"
+specialization_of = "PotentialTemperature"
+description = "Temperature a parcel of air would reach if it rose until all its water vapour had condensed, the water dropping out as soon as it forms, and then came down dry to the reference pressure. Many works name it the equivalent potential temperature without more; that of a reversible ascent, which keeps its water (EquivalentPotentialTemperature), differs by up to some kelvins."
+cf_standard_names = [{ name = "air_pseudo_equivalent_potential_temperature", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.WetBulbPotentialTemperature]
+label = "Wet-Bulb Potential Temperature"
+specialization_of = "PotentialTemperature"
+description = "Temperature a parcel of air would reach if it rose to its condensation level and then came down, kept saturated, to the reference pressure. All the saturated states of one pseudoadiabat share it. The CF name brings the parcel to the sea level pressure."
+cf_standard_names = [{ name = "wet_bulb_potential_temperature", relation = "close", verified = 2027-01-01 }]
 
 # The densities of dry and of moist air are QUDT's (3.5.4), siblings
 # under Density: neither feeds an input of the other. The partial
@@ -176,7 +199,7 @@ title = "IFS Documentation CY49R1 - Part IV: Physical Processes"
 doi = "10.21957/c731ee1102"
 url = "https://www.ecmwf.int/en/elibrary/81626-ifs-documentation-cy49r1-part-iv-physical-processes"
 status = "verified"
-note = "Chapter 12, p. 246: section 12.3, fundamental constants c, h, k and N (the values of the 1986 CODATA adjustment, not cited as such); 12.4, sigma = 2 pi^5 k^4/(15 c^2 h^3); 12.5, R = N k, Md, Mv, Rd = R/Md, Rv = R/Mv, the specific heats of dry air and water vapour (multiples of Rd and Rv), those of liquid water and ice (valid at T0 = 273.16 K) and the latent heats Lv0 and Ls0 at T0, and their linear dependency on temperature, eqs. 12.1 and 12.2. Section 7.5.2 (p. 136, under eq. 7.98): epsilon = Rdry/Rvap = 0.621981. Section 8.11.3 (pp. 201-202): salinity effect on the surface humidity, eq. 8.197. Chapter 3 (p. 46): the dry static energy, eq. 3.5. Section 5.3 (p. 86): the Brunt-Vaisala frequency in height coordinate, eq. 5.2. Section 6.12 (p. 108): the stability tropopause, eqs. 6.77-6.79, with N_0^2 = 2.5e-4 s-2. Section 12.2 (p. 245): a = 6371229 m, g = 9.80665 m s-2 and Phi = g z. Section 12.6 (p. 247): the basic state variables, eqs. 12.3-12.7. Section 12.9 (p. 250): s = c_pd T + Phi, eq. 12.36. Section 6.11 (p. 107): the temperature and the pressure of the lifting condensation level, eq. 6.74, after Davies-Jones (1983). The same equation numbers in CY50R1."
+note = "Chapter 12, p. 246: section 12.3, fundamental constants c, h, k and N (the values of the 1986 CODATA adjustment, not cited as such); 12.4, sigma = 2 pi^5 k^4/(15 c^2 h^3); 12.5, R = N k, Md, Mv, Rd = R/Md, Rv = R/Mv, the specific heats of dry air and water vapour (multiples of Rd and Rv), those of liquid water and ice (valid at T0 = 273.16 K) and the latent heats Lv0 and Ls0 at T0, and their linear dependency on temperature, eqs. 12.1 and 12.2. Section 7.5.2 (p. 136, under eq. 7.98): epsilon = Rdry/Rvap = 0.621981. Section 8.11.3 (pp. 201-202): salinity effect on the surface humidity, eq. 8.197. Chapter 3 (p. 46): the dry static energy, eq. 3.5. Section 5.3 (p. 86): the Brunt-Vaisala frequency in height coordinate, eq. 5.2. Section 6.12 (p. 108): the stability tropopause, eqs. 6.77-6.79, with N_0^2 = 2.5e-4 s-2. Section 12.2 (p. 245): a = 6371229 m, g = 9.80665 m s-2 and Phi = g z. Section 12.6 (p. 247): the basic state variables, eqs. 12.3-12.7. Sections 12.7 to 12.9 (pp. 247-250), read on the page images: the saturation functions and the saturation adjustment, eqs. 12.8-12.23, the moist enthalpy, eqs. 12.27-12.32, the moist specific heat, eq. 12.34, and the enthalpy flux, eqs. 12.33 and 12.35; s = c_pd T + Phi, eq. 12.36. Section 6.4 (p. 99): the moist static energy of the convection, eq. 6.36. Section 6.11 (p. 107): the temperature and the pressure of the lifting condensation level, eq. 6.74, after Davies-Jones (1983). The same equation numbers in CY50R1."
 
 [references.davies_jones1983]
 authors = "Davies-Jones, R."
@@ -187,14 +210,15 @@ doi = "10.1175/1520-0493(1983)111<1119:AATAFA>2.0.CO;2"
 status = "to-confirm"
 note = "Cited by the IFS (CY49R1, Part IV, 6.11) for the temperature of the lifting condensation level, equation 6.74; not read. DOI checked with Crossref on 2026-11-04."
 
-[references.bechtold2015]
-authors = "Bechtold, P."
+[references.marquet2015]
+authors = "Marquet, P."
 year = 2015
-title = "Atmospheric Thermodynamics"
-container = "ECMWF Meteorological Training Course Lecture Series (June 2009, last update May 2015)"
-url = "https://www.ecmwf.int/en/elibrary/16954-atmospheric-thermodynamics"
+title = "On the computation of moist-air specific thermal enthalpy"
+container = "Quarterly Journal of the Royal Meteorological Society, 141(686), 67-84"
+doi = "10.1002/qj.2335"
+url = "https://arxiv.org/abs/1401.3125"
 status = "verified"
-note = "ECMWF training lecture notes, without a DOI and not indexed by Crossref or OpenAlex (checked 2026-10-26): a secondary source, cited for what it states. CC BY 4.0 under the ECMWF terms of use, the document carrying no rights notice of its own. Read in full: equations 1 to 59 and Table 1 (pp. 1-15). Constants as printed: R_d = 287.06 and R_v = 461.52 J kg-1 K-1 and epsilon = 0.622 (p. 1), c_pd = 7/2 R_d = 1004.7 J kg-1 K-1 (p. 3), p0 = 1000 hPa (p. 5); c_pv = 1846.1 J kg-1 K-1 (p. 6), c_l = 4218 J kg-1 K-1, L_v(T00) = 2.5008e6 J kg-1 and T00 = 273.16 K (p. 7) are the values of the ECMWF IFS."
+note = "Read in the author's version on arXiv, whose pages are given: equation 39 (p. 13) and the standard enthalpies at 0 degC, equations 43 to 46 (p. 17), on the page images. First published online in 2014."
 
 [references.metpy171]
 authors = "MetPy developers"
@@ -222,6 +246,66 @@ authors = "Çengel, Y. A.; Boles, M. A."
 title = "Thermodynamics: An Engineering Approach, chapter 14: Gas-vapor mixtures and air-conditioning"
 status = "to-confirm"
 note = "Edition and year not checked; definition read in lecture material based on the book."
+
+[references.ussa1976]
+authors = "NOAA, NASA, US Air Force"
+year = 1976
+title = "U.S. Standard Atmosphere, 1976"
+container = "NOAA-S/T 76-1562; NASA-TM-X-74335"
+url = "https://ntrs.nasa.gov/citations/19770009539"
+status = "verified"
+note = "Read on the page images of the scanned report: tables 1 and 2 (p. 2), the adopted constants, among them R* = 8.31432 x 10^3 N m/(kmol K) and g0' = 9.80665 m2/(s2 m'); table 4 (p. 3), the seven layers H_b and L_M,b; equations 20 to 22 (p. 9), M0 = 28.9644 kg/kmol and the molecular-scale temperature T_M = T M0/M; equations 33a and 33b (p. 12), the pressure of a layer of constant gradient and of an isothermal layer. A reference model, identical to the ICAO standard atmosphere up to 32 km; dated, kept to check the formulas."
+
+[general_equations.adiabatic_temperature_change]
+label = "Adiabatic change of temperature of an ideal gas"
+equation = "c_p * derivative(T, p) == alpha"
+variables = [
+  { identifier = "c_p", kind = "SpecificHeatCapacityAtConstantPressure", description = "Specific heat of the gas at constant pressure" },
+  { identifier = "T", kind = "ThermodynamicTemperature", description = "Temperature of the parcel" },
+  { identifier = "p", kind = "Pressure", description = "Pressure" },
+  { identifier = "alpha", kind = "SpecificVolume", description = "Specific volume of the gas" },
+]
+note = "The first law of thermodynamics at constant entropy, without a change of phase. The specific volume is R T / p. In the sea, whose volume hardly depends on the temperature, the right-hand side is multiplied by the temperature and the thermal expansion."
+keywords = ["first law of thermodynamics", "isentropic", "dry adiabatic", "enthalpy", "Poisson equation", "potential temperature"]
+
+[[general_equations.adiabatic_temperature_change.citations]]
+reference = "bechtold2015"
+equation = "26"
+note = "p. 5, its first form, for dry air, written c_pd dT = alpha dp."
+notation = { c_p = 'c_{pd}', alpha = '\alpha' }
+
+[assumptions.dry_air]
+label = "Dry air"
+category = "idealization"
+definition = "The air holds no water in the whole medium the formula describes."
+sources = [{ reference = "ussa1976", section = "p. 6" }]
+
+[assumptions.dry_air_specific_heat]
+label = "Specific heat of dry air"
+category = "approximation"
+definition = "The specific heat of the air is replaced by that of dry air in the term the text names; the water vapour may count elsewhere in the formula."
+sources = [{ reference = "ecmwf_ifs_cy49r1", section = "section 3.1, p. 46" }]
+
+[assumptions.no_phase_change]
+label = "No phase change"
+category = "regime"
+definition = "No water changes phase in the parcel."
+sources = [{ reference = "bechtold2015", section = "section 8" }]
+keywords = ["dry adiabatic"]
+
+[assumptions.isentropic]
+label = "Isentropic transformation"
+category = "idealization"
+definition = "The entropy of the parcel does not change, as in a reversible adiabatic transformation."
+sources = [{ reference = "bechtold2015", section = "section 8, and equation 29, p. 5" }]
+keywords = ["reversible adiabatic"]
+
+[assumptions.pseudoadiabatic]
+label = "Pseudoadiabatic ascent"
+category = "idealization"
+definition = "The saturated parcel exchanges no heat, and the water that condenses leaves it as soon as it forms: the heat this water would have kept is left out."
+sources = [{ reference = "bolton1980", section = "section 4, p. 1049" }]
+keywords = ["irreversible moist adiabatic", "saturated adiabatic"]
 
 # --- Physical constants -----------------------------------------------
 
@@ -603,6 +687,26 @@ reference = "ecmwf_ifs_cy49r1"
 nature = "conventional"
 conditions = "At the triple point temperature, T0 = 273.16 K; the model physics takes it as invariable."
 
+[constants.h_ld0_ecmwf_ifs]
+identifier = "h_ld0"
+value = 1.02e5
+unit = "J-PER-KiloGM"
+description = "Specific enthalpy of liquid water minus that of dry air, in the enthalpy of moist air"
+reference = "ecmwf_ifs_cy49r1"
+nature = "conventional"
+conditions = "Printed 102 kJ/kg, at the reference temperature T0; after Marquet (2015), who gives 632 kJ/kg for liquid water and 530 kJ/kg for dry air at 0 degC (equations 45 and 43)."
+
+# The IFS prints 2373 kJ/kg, which is this value less
+# (c_pv - c_pd) T_0 = 230 kJ/kg, a term equation 12.31 subtracts itself.
+[constants.h_vd0_marquet2015]
+identifier = "h_vd0"
+value = 2.603e6
+unit = "J-PER-KiloGM"
+description = "Specific enthalpy of water vapour minus that of dry air, in the enthalpy of moist air"
+reference = "marquet2015"
+nature = "conventional"
+conditions = "At 0 degC: 3133 kJ/kg for water vapour (equation 44) less 530 kJ/kg for dry air (equation 43)."
+
 [constants.T_0_ecmwf_ifs]
 identifier = "T_0"
 value = 273.16
@@ -729,6 +833,12 @@ kind = "RelativeMassRatioOfVapour"
 definition = "Ratio of the mixing ratio to the saturation mixing ratio, r / r_sat, which TEOS-10 calls the WMO definition. WMO-No. 8 (2024) defines the relative humidity by mole fractions and writes it exactly in mixing ratios (4.A.16), which is not r / r_sat."
 sources = ["teos10_manual"]
 
+[[trade_terms.relative_humidity.meanings]]
+community = "weather models (ECMWF)"
+kind = "MixedPhaseRelativeHumidity"
+definition = "Ratio of the partial pressure of water vapour to the saturation vapour pressure over water when warm, over ice when cold, and to a mean of the two between 250.16 and 273.16 K (7.5.2)."
+sources = ["ecmwf_ifs_cy49r1"]
+
 # --- Formulations -----------------------------------------------------
 
 [formulations.mass_concentration_ideal_gas]
@@ -737,7 +847,7 @@ expression = "RH * e_s / (R_v * T)"
 fixed_units = false
 conditions = "e_s at the temperature T."
 assumptions = [
-  { text = "Water vapour is an ideal gas: rho_v = e / (R_v T).", status = "deduced" },
+  { text = "Water vapour is an ideal gas: rho_v = e / (R_v T).", names = ["ideal_gas"], status = "deduced" },
   { text = "e = RH e_s with e_s of pure water: the enhancement factor of moist air is left out, which lowers e by about 0.47 % at 1000 hPa and 0.50 % at 1100 hPa (WMO-No. 8, equation 4.B.5, valid around 1000 hPa).", status = "deduced" },
   { text = "e'_w = e_w within 0.5 % or less in the meteorological range of pressure and temperature (equation 4.A.11).", status = "stated-by-other", reference = "wmo2024" },
 ]
@@ -771,13 +881,16 @@ assumptions = [
 label = "Humidity mixing ratio from vapour pressure (ASHRAE 2017)"
 expression = "epsilon * e / (p - e)"
 fixed_units = false
-note = "ASHRAE Handbook - Fundamentals (2017), chapter 1, equation 20, through PsychroLib: moist air as an ideal gas mixture."
+note = "ASHRAE Handbook - Fundamentals (2017), chapter 1, equation 20, through PsychroLib."
 output = { identifier = "r", kind = "MassRatioOfWaterVapourToDryGas", unit = "KiloGM-PER-KiloGM", description = "Humidity mixing ratio" }
 inputs = [
   { identifier = "e", kind = "VapourPressure", unit = "PA", description = "Vapour pressure" },
   { identifier = "p", kind = "Pressure", unit = "PA", description = "Air pressure" },
 ]
 constants = ["epsilon_ashrae2017"]
+assumptions = [
+  { text = "Ideal gases, when e is the pressure the vapour would exert alone (Dalton's law); with e = x_v p, the definition of the WMO (4.A.6), the relation is exact.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.mixing_ratio_from_vapour_pressure.citations]]
 reference = "ashrae2017"
@@ -929,6 +1042,9 @@ inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Thermodynamic temperature" },
 ]
 coefficients = { C = 216.7 }
+assumptions = [
+  { text = "Water vapour as an ideal gas: C is 1e5 / R_v, for e in hPa and rho in g/m3 (216.68 with R_v = 461.518 J/(kg K)).", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.itu_r_p453_vapour_pressure_from_density.citations]]
 reference = "itu_r_p453_14"
@@ -944,7 +1060,8 @@ equation = "10"
 label = "Enhancement factor, WMO Guide (CIMO)"
 expression = "f_0 + f_1 * p - f_2 / p"
 fixed_units = true
-note = "The guide omits the temperature dependence of f (below 0.1 %, against 0 to +0.6 % for the pressure) and keeps the formula to pressures around 1000 hPa, surface measurements; for upper-air measurements it refers to WMO (1966), Table 4.10. That restriction states no bounds, so it stays in this note."
+note = "For upper-air measurements, the guide refers to WMO (1966), Table 4.10."
+conditions = "Pressures around 1000 hPa, that is surface measurements, not upper-air measurements (WMO-No. 8, Annex 4.B)."
 output = { identifier = "f", kind = "EnhancementFactor", unit = "UNITLESS", description = "Enhancement factor" }
 inputs = [
   { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Pressure of moist air" },
@@ -959,6 +1076,9 @@ reference = "wmo2024"
 [[formulations.wmo_enhancement_factor.citations]]
 reference = "wmo2024"
 equation = "4.B.5"
+assumptions = [
+  "The dependence of f on the temperature is omitted, +/-0.1 % against 0 to +0.6 % for the pressure (Annex 4.B).",
+]
 
 [formulations.wmo_es_water_moist_air]
 label = "Saturation vapour pressure over water in moist air, WMO Guide (CIMO)"
@@ -1312,7 +1432,7 @@ keywords = ["humidity", "absolute humidity"]
 reference = "vaisala2013"
 equation = "17"
 notation = { rho_v = "A", e = 'P_w' }
-assumptions = ["The gas as an ideal gas (p. 14)."]
+assumptions = [{ text = "The gas as an ideal gas (p. 14).", names = ["ideal_gas"] }]
 
 [formulations.wmo_psychrometer_water]
 label = "Vapour pressure from an Assmann psychrometer with a wet bulb, WMO Guide (CIMO)"
@@ -1423,7 +1543,7 @@ keywords = ["humidity", "wet bulb", "adiabatic saturation"]
 [[formulations.wmo_wet_bulb_ideal_gas.citations]]
 reference = "wmo2024"
 equation = "4.A.19"
-assumptions = ["Air and water vapour as ideal gases with constant specific heats (Annex 4.A, paragraph 18)."]
+assumptions = [{ text = "Air and water vapour as ideal gases with constant specific heats (Annex 4.A, paragraph 18).", names = ["ideal_gas", "constant_gas_specific_heat"] }]
 
 [formulations.wmo_ice_bulb_ideal_gas]
 label = "Air temperature from the thermodynamic ice-bulb temperature, ideal gases with constant specific heats, WMO Guide (CIMO)"
@@ -1446,7 +1566,7 @@ reference = "wmo2024"
 equation = "4.A.21"
 notation = { c_pa = "c_p" }
 note = "Printed c_p where 4.A.19 writes c_pa, the specific heat of dry air at constant pressure."
-assumptions = ["Air and water vapour as ideal gases with constant specific heats (Annex 4.A, paragraph 19)."]
+assumptions = [{ text = "Air and water vapour as ideal gases with constant specific heats (Annex 4.A, paragraph 19).", names = ["ideal_gas", "constant_gas_specific_heat"] }]
 
 # Latent heats of the ECMWF IFS (CY49R1, Part IV, section 12.5, p. 246):
 # differences of specific enthalpies, linear in temperature.
@@ -1462,7 +1582,8 @@ inputs = [
 ]
 constants = ["L_v0_ecmwf_ifs", "c_pv_ecmwf_ifs", "c_l_ecmwf_ifs", "T_0_ecmwf_ifs"]
 assumptions = [
-  { text = "The specific heat of water vapour is constant (c_pv = 4 R_v).", status = "deduced" },
+  { text = "The specific heat of water vapour is constant (c_pv = 4 R_v).", names = ["constant_gas_specific_heat"], status = "deduced" },
+  { text = "Water vapour is an ideal gas, so that its specific enthalpy depends on the temperature only.", names = ["ideal_gas"], status = "deduced" },
 ]
 keywords = ["latent heat", "Kirchhoff"]
 
@@ -1470,7 +1591,7 @@ keywords = ["latent heat", "Kirchhoff"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "12.1"
 notation = { L_v0 = 'L_{\mathrm{v}}(T_0)' }
-assumptions = ["The specific heat of liquid water is taken as constant, its value holding at the triple point (section 12.5, p. 246)."]
+assumptions = [{ text = "The specific heat of liquid water is taken as constant, its value holding at the triple point (section 12.5, p. 246).", names = ["constant_condensate_specific_heat"] }]
 
 [formulations.ecmwf_ifs_latent_heat_sublimation]
 label = "Specific latent heat of sublimation, linear in temperature, ECMWF IFS"
@@ -1483,7 +1604,8 @@ inputs = [
 ]
 constants = ["L_s0_ecmwf_ifs", "c_pv_ecmwf_ifs", "c_s_ecmwf_ifs", "T_0_ecmwf_ifs"]
 assumptions = [
-  { text = "The specific heat of water vapour is constant (c_pv = 4 R_v).", status = "deduced" },
+  { text = "The specific heat of water vapour is constant (c_pv = 4 R_v).", names = ["constant_gas_specific_heat"], status = "deduced" },
+  { text = "Water vapour is an ideal gas, so that its specific enthalpy depends on the temperature only.", names = ["ideal_gas"], status = "deduced" },
 ]
 keywords = ["latent heat", "Kirchhoff"]
 
@@ -1491,7 +1613,7 @@ keywords = ["latent heat", "Kirchhoff"]
 reference = "ecmwf_ifs_cy49r1"
 equation = "12.2"
 notation = { L_s0 = 'L_{\mathrm{s}}(T_0)' }
-assumptions = ["The specific heat of ice is taken as constant, its value holding at the triple point (section 12.5, p. 246)."]
+assumptions = [{ text = "The specific heat of ice is taken as constant, its value holding at the triple point (section 12.5, p. 246).", names = ["constant_condensate_specific_heat"] }]
 
 # Latent heats of Ambaum (2020), specific heats taken as constant.
 
@@ -1511,7 +1633,10 @@ keywords = ["latent heat", "Kirchhoff"]
 reference = "ambaum2020"
 equation = "15"
 notation = { L_v = "L", Delta_c = '\left(c_{\mathrm{pl}} - c_{\mathrm{pv}}\right)' }
-assumptions = ["Water vapour as an ideal gas, so that c_pv is constant, which is 'only approximately valid' from 0 to 100 degC (p. 4254)."]
+assumptions = [
+  { text = "Water vapour as an ideal gas, so that c_pv is constant, which is 'only approximately valid' from 0 to 100 degC (p. 4254).", names = ["ideal_gas", "constant_gas_specific_heat"] },
+  { text = "The heat capacity of the liquid is taken as constant (section 5, p. 4257).", names = ["constant_condensate_specific_heat"] },
+]
 units = { L_0 = "J-PER-KiloGM", Delta_c = "J-PER-KiloGM-K", T_0 = "K" }
 
 [[formulations.ambaum2020_latent_heat_vaporization.citations.domains]]
@@ -1533,7 +1658,7 @@ keywords = ["latent heat", "Kirchhoff", "melting"]
 [[formulations.ambaum2020_latent_heat_fusion.citations]]
 reference = "ambaum2020"
 notation = { c_l = 'c_{\mathrm{pl}}', c_i = 'c_{\mathrm{pi}}' }
-assumptions = ["The heat capacities of liquid water and ice are taken as constant, at their triple-point values (p. 4256)."]
+assumptions = [{ text = "The heat capacities of liquid water and ice are taken as constant, at their triple-point values (p. 4256).", names = ["constant_condensate_specific_heat"] }]
 note = "Unnumbered, in the text below equation 20 (p. 4256); L_m0, c_pl and c_pi are the triple-point values of the caption of Figure 4, T_0 that of equations 14 and 19."
 units = { L_m0 = "J-PER-KiloGM", c_l = "J-PER-KiloGM-K", c_i = "J-PER-KiloGM-K", T_0 = "K" }
 
@@ -1607,6 +1732,70 @@ keywords = ["humidity"]
 reference = "wmo2024"
 equation = "4.A.17"
 notation = { RH_i = "U_i", e = "e'", e_is = "e'_{\\mathrm{i}}" }
+
+# The relative humidity over ice from the one over water, and back: the
+# vapour pressure is the same (Schumann 2012, section 2.4).
+
+[formulations.relative_humidity_ice_from_relative_humidity]
+label = "Relative humidity over ice from the one over water"
+expression = "U * p_liq / p_ice"
+fixed_units = false
+note = "The same vapour pressure over the two saturation vapour pressures. Below 0 degC, it is the larger of the two."
+output = { identifier = "RH_i", kind = "RelativeHumidityWithRespectToIce", unit = "UNITLESS", description = "Relative humidity with respect to ice" }
+inputs = [
+  { identifier = "U", kind = "RelativeHumidity", unit = "UNITLESS", description = "Relative humidity with respect to water" },
+  { identifier = "p_liq", kind = "SaturationVapourPressureOverWater", unit = "PA", description = "Saturation vapour pressure over water" },
+  { identifier = "p_ice", kind = "SaturationVapourPressureOverIce", unit = "PA", description = "Saturation vapour pressure over ice" },
+]
+keywords = ["humidity", "RHi", "ice", "supersaturation", "contrail"]
+assumptions = [
+  { text = "The enhancement factor of moist air is taken as the same over water and over ice: the two differ by less than 0.05 % from -40 to 0 degC and from 100 to 1050 hPa (computed by nomogram from ITU-R P.453-14).", status = "deduced" },
+]
+
+[[formulations.relative_humidity_ice_from_relative_humidity.citations]]
+reference = "schumann2012"
+note = "Page 547, printed the other way, U = RH_i p_ice / p_liq."
+notation = { p_liq = 'p_{\mathrm{liq}}', p_ice = 'p_{\mathrm{ice}}' }
+
+[formulations.relative_humidity_from_relative_humidity_ice]
+label = "Relative humidity over water from the one over ice"
+expression = "RH_i * p_ice / p_liq"
+fixed_units = false
+output = { identifier = "U", kind = "RelativeHumidity", unit = "UNITLESS", description = "Relative humidity with respect to water" }
+inputs = [
+  { identifier = "RH_i", kind = "RelativeHumidityWithRespectToIce", unit = "UNITLESS", description = "Relative humidity with respect to ice" },
+  { identifier = "p_ice", kind = "SaturationVapourPressureOverIce", unit = "PA", description = "Saturation vapour pressure over ice" },
+  { identifier = "p_liq", kind = "SaturationVapourPressureOverWater", unit = "PA", description = "Saturation vapour pressure over water" },
+]
+keywords = ["humidity", "ice", "supersaturation", "contrail"]
+assumptions = [
+  { text = "The enhancement factor of moist air is taken as the same over water and over ice: the two differ by less than 0.05 % from -40 to 0 degC and from 100 to 1050 hPa (computed by nomogram from ITU-R P.453-14).", status = "deduced" },
+]
+
+[[formulations.relative_humidity_from_relative_humidity_ice.citations]]
+reference = "schumann2012"
+note = "Page 547."
+notation = { p_liq = 'p_{\mathrm{liq}}', p_ice = 'p_{\mathrm{ice}}' }
+
+[formulations.schumann2012_relative_humidity_ice]
+label = "Relative humidity over ice from the one over water and the temperature (Schumann 2012)"
+expression = "U * p_liq(T=T) / p_ice(T=T)"
+calls = { p_liq = "schumann2012_saturation_vapour_pressure_liquid", p_ice = "schumann2012_saturation_vapour_pressure_ice" }
+fixed_units = true
+note = "Air at 1 or more keeps contrails and cirrus; for the mean of a grid box, the model of the source takes 0.8 in the middle troposphere and 1 in the stratosphere (equation 9)."
+output = { identifier = "RH_i", kind = "RelativeHumidityWithRespectToIce", unit = "UNITLESS", description = "Relative humidity with respect to ice" }
+inputs = [
+  { identifier = "U", kind = "RelativeHumidity", unit = "UNITLESS", description = "Relative humidity with respect to water" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+]
+keywords = ["humidity", "RHi", "ice", "supersaturation", "contrail"]
+assumptions = [
+  { text = "The enhancement factor of moist air is taken as the same over water and over ice: the two differ by less than 0.05 % from -40 to 0 degC and from 100 to 1050 hPa (computed by nomogram from ITU-R P.453-14).", status = "deduced" },
+]
+
+[[formulations.schumann2012_relative_humidity_ice.citations]]
+reference = "schumann2012"
+note = "Page 547, printed the other way, U = RH_i p_ice / p_liq, with equations A1 and A2."
 
 # The other definitions of WMO-No. 8 (2024), Volume I, Annex 4.A: masses,
 # moles and saturation (pp. 193-195).
@@ -1811,7 +2000,7 @@ keywords = ["humidity"]
 [[formulations.bechtold2015_specific_humidity_from_vapour_pressure.citations]]
 reference = "bechtold2015"
 note = "Table 1 (p. 4)."
-assumptions = ["Dry air and water vapour as ideal gases, the vapour pressure being their partial pressure (equations 4 and 6)."]
+assumptions = [{ text = "Dry air and water vapour as ideal gases, the vapour pressure being their partial pressure (equations 4 and 6).", names = ["ideal_gas"] }]
 
 [formulations.bechtold2015_mixing_ratio_from_vapour_pressure]
 label = "Humidity mixing ratio from vapour pressure (Bechtold 2015)"
@@ -1828,7 +2017,7 @@ keywords = ["humidity"]
 [[formulations.bechtold2015_mixing_ratio_from_vapour_pressure.citations]]
 reference = "bechtold2015"
 note = "Table 1 (p. 4)."
-assumptions = ["Dry air and water vapour as ideal gases, the vapour pressure being their partial pressure (equations 4 and 6)."]
+assumptions = [{ text = "Dry air and water vapour as ideal gases, the vapour pressure being their partial pressure (equations 4 and 6).", names = ["ideal_gas"] }]
 
 [formulations.bechtold2015_virtual_temperature_definition]
 label = "Virtual temperature, from the density and pressure of moist air (Bechtold 2015)"
@@ -1864,7 +2053,7 @@ keywords = ["virtual temperature", "humidity"]
 reference = "bechtold2015"
 equation = "25"
 notation = { q = "q_v" }
-assumptions = ["Dry air and water vapour as ideal gases, the gas constant of moist air being their mass-weighted mean, q R_v + (1 - q) R_d (equations 4, 20 and 24)."]
+assumptions = [{ text = "Dry air and water vapour as ideal gases, the gas constant of moist air being their mass-weighted mean, q R_v + (1 - q) R_d (equations 4, 20 and 24).", names = ["ideal_gas"] }]
 
 [formulations.bechtold2015_virtual_temperature_mixing_ratio]
 label = "Virtual temperature from the temperature and the mixing ratio (Bechtold 2015)"
@@ -1882,7 +2071,7 @@ keywords = ["virtual temperature", "humidity"]
 reference = "bechtold2015"
 equation = "25"
 notation = { r = "r_v" }
-assumptions = ["Dry air and water vapour as ideal gases, the gas constant of moist air being their mass-weighted mean, q R_v + (1 - q) R_d (equations 4, 20 and 24)."]
+assumptions = [{ text = "Dry air and water vapour as ideal gases, the gas constant of moist air being their mass-weighted mean, q R_v + (1 - q) R_d (equations 4, 20 and 24).", names = ["ideal_gas"] }]
 
 [formulations.bechtold2015_virtual_temperature_rounded]
 label = "Virtual temperature from the temperature and the specific humidity, coefficient 0.608 (Bechtold 2015)"
@@ -1901,6 +2090,9 @@ keywords = ["virtual temperature", "humidity"]
 reference = "bechtold2015"
 equation = "25"
 notation = { a = "0.608", q = "q_v" }
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases, the gas constant of moist air being their mass-weighted mean (equations 4, 20 and 24).", names = ["ideal_gas"] },
+]
 
 [formulations.bechtold2015_potential_temperature]
 label = "Potential temperature of dry air (Bechtold 2015)"
@@ -1914,14 +2106,18 @@ inputs = [
 ]
 constants = ["R_d_bechtold2015", "c_pd_bechtold2015", "p_0_bechtold2015"]
 assumptions = [
-  { text = "c_pd is constant over the transformation, which integrates equation 27.", status = "deduced" },
+  { text = "c_pd is constant over the transformation, which integrates equation 27.", names = ["constant_gas_specific_heat"], status = "deduced" },
 ]
 keywords = ["potential temperature", "adiabatic"]
+special_case_of = [{ equation = "adiabatic_temperature_change", exact = true, conditions = "dry air, an ideal gas of constant specific heat, the potential temperature being that at the pressure p_0", reference = "bechtold2015" }]
 
 [[formulations.bechtold2015_potential_temperature.citations]]
 reference = "bechtold2015"
 equation = "28"
-assumptions = ["An isentropic transformation of dry air, without phase change (section 8.1)."]
+assumptions = [
+  { text = "An isentropic transformation of dry air, without phase change (section 8.1).", names = ["dry_air", "isentropic", "no_phase_change"] },
+  { text = "Dry air as an ideal gas (equation 4).", names = ["ideal_gas"] },
+]
 
 [formulations.bechtold2015_potential_temperature_moist_air]
 label = "Potential temperature of moist air, without phase change (Bechtold 2015)"
@@ -1936,15 +2132,19 @@ inputs = [
 ]
 constants = ["R_d_bechtold2015", "R_v_bechtold2015", "c_pd_bechtold2015", "c_pv_ecmwf_ifs", "p_0_bechtold2015"]
 assumptions = [
-  { text = "The mixing ratio and the specific heats are constant over the transformation, which integrates equation 34.", status = "deduced" },
+  { text = "The mixing ratio and the specific heats are constant over the transformation, which integrates equation 34.", names = ["constant_gas_specific_heat"], status = "deduced" },
 ]
 keywords = ["potential temperature", "adiabatic", "humidity"]
+special_case_of = [{ equation = "adiabatic_temperature_change", exact = true, conditions = "moist air whose vapour does not condense, both gases ideal, of constant specific heats, the specific volume and the specific heat being those of the mixture", reference = "bechtold2015" }]
 
 [[formulations.bechtold2015_potential_temperature_moist_air.citations]]
 reference = "bechtold2015"
 equation = "35"
 notation = { r = "r_v" }
-assumptions = ["A system that exchanges no mass or heat with its environment, without phase change (section 8.3)."]
+assumptions = [
+  { text = "A reversible transformation of a system that exchanges no mass or heat with its environment, without phase change (sections 8 and 8.3).", names = ["isentropic", "no_phase_change"] },
+  { text = "Dry air and water vapour as ideal gases (equation 8).", names = ["ideal_gas"] },
+]
 
 [formulations.bechtold2015_virtual_potential_temperature]
 label = "Virtual potential temperature (Bechtold 2015)"
@@ -1957,11 +2157,17 @@ inputs = [
 ]
 constants = ["R_d_bechtold2015", "c_pd_bechtold2015", "p_0_bechtold2015"]
 keywords = ["potential temperature", "virtual temperature"]
+assumptions = [
+  { text = "The form of the potential temperature: an isentropic transformation of an ideal gas whose specific heat is constant.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat"], status = "deduced" },
+]
 
 [[formulations.bechtold2015_virtual_potential_temperature.citations]]
 reference = "bechtold2015"
 equation = "36"
 note = "Printed T_v (p / p_0)^kappa: p and p_0 are swapped against equation 28, of which the text makes it the counterpart for the virtual temperature."
+assumptions = [
+  "The density effect of the vapour enters through the virtual temperature only, not through the exponent (section 8.3).",
+]
 
 [formulations.bechtold2015_equivalent_potential_temperature]
 label = "Equivalent potential temperature, reversible (Bechtold 2015)"
@@ -1980,6 +2186,7 @@ inputs = [
 constants = ["R_d_bechtold2015", "c_pd_bechtold2015", "c_l_ecmwf_ifs", "p_0_bechtold2015"]
 assumptions = [
   { text = "Integrating equation 44 into this form leaves the term r R_v out of the exponent R_d / c_p, and holds T constant in the latent heat term.", status = "deduced" },
+  { text = "Ideal gases, and specific heats that do not vary through the integral.", names = ["ideal_gas", "constant_gas_specific_heat", "constant_condensate_specific_heat"], status = "deduced" },
 ]
 keywords = ["potential temperature", "equivalent potential temperature", "latent heat"]
 
@@ -1987,7 +2194,7 @@ keywords = ["potential temperature", "equivalent potential temperature", "latent
 reference = "bechtold2015"
 equation = "46"
 notation = { r = "r_v" }
-assumptions = ["A fictive reversible adiabatic process in which all the water vapour of the parcel condenses (section 9.3)."]
+assumptions = [{ text = "A fictive reversible adiabatic process in which all the water vapour of the parcel condenses (section 9.3).", names = ["isentropic"] }]
 
 [formulations.bechtold2015_saturation_vapour_pressure_constant_latent_heat]
 label = "Clausius-Clapeyron with a constant latent heat (Bechtold 2015)"
@@ -2005,12 +2212,13 @@ inputs = [
 coefficients = { p_vs0 = 6.112 }
 constants = ["L_v0_ecmwf_ifs", "R_v_bechtold2015", "T_0_ecmwf_ifs"]
 keywords = ["saturation", "Clausius-Clapeyron"]
+special_case_of = [{ equation = "clausius_clapeyron", exact = true, conditions = "the vapour an ideal gas, the volume of the liquid neglected, the latent heat constant", reference = "bechtold2015" }]
 
 [[formulations.bechtold2015_saturation_vapour_pressure_constant_latent_heat.citations]]
 reference = "bechtold2015"
 equation = "53"
 notation = { e_s = "p_{vs}", p_vs0 = "p_{vs0}", L_v0 = "L_v", T_0 = "T_{00}" }
-assumptions = ["The latent heat of vaporisation is constant (section 10).", "The specific volume of liquid water is neglected against that of water vapour, an ideal gas (equation 52)."]
+assumptions = [{ text = "The latent heat of vaporisation is constant (section 10).", names = ["constant_latent_heat"] }, { text = "The specific volume of liquid water is neglected against that of water vapour, an ideal gas (equation 52).", names = ["negligible_condensate_volume", "ideal_gas"] }]
 units = { p_vs0 = "HectoPA" }
 
 [formulations.bechtold2015_magnus_water]
@@ -2052,6 +2260,9 @@ inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
 ]
 keywords = ["saturation", "Magnus", "ice"]
+assumptions = [
+  { text = "0 degC is taken as 273.16 K (T_0, the triple point): T - T_0 stands for the Celsius temperature of Alduchov and Eskridge (1996), which lowers e_i by 0.08 to 0.16 % from 0 to -80 degC.", status = "deduced" },
+]
 
 [formulations.bechtold2015_magnus_ice.coefficients]
 A = 22.587
@@ -2109,6 +2320,9 @@ inputs = [
 ]
 constants = ["T_0_ecmwf_ifs"]
 keywords = ["saturation", "Magnus", "ice"]
+assumptions = [
+  { text = "0 degC is taken as 273.16 K (T_0, the triple point): T - T_0 stands for the Celsius temperature of Alduchov and Eskridge (1996), which lowers e_sat by 0.08 to 0.16 % from 0 to -80 degC.", status = "deduced" },
+]
 
 [formulations.ecmwf_ifs_saturation_ice.coefficients]
 e_0 = 611.21
@@ -2151,7 +2365,7 @@ reference = "ecmwf_ifs_cy49r1"
 equation = "7.101"
 units = { T_ice = "K" }
 notation = { alpha = '\alpha', T_ice = 'T_{\mathrm{ice}}' }
-note = "The same function as 7.6 (p. 116), the liquid fraction of the condensate that convection detrains, and as 12.12 to 12.14 (p. 247), written ((T - T_0 + T_i)/T_i)^2 with T_i = 23 K for the saturation (38 K for convection, whose freezing goes down to 235.16 K, 6.43)."
+note = "The same function as 7.6 (p. 116), the liquid fraction of the condensate that convection detrains, and as 12.12 (p. 248), written ((T - T_0 + T_i)/T_i)^2 with T_i = 23 K for the saturation (38 K for convection, whose freezing goes down to 235.16 K, 6.43)."
 
 [formulations.ecmwf_ifs_saturation_mixed_phase]
 label = "Saturation vapour pressure over water, over ice or in mixed phase, from the temperature (IFS)"
@@ -2167,9 +2381,129 @@ keywords = ["saturation", "mixed phase", "relative humidity", "IFS"]
 
 [[formulations.ecmwf_ifs_saturation_mixed_phase.citations]]
 reference = "ecmwf_ifs_cy49r1"
-equation = "12.16"
+equation = "12.14"
 notation = { e_sat = 'e_{\mathrm{sat}}' }
-note = "With 12.9, 12.10 and 12.12 to 12.14; the same as 7.99 with 7.100 and 7.101 (p. 135-136), for the diagnostic relative humidity."
+note = "With 12.9, 12.10 and 12.12; the same as 7.99 with 7.100 and 7.101 (p. 135-136), for the diagnostic relative humidity."
+
+[formulations.ecmwf_ifs_latent_heat_mixed_phase]
+label = "Specific latent heat of condensation, of water, of ice or in mixed phase, from the temperature (IFS)"
+expression = "alpha(T=T) * L_v0 + (1 - alpha(T=T)) * L_s0"
+calls = { alpha = "ecmwf_ifs_mixed_phase_fraction" }
+fixed_units = false
+note = "The latent heat of the saturation adjustment: of sublimation below 250.16 K, of vaporisation from 273.16 K, in between weighted by the liquid fraction of the condensate."
+output = { identifier = "L", kind = "SpecificLatentHeat", unit = "J-PER-KiloGM", description = "Specific latent heat of the phase change" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+]
+constants = ["L_v0_ecmwf_ifs", "L_s0_ecmwf_ifs"]
+keywords = ["latent heat", "mixed phase", "IFS"]
+
+[[formulations.ecmwf_ifs_latent_heat_mixed_phase.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.13"
+notation = { L_v0 = 'L_{\mathrm{v0}}', L_s0 = 'L_{\mathrm{s0}}' }
+assumptions = [
+  { text = "The latent heats of vaporization and of sublimation are invariable (p. 246).", names = ["constant_latent_heat"] },
+]
+
+[formulations.ecmwf_ifs_saturation_specific_humidity]
+label = "Saturation specific humidity over water, over ice or in mixed phase, from the temperature and the pressure (IFS)"
+expression = "epsilon * e_sat(T=T) / (p - (1 - epsilon) * e_sat(T=T))"
+calls = { e_sat = "ecmwf_ifs_saturation_mixed_phase" }
+fixed_units = false
+note = "The source writes qt / (1 - epsilon* qt), with qt = epsilon e_sat / p and epsilon* = R_v / R_d - 1: the same function."
+output = { identifier = "q_sat", kind = "SaturationSpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Saturation specific humidity" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "p", kind = "Pressure", unit = "PA", description = "Pressure" },
+]
+constants = ["epsilon_ecmwf_ifs"]
+keywords = ["saturation", "humidity", "mixed phase", "IFS"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases.", names = ["ideal_gas"], status = "deduced" },
+  { text = "The saturation vapour pressure is that of pure water: the enhancement factor of moist air is left out.", status = "deduced" },
+]
+
+[[formulations.ecmwf_ifs_saturation_specific_humidity.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.15"
+notation = { q_sat = 'q_{\mathrm{sat}}', epsilon = '\epsilon' }
+
+[formulations.ecmwf_ifs_saturation_slope_water]
+label = "Slope of the saturation vapour pressure over water, derivative of the form of the ECMWF IFS"
+derivative = { of = "ecmwf_ifs_saturation_water", with_respect_to = "T" }
+output = { identifier = "s_l", kind = "SaturationVapourPressureSlopeOverWater", unit = "PA-PER-K", description = "Slope of the saturation vapour pressure over water" }
+keywords = ["saturation", "slope", "IFS"]
+
+[formulations.ecmwf_ifs_saturation_slope_ice]
+label = "Slope of the saturation vapour pressure over ice, derivative of the form of the ECMWF IFS"
+derivative = { of = "ecmwf_ifs_saturation_ice", with_respect_to = "T" }
+output = { identifier = "s_i", kind = "SaturationVapourPressureSlopeOverIce", unit = "PA-PER-K", description = "Slope of the saturation vapour pressure over ice" }
+keywords = ["saturation", "slope", "ice", "IFS"]
+
+[formulations.ecmwf_ifs_mixed_phase_fraction_slope]
+label = "Slope of the liquid fraction of the condensate in mixed phase with the temperature (IFS)"
+derivative = { of = "ecmwf_ifs_mixed_phase_fraction", with_respect_to = "T" }
+output = { identifier = "s_alpha", kind = "InverseTemperature", unit = "PER-K", description = "Slope of the liquid fraction of the condensate" }
+keywords = ["mixed phase", "slope", "IFS"]
+
+[formulations.ecmwf_ifs_saturation_mixed_phase_slope]
+label = "Slope of the saturation vapour pressure over water, over ice or in mixed phase (IFS)"
+expression = "alpha(T=T) * s_l(T=T) + (1 - alpha(T=T)) * s_i(T=T) + s_alpha(T=T) * (e_l(T=T) - e_i(T=T))"
+calls = { alpha = "ecmwf_ifs_mixed_phase_fraction", s_alpha = "ecmwf_ifs_mixed_phase_fraction_slope", e_l = "ecmwf_ifs_saturation_water", e_i = "ecmwf_ifs_saturation_ice", s_l = "ecmwf_ifs_saturation_slope_water", s_i = "ecmwf_ifs_saturation_slope_ice" }
+fixed_units = false
+note = "The derivative of equation 12.14, which counts the variation of the liquid fraction with the temperature; the source does not write it out."
+output = { identifier = "s_sat", kind = "SaturationVapourPressureSlope", unit = "PA-PER-K", description = "Slope of the saturation vapour pressure" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+]
+keywords = ["saturation", "slope", "mixed phase", "IFS"]
+
+[formulations.ecmwf_ifs_saturation_specific_humidity_slope]
+label = "Slope of the saturation specific humidity with the temperature, at constant pressure (IFS)"
+expression = "epsilon * p * s_sat(T=T) / (p - (1 - epsilon) * e_sat(T=T)) ** 2"
+calls = { e_sat = "ecmwf_ifs_saturation_mixed_phase", s_sat = "ecmwf_ifs_saturation_mixed_phase_slope" }
+fixed_units = false
+note = "The source writes 1 / (1 - epsilon* qt)^2 (epsilon / p) de_sat/dT, with qt = epsilon e_sat / p: the same function."
+output = { identifier = "s_q", kind = "SaturationSpecificHumiditySlope", unit = "PER-K", description = "Slope of the saturation specific humidity" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "p", kind = "Pressure", unit = "PA", description = "Pressure" },
+]
+constants = ["epsilon_ecmwf_ifs"]
+keywords = ["saturation", "slope", "mixed phase", "IFS"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases, as in the saturation specific humidity it differentiates.", names = ["ideal_gas"], status = "deduced" },
+  { text = "The saturation vapour pressure is that of pure water: the enhancement factor of moist air is left out.", status = "deduced" },
+]
+
+[[formulations.ecmwf_ifs_saturation_specific_humidity_slope.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "12.20"
+
+[formulations.ecmwf_ifs_relative_humidity]
+label = "Relative humidity over water, ice or in mixed phase, from the specific humidity (IFS)"
+expression = "p * q / epsilon / (e_sat(T=T) * (1 + q * (1 / epsilon - 1)))"
+calls = { e_sat = "ecmwf_ifs_saturation_mixed_phase" }
+fixed_units = false
+note = "The relative humidity the IFS archives, and ERA5 on pressure levels: over water from 273.16 K, over ice below 250.16 K, in between over neither. A criterion that takes the humidity over water, such as that of contrails, needs it computed from the specific humidity or the vapour pressure. The saturation is that of Buck (1981) over water and of Alduchov and Eskridge (1996) over ice."
+output = { identifier = "RH", kind = "MixedPhaseRelativeHumidity", unit = "PERCENT", description = "Relative humidity" }
+inputs = [
+  { identifier = "p", kind = "Pressure", unit = "PA", description = "Pressure" },
+  { identifier = "q", kind = "SpecificHumidity", unit = "KiloGM-PER-KiloGM", description = "Specific humidity" },
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+]
+constants = ["epsilon_ecmwf_ifs"]
+keywords = ["humidity", "mixed phase", "ice", "ERA5", "IFS"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases.", names = ["ideal_gas"], status = "deduced" },
+  { text = "The saturation vapour pressure is that of pure water: the enhancement factor of moist air is left out.", status = "deduced" },
+]
+
+[[formulations.ecmwf_ifs_relative_humidity.citations]]
+reference = "ecmwf_ifs_cy49r1"
+equation = "7.98"
+note = "With 7.99 to 7.101; the documentation multiplies by 100 for a percentage. The same in CY50R1 (p. 145)."
 
 # Basic state variables of the ECMWF IFS (CY49R1, Part IV, section 12.6,
 # p. 247), with its constants: the physics computes the air density from
@@ -2186,6 +2520,9 @@ inputs = [
 ]
 constants = ["epsilon_ecmwf_ifs"]
 keywords = ["humidity", "IFS"]
+assumptions = [
+  { text = "Ideal gases, when e is the pressure the vapour would exert alone (Dalton's law); with e = x_v p, the definition of the WMO (4.A.6), the relation is exact.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_specific_humidity_from_vapour_pressure.citations]]
 reference = "ecmwf_ifs_cy49r1"
@@ -2205,13 +2542,16 @@ inputs = [
 ]
 constants = ["R_v_ecmwf_ifs", "R_d_ecmwf_ifs"]
 keywords = ["virtual temperature", "humidity", "IFS"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_virtual_temperature.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "12.7"
 notation = { q = 'q_{\mathrm{v}}', R_v = 'R_{\mathrm{v}}', R_d = 'R_{\mathrm{d}}' }
 note = "Text under equation 12.7: 'when air density is required in the physics it is computed using T_v = (1 + epsilon* q_v) T only'."
-assumptions = ["The specific volume of the condensed water phases neglected (text under 12.7).", "No condensate: liquid water, ice, rain and snow left out."]
+assumptions = [{ text = "The specific volume of the condensed water phases neglected (text under 12.7).", names = ["negligible_condensate_volume"] }, "No condensate: liquid water, ice, rain and snow left out."]
 
 [formulations.ecmwf_ifs_density]
 label = "Density of moist air from the pressure and the virtual temperature, ECMWF IFS"
@@ -2224,6 +2564,9 @@ inputs = [
 ]
 constants = ["R_d_ecmwf_ifs"]
 keywords = ["density", "virtual temperature", "equation of state", "IFS"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases.", names = ["ideal_gas"], status = "deduced" },
+]
 
 [[formulations.ecmwf_ifs_density.citations]]
 reference = "ecmwf_ifs_cy49r1"
@@ -2258,6 +2601,10 @@ coefficients = { a = 0.212, b = 1.571e-3, c = 4.36e-4 }
 constants = ["T_0_ecmwf_ifs"]
 keywords = ["lifting condensation level", "LCL", "convection", "IFS"]
 
+[[formulations.ecmwf_ifs_lcl_temperature.domains]]
+at_most = { T_d = "T" }
+criterion = "The dew point never exceeds the temperature, by its definition."
+
 [[formulations.ecmwf_ifs_lcl_temperature.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "6.74"
@@ -2280,6 +2627,10 @@ inputs = [
 ]
 constants = ["c_pd_ecmwf_ifs", "R_d_ecmwf_ifs"]
 keywords = ["lifting condensation level", "LCL", "convection", "IFS"]
+assumptions = [
+  { text = "A dry adiabatic ascent of an ideal gas, without phase change, up to the condensation level, at constant potential temperature, with the gas constant and the specific heat of dry air.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat", "dry_air_specific_heat", "no_phase_change"], status = "deduced" },
+]
+special_case_of = [{ equation = "adiabatic_temperature_change", exact = true, conditions = "an ideal gas with the specific heat and the gas constant of dry air, from the temperature theta at p_0 down to that of condensation" }]
 
 [[formulations.ecmwf_ifs_lcl_pressure.citations]]
 reference = "ecmwf_ifs_cy49r1"
@@ -2358,6 +2709,203 @@ note = "The same form, with C = 6.112 hPa rather than e_0 = 611.21 Pa."
 # MetPy 1.7.1: Ambaum (2020) equation 13 with MetPy's constants, and its
 # psychrometric vapour pressure.
 
+# --- Bolton (1980): condensation level, potential temperatures ----------
+
+[formulations.bolton1980_lcl_temperature_dew_point]
+label = "Temperature of the lifting condensation level from the temperature and the dew point (Bolton 1980)"
+expression = "1 / (1 / (T_d - a) + ln(T / T_d) / b) + a"
+fixed_units = true
+note = "Within a tenth of a degree of the integral it replaces (equation 14). At saturation the level is that of the parcel."
+output = { identifier = "T_L", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the lifting condensation level", scale = "ipts68", scale_basis = "inferred-from-date" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the departure level", scale = "ipts68", scale_basis = "inferred-from-date" },
+  { identifier = "T_d", kind = "DewPointTemperature", unit = "K", description = "Dew point at the departure level", scale = "ipts68", scale_basis = "inferred-from-date" },
+]
+coefficients = { a = 56.0, b = 800.0 }
+keywords = ["lifting condensation level", "LCL", "convection", "Bolton"]
+assumptions = [
+  { text = "The parcel rises without phase change up to the level, an ideal gas at constant potential temperature, with the gas constant and the specific heat of dry air.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat", "dry_air_specific_heat", "no_phase_change"], status = "deduced" },
+]
+
+[[formulations.bolton1980_lcl_temperature_dew_point.domains]]
+at_most = { T_d = "T" }
+criterion = "The dew point never exceeds the temperature, by its definition."
+
+[[formulations.bolton1980_lcl_temperature_dew_point.citations]]
+reference = "bolton1980"
+equation = "15"
+note = "p. 1048; table 2 (p. 1049) prints its deviations."
+notation = { T = 'T_K', T_d = 'T_D', T_L = 'T_L' }
+
+[formulations.bolton1980_lcl_temperature_vapour_pressure]
+label = "Temperature of the lifting condensation level from the temperature and the vapour pressure (Bolton 1980)"
+expression = "a / (b * ln(T) - ln(e) - c) + d"
+fixed_units = true
+note = "Correct to 0.1 K (p. 1049). The vapour pressure is in hectopascals; the formula rests on equation 12, fitted from -35 to 35 degC."
+output = { identifier = "T_L", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the lifting condensation level", scale = "ipts68", scale_basis = "inferred-from-date" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the departure level", scale = "ipts68", scale_basis = "inferred-from-date" },
+  { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure at the departure level" },
+]
+coefficients = { a = 2840.0, b = 3.5, c = 4.805, d = 55.0 }
+keywords = ["lifting condensation level", "LCL", "convection", "Bolton"]
+assumptions = [
+  { text = "The parcel rises without phase change up to the level, an ideal gas at constant potential temperature, with the gas constant and the specific heat of dry air.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat", "dry_air_specific_heat", "no_phase_change"], status = "deduced" },
+]
+
+[[formulations.bolton1980_lcl_temperature_vapour_pressure.citations]]
+reference = "bolton1980"
+equation = "21"
+note = "p. 1048; table 2 (p. 1049) prints its deviations."
+notation = { T = 'T_K', T_L = 'T_L' }
+
+[formulations.bolton1980_lcl_temperature_relative_humidity]
+label = "Temperature of the lifting condensation level from the temperature and the relative humidity (Bolton 1980)"
+expression = "1 / (1 / (T - a) - ln(U / 100) / b) + a"
+fixed_units = true
+note = "Correct to 0.1 K (p. 1049). The relative humidity is over liquid water, at any temperature; the formula rests on equation 12, fitted from -35 to 35 degC."
+output = { identifier = "T_L", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the lifting condensation level", scale = "ipts68", scale_basis = "inferred-from-date" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the departure level", scale = "ipts68", scale_basis = "inferred-from-date" },
+  { identifier = "U", kind = "RelativeHumidity", unit = "PERCENT", description = "Relative humidity at the departure level" },
+]
+coefficients = { a = 55.0, b = 2840.0 }
+keywords = ["lifting condensation level", "LCL", "convection", "Bolton"]
+assumptions = [
+  { text = "The parcel rises without phase change up to the level, an ideal gas at constant potential temperature, with the gas constant and the specific heat of dry air.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat", "dry_air_specific_heat", "no_phase_change"], status = "deduced" },
+]
+
+[[formulations.bolton1980_lcl_temperature_relative_humidity.citations]]
+reference = "bolton1980"
+equation = "22"
+note = "p. 1048; table 2 (p. 1049) prints its deviations."
+notation = { T = 'T_K', T_L = 'T_L' }
+
+[formulations.bolton1980_potential_temperature_moist_air]
+label = "Potential temperature of moist air (Bolton 1980)"
+expression = "T * (p_0 / p) ** (kappa * (1 - a * r))"
+fixed_units = true
+note = "The mixing ratio is in g/kg. Up to 0.2 K of error for the variation of the specific heat of dry air (p. 1047)."
+output = { identifier = "theta", kind = "PotentialTemperature", unit = "K", description = "Potential temperature of moist air" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature" },
+  { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Pressure" },
+  { identifier = "r", kind = "MassRatioOfWaterVapourToDryGas", unit = "GM-PER-KiloGM", description = "Mixing ratio" },
+]
+coefficients = { p_0 = 1000.0, kappa = 0.2854, a = 0.28e-3 }
+keywords = ["potential temperature", "adiabatic", "humidity", "Bolton"]
+assumptions = [
+  { text = "An adiabatic transformation of moist air, an ideal gas, without phase change, with one specific heat.", names = ["isentropic", "ideal_gas", "constant_gas_specific_heat", "no_phase_change"], status = "deduced" },
+]
+special_case_of = [{ equation = "adiabatic_temperature_change", exact = false, conditions = "moist air whose vapour does not condense, an ideal gas, the ratio of its gas constant to its specific heat being taken as linear in the mixing ratio" }]
+
+[[formulations.bolton1980_potential_temperature_moist_air.citations]]
+reference = "bolton1980"
+equation = "7"
+note = "p. 1047."
+notation = { T = 'T_K', theta = '\theta' }
+
+[formulations.bolton1980_equivalent_potential_temperature]
+label = "Pseudo-equivalent potential temperature, recommended form (Bolton 1980)"
+expression = "T * (p_0 / p) ** (kappa * (1 - a * r)) * exp((b / T_L - c) * r * (1 + d * r))"
+fixed_units = true
+note = "Temperature, pressure and mixing ratio (g/kg) at the departure level. The fit itself is within 0.05 K of the numerical integration (table 3); with the other approximations, 0.3 K at most (p. 1052). The temperatures are on the scale of 1980, IPTS-68, less than 0.01 K from ITS-90 between -35 and 35 degC: no conversion is made."
+output = { identifier = "theta_E", kind = "PseudoEquivalentPotentialTemperature", unit = "K", description = "Pseudo-equivalent potential temperature" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the departure level" },
+  { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Pressure at the departure level" },
+  { identifier = "r", kind = "MassRatioOfWaterVapourToDryGas", unit = "GM-PER-KiloGM", description = "Mixing ratio" },
+  { identifier = "T_L", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the lifting condensation level" },
+]
+coefficients = { p_0 = 1000.0, kappa = 0.2854, a = 0.28e-3, b = 3.376, c = 0.00254, d = 0.81e-3 }
+keywords = ["equivalent potential temperature", "theta-e", "latent heat", "convection", "Bolton"]
+
+[[formulations.bolton1980_equivalent_potential_temperature.citations]]
+reference = "bolton1980"
+equation = "43"
+note = "p. 1052, equation 38 with the potential temperature of equation 7."
+notation = { T = 'T_K', T_L = 'T_L', theta_E = '\theta_E' }
+assumptions = [
+  { text = "A pseudoadiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049); heat kept by the water, or ice, would change the result by several degrees (p. 1052).", names = ["pseudoadiabatic"] },
+  { text = "The specific heat of dry air keeps one value, which may cost up to 0.2 K (p. 1052).", names = ["constant_gas_specific_heat"] },
+]
+
+[formulations.bolton1980_equivalent_potential_temperature_dry]
+label = "Pseudo-equivalent potential temperature from the potential temperature of the dry air (Bolton 1980)"
+expression = "T * (p_0 / (p - p * r / (epsilon + r))) ** kappa * (T / T_L) ** (a * r) * exp((b / T_L - c) * r * (1 + d * r))"
+fixed_units = true
+note = "The form Bolton suggests for very accurate work, within 0.02 K of the numerical integration (table 3); equation 24 gives the potential temperature of the dry air at the condensation level, equation 16 the vapour pressure. The form of MetPy 1.7.1. The mixing ratio is in g/kg."
+output = { identifier = "theta_E", kind = "PseudoEquivalentPotentialTemperature", unit = "K", description = "Pseudo-equivalent potential temperature" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature at the departure level" },
+  { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Pressure at the departure level" },
+  { identifier = "r", kind = "MassRatioOfWaterVapourToDryGas", unit = "GM-PER-KiloGM", description = "Mixing ratio" },
+  { identifier = "T_L", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the lifting condensation level" },
+]
+coefficients = { p_0 = 1000.0, epsilon = 622.0, kappa = 0.2854, a = 0.28e-3, b = 3.036, c = 0.00178, d = 0.448e-3 }
+keywords = ["equivalent potential temperature", "theta-e", "latent heat", "convection", "Bolton"]
+
+[[formulations.bolton1980_equivalent_potential_temperature_dry.citations]]
+reference = "bolton1980"
+equation = "39"
+note = "p. 1052, with equations 24 (p. 1049) and 16 (p. 1048)."
+notation = { T = 'T_K', T_L = 'T_L', theta_E = '\theta_E', epsilon = '\epsilon' }
+assumptions = [
+  { text = "A pseudoadiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049); heat kept by the water, or ice, would change the result by several degrees (p. 1052).", names = ["pseudoadiabatic"] },
+  { text = "The specific heat of dry air keeps one value, which may cost up to 0.2 K (p. 1052).", names = ["constant_gas_specific_heat"] },
+]
+
+[formulations.bolton1980_saturated_equivalent_potential_temperature]
+label = "Pseudo-equivalent potential temperature of saturated air (Bolton 1980)"
+expression = "theta(T=T, p=p, r=epsilon * C * exp(A * (T - T_0) / (T - T_0 + B)) / (p - C * exp(A * (T - T_0) / (T - T_0 + B))), T_L=T)"
+calls = { theta = "bolton1980_equivalent_potential_temperature" }
+fixed_units = true
+note = "Equation 43 for air already saturated, whose condensation level is its own: T_L = T, and the mixing ratio is that of saturation, of equation 10 (bolton1980). The quantity table 3 tabulates. Bolton writes it at 1000 hPa (equations 40 and 41); nomogram writes it at any pressure. No value where the saturation vapour pressure reaches the pressure, nor just below, where the result exceeds the range of floating point numbers."
+output = { identifier = "theta_E", kind = "PseudoEquivalentPotentialTemperature", unit = "K", description = "Pseudo-equivalent potential temperature" }
+inputs = [
+  { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Temperature of the saturated air" },
+  { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Pressure" },
+]
+coefficients = { epsilon = 622.0, A = 17.67, B = 243.5, C = 6.112, T_0 = 273.15 }
+keywords = ["equivalent potential temperature", "theta-e", "latent heat", "saturation", "convection", "Bolton"]
+
+[[formulations.bolton1980_saturated_equivalent_potential_temperature.citations]]
+reference = "bolton1980"
+equation = "43"
+note = "p. 1052, with equations 10 and 41 for the saturated air."
+notation = { T = 'T_L', theta_E = '\theta_E', epsilon = '\epsilon' }
+assumptions = [
+  { text = "A pseudoadiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049); heat kept by the water, or ice, would change the result by several degrees (p. 1052).", names = ["pseudoadiabatic"] },
+  { text = "The specific heat of dry air keeps one value, which may cost up to 0.2 K (p. 1052).", names = ["constant_gas_specific_heat"] },
+]
+
+[formulations.bolton1980_wet_bulb_potential_temperature]
+label = "Wet-bulb potential temperature from the pseudo-equivalent potential temperature (Bolton 1980)"
+expression = "theta_E == theta_es(T=theta_w, p=p_0)"
+calls = { theta_es = "bolton1980_saturated_equivalent_potential_temperature" }
+fixed_units = true
+note = "The temperature at which saturated air at 1000 hPa has the pseudo-equivalent potential temperature theta_E; solved numerically."
+output = { identifier = "theta_w", kind = "WetBulbPotentialTemperature", unit = "K", description = "Wet-bulb potential temperature" }
+inputs = [
+  { identifier = "theta_E", kind = "PseudoEquivalentPotentialTemperature", unit = "K", description = "Pseudo-equivalent potential temperature" },
+]
+coefficients = { p_0 = 1000.0 }
+keywords = ["wet-bulb potential temperature", "theta-w", "pseudo-adiabat", "air mass", "Bolton"]
+
+[[formulations.bolton1980_wet_bulb_potential_temperature.domains]]
+bounds = { theta_w = [100, 371] }
+criterion = "By equation 10, the saturation vapour pressure reaches 1000 hPa at 371.9 K: air cannot be saturated above. Far below, equation 10 has a pole at 29.65 K, under which it has no meaning."
+
+[[formulations.bolton1980_wet_bulb_potential_temperature.citations]]
+reference = "bolton1980"
+equation = "40"
+note = "p. 1052, with equation 41, the saturation mixing ratio at 1000 hPa."
+notation = { theta_E = '\theta_E', theta_w = '\theta_W' }
+assumptions = [
+  { text = "A pseudoadiabat over liquid water, the condensate dropping out as soon as it forms (p. 1049); heat kept by the water, or ice, would change the result by several degrees (p. 1052).", names = ["pseudoadiabatic"] },
+  { text = "The specific heat of dry air keeps one value, which may cost up to 0.2 K (p. 1052).", names = ["constant_gas_specific_heat"] },
+]
+
 [formulations.metpy171_saturation_vapour_pressure]
 label = "Saturation vapour pressure over water of MetPy, Ambaum (2020) equation 13 with MetPy constants"
 expression = "e_s0 * (T_0 / T) ** ((c_l - c_pv) / R_v) * exp((L_v0 / T_0 - (L_v0 - (c_l - c_pv) * (T - T_0)) / T) / R_v)"
@@ -2369,6 +2917,10 @@ inputs = [
 ]
 constants = ["e_s0_metpy", "T_0_metpy", "L_v0_metpy", "c_l_metpy", "c_pv_metpy", "R_v_metpy"]
 keywords = ["saturation", "Clausius-Clapeyron"]
+assumptions = [
+  { text = "Water vapour as an ideal gas, with constant heat capacities of the vapour and of the liquid (sections 2 and 5); the volume of the condensate is ignored (section 4).", names = ["ideal_gas", "constant_gas_specific_heat", "constant_condensate_specific_heat", "negligible_condensate_volume"], status = "stated-by-other", reference = "ambaum2020" },
+]
+special_case_of = [{ equation = "clausius_clapeyron", exact = true, conditions = "the vapour an ideal gas, the volume of the liquid neglected, the latent heat linear in the temperature (constant specific heats)" }]
 
 [[formulations.metpy171_saturation_vapour_pressure.citations]]
 reference = "metpy171"
@@ -2388,6 +2940,10 @@ inputs = [
 ]
 constants = ["e_s0_metpy", "T_0_metpy", "L_v0_metpy", "L_f_metpy", "c_i_metpy", "c_pv_metpy", "R_v_metpy"]
 keywords = ["saturation", "Clausius-Clapeyron", "ice"]
+assumptions = [
+  { text = "Water vapour as an ideal gas, with constant heat capacities of the vapour and of the ice (sections 2 and 3); the volume of the condensate is ignored (section 4).", names = ["ideal_gas", "constant_gas_specific_heat", "constant_condensate_specific_heat", "negligible_condensate_volume"], status = "stated-by-other", reference = "ambaum2020" },
+]
+special_case_of = [{ equation = "clausius_clapeyron", exact = true, conditions = "the vapour an ideal gas, the volume of the ice neglected, the latent heat of sublimation linear in the temperature (constant specific heats)" }]
 
 [[formulations.metpy171_saturation_vapour_pressure_ice.citations]]
 reference = "metpy171"
@@ -2411,7 +2967,7 @@ label = "Vapour pressure from a psychrometer with a wet bulb, MetPy default coef
 expression = "e_s(T=T_w) - A * p * (T - T_w)"
 calls = { e_s = "metpy171_saturation_vapour_pressure" }
 fixed_units = false
-note = "The psychrometric formula of WMO-No. 8 (4.1) with MetPy's default psychrometer coefficient, 6.21e-4 K-1, which MetPy attributes to Fan (1987), and the saturation vapour pressure of pure water, without enhancement factor, at the wet-bulb temperature."
+note = "The psychrometric formula of WMO-No. 8 (4.1) with MetPy's default psychrometer coefficient, 6.21e-4 K-1, which MetPy attributes to Fan (1987), and the saturation vapour pressure at the wet-bulb temperature."
 output = { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "Vapour pressure" }
 inputs = [
   { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Pressure" },
@@ -2420,6 +2976,9 @@ inputs = [
 ]
 coefficients = { A = 6.21e-4 }
 keywords = ["humidity", "psychrometer"]
+assumptions = [
+  { text = "The saturation vapour pressure is that of pure water: the enhancement factor of moist air is left out.", status = "deduced" },
+]
 
 [[formulations.metpy171_psychrometric_vapour_pressure.citations]]
 reference = "metpy171"
@@ -2442,6 +3001,12 @@ inputs = [
 ]
 constants = ["kappa_metpy", "p_0_metpy"]
 keywords = ["potential temperature", "adiabatic", "Exner function", "MetPy"]
+assumptions = [
+  { text = "An isentropic transformation without phase change, as in section 8.1, which considers dry air only.", names = ["isentropic", "no_phase_change"], status = "stated-by-other", reference = "bechtold2015" },
+  { text = "Dry air as an ideal gas whose specific heat is constant: kappa is a constant.", names = ["ideal_gas", "constant_gas_specific_heat"], status = "deduced" },
+  { text = "The exponent is that of dry air: the water vapour is left out of it.", names = ["dry_air_specific_heat"], status = "deduced" },
+]
+special_case_of = [{ equation = "adiabatic_temperature_change", exact = true, conditions = "dry air, an ideal gas of constant specific heat, the potential temperature being that at the pressure p_0" }]
 
 [[formulations.metpy171_potential_temperature.citations]]
 reference = "metpy171"
@@ -2459,6 +3024,12 @@ inputs = [
 ]
 constants = ["kappa_metpy", "p_0_metpy"]
 keywords = ["potential temperature", "adiabatic", "Exner function", "mixed layer", "MetPy"]
+assumptions = [
+  { text = "An isentropic transformation without phase change, as in section 8.1, which considers dry air only.", names = ["isentropic", "no_phase_change"], status = "stated-by-other", reference = "bechtold2015" },
+  { text = "Dry air as an ideal gas whose specific heat is constant: kappa is a constant.", names = ["ideal_gas", "constant_gas_specific_heat"], status = "deduced" },
+  { text = "The exponent is that of dry air: the water vapour is left out of it.", names = ["dry_air_specific_heat"], status = "deduced" },
+]
+special_case_of = [{ equation = "adiabatic_temperature_change", exact = true, conditions = "dry air, an ideal gas of constant specific heat, the potential temperature being that at the pressure p_0" }]
 
 [[formulations.metpy171_temperature_from_potential_temperature.citations]]
 reference = "metpy171"
@@ -2493,6 +3064,9 @@ inputs = [
 ]
 constants = ["epsilon_metpy"]
 keywords = ["humidity", "mixing ratio", "MetPy"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases (equations 4 to 8).", names = ["ideal_gas"], status = "stated-by-other", reference = "bechtold2015" },
+]
 
 [[formulations.metpy171_mixing_ratio.citations]]
 reference = "metpy171"
@@ -2503,7 +3077,7 @@ label = "Saturation mixing ratio over water, MetPy"
 expression = "epsilon * e_s(T=T) / (p - e_s(T=T))"
 calls = { e_s = "metpy171_saturation_vapour_pressure" }
 fixed_units = false
-note = "The mixing ratio of the saturation vapour pressure of pure water, without enhancement factor. MetPy returns NaN where that vapour pressure reaches the pressure."
+note = "The mixing ratio of the saturation vapour pressure. MetPy returns NaN where that vapour pressure reaches the pressure."
 output = { identifier = "r_w", kind = "SaturationMixingRatioOverWater", unit = "KiloGM-PER-KiloGM", description = "Saturation mixing ratio over water" }
 inputs = [
   { identifier = "p", kind = "Pressure", unit = "HectoPA", description = "Total pressure" },
@@ -2511,6 +3085,10 @@ inputs = [
 ]
 constants = ["epsilon_metpy"]
 keywords = ["humidity", "mixing ratio", "saturation", "MetPy"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases (equations 4 to 8).", names = ["ideal_gas"], status = "stated-by-other", reference = "bechtold2015" },
+  { text = "The saturation vapour pressure is that of pure water: the enhancement factor of moist air is left out.", status = "deduced" },
+]
 
 [[formulations.metpy171_saturation_mixing_ratio.citations]]
 reference = "metpy171"
@@ -2550,6 +3128,9 @@ inputs = [
 ]
 constants = ["epsilon_metpy"]
 keywords = ["virtual temperature", "humidity", "MetPy"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases (equations 4 to 8).", names = ["ideal_gas"], status = "stated-by-other", reference = "bechtold2015" },
+]
 
 [[formulations.metpy171_virtual_temperature.citations]]
 reference = "metpy171"
@@ -2571,6 +3152,9 @@ keywords = ["density", "virtual temperature", "equation of state"]
 [[formulations.bechtold2015_density.citations]]
 reference = "bechtold2015"
 equation = "23"
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases (equations 4 to 8).", names = ["ideal_gas"] },
+]
 
 [formulations.metpy171_density_virtual_temperature]
 label = "Density of moist air from the pressure and the virtual temperature, MetPy constants"
@@ -2584,6 +3168,9 @@ inputs = [
 ]
 constants = ["R_d_metpy"]
 keywords = ["density", "virtual temperature", "MetPy"]
+assumptions = [
+  { text = "Dry air and water vapour as ideal gases (equations 4 to 8).", names = ["ideal_gas"], status = "stated-by-other", reference = "bechtold2015" },
+]
 
 [[formulations.metpy171_density_virtual_temperature.citations]]
 reference = "metpy171"
@@ -2655,6 +3242,10 @@ inputs = [
   { identifier = "W_s", kind = "SaturationMixingRatioOverWater", unit = "KiloGM-PER-KiloGM", description = "Saturation mixing ratio at the wet-bulb temperature and the pressure of the air" },
 ]
 keywords = ["humidity", "psychrometrics", "wet bulb"]
+assumptions = [
+  { text = "Air and water vapour as ideal gases with constant specific heats, as in equation 4.A.19, of which this is another form (Annex 4.A, paragraph 18).", names = ["ideal_gas", "constant_gas_specific_heat"], status = "stated-by-other", reference = "wmo2024" },
+  { text = "The latent heat is linear in the temperature, the specific heats of the vapour and of the liquid being constant.", names = ["constant_condensate_specific_heat"], status = "deduced" },
+]
 
 [formulations.ashrae2017_mixing_ratio_from_wet_bulb.coefficients]
 A = { value = 2501.0, unit = "KiloJ-PER-KiloGM", unit_basis = "added", note = "the unit of the SI form, kJ kg-1 or kJ kg-1 K-1, written by nomogram: the source prints numbers" }
@@ -2684,6 +3275,10 @@ inputs = [
   { identifier = "W_s", kind = "SaturationMixingRatioOverIce", unit = "KiloGM-PER-KiloGM", description = "Saturation mixing ratio over ice at the bulb temperature and the pressure of the air" },
 ]
 keywords = ["humidity", "psychrometrics", "ice bulb"]
+assumptions = [
+  { text = "Air and water vapour as ideal gases with constant specific heats, as in equation 4.A.21, of which this is another form (Annex 4.A, paragraph 19).", names = ["ideal_gas", "constant_gas_specific_heat"], status = "stated-by-other", reference = "wmo2024" },
+  { text = "The latent heat is linear in the temperature, the specific heats of the vapour and of the ice being constant.", names = ["constant_condensate_specific_heat"], status = "deduced" },
+]
 
 [formulations.ashrae2017_mixing_ratio_from_ice_bulb.coefficients]
 A = { value = 2830.0, unit = "KiloJ-PER-KiloGM", unit_basis = "added", note = "the unit of the SI form, kJ kg-1 or kJ kg-1 K-1, written by nomogram: the source prints numbers" }

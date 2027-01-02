@@ -1,0 +1,446 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Groundwater: flow through an aquifer, what it conducts and stores, and the
+# drawdown around a pumped well.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "groundwater"
+label = "Groundwater and wells"
+format = 2
+requires = ["runoff"]
+keywords = ["aquifer", "hydrogeology", "well", "pumping test", "water table", "drawdown"]
+
+# --- References -------------------------------------------------------
+
+[references.heath1983]
+authors = "Heath, R. C."
+year = 1983
+title = "Basic ground-water hydrology"
+container = "U.S. Geological Survey Water-Supply Paper 2220"
+doi = "10.3133/wsp2220"
+url = "https://pubs.usgs.gov/wsp/2220/report.pdf"
+status = "verified"
+note = "Pages 12, 26, 28 and 29 read on the page images."
+
+[references.kumbhakar_singh2024]
+authors = "Kumbhakar, M.; Singh, V. P."
+year = 2024
+title = "Approximation for the Theis Well Function Using Ramanujan's Series and Bounds for the Exponential Integral"
+container = "Journal of Hydrologic Engineering 29(2)"
+doi = "10.1061/jhyeff.heeng-6064"
+url = "https://arxiv.org/abs/2303.16871"
+status = "verified"
+note = "Read in the version of arXiv, which has another title and whose pages and equations are cited."
+
+[references.urumovic2016]
+authors = "Urumović, K.; Urumović, K., Sr."
+year = 2016
+title = "The referential grain size and effective porosity in the Kozeny-Carman model"
+container = "Hydrology and Earth System Sciences 20, 1669-1680"
+doi = "10.5194/hess-20-1669-2016"
+status = "verified"
+note = "Pages 1671 and 1674 read on the page images."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.HydraulicGradient]
+label = "Hydraulic Gradient"
+specialization_of = "Gradient"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "Counted along the flow." }
+description = "Fall of the hydraulic head per length of the path of the water in the ground."
+
+[kinds.AquiferSectionArea]
+label = "Area of the Section of an Aquifer"
+specialization_of = "Area"
+bounds = { low = 0, high = inf, unit = "M2", criterion = "An area." }
+description = "Area of ground, grains and pores, across the flow."
+
+[kinds.GroundwaterDischarge]
+label = "Discharge of Groundwater"
+specialization_of = "Discharge"
+bounds = { low = 0, high = inf, unit = "M3-PER-SEC", criterion = "A volume of water over a time." }
+description = "Volume of water per time through a section of an aquifer."
+
+[kinds.PumpingRate]
+label = "Pumping Rate of a Well"
+specialization_of = "VolumeFlowRate"
+description = "Volume of water per time that a well takes from an aquifer; negative for a well that feeds it."
+
+[kinds.AquiferThickness]
+label = "Saturated Thickness of an Aquifer"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A thickness." }
+description = "Thickness of the part of an aquifer whose pores are full of water, before any pumping."
+
+[kinds.WaterTableHeight]
+label = "Height of the Water Table above the Base of an Aquifer"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "The aquifer holds water." }
+description = "Height of the water table above the impermeable base of an unconfined aquifer, lowered by the pumping."
+
+[kinds.StorageCoefficient]
+label = "Storage Coefficient of an Aquifer"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "The aquifer gives at most its own volume." }
+description = "Volume of water that an aquifer releases per area of ground and per unit of fall of the head: 1e-5 to 1e-3 as a rule where it is confined. Not the storage coefficient of a river reach, a time."
+
+[kinds.ReleasedWaterVolume]
+label = "Volume of Water Released by an Aquifer"
+specialization_of = "Volume"
+bounds = { low = 0, high = inf, unit = "M3", criterion = "The head falls." }
+description = "Volume of water that leaves the storage of an aquifer when its head falls."
+
+[kinds.AquiferPlanArea]
+label = "Plan Area of an Aquifer"
+specialization_of = "Area"
+bounds = { low = 0, high = inf, unit = "M2", criterion = "An area." }
+description = "Area of ground above the part of the aquifer considered."
+
+[kinds.Drawdown]
+label = "Drawdown"
+specialization_of = "Length"
+description = "Fall of the water level, or of the head, at a place, as a pumped well makes; negative where they rise."
+
+[kinds.CorrectedDrawdown]
+label = "Drawdown Corrected for the Thinning of the Aquifer"
+specialization_of = "Length"
+description = "Drawdown that would be seen in a confined aquifer of the same transmissivity."
+
+[kinds.DistanceFromWell]
+label = "Distance from a Pumped Well"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
+description = "Horizontal distance from the axis of the pumped well."
+
+[kinds.PumpingDuration]
+label = "Time since the Start of the Pumping"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A length of time." }
+description = "Time since the well began to be pumped, at a constant rate."
+
+[kinds.WellFunctionArgument]
+label = "Argument of the Well Function"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "Squares and times." }
+description = "Square of the distance to the well times the storage coefficient, over four times the transmissivity and the time."
+
+[kinds.WellFunction]
+label = "Well Function"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "The integral of a positive function." }
+description = "Exponential integral E1 of the argument u, which hydrogeologists write W(u)."
+
+[kinds.EffectivePorosity]
+label = "Effective Porosity"
+specialization_of = "VolumeFraction"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A part of the volume." }
+description = "Volume of the pores through which the water flows, over that of the ground. Less than the porosity, which counts all the pores."
+
+[kinds.MeanGrainDiameter]
+label = "Mean Diameter of the Grains"
+specialization_of = "Diameter"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A diameter." }
+description = "Diameter of the uniform spheres that would conduct the water as the ground does. Neither the median diameter nor that than which 10 % of the mass is finer."
+
+[general_equations.radial_groundwater_flow]
+label = "Radial flow of groundwater to a well"
+equation = "partial_derivative(h, r) / r + partial_derivative(partial_derivative(h, r), r) == S / T * partial_derivative(h, t)"
+variables = [
+  { identifier = "h", kind = "Altitude", description = "Hydraulic head" },
+  { identifier = "r", kind = "DistanceFromWell", description = "Distance from the well" },
+  { identifier = "S", kind = "StorageCoefficient", description = "Storage coefficient of the aquifer" },
+  { identifier = "T", kind = "Transmissivity", description = "Transmissivity of the aquifer" },
+  { identifier = "t", kind = "Time", description = "Time" },
+]
+note = "A diffusion, with T/S as diffusivity: the law of Darcy put into the balance of the water of a ring of a confined aquifer, uniform and alike in every direction. The drawdown follows the same equation, the head at rest being level."
+keywords = ["diffusion equation", "nonsteady flow", "transient flow", "Theis", "aquifer", "pumping test"]
+
+[[general_equations.radial_groundwater_flow.citations]]
+reference = "lohman1972"
+equation = "40"
+note = "p. 14; equation 41 is its steady case."
+
+# --- Named assumptions ------------------------------------------------
+
+[assumptions.fully_penetrating_well]
+label = "Well through the whole thickness of the aquifer"
+category = "idealization"
+definition = "The well takes water over the whole thickness of the aquifer."
+sources = [{ reference = "lohman1972", section = "p. 11 and 15" }]
+keywords = ["complete penetration", "well screen"]
+
+[assumptions.uniform_aquifer]
+label = "Homogeneous and isotropic aquifer"
+category = "idealization"
+definition = "The aquifer conducts and stores the water alike in all places, and conducts it alike in all directions."
+sources = [{ reference = "lohman1972", section = "p. 11 and 15" }]
+keywords = ["homogeneous", "isotropic"]
+
+# --- Flow and storage -------------------------------------------------
+
+[formulations.darcy1856_groundwater_discharge]
+label = "Discharge of groundwater, law of Darcy"
+expression = "K * A * i"
+fixed_units = false
+note = "The discharge over the area is not the speed of the water, which passes only through the pores. Darcy (1856) not read."
+output = { identifier = "Q", kind = "GroundwaterDischarge", unit = "M3-PER-SEC", description = "Discharge" }
+inputs = [
+  { identifier = "K", kind = "SaturatedHydraulicConductivity", unit = "M-PER-SEC", description = "Hydraulic conductivity" },
+  { identifier = "A", kind = "AquiferSectionArea", unit = "M2", description = "Area across the flow" },
+  { identifier = "i", kind = "HydraulicGradient", unit = "UNITLESS", description = "Hydraulic gradient" },
+]
+keywords = ["Darcy's law", "Darcy", "seepage", "porous medium", "hydraulic gradient"]
+special_case_of = [{ equation = "darcy", exact = true, conditions = "the same gradient over the whole area across the flow" }]
+
+[[formulations.darcy1856_groundwater_discharge.citations]]
+reference = "heath1983"
+equation = "1"
+note = "Page 12."
+notation = { i = '\frac{dh}{dl}' }
+assumptions = [
+  "The flow is laminar.",
+]
+
+[formulations.hydraulic_conductivity_from_permeability]
+label = "Hydraulic conductivity from the permeability of the medium"
+expression = "k * rho * g_n / mu"
+constants = ["g_n_cgpm1901"]
+fixed_units = false
+note = "The source gives no value for the acceleration of gravity: the standard one is taken."
+output = { identifier = "K", kind = "SaturatedHydraulicConductivity", unit = "M-PER-SEC", description = "Hydraulic conductivity" }
+inputs = [
+  { identifier = "k", kind = "HydraulicPermeability", unit = "M2", description = "Intrinsic permeability of the medium" },
+  { identifier = "rho", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the water" },
+  { identifier = "mu", kind = "DynamicViscosity", unit = "PA-SEC", description = "Dynamic viscosity of the water" },
+]
+keywords = ["intrinsic permeability", "darcy", "viscosity"]
+
+[[formulations.hydraulic_conductivity_from_permeability.citations]]
+reference = "urumovic2016"
+equation = "2"
+note = "Page 1671."
+notation = { K = 'K_s', k = 'k_s', rho = '\rho', mu = '\mu', g_n = 'g' }
+
+[formulations.kozeny_carman_hydraulic_conductivity]
+label = "Hydraulic conductivity from the grains and the porosity, Kozeny and Carman"
+expression = "rho * g_n / mu * n_e ** 3 / (180 * (1 - n_e) ** 2) * D_m ** 2"
+constants = ["g_n_cgpm1901"]
+fixed_units = false
+note = "The source warns against the diameter D10 in this equation, and finds the geometric mean the best for D_m. The page gives a second form with a coefficient of 0.0625 for a diameter in millimeters and water at 10 degC, not entered: 1.5 times the first form in m/s. The source gives no value for the acceleration of gravity: the standard one is taken."
+output = { identifier = "K", kind = "SaturatedHydraulicConductivity", unit = "M-PER-SEC", description = "Hydraulic conductivity" }
+inputs = [
+  { identifier = "n_e", kind = "EffectivePorosity", unit = "UNITLESS", description = "Effective porosity" },
+  { identifier = "D_m", kind = "MeanGrainDiameter", unit = "M", description = "Mean diameter of the grains" },
+  { identifier = "rho", kind = "Density", unit = "KiloGM-PER-M3", description = "Density of the water" },
+  { identifier = "mu", kind = "DynamicViscosity", unit = "PA-SEC", description = "Dynamic viscosity of the water" },
+]
+keywords = ["Kozeny-Carman", "grain size", "sand", "gravel", "permeability"]
+
+[[formulations.kozeny_carman_hydraulic_conductivity.citations]]
+reference = "urumovic2016"
+equation = "14"
+note = "Page 1674; the form for the permeability is equation 5, p. 1671, after Bear (1972), not read."
+notation = { n_e = 'n_{\mathrm{e}}', D_m = 'D_{\mathrm{m}}', rho = '\rho', mu = '\mu', g_n = 'g' }
+assumptions = [
+  "The grains are spheres of one size.",
+]
+
+[formulations.aquifer_transmissivity]
+label = "Transmissivity of an aquifer"
+expression = "K * b"
+fixed_units = false
+output = { identifier = "T", kind = "Transmissivity", unit = "M2-PER-SEC", description = "Transmissivity" }
+inputs = [
+  { identifier = "K", kind = "SaturatedHydraulicConductivity", unit = "M-PER-SEC", description = "Hydraulic conductivity" },
+  { identifier = "b", kind = "AquiferThickness", unit = "M", description = "Saturated thickness" },
+]
+
+[[formulations.aquifer_transmissivity.citations]]
+reference = "heath1983"
+equation = "1"
+note = "Page 26."
+
+[formulations.aquifer_storage_coefficient]
+label = "Storage coefficient of an aquifer"
+expression = "V / (A * s)"
+fixed_units = false
+note = "The source gives 1e-5 to 1e-3 for most confined aquifers. In an unconfined one the coefficient is nearly the specific yield, about 0.1 to 0.3 (p. 29)."
+output = { identifier = "S", kind = "StorageCoefficient", unit = "UNITLESS", description = "Storage coefficient" }
+inputs = [
+  { identifier = "V", kind = "ReleasedWaterVolume", unit = "M3", description = "Volume of water released" },
+  { identifier = "A", kind = "AquiferPlanArea", unit = "M2", description = "Plan area of the aquifer" },
+  { identifier = "s", kind = "Drawdown", unit = "M", description = "Fall of the head" },
+]
+keywords = ["storativity", "specific yield"]
+
+[[formulations.aquifer_storage_coefficient.citations]]
+reference = "heath1983"
+note = "Page 28, in words."
+
+# --- Wells ------------------------------------------------------------
+
+[formulations.thiem1906_unconfined_hydraulic_conductivity]
+label = "Hydraulic conductivity from a pumping test at steady state, unconfined aquifer (Dupuit and Thiem)"
+expression = "Q * ln(r_2 / r_1) / (pi * (h_2 ** 2 - h_1 ** 2))"
+fixed_units = false
+note = "The pumping has lasted until the levels hardly change. The source keeps the minus sign of the law of Darcy and writes 2.30 log10; here Q is positive for a pumped well. Thiem (1906) not read."
+output = { identifier = "K", kind = "SaturatedHydraulicConductivity", unit = "M-PER-SEC", description = "Hydraulic conductivity" }
+inputs = [
+  { identifier = "Q", kind = "PumpingRate", unit = "M3-PER-SEC", description = "Pumping rate" },
+  { identifier = "r_1", kind = "DistanceFromWell", unit = "M", description = "Distance of the nearer observation well" },
+  { identifier = "r_2", kind = "DistanceFromWell", unit = "M", description = "Distance of the farther observation well" },
+  { identifier = "h_1", kind = "WaterTableHeight", unit = "M", description = "Height of the water table at r_1 above the base" },
+  { identifier = "h_2", kind = "WaterTableHeight", unit = "M", description = "Height of the water table at r_2 above the base" },
+]
+keywords = ["Thiem", "Dupuit", "pumping test", "aquifer test", "steady state"]
+special_case_of = [{ equation = "darcy", exact = true, conditions = "a steady radial flow to a well, the same discharge through every cylinder around it, the head the same along a vertical (Dupuit), a horizontal base", reference = "lohman1972" }]
+
+[[formulations.thiem1906_unconfined_hydraulic_conductivity.citations]]
+reference = "lohman1972"
+equation = "31"
+note = "Page 11."
+assumptions = [
+  { text = "The flow is steady: the head no longer changes with time (pp. 10 and 11).", names = ["steady_state"] },
+  { text = "The aquifer is reasonably homogeneous.", names = ["uniform_aquifer"] },
+  { text = "The well penetrates the aquifer fully.", names = ["fully_penetrating_well"] },
+  "The head is the same along a vertical (Dupuit).",
+  "The base of the aquifer and the water table at rest are horizontal.",
+]
+
+[formulations.thiem1906_confined_transmissivity]
+label = "Transmissivity from a pumping test at steady state, confined aquifer (Thiem)"
+expression = "Q * ln(r_2 / r_1) / (2 * pi * (s_1 - s_2))"
+fixed_units = false
+note = "Also for a thick unconfined aquifer, whose drawdown is small beside its thickness, and for a thin one with the drawdowns corrected (jacob1963_corrected_drawdown). The source keeps the minus sign of the law of Darcy and writes 2.30 log10; here Q is positive for a pumped well. Thiem (1906) not read."
+output = { identifier = "T", kind = "Transmissivity", unit = "M2-PER-SEC", description = "Transmissivity" }
+inputs = [
+  { identifier = "Q", kind = "PumpingRate", unit = "M3-PER-SEC", description = "Pumping rate" },
+  { identifier = "r_1", kind = "DistanceFromWell", unit = "M", description = "Distance of the nearer observation well" },
+  { identifier = "r_2", kind = "DistanceFromWell", unit = "M", description = "Distance of the farther observation well" },
+  { identifier = "s_1", kind = "Drawdown", unit = "M", description = "Drawdown at r_1" },
+  { identifier = "s_2", kind = "Drawdown", unit = "M", description = "Drawdown at r_2" },
+]
+keywords = ["Thiem", "Dupuit", "pumping test", "aquifer test", "steady state"]
+special_case_of = [{ equation = "radial_groundwater_flow", exact = true, conditions = "a steady flow, a constant rate of pumping drawn through every cylinder around the well" }]
+
+[[formulations.thiem1906_confined_transmissivity.citations]]
+reference = "lohman1972"
+equation = "32"
+note = "Page 12; the assumptions p. 11."
+assumptions = [
+  { text = "The flow is steady: the head no longer changes with time (pp. 10 and 11).", names = ["steady_state"] },
+  { text = "The aquifer is reasonably homogeneous.", names = ["uniform_aquifer"] },
+  { text = "The well penetrates the aquifer fully.", names = ["fully_penetrating_well"] },
+]
+
+[formulations.jacob1963_corrected_drawdown]
+label = "Drawdown corrected for the thinning of an unconfined aquifer (Jacob)"
+expression = "s - s ** 2 / (2 * b)"
+fixed_units = false
+note = "The storage coefficient found with corrected drawdowns is to be corrected too: times (b - s)/b (p. 22, equation 64). Jacob (1963) not read."
+output = { identifier = "s_c", kind = "CorrectedDrawdown", unit = "M", description = "Corrected drawdown" }
+inputs = [
+  { identifier = "s", kind = "Drawdown", unit = "M", description = "Drawdown" },
+  { identifier = "b", kind = "AquiferThickness", unit = "M", description = "Saturated thickness before the pumping" },
+]
+keywords = ["Jacob correction", "water table aquifer", "pumping test"]
+special_case_of = [{ equation = "darcy", exact = true, conditions = "a steady radial flow, the head the same along a vertical (Dupuit): the corrected drawdown is that of a confined aquifer of thickness b with the same discharge" }]
+
+[[formulations.jacob1963_corrected_drawdown.domains]]
+at_least = { b = "s" }
+criterion = "The water table does not fall below the base."
+
+[[formulations.jacob1963_corrected_drawdown.citations]]
+reference = "lohman1972"
+equation = "33"
+note = "Page 12, a part of the equation."
+
+[formulations.kumbhakar2024_well_function]
+label = "Well function, approximation of Kumbhakar and Singh"
+expression = "piecewise((-0.5772156649 - ln(u) + exp(-u / 2) * (u + u ** 2 / 4 + u ** 3 / 18 + u ** 4 / 144 + 23 * u ** 5 / 28800), u <= 1), (0.7042 * exp(-0.99994 * u) * ln(1 + 1.39 / u ** 0.8346) ** 1.21, u > 1))"
+fixed_units = false
+note = "The source gives the constant of Euler as 0.5772, with four decimals; ten are written here. The two branches differ by 0.02 % at 1. By our calculation, the approximation departs from the exponential integral by 0.052 % at most, near 2."
+output = { identifier = "W", kind = "WellFunction", unit = "UNITLESS", description = "Well function" }
+inputs = [
+  { identifier = "u", kind = "WellFunctionArgument", unit = "UNITLESS", description = "Argument" },
+]
+keywords = ["Theis", "exponential integral", "E1", "Ramanujan"]
+special_case_of = [{ equation = "radial_groundwater_flow", exact = false, conditions = "a constant rate of pumping from a well of infinitesimal diameter, an aquifer without limits, its head level before; the function gives the drawdown over Q / (4 pi T), and approximates an exponential integral within 0.06 %" }]
+
+[[formulations.kumbhakar2024_well_function.domains]]
+bounds = { u = [0, inf] }
+criterion = "The function is infinite at 0."
+excluded = { u = "low" }
+
+[[formulations.kumbhakar2024_well_function.citations]]
+reference = "kumbhakar_singh2024"
+equation = "5 and 10"
+note = "Table 1, p. 7."
+notation = { W = 'W(u)' }
+accuracy = "Within 0.05 % of the exponential integral for the source, for u up to 100."
+
+[[formulations.kumbhakar2024_well_function.citations.domains]]
+bounds = { u = [0, 100] }
+criterion = "The practical range, p. 6."
+
+[formulations.theis1935_drawdown]
+label = "Drawdown around a pumped well, confined aquifer (Theis)"
+expression = "Q / (4 * pi * T) * W(u=r ** 2 * S / (4 * T * t))"
+calls = { W = "kumbhakar2024_well_function" }
+fixed_units = false
+note = "The well function is that of Kumbhakar and Singh (2024), within 0.05 %; the source gives a series and a table. It finds a constant storage coefficient of doubtful validity, above all in an unconfined aquifer. Theis (1935) not read."
+output = { identifier = "s", kind = "Drawdown", unit = "M", description = "Drawdown" }
+inputs = [
+  { identifier = "Q", kind = "PumpingRate", unit = "M3-PER-SEC", description = "Pumping rate" },
+  { identifier = "T", kind = "Transmissivity", unit = "M2-PER-SEC", description = "Transmissivity" },
+  { identifier = "S", kind = "StorageCoefficient", unit = "UNITLESS", description = "Storage coefficient" },
+  { identifier = "r", kind = "DistanceFromWell", unit = "M", description = "Distance from the well" },
+  { identifier = "t", kind = "PumpingDuration", unit = "SEC", description = "Time since the start of the pumping" },
+]
+keywords = ["Theis", "well function", "pumping test", "aquifer test", "transient flow", "cone of depression", "borehole"]
+special_case_of = [{ equation = "radial_groundwater_flow", exact = false, conditions = "a constant rate of pumping from a well of infinitesimal diameter, an aquifer without limits, its head level before; the exponential integral of the solution is approximated, within 0.06 %", reference = "lohman1972" }]
+
+[[formulations.theis1935_drawdown.citations]]
+reference = "lohman1972"
+equation = "44 and 45"
+note = "Page 15; the form with W(u), not numbered, comes before equation 48."
+assumptions = [
+  { text = "The aquifer is homogeneous and isotropic.", names = ["uniform_aquifer"] },
+  { text = "The well penetrates the entire thickness of the aquifer.", names = ["fully_penetrating_well"] },
+  "The aquifer has no limit that the pumping reaches.",
+  "The diameter of the well is infinitesimal.",
+  "The well is pumped at a constant rate.",
+  "The aquifer gives its water at once when the head falls, and its storage coefficient is constant.",
+]
+
+[formulations.cooper_jacob1946_drawdown]
+label = "Drawdown around a pumped well after a long time, confined aquifer (Cooper and Jacob)"
+expression = "Q / (4 * pi * T) * (-0.577216 - ln(r ** 2 * S / (4 * T * t)))"
+fixed_units = false
+note = "The first two terms of the series of Theis, only for u = r^2 S / (4 T t) of at most about 0.01 (p. 22): below the drawdown of Theis by 0.25 % at 0.01 and by 5 % at 0.1, and negative beyond 0.56. Against logarithms of the time or of the distance it is a straight line, whose slope gives T. Cooper and Jacob (1946) not read."
+output = { identifier = "s", kind = "Drawdown", unit = "M", description = "Drawdown" }
+inputs = [
+  { identifier = "Q", kind = "PumpingRate", unit = "M3-PER-SEC", description = "Pumping rate" },
+  { identifier = "T", kind = "Transmissivity", unit = "M2-PER-SEC", description = "Transmissivity" },
+  { identifier = "S", kind = "StorageCoefficient", unit = "UNITLESS", description = "Storage coefficient" },
+  { identifier = "r", kind = "DistanceFromWell", unit = "M", description = "Distance from the well" },
+  { identifier = "t", kind = "PumpingDuration", unit = "SEC", description = "Time since the start of the pumping" },
+]
+keywords = ["Cooper-Jacob", "Jacob", "straight-line method", "pumping test", "aquifer test", "cone of depression"]
+special_case_of = [{ equation = "radial_groundwater_flow", exact = false, conditions = "a constant rate of pumping from a well of infinitesimal diameter, an aquifer without limits, its head level before; the solution is cut after the first two terms of its series, for a long time or near the well", reference = "lohman1972" }]
+
+[[formulations.cooper_jacob1946_drawdown.citations]]
+reference = "lohman1972"
+equation = "50"
+note = "Page 19; the limit p. 22, the assumptions p. 15."
+assumptions = [
+  { text = "The aquifer is homogeneous and isotropic.", names = ["uniform_aquifer"] },
+  { text = "The well penetrates the entire thickness of the aquifer.", names = ["fully_penetrating_well"] },
+  "The aquifer has no limit that the pumping reaches.",
+  "The diameter of the well is infinitesimal.",
+  "The well is pumped at a constant rate.",
+  "The aquifer gives its water at once when the head falls, and its storage coefficient is constant.",
+]

@@ -25,7 +25,7 @@ from __future__ import annotations
 import ast
 import math
 import re
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from types import MappingProxyType
@@ -36,11 +36,13 @@ from sympy.codegen.cfunctions import log10
 from sympy.core.function import AppliedUndef
 from sympy.printing.conventions import split_super_sub
 from sympy.printing.latex import LatexPrinter, translate
+from sympy.printing.numpy import NumPyPrinter
 
 __all__ = [
     "CONSTANTS",
     "FUNCTIONS",
     "LATEX_COMMANDS",
+    "MAXIMUM",
     "MAX_SOURCE_LENGTH",
     "PIECEWISE",
     "ExpressionError",
@@ -79,6 +81,10 @@ CONSTANTS: Mapping[str, Any] = MappingProxyType({"pi": sympy.pi})
 #: reserved like the functions.
 PIECEWISE = "piecewise"
 
+#: Name of the largest of several values, ``max(a, b, ...)``; reserved like
+#: the functions. NaN where one of them is.
+MAXIMUM = "max"
+
 
 class Piecewise(sympy.Piecewise):  # type: ignore[misc]
     """A piecewise definition kept as written.
@@ -110,6 +116,10 @@ _COMPARISONS: Mapping[type[ast.cmpop], Any] = {
 
 #: Longest accepted source text, to bound parsing work.
 MAX_SOURCE_LENGTH = 2000
+
+#: Most combinations of branches checked one by one: sixteen definitions of
+#: two branches in a sum would make 65536. The bundled catalog needs 16.
+MAX_VARIANTS = 256
 
 #: Most decimal digits of a power of two numbers, which SymPy computes
 #: exactly when the formula is read: 9 ** 9 ** 9 would never end.
@@ -178,6 +188,9 @@ LATEX_COMMANDS: frozenset[str] = frozenset(
         # The hyperbolic tangent (in the lists of MathJax, base package,
         # KaTeX and mathtext on 2026-11-04).
         r"\tanh",
+        # The largest of several values (in the lists of MathJax, base
+        # package, and KaTeX on 2026-12-30; parsed by mathtext).
+        r"\max",
         r"\frac",
         r"\sqrt",
         r"\left",
@@ -315,7 +328,8 @@ def parse_expression(
     Allowed: numbers, the declared names, the constants of
     :data:`CONSTANTS`, ``+ - * / **``, unary ``-`` and ``+``, parentheses,
     calls to the functions of :data:`FUNCTIONS` with exactly one
-    positional argument, and a piecewise definition,
+    positional argument, the largest of two values or more,
+    ``max(a, b, ...)``, and a piecewise definition,
     ``piecewise((expr, condition), ...)``, whose conditions are
     comparisons (``<``, ``<=``, ``>``, ``>=``), possibly chained in one
     direction (``T_ice < T <= T_0``). Everything else (attributes,
@@ -359,7 +373,9 @@ def parse_expression(
         raise ExpressionError(msg)
     allowed = frozenset(names)
     for name in allowed:
-        reserved = name in FUNCTIONS or name in CONSTANTS or name == PIECEWISE
+        reserved = (
+            name in FUNCTIONS or name in CONSTANTS or name in (PIECEWISE, MAXIMUM)
+        )
         if not name.isidentifier() or reserved:
             msg = f"invalid or reserved name: {name!r}"
             raise ExpressionError(msg)
@@ -443,8 +459,10 @@ def _build(node: ast.AST, symbols: Mapping[str, Any], number: Any) -> Any:
     if isinstance(node, ast.Call):
         if isinstance(node.func, ast.Name) and node.func.id == PIECEWISE:
             return _piecewise(node, symbols, number)
+        if isinstance(node.func, ast.Name) and node.func.id == MAXIMUM:
+            return _maximum(node, symbols, number)
         if not isinstance(node.func, ast.Name) or node.func.id not in FUNCTIONS:
-            allowed = sorted(FUNCTIONS) + [PIECEWISE]
+            allowed = sorted([*FUNCTIONS, MAXIMUM]) + [PIECEWISE]
             msg = "only calls to " + ", ".join(allowed) + " are allowed"
             raise ExpressionError(msg)
         if node.keywords or len(node.args) != 1:
@@ -459,6 +477,19 @@ def _build(node: ast.AST, symbols: Mapping[str, Any], number: Any) -> Any:
         raise ExpressionError(msg)
     msg = f"unsupported syntax: {type(node).__name__}"
     raise ExpressionError(msg)
+
+
+def _maximum(node: ast.Call, symbols: Mapping[str, Any], number: Any) -> Any:
+    """The largest of several values, which SymPy keeps in an order of its own."""
+    if node.keywords or len(node.args) < 2:
+        msg = f"{MAXIMUM}() takes two positional arguments or more"
+        raise ExpressionError(msg)
+    values = [_build(argument, symbols, number) for argument in node.args]
+    try:
+        return sympy.Max(*values)
+    except ValueError:
+        msg = f"{MAXIMUM}() compares real values"
+        raise ExpressionError(msg) from None
 
 
 def _piecewise(node: ast.Call, symbols: Mapping[str, Any], number: Any) -> Any:
@@ -491,6 +522,41 @@ class _Piece:
     low_closed: bool
     high: Any
     high_closed: bool
+
+
+def _compares_inputs(piecewise: Any, inputs: Iterable[str]) -> bool:
+    """Whether a condition of a piecewise definition compares several inputs.
+
+    Such a definition does not cut the range of one input into intervals:
+    its conditions are taken in their order.
+
+    Raises
+    ------
+    ExpressionError
+        If it does, and a comparison of its conditions reads no input, or
+        an interval has the same variable at both ends (``a < b < a``).
+    """
+    names = frozenset(inputs)
+    read = [
+        (relation, {s.name for s in relation.free_symbols} & names)
+        for _, condition in piecewise.args
+        for relation in (
+            condition.args if isinstance(condition, sympy.And) else (condition,)
+        )
+    ]
+    if all(len(found) < 2 for _, found in read):
+        return False
+    for relation, found in read:
+        if not found:
+            msg = f"the condition {relation} reads no input"
+            raise ExpressionError(msg)
+    for _, condition in piecewise.args:
+        if isinstance(condition, sympy.And):
+            first, second = ({r.lhs, r.rhs} for r in condition.args)
+            if first == second:
+                msg = f"the condition {condition} compares the same two values twice"
+                raise ExpressionError(msg)
+    return True
 
 
 def _pieces(piecewise: Any, inputs: Iterable[str]) -> tuple[_Piece, ...]:
@@ -624,18 +690,50 @@ def _opaque(
 
 
 def _variants(expr: Any) -> list[Any]:
-    """The expression with each piecewise definition replaced by each branch.
+    """The expression with each piecewise definition replaced by each branch,
+    and each ``max`` by each of its values but 0, which has every unit.
 
     For a check that needs one expression per branch (the units of a
     quantity equation, which pint evaluates).
+
+    Raises
+    ------
+    ExpressionError
+        Beyond :data:`MAX_VARIANTS` combinations of branches: their number
+        doubles, or more, with each piecewise definition added to a sum.
     """
-    node = next(
-        (n for n in sympy.preorder_traversal(expr) if isinstance(n, sympy.Piecewise)),
-        None,
-    )
-    if node is None:
-        return [expr]
-    return [v for e, _ in node.args for v in _variants(expr.xreplace({node: e}))]
+    found, waiting = [], [expr]
+    while waiting:
+        current = waiting.pop()
+        node = next(
+            (
+                n
+                for n in sympy.preorder_traversal(current)
+                if isinstance(n, (sympy.Piecewise, sympy.Max))
+            ),
+            None,
+        )
+        if node is None:
+            found.append(current)
+            continue
+        if isinstance(node, sympy.Max):
+            values = [e for e in node.args if not e.is_zero]
+        else:
+            values = [e for e, _ in node.args]
+        waiting += [current.xreplace({node: e}) for e in reversed(values)]
+        if len(found) + len(waiting) > MAX_VARIANTS:
+            msg = (
+                f"its piecewise definitions combine into more than {MAX_VARIANTS} "
+                "cases: split it into several formulations"
+            )
+            raise ExpressionError(msg)
+    return found
+
+
+def _condition_sides(expr: Any) -> list[Any]:
+    """The expressions compared by the conditions of the piecewise definitions."""
+    sides = [side for r in _comparisons(expr) for side in (r.lhs, r.rhs)]
+    return [side for side in sides if not side.is_number]
 
 
 def _relations(expr: Any) -> list[Any]:
@@ -645,13 +743,18 @@ def _relations(expr: Any) -> list[Any]:
     compares a flux with no unit to match, as a member 0 of an implicit
     equation has every unit.
     """
+    return [r for r in _comparisons(expr) if not (r.lhs.is_zero or r.rhs.is_zero)]
+
+
+def _comparisons(expr: Any) -> list[Any]:
+    """Every comparison of the conditions of the piecewise definitions."""
     found = []
     for node in sympy.preorder_traversal(expr):
         if isinstance(node, sympy.Piecewise):
             for _, condition in node.args:
                 is_chain = isinstance(condition, sympy.And)
                 found += list(condition.args) if is_chain else [condition]
-    return [r for r in found if not (r.lhs.is_zero or r.rhs.is_zero)]
+    return found
 
 
 def _condition(node: ast.expr, symbols: Mapping[str, Any], number: Any) -> Any:
@@ -892,6 +995,86 @@ def compile_numeric(expr: Any, arguments: tuple[str, ...]) -> Callable[..., Any]
     return _lambdify(expr, arguments)
 
 
+@lru_cache(maxsize=4096)
+def reading(expr: Any, name: str) -> Any:
+    """Where an expression reads a symbol: an expression, 0 where it does not.
+
+    A piecewise definition reads the symbols of its conditions, and those of
+    the piece whose condition holds. This is told from the expression, not
+    from its value: a value read may leave no trace (``x**0`` is 1 even for
+    a NaN), and a derivative of 0 does not mean that a symbol is not read.
+    """
+    if all(s.name != name for s in expr.free_symbols):
+        return sympy.S.Zero
+    if isinstance(expr, sympy.Piecewise):
+        if any(s.name == name for _, c in expr.args for s in c.free_symbols):
+            return sympy.S.One
+        return sympy.Piecewise(*((reading(piece, name), c) for piece, c in expr.args))
+    if isinstance(expr, sympy.Symbol):
+        return sympy.S.One
+    found = {reading(argument, name) for argument in expr.args} - {sympy.S.Zero}
+    if sympy.S.One in found:
+        return sympy.S.One
+    return sympy.Add(*sorted(found, key=str))
+
+
+@lru_cache(maxsize=4096)
+def poles(expr: Any) -> tuple[tuple[frozenset[str], Any], ...]:
+    """Where an expression divides by 0 or takes the logarithm of 0 inside.
+
+    ``1 / log(x)`` is 0 at 0, through an infinite logarithm. Expressions
+    that are not 0 there, each with the symbols its divisions and logarithms
+    read, under the conditions of the pieces that hold them. A number too
+    large to be written is no pole: ``1 / (exp(x) - 1)`` does tend to 0. Nor
+    is the quotient whose arc tangent is taken, or its root, infinite at a
+    right angle.
+    """
+
+    def factors(node: Any) -> Iterator[Any]:
+        for factor in sympy.Mul.make_args(node):
+            if isinstance(factor, sympy.Pow) and factor.exp.is_number:
+                yield from factors(factor.base)
+            else:
+                yield factor
+
+    def walk(node: Any) -> list[tuple[frozenset[str], Any]]:
+        if not node.free_symbols:
+            return []
+        if isinstance(node, sympy.Piecewise):
+            return [
+                (
+                    names,
+                    sympy.Piecewise(
+                        *(
+                            (part if k == active else sympy.S.Zero, condition)
+                            for k, (_, condition) in enumerate(node.args)
+                        )
+                    ),
+                )
+                for active, (piece, _) in enumerate(node.args)
+                for names, part in walk(piece)
+            ]
+        arguments = node.args
+        if isinstance(node, sympy.atan):
+            arguments = tuple(factors(node.args[0]))
+        found = [part for argument in arguments for part in walk(argument)]
+        condition = sympy.false
+        if isinstance(node, (sympy.log, log10)):
+            condition = sympy.Eq(node.args[0], 0)
+        elif isinstance(node, sympy.Pow):
+            condition = sympy.And(sympy.Eq(node.base, 0), node.exp < 0)
+        if condition != sympy.false:
+            names = frozenset(s.name for s in node.free_symbols)
+            one, zero = sympy.S.One, sympy.S.Zero
+            found.append((names, sympy.Piecewise((one, condition), (zero, True))))
+        return found
+
+    sums: dict[frozenset[str], list[Any]] = {}
+    for names, part in walk(expr):
+        sums.setdefault(names, []).append(part)
+    return tuple((names, sympy.Add(*parts)) for names, parts in sums.items())
+
+
 # A catalog compiles some 1600 expressions as it loads: a smaller cache
 # would evict them before a second catalog, or a second check, asks again.
 @lru_cache(maxsize=8192)
@@ -899,6 +1082,28 @@ def _lambdify(expr: Any, arguments: tuple[str, ...]) -> Callable[..., Any]:
     named = {s.name: s for s in expr.free_symbols}
     symbols = [named.get(name, sympy.Symbol(name, real=True)) for name in arguments]
     return _numeric(symbols, expr)
+
+
+class _NumPyPrinter(NumPyPrinter):  # type: ignore[misc]
+    """SymPy's printer, whose conditions of several parts broadcast.
+
+    SymPy writes ``a <= x < b`` as ``logical_and.reduce((a <= x, x < b))``,
+    which numpy refuses where the two parts differ in shape: an array on one
+    side, a number on the other.
+    """
+
+    def _nested(self, name: str, parts: Iterable[Any]) -> str:
+        function = self._module_format(f"{self._module}.{name}")
+        first, *others = (self._print(part) for part in parts)
+        for other in others:
+            first = f"{function}({first}, {other})"
+        return str(first)
+
+    def _print_And(self, expr: Any) -> str:
+        return self._nested("logical_and", expr.args)
+
+    def _print_Or(self, expr: Any) -> str:
+        return self._nested("logical_or", expr.args)
 
 
 def _numeric(symbols: Iterable[Any], expr: Any) -> Callable[..., Any]:
@@ -921,6 +1126,18 @@ def _numeric(symbols: Iterable[Any], expr: Any) -> Callable[..., Any]:
     # Common subexpressions computed once: 5 to 6 times faster on the
     # longest compositions, to a relative 1e-11 or so.
     function: Callable[..., Any] = sympy.lambdify(
-        renamed, body, modules="numpy", cse=True, docstring_limit=0
+        renamed,
+        body,
+        modules="numpy",
+        printer=_NumPyPrinter(
+            # Those lambdify gives its own printer.
+            {
+                "fully_qualified_modules": False,
+                "inline": True,
+                "allow_unknown_functions": True,
+            }
+        ),
+        cse=True,
+        docstring_limit=0,
     )
     return function

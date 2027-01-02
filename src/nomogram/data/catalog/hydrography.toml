@@ -1,0 +1,198 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Hydrographic surveys: reduction of a sounding to the datum, uncertainties
+# of depths and positions.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "hydrography"
+label = "Hydrography"
+format = 2
+requires = []
+keywords = ["hydrographic survey", "bathymetry", "sounding", "IHO", "hydrographie"]
+
+# --- References -------------------------------------------------------
+
+[references.iho_s44_2024]
+authors = "International Hydrographic Organization"
+year = 2024
+title = "IHO Standards for Hydrographic Surveys, S-44, Edition 6.2.0"
+url = "https://iho.int/en/standards-and-specifications"
+status = "verified"
+note = "Read: sections 2.6, 2.7, 3.2 and 7.3, pp. 4 to 6 and 17. The formula and a few numbers are cited, with our own wording: the standard alone is authoritative."
+
+[references.iho_c13_chapter5]
+authors = "International Hydrographic Organization"
+year = 2005
+title = "Manual on Hydrography, Publication C-13, Chapter 5: Water Levels and Flow"
+url = "https://iho.int/"
+status = "verified"
+note = "First edition; the file read, version 1.04y, is of April 2010. Read: pp. 274 and 275, the water levels in a survey and the reduction of the soundings to the chart datum."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.MeasuredDepth]
+label = "Measured Depth"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A thickness of water, never negative." }
+description = "Vertical distance from the surface of the water at the instant of the measurement to the bottom. It goes up and down with the tide."
+
+[kinds.WaterLevelAboveDatum]
+label = "Water Level above a Datum"
+specialization_of = "Length"
+description = "Height of the surface of the water at an instant, without the waves, above the vertical datum of the survey or of the chart: negative below it. Two heights compare only on the same datum."
+cf_standard_names = [{ name = "water_surface_height_above_reference_datum", relation = "close", verified = 2027-01-01 }]
+
+[kinds.ReducedDepth]
+label = "Reduced Depth"
+specialization_of = "Length"
+description = "Depth of the bottom below the vertical datum of a survey or of a chart: positive downward, negative where the bottom lies above the datum and dries."
+
+[kinds.DepthStandardDeviation]
+label = "Standard Deviation of a Depth"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A standard deviation, never negative." }
+description = "Standard deviation of the error of a depth, all its sources together."
+
+[kinds.PositionStandardDeviation]
+label = "Standard Deviation of a Position"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A standard deviation, never negative." }
+description = "Standard deviation of the error of a horizontal position along one axis, the larger one of the two axes."
+
+[kinds.TotalVerticalUncertainty]
+label = "Total Vertical Uncertainty"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "An uncertainty, never negative." }
+description = "Uncertainty of a depth, all its sources together, at a confidence level of 95 %."
+
+[kinds.TotalHorizontalUncertainty]
+label = "Total Horizontal Uncertainty"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "An uncertainty, never negative." }
+description = "Radius, around a horizontal position, of its uncertainty, all its sources together, at a confidence level of 95 %."
+
+[kinds.MaximumAllowableVerticalUncertainty]
+label = "Maximum Allowable Vertical Uncertainty"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "An uncertainty, never negative." }
+description = "Largest total vertical uncertainty an order of survey accepts at a depth: a requirement, not what a survey achieves."
+
+[kinds.MaximumAllowableHorizontalUncertainty]
+label = "Maximum Allowable Horizontal Uncertainty"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "An uncertainty, never negative." }
+description = "Largest total horizontal uncertainty an order of survey accepts at a depth: a requirement, not what a survey achieves."
+
+[kinds.DepthIndependentUncertainty]
+label = "Depth-Independent Uncertainty"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "An uncertainty, never negative." }
+description = "Part of an allowable uncertainty that is the same at any depth."
+
+[kinds.DepthDependentUncertaintyFactor]
+label = "Depth-Dependent Uncertainty Factor"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of an uncertainty to a depth, never negative." }
+description = "Part of an allowable uncertainty that grows with the depth, over that depth."
+
+# --- Reduction --------------------------------------------------------
+
+[formulations.reduced_depth]
+label = "Reduced depth of a sounding"
+nature = "definition"
+expression = "d_m - h_w"
+fixed_units = false
+note = "The equation is ours: the source says it in words. The measured depth counts from the surface: the draught of the sounder is already added to it. Both levels are on the same datum."
+output = { identifier = "d", kind = "ReducedDepth", unit = "M", description = "Depth below the datum" }
+inputs = [
+  { identifier = "d_m", kind = "MeasuredDepth", unit = "M", description = "Depth below the surface at the time of the sounding" },
+  { identifier = "h_w", kind = "WaterLevelAboveDatum", unit = "M", description = "Level of the water above the datum at the same time" },
+]
+keywords = ["reduction of soundings", "chart datum", "bathymetry", "tide reducer", "drying height", "charted depth"]
+
+[[formulations.reduced_depth.citations]]
+reference = "iho_c13_chapter5"
+note = "Page 275, in words: soundings are reduced to the chart datum by the water level."
+
+# --- Uncertainties ----------------------------------------------------
+
+[formulations.iho_s44_maximum_vertical_uncertainty]
+label = "Largest vertical uncertainty accepted for a depth (IHO S-44)"
+expression = "sqrt(a ** 2 + (b * d) ** 2)"
+fixed_units = false
+note = "a and b by order of survey, in S-44, edition 6.2.0: 1 m and 0.023 for order 2, 0.5 m and 0.013 for orders 1a and 1b, 0.25 m and 0.0075 for the special order, 0.15 m and 0.0075 for the exclusive one. On a bottom that dries, enter the depth of the submerged area outside the drying zone: the source allows no more there (section 3.2.2). The standard alone is authoritative."
+output = { identifier = "TVU_max", kind = "MaximumAllowableVerticalUncertainty", unit = "M", description = "Largest total vertical uncertainty accepted, at 95 %" }
+inputs = [
+  { identifier = "a", kind = "DepthIndependentUncertainty", unit = "M", description = "Part that does not depend on the depth" },
+  { identifier = "b", kind = "DepthDependentUncertaintyFactor", unit = "UNITLESS", description = "Part that grows with the depth, over the depth" },
+  { identifier = "d", kind = "ReducedDepth", unit = "M", description = "Reduced depth" },
+]
+keywords = ["TVU", "TPU", "survey order", "bathymetry"]
+
+[[formulations.iho_s44_maximum_vertical_uncertainty.citations]]
+reference = "iho_s44_2024"
+note = "Section 3.2.3, pp. 5 and 6, and section 7.3, p. 17."
+notation = { TVU_max = '\mathrm{TVU}_\mathrm{max}' }
+
+[[formulations.iho_s44_maximum_vertical_uncertainty.domains]]
+bounds = { d = [0, inf] }
+criterion = "A depth below the datum: above it, the sum would grow with the height."
+
+[formulations.iho_s44_maximum_horizontal_uncertainty]
+label = "Largest horizontal uncertainty accepted for a depth (IHO S-44)"
+expression = "a + b * d"
+fixed_units = false
+note = "The two parts add up, unlike those of the vertical uncertainty. By order of survey, in S-44, edition 6.2.0: 20 m and 0.1 for order 2, 5 m and 0.05 for orders 1a and 1b, 2 m and 1 m, at any depth, for the special and the exclusive orders. On a bottom that dries, enter the depth of the submerged area outside the drying zone: the source allows no more there (section 3.2.2). The standard alone is authoritative."
+output = { identifier = "THU_max", kind = "MaximumAllowableHorizontalUncertainty", unit = "M", description = "Largest total horizontal uncertainty accepted, at 95 %" }
+inputs = [
+  { identifier = "a", kind = "DepthIndependentUncertainty", unit = "M", description = "Part that does not depend on the depth" },
+  { identifier = "b", kind = "DepthDependentUncertaintyFactor", unit = "UNITLESS", description = "Part that grows with the depth, over the depth" },
+  { identifier = "d", kind = "ReducedDepth", unit = "M", description = "Reduced depth" },
+]
+keywords = ["THU", "TPU", "survey order", "bathymetry"]
+
+[[formulations.iho_s44_maximum_horizontal_uncertainty.citations]]
+reference = "iho_s44_2024"
+note = "Section 7.3, p. 17, given as a length plus a percentage of the depth."
+notation = { THU_max = '\mathrm{THU}_\mathrm{max}' }
+
+[[formulations.iho_s44_maximum_horizontal_uncertainty.domains]]
+bounds = { d = [0, inf] }
+criterion = "A depth below the datum: above it, the sum would fall under its constant part."
+
+[formulations.iho_s44_vertical_uncertainty]
+label = "Vertical uncertainty at 95 % from a standard deviation (IHO S-44)"
+expression = "k * sigma_z"
+fixed_units = false
+note = "One dimension. The horizontal uncertainty, in two dimensions, takes 2.45."
+output = { identifier = "TVU", kind = "TotalVerticalUncertainty", unit = "M", description = "Total vertical uncertainty, at 95 %" }
+inputs = [
+  { identifier = "sigma_z", kind = "DepthStandardDeviation", unit = "M", description = "Standard deviation of the depth" },
+]
+coefficients = { k = 1.96 }
+keywords = ["TVU", "TPU", "confidence level"]
+
+[[formulations.iho_s44_vertical_uncertainty.citations]]
+reference = "iho_s44_2024"
+note = "Section 2.7, p. 4."
+assumptions = [{ text = "The errors follow a normal distribution." }]
+
+[formulations.iho_s44_horizontal_uncertainty]
+label = "Horizontal uncertainty at 95 % from a standard deviation (IHO S-44)"
+expression = "k * sigma_h"
+fixed_units = false
+note = "Two dimensions: the radius holds 95 % of the positions when both axes have this standard deviation, more when the other one is smaller."
+output = { identifier = "THU", kind = "TotalHorizontalUncertainty", unit = "M", description = "Total horizontal uncertainty, at 95 %" }
+inputs = [
+  { identifier = "sigma_h", kind = "PositionStandardDeviation", unit = "M", description = "Standard deviation along the axis where it is the larger" },
+]
+coefficients = { k = 2.45 }
+keywords = ["THU", "TPU", "confidence level"]
+
+[[formulations.iho_s44_horizontal_uncertainty.citations]]
+reference = "iho_s44_2024"
+note = "Section 2.7, p. 4."
+assumptions = [{ text = "The errors follow a normal distribution." }]

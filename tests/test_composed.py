@@ -400,7 +400,7 @@ BOTH_PARTS = '{ outer = "outer", inner = { k = "factor", e = "pressure" } }'
         (
             '{ outer = "outer", inner = { k = "factor_kelvin", e = "pressure" } }',
             "",
-            "input t of pressure differs in kind, unit or scale",
+            "input t of pressure differs in kind, unit, band or scale",
         ),
         (
             '{ outer = "outer", inner = { k = "factor_a", e = "pressure" } }',
@@ -655,7 +655,7 @@ def test_an_input_on_no_scale_meets_the_same_input_on_the_reference_scale() -> N
 def test_an_input_on_no_scale_never_meets_one_on_another_scale() -> None:
     # The part on no scale would receive the value converted for the other.
     shared = SHARED.replace("{pressure}", "pressure_old")
-    with pytest.raises(CatalogError, match="differs in kind, unit or scale"):
+    with pytest.raises(CatalogError, match="differs in kind, unit, band or scale"):
         load_catalog([PARTS, stated_in_part(), shared])
 
 
@@ -886,7 +886,7 @@ def domains(extra: str, outer_citations: str = "") -> Mapping[str, Formulation]:
 
 @pytest.mark.parametrize(
     ("basis", "expected"),
-    [("stated", (-20.0, 50.0)), ("all", (-20.0, 40.0)), ("physical", (-100.0, 40.0))],
+    [("all", (-20.0, 40.0)), ("physical", (-100.0, 40.0))],
 )
 def test_without_a_domain_of_its_own_a_composition_is_the_chain(
     basis: Basis, expected: tuple[float, float]
@@ -914,7 +914,7 @@ def test_without_a_domain_of_its_own_a_composition_is_the_chain(
 
 @pytest.mark.parametrize(
     ("basis", "expected"),
-    [("stated", (-60.0, 60.0)), ("all", (-60.0, 40.0)), ("physical", (-100.0, 40.0))],
+    [("all", (-60.0, 40.0)), ("physical", (-100.0, 40.0))],
 )
 def test_a_domain_of_its_own_replaces_the_stated_domains_of_the_parts(
     basis: Basis, expected: tuple[float, float]
@@ -954,3 +954,39 @@ def test_the_report_points_out_a_domain_beyond_those_of_the_parts() -> None:
         "stated domain beyond that of outer on e: [-inf, inf] against [0, 90]" in own_k
     )
     assert "domain" not in nested
+
+
+GATED = """
+[formulations.gated]
+label = "Gated"
+expression = "piecewise((0, k <= 0), (k * e, k > 0))"
+fixed_units = false
+output = { identifier = "y", kind = "VapourPressure", unit = "HectoPA", description = "out" }
+inputs = [
+  { identifier = "k", kind = "DimensionlessRatio", unit = "UNITLESS", description = "factor" },
+  { identifier = "e", kind = "VapourPressure", unit = "HectoPA", description = "pressure" },
+]
+
+[formulations.gated_pressure]
+label = "Gated pressure"
+composition = { outer = "gated", inner = { e = "pressure" } }
+"""
+
+
+@pytest.mark.parametrize("basis", ["physical", "all"])
+def test_a_part_outside_its_domain_counts_only_where_it_is_used(basis: Basis) -> None:
+    # The pressure holds up to 100 degC; the first piece does without it.
+    f = load_catalog([PARTS, GATED]).formulations
+    k = Q_(np.array([-1.0, 0.0, 1.0, 1.0, -1.0]), "")
+    t = Q_(np.array([150.0, 150.0, 150.0, 20.0, 20.0]), "degC")
+    composed = f["gated_pressure"].evaluate(basis=basis, k=k, t=t)
+    chain = compose(f["gated"], {"e": f["pressure"]}).evaluate(basis=basis, k=k, t=t)
+    given = np.isnan(composed.magnitude).tolist()
+    assert given == [False, False, True, False, False]
+    np.testing.assert_array_equal(composed.magnitude, chain.magnitude)
+    assert composed.magnitude[:2].tolist() == [0.0, 0.0]
+
+
+def test_a_condition_without_a_value_gives_none() -> None:
+    f = load_catalog([PARTS, GATED]).formulations["gated_pressure"]
+    assert np.isnan(f.evaluate(k=Q_(np.nan, ""), t=Q_(20.0, "degC")).magnitude)

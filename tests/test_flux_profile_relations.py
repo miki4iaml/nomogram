@@ -693,4 +693,58 @@ def test_the_flux_kinds_are_linked_to_cf() -> None:
     assert sensible == {
         "ecmwf_ifs_sensible_heat_flux",
         "large_yeager2004_sensible_heat_flux",
+        "coare36_sensible_heat_flux",
     }
+
+
+# --- The regime of stability ---------------------------------------------------------
+
+#: The sign of the stability parameter of each function: its regime.
+REGIMES = {
+    "ecmwf_ifs_gradient_function_momentum_unstable": ("zeta", -1),
+    "ecmwf_ifs_gradient_function_heat_unstable": ("zeta", -1),
+    "ecmwf_ifs_gradient_function_momentum_stable": ("zeta", 1),
+    "ecmwf_ifs_gradient_function_heat_stable": ("zeta", 1),
+    "businger1971_keyps": ("zeta", -1),
+    "businger1971_gradient_function_heat_unstable": ("zeta", -1),
+    "carl1973_gradient_function_momentum_unstable": ("zeta", -1),
+    "long1984_gust_momentum": ("eta", 1),
+    "long1984_gust_heat": ("eta", 1),
+    "businger1985_gradient_function_heat_stable": ("zeta", 1),
+    "businger1985_profile_function_momentum_stable": ("zeta", 1),
+    "businger1985_profile_function_heat_stable": ("zeta", 1),
+    "coare36_profile_function_momentum_unstable": ("zeta", -1),
+    "coare36_profile_function_momentum_stable": ("zeta", 1),
+    "coare36_profile_function_heat_unstable": ("zeta", -1),
+    "coare36_profile_function_heat_stable": ("zeta", 1),
+    "businger1985_gradient_richardson_number_stable": ("zeta", 1),
+    "fleagle_businger1980_gradient_function_momentum_unstable": ("Ri", -1),
+    "ecmwf_ifs_profile_function_momentum_unstable": ("zeta", -1),
+    "ecmwf_ifs_profile_function_heat_unstable": ("zeta", -1),
+    "ecmwf_ifs_profile_function_momentum_stable": ("zeta", 1),
+    "ecmwf_ifs_profile_function_heat_stable": ("zeta", 1),
+    "fairall1978_gradient_function_momentum_unstable": ("zeta", -1),
+    "fairall1978_gradient_function_momentum_stable": ("zeta", 1),
+    "fairall1978_gradient_function_heat_unstable": ("zeta", -1),
+    "fairall1978_gradient_function_heat_stable": ("zeta", 1),
+}
+
+
+@pytest.mark.parametrize("key", REGIMES)
+def test_the_domain_states_the_regime_of_stability(key: str) -> None:
+    identifier, sign = REGIMES[key]
+    inside, outside = (
+        CATALOG.formulations[key].outside_mask({identifier: sign * s * 0.01})
+        for s in (1, -1)
+    )
+    assert not inside
+    assert outside
+
+
+def test_no_assumption_repeats_the_regime_of_stability() -> None:
+    for key, formulation in CATALOG.formulations.items():
+        for assumption in formulation.assumptions:
+            text = (assumption.text or "").lower()
+            assert not text.startswith(("stable conditions", "unstable conditions")), (
+                key
+            )

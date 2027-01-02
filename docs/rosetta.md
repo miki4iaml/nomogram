@@ -27,7 +27,7 @@ CiTO and the page of OpenMDAO on the N² diagram were read on 24 November
 |---|---|---|---|---|---|---|---|
 | quantity kind | `qudt:QuantityKind` | kind of quantity (VIM 1.2) | none | none (`Basic.kind`, such as `NumberKind`, is another concept) | CF standard name (narrower); OM `Quantity` subclasses | MathModDB class *quantity kind*; `QUDT quantity kind ID` (P1654, a string). Wikidata P8393 *QUDT quantity kind ID* | `nomogram.semantics.QuantityKind`, with nomogram's scale type, point/difference typing and the bounds its definition admits (`KindBounds`). Two quantities of the same dimension need not be of the same kind (VIM 1.2): pint cannot tell a Celsius temperature from a temperature difference, hence QUDT kinds. A kind is neutral as to the medium, as QUDT's are (a potential temperature, a friction velocity), unless the medium is part of the quantity (`DensityOfMoistAir`, `SeaWaterSalinity`): a CF standard name that names a medium (`air_`, `sea_water_`...) is a *narrow* match of a neutral kind (`air_potential_temperature` for `PotentialTemperature`), *exact* only for a kind that names the same medium. |
 | specialization | `qudt:specializationOf` | — | none | none | — | — (MathModDB's `specialized by` relates models and formulas, not kinds) | How nomogram defines kinds QUDT lacks, e.g. the saturation vapour pressure as a specialization of `VapourPressure`, and the one over water as a specialization of it. Such kinds have `origin = "nomogram"` and no IRI yet; their local names are stable, to become the end of persistent IRIs (w3id.org) once nomogram has documentation online. A kind specializes another only when every value of it can feed every input of the other: a quantity that only resembles another gets a *sibling* kind under their nearest common parent, so that neither feeds the other (`FrostPointTemperature` and `DewPointTemperature`). Where QUDT makes a kind the specialization of one whose inputs its values would only approximate, nomogram keeps the taxonomy and declares that the kind never feeds the other (`QuantityKind.never_feeds`: a pressure altitude feeds no geopotential height input) ([catalog.md](catalog.md#specializations-siblings-and-trade-terms)). |
-| provisional kind | none yet: a pull request adding the kind to QUDT | — | none | none | — | — | A kind with no QUDT kind to specialize, admitted only while a pull request adding it to QUDT is open, or merged and awaiting a QUDT release (`QuantityKind.pending`, origin `provisional`): none since QUDT 3.5.5, which added the last two, `MixingLineSlope` and `SaturationVapourPressureSlope`, the slopes of the criterion of contrail formation ([qudt/qudt-public-repo#1621](https://github.com/qudt/qudt-public-repo/pull/1621), [#1622](https://github.com/qudt/qudt-public-repo/pull/1622)), as QUDT 3.5.4 added `KinematicHeatFlux` ([qudt/qudt-public-repo#1612](https://github.com/qudt/qudt-public-repo/pull/1612)). QUDT may adopt such a kind under another name or definition: nomogram then takes QUDT's kind, and a personal catalog that names the provisional kind needs the new name, which the changelog gives. |
+| provisional kind | none: a pull request adding the kind to QUDT | — | none | none | — | — | A kind with no QUDT kind to specialize, admitted only while a pull request adding it to QUDT is open, or merged and awaiting a QUDT release (`QuantityKind.pending`, origin `provisional`): none since QUDT 3.5.5, which added the last two, `MixingLineSlope` and `SaturationVapourPressureSlope`, the slopes of the criterion of contrail formation ([qudt/qudt-public-repo#1621](https://github.com/qudt/qudt-public-repo/pull/1621), [#1622](https://github.com/qudt/qudt-public-repo/pull/1622)), as QUDT 3.5.4 added `KinematicHeatFlux` ([qudt/qudt-public-repo#1612](https://github.com/qudt/qudt-public-repo/pull/1612)). QUDT may adopt such a kind under another name or definition: nomogram then takes QUDT's kind, and a personal catalog that names the provisional kind needs the new name, which the changelog gives. |
 | quantity | `qudt:Quantity` | quantity (VIM 1.1): a property of a phenomenon, body or substance | none | `sympy.physics.units.Quantity` (not used; a unit, a constant or a generic quantity) | OM `Quantity` | MathModDB class *quantity*; Wikidata *physical quantity* (Q107715) and its items | The property itself ("the temperature of this air"), not a number. Never a class name in nomogram, to avoid the clash with pint's `Quantity`. |
 | quantity value | `qudt:QuantityValue` (`numericValue` + `unit`) | quantity value (VIM 1.19) | `pint.Quantity` (`magnitude` + `units`) | `sympy.physics.units.Quantity` (not used) | OM `Measure` | MathModDB `numeric value` (rare); Wikidata P1181 *numeric value* | nomogram keeps pint's name `quantity` for parameters holding a pint object, and says "quantity value" in prose when the distinction matters. |
 | unit | `qudt:Unit` | measurement unit (VIM 1.9) | `pint.Unit` | `sympy.physics.units` (not used) | CF canonical units (UDUNITS strings) | MathModDB `recommended unit of measurement` (used once); Wikidata P8111 *recommended unit of measurement*, P2968 *QUDT unit ID* | pint is the only unit engine; QUDT units are mapped to pint strings and checked by dimension. |
@@ -45,6 +45,7 @@ CiTO and the page of OpenMDAO on the N² diagram were read on 24 November
 | relation | none | — | — | `Relational` (`Eq`, `Lt`...) is another concept; `Equivalent` is logical equivalence | — | MathModDB `approximated by` (B approximates A, the converse of `approximates`); `similar to`, loosely, for a proportionality. Wikidata *proportionality* (Q51379), as an item: no property | `nomogram.model.Relation`: what a source states between two formulations, equivalence, proportionality or approximation, or an equivalence or a proportionality nomogram computes and proves, without a citation (maximum relative deviation over a domain), with its citation; verified by `nomogram.relations.verify` (proven, refuted or unproven; reproduced, held or exceeded; unverified when it cannot be checked as it stands). A deviation nomogram computes without a source is an observation, never a relation. |
 | rendering | — | — | — | printer settings (`mul_symbol`, `decimal_separator`, `symbol_names`, `ln_notation`), through a `LatexPrinter` subclass | — | — | `nomogram.display.Rendering`: one formulation displayed in one notation with given `DisplayOptions` (typography). The notation says *which* symbols; the options say *how* they are set (multiplication sign, upright subscripts...). An option set is a `DisplayOptions`, such as the presets `SYMPY` and `DOCUMENTATION`; it is not a matplotlib style sheet (`rcParams`), which sets the visual style of figures and which nomogram leaves alone. |
 | expression | `qudt:expression`, `qudt:latexDefinition`, `qudt:mathMLdefinition` | one side of a quantity equation (VIM 1.22) | — | an `Expr` (SymPy calls any `Basic` an expression); the conditions of a piecewise definition are `Relational` | — | MathModDB `defining formula` (P989, MathML); Wikidata P2534 *defining formula* | Written once in restricted Python syntax; LaTeX and MathML are derived, never stored. |
+| largest value, `max` | none | — | — | `sympy.Max` (not a `Function` of SymPy; its arguments are a set, put in an order of its own, and those never the largest are dropped); `Heaviside` in its derivative | — | — | `max(a, b, ...)` in an expression, two values or more in one unit; NaN where one of them is (`numpy.maximum`, not `fmax`). |
 | piecewise definition | none | — | — | `sympy.Piecewise` (subclassed, never evaluated: conditions kept as written, a power applied to the whole), made of `ExprCondPair`s; `simplify` and `piecewise_fold` return SymPy's class | — | — | `piecewise((expression, condition), ...)` in an expression: each condition an interval of one input, the same for every branch; NaN where none holds. Rendered on one line in a left brace (mathtext has no `cases` environment). Inverted branch by branch when each branch is strictly monotonic on its interval. A catalog entry with `branches` takes its pieces from other formulations (`nomogram.model.Branch`), whose domains apply where their conditions hold. |
 | implicit equation | none | measurement model, h(Y, X₁, …, Xₙ) = 0 (VIM 2.48, note 1); an explicit expression is a measurement function, Y = f(X₁, …, Xₙ), and so, "more generally", is an algorithm "yielding … a corresponding unique output quantity value" (VIM 2.49, note 1) | — | `Eq` (an equation object, which SymPy may evaluate to `true` or `false` when built); `solve`, `nsolve` (not used); `rootof(f, index)`, the real roots of a polynomial in increasing order, multiplicities counted, `index` starting at 0 (not used) | — | — | `expression = "left == right"`, the output in either member or both (`Formulation.implicit`, `equation_members`): solved numerically for its output, for each set of inputs, where the physical domains on the output and the bounds of its kind allow, narrowed by `search=`; NaN and a `RootWarning` without exactly one root there, a double root counting once, or, with a crossing (`root = { crossing = "rising" }`, `Formulation.root_crossing`), without exactly one root of that crossing, so that the solving is a measurement function in the VIM's general sense. One output only, where the VIM's model may have several, one equation each (2.48, note 2). Explicit is not closed form: an explicit expression is written so by its source; a closed form is what SymPy finds when nomogram inverts a formulation. Its terms: [Roots of an implicit equation](#roots-of-an-implicit-equation). |
 | system | none | measurement model with two or more output quantities, "more than one equation" (VIM 2.48, note 2); multivariate measurement model, h(Y, X) = 0 (JCGM 102:2011, 3.8), implicit when solved for Y (6.3.1.1) | — | `solve` and `nsolve` of a list of equations (not used) | — | — | `nomogram.systems.System`: equations, each given by a formulation of the catalog, in the order the source computes them; unknowns are the variables read before they are given, the others intermediate, the rest inputs; a section of the catalog (`[systems.<key>]`, `Catalog.systems`, `systems_of`). Solved by damped Newton's method with a Jacobian by the chain rule over the exact partial derivatives of each formulation and of the conversions of units (a central difference across conventional scales), or by the passes of the source's fixed point; a chain without a loop, with no unknown, is solved in order; a status for each set of values, "converged", never "unique". |
@@ -59,11 +60,13 @@ CiTO and the page of OpenMDAO on the N² diagram were read on 24 November
 | derivation, inversion | none | — | — | `sympy.solve` (`check=False`, each candidate checked numerically); see also `solveset`, `invert_real`; `diff` for a derivative (`Derivative` stays unevaluated, not used); `integrate` for a profile function | — | MathModDB `linearized by`, `discretized by`, `nondimensionalized by`: derivations of models, of other kinds | `nomogram.similarity.profile_function` and `gradient_function`: a profile function integrated from a gradient function, ψ(ζ) = ∫₀^ζ (1 − φ(x))/x dx, in closed form, and back, φ = 1 − ζ dψ/dζ (`Derivation` method `"integration"`, `"differentiation"`). `nomogram.differentiation.derivative`, and a catalog entry `derivative = { of, with_respect_to, order }`: the derivative of a formulation with respect to one of its inputs, in closed form by `diff`, its source as its part (`Derivation` method `"differentiation"`, with the input and the order), callable by other entries. `nomogram.inversion.invert`: a formulation of one input, inverted. A closed form found by SymPy (after taking logarithms) becomes a formulation with its own expression and LaTeX, branch by branch for a piecewise definition whose branches are strictly monotonic on their intervals; otherwise the inverse is solved numerically, and gives the set of solutions of each target (`NumericalInverse.solutions`, a `SolutionSet`: one point, the interval of a constant branch, two points across a step back, or none). `Derivation` records the source and the method; validity domains are carried through the function, and temperatures return to ITS-90. Its terms: [Monotonicity and inverses](#monotonicity-and-inverses). |
 | monotonicity | none | — | — | `is_monotonic`, `is_increasing` (`sympy.calculus.singularities`), not used | — | — | `nomogram.monotonicity.monotonicity`: whether the output of a formulation varies in one direction with one input over a box the caller chooses, proven by interval arithmetic (mpmath's `iv`) in the wide sense, `strict` saying whether it is strict for every value of the other inputs (for one input, no branch is constant; for several, or an implicit equation, the derivative also excludes zero on every sub-box), refuted with a counterexample, or unproven, with its method; the constant branches (`Plateau`) and the jumps forward are listed; the steps back at the junctions of a piecewise definition are measured, relative to the value and by their width on the input. A property nomogram computes, never a validity domain. `nomogram.inversion.invert` requires it of a numerical inverse. Its terms: [Monotonicity and inverses](#monotonicity-and-inverses). |
 | definition, identity | `qudt:latexDefinition` (the definition of a quantity kind, as LaTeX text: `$x = m/m_d$`) | quantity equation (VIM 1.22), by which a quantity is defined (VIM 1.12, examples: v = dr/dt) | — | an identity in SymPy's sense is an equation true for all values (`Eq` may give `true`); `Id` is the identity function | — | MathModDB `defining formula` (P989) of a quantity; Wikidata P2534 *defining formula* | `FormulationNature`: a formulation true by definition, or an exact consequence of definitions, cited to a text that prints it; it has no empirical coefficient nor stated domain. Unlike the defining formulas of QUDT (text), MathModDB and Wikidata (MathML), it is evaluable, with units, and cited. A formulation derived by nomogram (`Formulation.derived`) is a composition, branches, calls or a derivative without a citation of their own: its provenance is its `Derivation`. `Formulation.conditions` says under which a formulation holds, as stated (both latent heats at the same temperature), and `PhysicalConstant.conditions` what a value depends on (a latent heat at 0 °C): neither is the condition of a piecewise definition, an interval of one input. |
-| assumption | none | — | — | assumptions (`real=True`), another concept | — | MathModDB `assumes`: a model or a formula assumes another formula, the assumption written as a formula (closed system approximation), without a status; here a text with its status | `Assumption`: what a formulation assumes, stated by its source (in the citation), stated by another source, deduced from its form, or suspected; never turned into a validity domain without a criterion. |
+| assumption | none | — | — | assumptions (`real=True`), another concept | — | MathModDB `assumes`: a model or a formula assumes another formula, the assumption written as a formula (closed system approximation), without a status; here a text with its status, and the names it amounts to | `Assumption`: what a formulation assumes, stated by its source (in the citation), stated by another source, deduced from its form, or suspected; never turned into a validity domain without a criterion. Those several formulations share are a `NamedAssumption`, with a definition, its sources, and those it implies (`implies`). |
+| general equation | none | quantity equation (VIM 1.22), in the wide sense: the VIM gives v = dr/dt among its examples | — | `Derivative` and `Eq` are not used: a derivative of a symbol that does not hold the variable is 0 there | — | MathModDB `specialized by`, between formulas; Wikidata, items of equations with a *defining formula* (P2534) | `nomogram.general.GeneralEquation`: a relation written with derivatives, from which formulations come (the hydrostatic equation). It has quantity kinds and no unit, and is never evaluated. `SpecialCase` links a formulation to it, with its conditions, whether it follows exactly, and who says so. Not a governing equation to solve: nomogram solves no differential equation. |
 | comparison, composition | none | — | — | substitution on the syntax tree of the text, as `xreplace` (not `subs`, which also does algebra); calls are applied undefined functions (`AppliedUndef`) | — | MathModDB `contains` (a model contains formulas), loosely | `nomogram.comparison`: `compare` gives the relative deviation of formulations of one kind from a reference, or, asked with `kind`, of sibling kinds under it (over ice against over water); `compose` feeds formulations into another, numerically. A composed catalog entry (`composition`) substitutes the expressions of its parts and is an ordinary formulation, with `Derivation` method `"composition"`. An entry may also call formulations in its expression, each at its own arguments (`calls`, `Derivation` method `"calls"`), as a Modelica function call names its arguments. Inputs are matched by quantity kind; the Celsius and thermodynamic temperatures express one state (t = T − 273.15 K) and match the same input, a temperature difference never does. In a composition, a result may feed an input of a more general kind (`specializationOf`): a saturation vapour pressure feeds a vapour pressure input, never the reverse. A composed entry may rename the inputs of one part only (`bind` per part: a potential temperature at two levels), and a part on no conventional scale (an interpolation, a definition) feeds an input on any. `partial` fixes inputs, as `functools.partial` fixes arguments: the two levels of an interpolation scheme, so that schemes compare along the target pressure. |
 | search, selection, link | none | — | — | — | — | — | `Catalog.search`: shell-style wildcards matched against the words of every entry (names, symbols in every notation, labels, CF names), without case or accents; field filters; a `Selection` searched again or combined (`&`, `|`, `-`). `uses` / `used_by` follow the links between entries (`Catalog.links`). See [search.md](search.md). |
 | cross-check | none | — | — | — | — | — | `[cross_checks]` in the catalog: values of formulations computed once by another implementation, with its version and the date; replayed by the tests (`nomogram.relations.replay`). An observation that two implementations of a printed equation agree on given points, never a source nor a proof. |
 | trade term | none | — | — | — | — | — | `nomogram.model.TradeTerm`: a term whose meaning depends on the trade (absolute humidity), recorded as a label pointing to unambiguous kinds, never as a kind. |
+| spectral band | none (a kind has no band) | — | — | — | the wavelength coordinate of a variable | — | `Variable.band`, a common name of the electro-optical extension of STAC (`nomogram.semantics.SPECTRAL_BANDS`): `red`, `nir`, `swir16`...; a value of one band feeds no input of another. |
 | CF standard name | none | — | — | — | CF standard name, with canonical units | — | The geoscience name of a variable in a data file (`air_temperature`). Linked to a QUDT kind, or to a kind nomogram declares when QUDT has none (`virtual_temperature`, `air_potential_temperature`); one kind may have several CF names, and one CF name may name several kinds that differ only by their scale (`air_temperature`: thermodynamic and Celsius temperatures, since CF allows `degC`). Each link carries its SKOS relation and date: `air_temperature` is a *narrow* match of the thermodynamic and Celsius temperatures (the temperature of air only), so `input="air_temperature"` also finds sea-water formulations, through the broader kind. |
 | external match | `qudt:wikidataMatch`, `qudt:siExactMatch`, `qudt:ucumCode`, `qudt:udunitsCode`; SKOS `exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch` | BIPM SI Reference Point | — | — | — | MathModDB `Wikidata QID` (P12), `QUDT quantity kind ID`, `QUDT constant ID` | `nomogram.semantics.ExternalMatch`: target, SKOS relation, date of last verification. QUDT's `wikidataMatch` is imported as a close match, its `siExactMatch` (SI Digital Framework of the BIPM) as an exact match. See "External links". |
 | node-link graph | none (the edges of the tree of kinds are QUDT's `specializationOf` and SKOS matches) | — | — | — | — | — | `nomogram.graph`: the tree of kinds, or the equations and variables of a system, as a node-link document of NetworkX (`node_link_data`), with the conventions `protee-node-link/0`. A node is a kind, an external entity (its IRI as `id`), an equation, a variable, the driver of a loop or a source; an edge a specialization, a match, `nomogram:gives` and `nomogram:reads` between equations and variables, `nomogram:iterates` from the driver to the unknowns, or `cito:cites` from an equation to a source; a variable's `role` is `nomogram:input`, `nomogram:unknown` or `nomogram:intermediate`, and a read that closes a loop has the role `nomogram:closing` ([graphs.md](graphs.md); the vocabularies of plans, provenance and process diagrams: [Graphs](#graphs-plans-provenance-and-process-diagrams)). |
@@ -105,12 +108,16 @@ the objects themselves.
 | Term | nomogram | SymPy | Reading |
 |---|---|---|---|
 | partial | `nomogram.comparison.partial` fixes inputs, as `functools.partial` fixes arguments (partial application) | partial derivative (`Derivative`, printed `\partial`); partial fractions (`apart`) | Say "fix inputs". In mathematics a *partial function* is defined on part of its domain, as a formulation with a validity domain is. |
+| sensitivity | `nomogram.sensitivity.sensitivity`: sensitivity analysis, the effect on a result of changes chosen for its inputs | none | Three concepts share the word. The *sensitivity coefficient* of the GUM (JCGM 100:2008, 5.1.3) is a partial derivative, the effect per unit of a small change: `Sensitivity.derivatives` gives it. The *sensitivity of a measuring system* (VIM 4.12) is the change of an indication over that of the quantity measured: a property of an instrument. |
+| uncertainty | `nomogram.uncertainty.Uncertainty`: the standard uncertainty of an input, and what was stated (VIM 2.30, 2.35, 2.36) | none | Not the tolerance of a validity domain (`ValidityDomain.tolerance`), nor the range of `sensitivity`, which is a choice. The VIM says *coverage interval* (2.36), not confidence interval. |
+| index | `nomogram.sobol.sobol_indices`: Sobol' indices, the shares of a variance; the names `first_order` and `total_order` are those of SciPy | `Indexed`, `Idx`: the index of an array | Not the *first order* of the GUM (JCGM 100:2008, 5.1.2), which is that of a Taylor series. |
 | composition | a catalog entry built from formulations; `nomogram.comparison.compose`, numerically | `sympy.compose`: composition of polynomials | nomogram's is the mathematical sense, f∘g. |
 | signature | `nomogram.relations.signature`: a SHA-256 fingerprint of the expression, inputs renamed by kind and unit, numbers exact | `Lambda.signature`: the tuple of its arguments, like Python's `inspect.signature` | A structural fingerprint, not a canonical form in SymPy's sense (one way of writing to which every equivalent expression can be brought): two equivalent forms may have two signatures. It rests on SymPy's automatic simplification and `srepr`, hence on SymPy's version. |
 | form | `nomogram.relations.form`: the signature with every coefficient and constant replaced by one symbol | — | Automatic simplification may then merge coefficients: `-g / c_pd` has the form −1. |
 | relation | a claim between two formulations: equivalent, proportional, approximates | `Relational`: a symbolic equality or inequality (`Eq`, `Lt`...), as in the conditions of a piecewise definition | `Equivalent` is the logical equivalence of two Booleans. |
 | identity | `FormulationNature.IDENTITY`: an exact consequence of definitions | an equation true for all values, which `Eq` may evaluate to `true` (`Eq(x + x, 2*x)`); `Id`, the identity function | A proven equivalence is an identity in the mathematical sense. |
 | derived, derivation | provenance: `Derivation` records a composition, branches, calls, an inversion or a derivative | derivative (`Derivative`, `diff`) | "Derivative" is kept for d/dx, the result; "derivation" for the provenance, of which differentiation is one method. A false friend in French: *dérivation* is differentiation, *dérivée* the derivative (*dérivée partielle*, a partial derivative); the English derivation, the provenance, is *obtention* or *établissement* of a formula. |
+| derivative | in a general equation, `derivative(f, x)` and `partial_derivative(f, x)`: signs, never computed; a catalog entry `derivative`, the computed derivative of a formulation | `Derivative`, which `doit` computes; `diff` | In a general equation, the function is a variable whose dependence is unknown. |
 | branch | a piece of a piecewise definition | a branch of a multivalued function (`LambertW(x, k)`, `principal_branch`) | `solve` gives the principal branch only. |
 | notation | the symbols of one convention (WMO, ASHRAE...) | `ln_notation`, `root_notation`: typography | SymPy's notations are nomogram's display options. |
 | evaluate | numerical evaluation, with units (`Formulation.evaluate`) | automatic simplification at construction (`evaluate=False`), numerical evaluation (`evalf`, `N`), substitution (glossary) | nomogram's `Piecewise` is "never evaluated" in SymPy's first sense. |
@@ -255,12 +262,157 @@ defines one, a sibling of the look-alikes
 |---|---|---|---|---|---|
 | absolute humidity | mass of water vapour per volume of moist air (the mixture) | meteorology, physics | `MassConcentrationOfWaterVapour`, v = m/V | g/m³ | AMS Glossary (*vapor density*); ISO 80000-5 as quoted by QUDT; IEC Electropedia |
 | absolute humidity | mass of water vapour per mass of dry air | chemical engineering, HVAC, the French term for absolute humidity on psychrometric charts | `MassRatioOfWaterVapourToDryGas`, x = m/m_d | g/kg | Çengel and Boles, *Thermodynamics*, ch. 14; French HVAC teaching material; QUDT's own description of `AbsoluteHumidity` |
+| brightness temperature | temperature of the black body of the same radiance at the wavelength considered, the inverse of the Planck law | infrared and microwave remote sensing, CF | `BrightnessTemperature` | K | Stull (2017), eq. 8.2; Randa (2004), p. 7; CF standard name table |
+| brightness temperature | temperature the Rayleigh-Jeans law gives for the radiance, proportional to it: 2.1 K lower at 89 GHz and 250 K | microwave radiometry, power definition | `RayleighJeansBrightnessTemperature` | K | Randa (2004), eq. 6; TROPICS ATBD-034 (2021), p. 15 |
+| moist static energy | enthalpy of moist air plus the geopotential; its zero, and the enthalpy given to the water that is added, change with the form: only differences within one form have a meaning | meteorology; called moist enthalpy in the IFS documentation | `MoistStaticEnergy` | J/kg | IFS CY49R1, Part IV, eqs. 6.36 and 12.27 to 12.32 |
+| extraterrestrial radiation | irradiance of the Sun on a horizontal surface at the top of the atmosphere, averaged over a day | agrometeorology | `DailyExtraterrestrialRadiation` | MJ m⁻² d⁻¹ | FAO-56 (1998), chapter 3, eq. 21 |
+| solar constant | irradiance of the Sun normal to its beam at 1 au, outside the atmosphere; it varies with the solar cycle | agrometeorology | `SolarIrradianceOutsideAtmosphere` | W/m² | FAO-56 (1998), chapter 3; CF `solar_irradiance` |
+| solar eccentricity, inverse relative distance | (R₀/R)², the inverse square of the Sun-Earth distance in au, not the eccentricity of the orbit nor R₀/R | WMO-No. 8; FAO-56 | `InverseSquareRelativeSunEarthDistance` | 1 | WMO-No. 8 (2024), annex 7.F; FAO-56 (1998), eq. 23 |
+| hour angle | negative before the transit, in the morning for the Sun; some solar works take the opposite sign | astronomy, WMO | `HourAngle` | ° | WMO-No. 8 (2024), annex 7.F |
+| azimuth | clockwise from north; some astronomical and solar works count it from south, positive westward | navigation, meteorology, CF `solar_azimuth_angle` | `AzimuthOfCelestialBody`, `SurfaceAzimuthAngle` | ° | Reda and Andreas (2008), eq. 45 and 46 |
+| elevation, altitude (of a body in the sky) | angle above the horizon, 90° minus the zenith angle; negative below it, not a length; most formulas of nomogram take the zenith angle, true or apparent | astronomy, solar energy, CF `solar_elevation_angle` | `ElevationAngleOfCelestialBody` | ° | Glossary of The Astronomical Almanac; CF standard name table |
+| elevation (of a place) | height of the ground above mean sea level | geodesy, WMO | a length, not an angle ([vertical.md](vertical.md)) | m | WMO-No. 8 (2024), chapter 1 |
+| planetary albedo | outgoing over incoming solar flux at the top of the atmosphere, clouds and air included | climate, CF `planetary_albedo` | `PlanetaryAlbedo`, not `SurfaceAlbedo` | 1 | CF standard name table |
+| net longwave radiation | upwelling minus downwelling thermal flux at the surface, positive for a loss | agrometeorology | `NetUpwardLongwaveFlux` | MJ m⁻² d⁻¹ | FAO-56 (1998), eq. 39 |
+| net longwave radiation, net thermal radiation | downwelling minus upwelling thermal flux at the surface, negative for a loss | numerical weather prediction, CF `surface_net_downward_longwave_flux` | `NetDownwardLongwaveFlux` | W/m² | IFS CY50R1, Part IV, 2.8.1 |
+| relative shortwave radiation, clear-sky fraction | R_s/R_so, over the radiation of a clear sky | FAO-56 | `RelativeShortwaveRadiation` | 1 | FAO-56 (1998), eq. 39 |
+| clearness index | G/G₀, over the radiation at the top of the atmosphere, about 0.75 under a clear sky | WMO | `ClearnessIndex` | 1 | WMO-No. 8 (2024), 8.1.3.2 |
+| diffuse fraction | diffuse over global radiation on the horizontal, not over the radiation at the top of the atmosphere | solar energy | `DiffuseFraction` | 1 | Ruiz-Arias et al. (2010), eq. 3 |
+| sky clearness, ε | direct normal and diffuse fluxes over the diffuse flux, corrected for the zenith angle: 1 overcast, above 6.2 the clearest | solar energy, Perez | `SkyClearness` | 1 | Gilman et al. (2018), eq. 6.16 |
+| optical depth, optical thickness | integral of the extinction along the vertical, not along the slant path | aerosols, radiative transfer | `OpticalDepth` | 1 | WMO-No. 8 (2024), eq. 16.3 |
+| optical depth (of a cloud, in the infrared) | optical depth of a cloud that does not scatter with the same emissivity, 1 − ωg of the extinction, not 1 − ω | satellite retrievals of clouds | `EffectiveAbsorptionOpticalDepth` | 1 | NOAA ACHA (2020), eq. 5, 37 and 38 |
+| effective size (of ice crystals) | effective radius, 3/4 of the volume over the projected area; or an effective diameter, whose definition and ratio to that radius change with the author | clouds, radiation | `CloudIceEffectiveRadius`, `CloudIceEffectiveDiameter` | µm | ECMWF IFS CY50R1, Part IV, 2.53 and 2.62 |
+| reflectivity (of a weather radar) | in current use, the reflectivity factor Z, a sum of sixth powers of diameters per volume; strictly η, a cross section per volume, which depends on the wavelength | radar meteorology | `RadarReflectivityFactor` | mm⁶/m³ | FMH-11 Part B (2005), eq. 5-2 |
+| dBZ | unit of the reflectivity factor, 10 log₁₀ of Z over 1 mm⁶/m³; QUDT's `DeciB_Z`, dB(Z), is the Z weighting of a sound level | radar meteorology, CF `equivalent_reflectivity_factor` | `RadarReflectivityFactor` | dBZ | CF standard name table; FMH-11 Part B (2005), glossary |
+| differential reflectivity | the ratio of the two reflectivity factors, Z_dr, or its level in decibels, Z_DR | polarimetric radar | `DifferentialReflectivity`, in either unit | 1, dB | JPOLE report (2003), p. 14 |
+| attenuation, specific attenuation | decibels per length, the decimal logarithm of a ratio of powers; the extinction coefficient takes the natural one, 0.230 times as large in the same unit of length | radio propagation, ITU-R P.838 | `SpecificAttenuationByRain` | dB/km | ITU-R P.838-3 (2005) |
+| visibility | range of a black object against the horizon sky for a contrast of 0.02, 3.91 over the extinction coefficient | numerical weather prediction, optical links | `Visibility` | m | IFS CY50R1, Part IV, eq. 3.156; ITU-R P.1814-1 (2025), eq. 7 |
+| visibility, meteorological optical range (MOR) | path that leaves 5 % of the luminous flux, 3.00 over the extinction coefficient; the visibility for 0.02 is 1.31 times as long | meteorology, SYNOP | `MeteorologicalOpticalRange` | m | WMO-No. 8 (2024), Volume I, eq. 9.6 |
+| visibility by day | range of a black object against the horizon sky, for a contrast of 0.055 | automatic stations of the United States (ASOS) | `DaytimeVisualRange` | m | Rasmussen et al. (1999), eq. 21 |
+| visibility at night | range of a light, of 25 cd for ASOS: in the same air, up to about 2.5 times the range by day when this is short | automatic stations of the United States (ASOS) | `VisualRangeOfLight` | m | Rasmussen et al. (1999), eq. 24 and 25 |
+| visibility (for aeronautical purposes) | in one direction, the greater of the range of a black object and of that of a light of about 1000 cd | aviation | `AeronauticalVisibility` | m | WMO-No. 8 (2024), Volume III, 2.3.1 |
+| prevailing visibility | the greatest value reached within at least half the horizon circle, or half the surface of the aerodrome: a median over the directions, neither their maximum nor their mean (8 km for 10 km over 90°, 8 km over 100° and 3 km over 170°) | aviation, METAR; surface observations in the United States | none | m | WMO-No. 8 (2024), Volume III, 2.3.2; FMH-1 (2019), 6.4.4 |
+| minimum visibility | the shortest of the directions: that of a SYNOP, with national exceptions, and of the METARs of France until 1 November 2005; a METAR adds it to the prevailing one under conditions | meteorology, SYNOP; aviation | none | m | WMO-No. 306 (2019), Volume I.1, FM 12; Météo-France, aviation guide (2006) |
+| runway visual range (RVR) | range at which a pilot sees the markings or the lights of the runway; it depends on the lights and on the background | aviation | `RunwayVisualRange` | m | WMO-No. 8 (2024), Volume III, 2.4 |
+| deciview | ten times the natural logarithm of the extinction coefficient over 10 Mm⁻¹: a number, no decibel, which takes ten times the decimal logarithm | air quality, regional haze (United States) | `DeciviewIndex` | 1 | 40 CFR 51.301 |
+| effective intensity (of a flashing light) | intensity of the steady light just visible at the same distance | aviation, aids to navigation | `EffectiveLuminousIntensity` | cd | Douglas and Booker (1977), eq. 4.28a |
+| rain rate, rainfall intensity | depth of water per unit of time, 1 mm/h for 1 kg m⁻² h⁻¹; CF has both the rate and the mass flux, `rainfall_flux` | meteorology, hydrology | `RainfallRate` | mm/h | CF standard name table |
+| rainfall intensity | maximum depth of water over a duration, for a return period, divided by the duration: a mean over the duration and a quantile over the years | hydrology, IDF curves | `MaximumMeanRainfallIntensity` | mm/h | Chow 1953; Ulrich et al. 2020 |
+| return period, recurrence interval | one over the probability that the maximum of a year reaches the value (annual maximum series, AEP) | hydrology | `ReturnPeriod` | a | Chow 1953, sections 7, 10 and 14 |
+| return period, average recurrence interval (ARI) | mean interval between all the events that reach the value (partial duration series, peaks over threshold); for the same value, shorter than the other by 0.5 to 0.6 year from 2 years up | hydrology | `PartialSeriesReturnPeriod` | a | Chow 1953, sections 8, 10 and 16, equation 3 |
+| time of concentration | time the runoff takes to reach the outlet from the point whose water takes the longest; on a hydrograph, from the end of the excess rainfall to the inflection of the recession | hydrology | `TimeOfConcentration` | h, min | NRCS 2010, chapter 15, p. 15-3 |
+| time to equilibrium | from the beginning of a constant rain to a constant discharge: the time of the wave, shorter than that of the water; some authors call it time of concentration | hydrology | `TimeToEquilibrium` | s, h | Beven 2020, appendix A |
+| lag (of a catchment) | from the center of mass of the excess rainfall to the peak of the discharge; some authors count it to the center of mass of the runoff | hydrology | `CatchmentLagTime` for the first, `CentroidLagTime` for the second | h | NRCS 2010, chapter 15, p. 15-3; Nash 1957, p. 116 |
+| storage coefficient, K of Muskingum, R of Clark | volume of water held over the discharge, a time; not a resistance, though written R; one over it is the recession coefficient of Maillet | hydrology | `ReservoirTimeConstant` | h, d | Dooge 1973, eq. 56b |
+| topographic index, TWI | logarithm of the upslope area per length of contour over the slope of the ground; its value depends on the unit of the area, here in meters | hydrology, TOPMODEL | `TopographicIndex` | 1 | Tarboton 2003, eq. 84 |
+| runoff coefficient | in the rational method, peak discharge over the rainfall intensity times the area; elsewhere, volume that runs off over the volume of rain, of a storm or of a year | hydrology, urban drainage | `RunoffCoefficient` for the first, `VolumetricRunoffCoefficient` for a storm (French: coefficient d'apport) | 1 | HEC-22 (2024), eq. 4.1; ASTEE (2017), p. 49 |
+| soil moisture, water content | volume of water over the volume of soil; elsewhere a mass over the mass of dry soil, a depth of water in a layer, or a part of the pores | hydrology, numerical weather prediction | `SoilWaterContent` for the volumes, `SoilWaterDepth` for the depth, `DegreeOfSaturation` for the part of the pores | 1, mm | IFS CY50R1, Part IV, table 8.8; Brooks and Corey 1964, p. v |
+| suction, matric potential, pressure head (of a soil) | the capillary pressure as a height of water: the suction is positive, the matric potential negative in an unsaturated soil; the pressure head is negative too, though some texts count it positive | soil physics | `SoilSuctionHead`, positive | m | IFS CY50R1, Part IV, p. 185 (negative potential) and 186 (positive head); Tarboton 2003, p. 5:9 |
+| bubbling pressure, air-entry pressure, saturated matric potential | suction at which a power law of the retention reaches saturation | soil physics | `AirEntrySuctionHead` | m | Brooks and Corey 1964, p. 4; IFS CY50R1, Part IV, eq. 8.88 |
+| permeability, hydraulic conductivity | the conductivity, a speed, depends on the fluid; the intrinsic permeability, an area, on the medium only; the relative one is a ratio | soil physics, hydrogeology, petroleum | `HydraulicConductivity`, `HydraulicPermeability`, `RelativePermeabilityToWater` | m/s, m², 1 | Brooks and Corey 1964, p. v, for the permeabilities; IFS CY50R1, Part IV, p. 183, for the conductivity |
+| infiltration rate | the capacity, what the soil could take in, or what does infiltrate, the least of the capacity and of the rain | hydrology | `InfiltrationCapacity` for the first | mm/h | Rossman and Huber 2016, p. 89, eq. 4-2 |
+| b (of a soil) | exponent of the retention curve of Clapp and Hornberger, or shape of the infiltration capacity over a grid box, in the Arno and VIC schemes | land surface models | `ClappHornbergerExponent`, `InfiltrationCapacityShapeParameter` | 1 | IFS CY50R1, Part IV, eq. 8.88 and 8.93 |
+| potential evapotranspiration, potential evaporation | what a surface that lacks no water gives to the air; the surface differs between works: short grass, a taller crop, open water, or none said | hydrology, agrometeorology | `PotentialEvapotranspiration`, and below it `ReferenceEvapotranspiration`, `TallReferenceEvapotranspiration` and `OpenWaterEvaporation` | mm/d | McMahon et al. 2013; Pereira et al. 2025, p. 6, which advises against the term, for its several definitions |
+| reference evapotranspiration, ETo, ET₀ | that of a grass 0.12 m high; ETr is that of a crop 0.50 m high | agrometeorology, irrigation | `ReferenceEvapotranspiration`, `TallReferenceEvapotranspiration` | mm/d | Pereira et al. 2025, eq. 2.4; McMahon et al. 2013, eq. S5.19 |
+| aridity index | precipitation over potential evapotranspiration for the UNEP: small where it is dry; the inverse in the works after Budyko: large where it is dry | climatology, hydrology | `UnepAridityIndex` for the first | 1 | Pereira et al. 2025, box 2.4; McMahon et al. 2013, p. 1345 |
+| actual evapotranspiration | what a surface or a catchment does give to the air, limited by the water it holds | hydrology | `MeanAnnualActualEvapotranspiration` for a catchment over many years, `ActualCropEvapotranspiration` for a crop on a day | mm/a; mm/d | McMahon et al. 2013, eq. 25; Pereira et al. 2025, eq. 8.2 |
+| heat index | sum over the year of a power of the monthly temperatures; elsewhere, the temperature that the human body feels in a humid air | hydrology; weather services | `AnnualHeatIndex` for the first | 1 | McMahon et al. 2013, eq. S9.3 |
+| snow depth, snowfall depth, snow water equivalent (SWE) | the thickness of the snow on the ground, or the depth of water it would give once melted; a snowfall is given either as a thickness of fresh snow or as a depth of water | hydrology, weather services | `SnowDepth` for the thickness, `SnowWaterEquivalent` for the water of the snow on the ground, `SnowfallDepth` for the water of the snow that falls | m, mm | USACE 1998, p. 10-2; McCabe and Markstrom 2007, p. 1 |
+| snow density | mass over volume; often a percentage of the density of the water: 20 % is 200 kg/m³ | hydrology | `SnowDensity`, `FreshSnowDensity` for the snow that has just fallen | kg/m³ | USACE 1998, p. 10-2; Vionnet et al. 2012, eq. 1 |
+| day of the year | counted from 1 January; from 1 October, the start of the water year, in works on the snow, under the same symbol DOY | hydrology | `DayOfWaterYear` for the second | 1 | Hill et al. 2019, p. 1774 |
+| n of Manning, roughness coefficient | a number that keeps its value in meters and in feet, or a quantity in s/m^(1/3) or ft^(1/6), according to the work; its inverse is the coefficient of Strickler | hydraulics | `ManningRoughnessCoefficient`, a pure number, for a channel; `SheetFlowRoughnessCoefficient` for a sheet flow, larger | 1 | Arcement and Schneider 1989, glossary; HEC-22 (2024), eq. 6.5; the other forms, common usage |
+| friction factor, f, λ | that of Darcy and Weisbach, four times that of Fanning | hydraulics, chemical engineering | `DarcyWeisbachFrictionFactor` | 1 | USBR 2001, eq. 2-53; that of Fanning, common usage |
+| Froude number | speed of the flow over the speed of long waves; elsewhere its square, or the same ratio with a length of the relief for the flow over a mountain | hydraulics, meteorology | `FlowFroudeNumber` | 1 | HEC-22 (2024), eq. 6.4, for the first |
+| stage, gauge height | height of the surface of a river above the zero of its gauge, any level; not the depth of the water | hydrometry | `GaugeHeight`, and `FlowDepth` for the depth | m | Kennedy 1984, p. 6 |
+| transmissivity | of an aquifer, conductivity times thickness, an area per time; of the air or a filter, the part of the light that passes, a ratio | hydrogeology; optics | `Transmissivity` for the first | m²/s | Heath 1983, p. 26 |
+| storage coefficient, storativity | of an aquifer, water released per area and per fall of the head, a ratio; of a reservoir or a river reach, stored volume over discharge, a time | hydrogeology; hydrology | `StorageCoefficient` for the first | 1 | Heath 1983, p. 28 |
+| drawdown | fall of the water level that a well makes, at a distance and a time; corrected, that of a confined aquifer of the same transmissivity | hydrogeology | `Drawdown`, `CorrectedDrawdown` | m | Lohman 1972, p. 12 |
+| porosity | all the pores, or only those through which the water flows, the effective porosity | hydrogeology, soil physics | `EffectivePorosity` for the second | 1 | Urumović and Urumović Sr. 2016 |
+| crop coefficient, Kc | evapotranspiration of a crop over that of short grass; made for a tall reference (alfalfa), it is smaller; the basal coefficient, Kcb, counts mainly the transpiration, with the little evaporation of a soil whose surface is dry | agrometeorology, irrigation | `CropCoefficient`, `BasalCropCoefficient` | 1 | Pereira et al. 2025, eq. 5.1 and 7.1 |
+| psychrometric constant, γ | specific heat of the air times the pressure, over the latent heat of vaporization and the ratio of the molar masses, c_p P/(ε λ): a property of the air, proportional to its pressure | agrometeorology, hydrology | `PsychrometricConstant` | kPa/K | FAO-56 Rev. 1 (2025), eq. 3.3, p. 65; WMO-No. 8 (2024), Volume I, p. 384, has the term, with values from the temperature alone |
+| psychrometric constant | c_p/L_v, without the pressure: the water that evaporates into a mass of air cooled by 1 K, at constant pressure and without heat from outside | meteorology | none | (g/kg)/K | AMS Glossary of Meteorology |
+| psychrometric constant, psychrometer constant | coefficient of a psychrometer, which depends on the instrument and its ventilation, or its product with the pressure; the WMO prefers psychrometer coefficient | instruments | `PsychrometerCoefficient` without the pressure | K⁻¹ | WMO-No. 8 (2024), Volume I, p. 167; FAO-56 Rev. 1 (2025), eq. 3.12, p. 72 |
+| resistance (to evaporation) | difference of concentration of the vapour over its flux; not the electrical one. That of the air and that of the surface, in series, add up | agrometeorology, land surface models | `AerodynamicResistance`, `SurfaceResistance` | s/m | FAO-56 Rev. 1 (2025), pp. 23 to 26 |
+| surface resistance, r_s; canopy resistance, r_c | the first counts the leaves and the soil together, per area of ground; the second the leaves alone; the stomatal resistance is that of a leaf, per area of leaf | agrometeorology, land surface models | `SurfaceResistance`, `CanopyResistance`, `StomatalResistance`; `SoilSurfaceResistance` for a soil without plants | s/m | FAO-56 Rev. 1 (2025), eq. 2.3, p. 26 |
+| soil heat flux, ground heat flux, G | positive into the soil in works on evapotranspiration, and in the IFS; check the sign in others | agrometeorology, land surface models | `DownwardSoilHeatFlux`, positive downward | W/m², MJ/(m²·d) | Pereira et al. 2025, p. 93 |
+| heat transfer coefficient, h; thermal resistance, insulance | one over the other; some works name a resistance "equivalent heat transfer coefficient": the unit tells | heat transfer, ice growth | `CoefficientOfHeatTransfer` in W/(m²·K), `ThermalInsulance` in m²·K/W | W/(m²·K), m²·K/W | Zhaka et al. 2022, eq. 18 |
+| buoyancy flux at the surface of the sea | the buoyancy it loses, or the one it gains, of the opposite sign | physical oceanography | `SurfaceBuoyancyFluxOfSea`, positive for a loss | W/kg, m²/s³ | Kang et al. 2024, eq. A13 (gain) |
+| equivalent potential temperature, θ_e | that of a pseudoadiabatic ascent, which drops its water, in most works and codes (Bolton 1980), or of a reversible one, which keeps it; they part by up to some kelvins | meteorology | `PseudoEquivalentPotentialTemperature`, `EquivalentPotentialTemperature` | K | CF `air_pseudo_equivalent_potential_temperature` and `air_equivalent_potential_temperature` |
+| CAPE, CIN | sums over the layers a parcel crosses: they depend on its departure (surface, mixed layer, most unstable) and on the temperature used (virtual or not); CIN is positive in the IFS and negative in Stull, whose table 14-7 prints it without the sign | severe weather | `ConvectiveAvailablePotentialEnergy`, `ConvectiveInhibition`; `ParcelBuoyancyEnergyOfLayer` for one layer, negative where the parcel is heavier | J/kg | IFS CY50R1, Part IV, eq. 6.73 and 6.75, pp. 113 and 114; Stull 2017, eq. 14.24, p. 523, and p. 531 |
+| lifting condensation level, LCL | a temperature, a pressure or a height; the height counts from the departure level of the parcel, or from the ground | meteorology, aviation | `LiftingCondensationLevelHeight`, from the departure level | m | Stull 2017, eq. 4.16a, p. 93 |
+| precipitable water, PW, IWV, TCWV | of a layer or of the whole column; computed with the specific humidity, or with the mixing ratio, which gives about 1 % more at 10 g/kg | meteorology, GNSS | `PrecipitableWater`, `PrecipitableWaterOfLayer` | kg/m², the number of mm of water | IFS CY50R1, Part I, eq. 3.12, p. 38 |
+| lifted index, LI; Showalter index, SI, SSI | environment minus parcel at 500 hPa, negative when unstable; the Showalter parcel leaves 850 hPa, the other one the low levels, which the source defines | severe weather | `LiftedIndex`, `ShowalterIndex` | K | AWS/TR-79/006 (1990), p. 5-35; Stull 2017, table 14-6, p. 531 |
+| K index | not a difference: one of its temperatures does not cancel, so that its value holds in degrees Celsius only | severe weather | `KIndex` | K, the number of the Celsius temperatures | AWS/TR-79/006 (1990), p. 5-38 |
+| stress function (Jarvis): f, F | factor of the resistance, 1 or more, or of the conductance, from 0 to 1, one over the other; nomogram takes the second | land surface models | `CanopyConductanceFactor` | 1 | IFS CY50R1, Part IV, p. 166; Noilhan and Planton 1989, p. 544 |
+| available water, soil water reserve | between field capacity and wilting point over the depth of the roots (total), or the part that a crop takes without stress (readily available); the French RU and RFU | agronomy | `TotalAvailableSoilWater`, `ReadilyAvailableSoilWater` | mm | Pereira et al. 2025, eq. 8.3 and 8.4; RU and RFU, common usage |
+| depletion | of the root zone, a depth of water missing; the depletion fraction is a part of the available water; the management allowed depletion also counts the management and the costs | irrigation | `RootZoneDepletion`, `DepletionFraction` | mm; 1 | Pereira et al. 2025, eq. 8.4 and 8.6 |
+| Shields parameter, Shields number, θ, τ* | shear stress on a bed over the submerged weight of the grains; with the whole stress, or with the part that the friction of the grains takes | river engineering | `ShieldsParameter`, `GrainShieldsParameter` for the second, `CriticalShieldsParameter` at the start of the motion | 1 | HEC-18 (2012), eq. 4.6; Meyer-Peter and Müller 1948, eq. 26 |
+| bedload | grains that roll, slide or leap along the bed, without those that the water holds in suspension; a volume, a mass, or a weight, dry or under water, per time | river engineering | `VolumetricBedloadRate`, per width, `DimensionlessBedloadRate` | m²/s; 1 | Meyer-Peter and Müller 1948, eq. 26 |
+| soil loss | what a slope loses, as a mean of many years or in one storm; not the sediment that reaches the river, its yield | soil conservation | `MeanAnnualSoilLoss`, `StormSoilLoss` | t/(ha·a); t/ha | RUSLE2 (2013), eq. 2.1 and 2.3 |
+| K factor, soil erodibility | soil lost per unit of rainfall erosivity: its number depends on the unit of the erosivity | soil conservation | `SoilErodibility`, `AnnualRainfallErosivity`, `StormRainfallErosivity` | t·ha·h/(ha·MJ·mm), written as a pure number | RUSLE2 (2013), eq. 2.1 |
+| slope (of a hillside) | the tangent of its angle, often as a percentage, or its sine, as in the equations of RUSLE2 | soil conservation | `HillslopeSteepness`, the tangent | 1 | RUSLE2 (2013), p. 9 and 124 |
+| mean diameter (of raindrops) | weighted by the mass, D_m, or the diameter that halves the water, D₀; 9 % apart for an exponential distribution | cloud physics, radar | `RaindropMassWeightedMeanDiameter`, `RaindropMedianVolumeDiameter` | mm | Steiner et al. (2004), eq. 9 and 10 |
+| VIL, vertically integrated liquid | rain water of a column, from the reflectivity of a radar; not the liquid water path of a cloud, whose droplets such a radar does not see | radar meteorology | `VerticallyIntegratedLiquid` | kg/m² | Stumpf et al. (2004), eq. 1 |
+| significant wave height, Hs, SWH | mean of the highest third of the waves counted in a record, H1/3; or four times the standard deviation of the surface, Hm0, about 5 % higher on average | oceanography, marine meteorology | `SignificantWaveHeight` for H1/3, `SpectralSignificantWaveHeight` for Hm0, that of models and most buoys | m | WMO-No. 702 (2018), pp. 13 and 19; IFS CY49R1, Part VII, eq. 10.4 |
+| wave age | phase speed at the peak of the spectrum over the wind at 10 m, about 1.2 for a fully developed sea, or over the friction velocity, about 32 | waves, air-sea fluxes | `WaveAge`, `WaveAgeWithFrictionVelocity` | 1 | Edson et al. 2013, p. 1598 |
+| maximum wave height | the highest wave of a record; the most probable height of the highest of N waves; or its mean, a little higher | oceanography | `MostProbableMaximumWaveHeight` for the second | m | WMO-No. 702 (2018), eq. 1.27 |
+| sea surface temperature, SST | that of the skin, which an infrared radiometer sees; that below the skin, a few tenths of a kelvin warmer, which the algorithms of fluxes take; or that of the water a few metres down, which the sun warms less | oceanography, weather models | `SeaSurfaceSkinTemperature`, `SeaSurfaceSubskinTemperature`, `ThermodynamicTemperature` for the last | K | Kang et al. 2024, pp. 8554 to 8556; COARE 3.6 |
+| tide | the sea level of a place, from the harmonic constants of the place; or the equilibrium tide, a few decimetres, of an ocean that would follow the Moon and the Sun at once | oceanography, astronomy | `TidalConstituentHeight` for a part of the first, `EquilibriumTideHeight` | m | Simon 2007, pp. 18 and 128 |
+| phase lag of a tidal constituent | G, for Universal Time and the meridian of Greenwich; kappa, for the local time and meridian; g, for the time zone: one is not another | tide tables | `TidalConstituentPhaseLag`, which goes with the time of its argument | ° | Woodworth and Hibbert 2018, p. 711; Simon 2007, pp. 128 and 129 |
+| longitude of the lunar node | N, which decreases; or N' = -N, which increases, in the Doodson numbers | tides | `MeanLongitudeOfLunarAscendingNode` for N | ° | IERS Conventions 2010, eq. 5.43; Simon 2007, p. 115 |
+| tidal coefficient, coefficient de marée | half-range of the semidiurnal tide of Brest over its unit of height, times 100 | France | `TidalCoefficient` | 1 | Simon 2007, pp. 101 and 216 |
+| pressure, in the sea | sea pressure, 0 at the surface; or absolute pressure, 10.1325 dbar higher | oceanography | `SeaPressure` for the first | dbar | TEOS-10 Manual, section 2.2 |
+| density anomaly, sigma | density of sea water less 1000 kg/m3: at its pressure; sigma-t at a sea pressure of 0; sigma-theta there too, from the potential temperature | oceanography | none: `SeaWaterDensity` and `SeaWaterDensityAtAtmosphericPressure` are whole densities | kg/m³ | Fofonoff and Millard 1983, p. 16, for the first |
+| N2, stratification of the sea | square of the buoyancy frequency, from two parcels brought to the same pressure; the densities of the place would count the compression | oceanography | `SquareOfBruntVaisalaFrequency` | s⁻² | TEOS-10 Manual, eq. 3.10.2 |
+| fetch | distance over the water the wind has blown along; or the equivalent fetch of a duration, which gives the same waves | oceanography | `Fetch` for both | m | Coastal Engineering Manual, pp. II-2-47 and II-2-48 |
+| wave spectrum E(f) | density of the variance of the elevation, in m²/Hz, often called energy; over the angular frequency, smaller by 2 pi | oceanography | `WaveVarianceSpectralDensity` for the first | m²/Hz | WMO-No. 702, pp. 16 to 18 |
+| alpha, in the spectrum of the waves | Phillips parameter, 0.0081 for a fully developed sea; not the Charnock coefficient, often written alpha too | oceanography | `PhillipsParameter`, `CharnockCoefficient` | 1 | WMO-No. 702, p. 20; Hasselmann et al. 1973, p. 32 |
+| depth, of a survey | measured from the surface at an instant; or reduced, from the datum, as on a chart, negative where the bottom dries | hydrography | `MeasuredDepth`, `ReducedDepth` | m | IHO S-44, section 3.2; C-13, p. 275 |
+| TVU, THU | the uncertainty a survey achieves; or the largest one an order of survey accepts, TVUmax | hydrography | `TotalVerticalUncertainty`, `MaximumAllowableVerticalUncertainty` and their horizontal siblings | m | IHO S-44, sections 2.6 and 3.2.3 |
+| dynamic height, dynamic topography | the geopotential anomaly of a layer over 10 m/s² or over g, in dynamic metres or metres; or the height of the sea above the geoid, which altimetry gives | oceanography | `GeopotentialAnomalyOfSeaLayer` for the first before its division, `EastwardSeaSurfaceSlope` and `NorthwardSeaSurfaceSlope` for the slopes of the second | m²/s², 1 | Stewart 2008, pp. 155 and 160 to 163 |
+| heat content of the sea | rho c_p T over a layer, T in °C: from the Conservative Temperature, or from the potential one; its zero is at 0 °C | oceanography, climate | `HeatContentOfSeaLayer` | J/m² | Griffies et al. 2016, p. 3246 |
+| steric | change of the height of the sea that comes from its density, in the global mean or for one column from 0 °C and a Practical Salinity of 35; thermosteric, from its temperature alone; not the change that comes from its mass | sea level | `GlobalMeanStericSeaLevelChange` for the global mean | m | Griffies et al. 2016, p. 3258 |
+| Rossby radius, radius of deformation | of a baroclinic mode, tens of kilometres; within 5° of the equator, another definition; the external or barotropic radius, of the depth-mean flow, is far larger | oceanography | `RossbyRadiusOfDeformation` for the baroclinic ones | km | Chelton et al. 1998, p. 434 |
+| cabbeling | contraction on mixing: the thermal expansion of water grows with the temperature, and two waters of the same density mix into a denser one | oceanography | none; the term in Theta² of the simplified equations of state | – | Roquet et al. 2015, pp. 2565 to 2567 |
+| thermobaricity | growth of the thermal expansion of sea water with the pressure | oceanography | none; the term in Theta z of the simplified equations of state, and one in S z in that of NEMO | – | Roquet et al. 2015, pp. 2565 to 2567 |
+| vertical diffusivity, mixing coefficient (ocean models) | rate at which turbulence mixes: of the momentum, a viscosity; of the heat and the salt, a diffusivity; the two may differ | ocean models | `VerticalEddyViscosity`, `VerticalEddyDiffusivity` | m²/s | NEMO 5.0.1, p. 150 |
+| bottom drag coefficient | stress over density and square of the speed, the speed at a height to be stated | ocean models, coastal engineering | `BottomDragCoefficient` | 1 | NEMO 5.0.1, p. 167 |
+| SOFAR channel, deep sound channel | layer around the depth where sound is slowest, which traps it; its axis is that depth | underwater acoustics | `SoundChannelAxisDepth` for the axis | m | Urick 1979, p. 6-1 |
+| critical depth (acoustics) | depth below the axis where the speed of sound is again that of the surface; not that of a flow in a channel, of least energy | underwater acoustics | `CriticalDepthOfSoundChannel` | m | Urick 1979, p. 6-1 |
+| grazing angle, angle of incidence (acoustics) | angle of a ray from the horizontal, in underwater propagation; or from the vertical, in hydrographic surveys; their sum is 90° | underwater acoustics, hydrography | `SoundRayGrazingAngle`, `SoundRayIncidenceAngle` | ° | Urick 1979, p. 2-5; C-13, p. 161 |
+| skip distance, bounce distance, cycle distance | horizontal distance between two contacts of a ray with the same boundary | underwater acoustics | `SoundSkipDistance` | m | Urick 1979, p. 5-8; Coppens et al. 1979, p. 38 |
+| transmission loss, propagation loss | level at 1 m from the source, or at 1 yd in older works, less the level at a range | underwater acoustics | `UnderwaterTransmissionLoss`, from 1 m | dB | Coppens et al. 1979, p. 38 |
+| absorption, attenuation (of sound in the sea) | what the water turns into heat; attenuation may add what leaves a duct, given per bounce or per distance | underwater acoustics | `SoundAbsorptionInSeaWater`, `SoundLossPerBounce` | dB/km, dB | Urick 1979, pp. 4-9 and 5-8 |
+| mixed layer depth | depth of a threshold of temperature or density from the surface, in an atlas; or depth the exchanges at the surface mix now, the boundary layer | oceanography | `SeaSurfaceBoundaryLayerDepth` for the second | m | Van Roekel et al. 2018, p. 45 |
+| mixing efficiency | Rf, the share of the energy of the turbulence that works against the stratification; or Rf / (1 - Rf), the mixing coefficient, 0.2 by usage | oceanography | `TurbulentMixingCoefficient` for the second | 1 | Gregg et al. 2018, p. 9.7 |
+| attenuation coefficient (of sea water) | rate at which a beam loses its light, c; or rate at which the irradiance decreases with the depth, K_d, which is smaller | ocean optics | `DiffuseAttenuationCoefficientOfSeaWater` for the second | 1/m | CF, volume_beam_attenuation and volume_attenuation of downwelling |
+| euphotic depth | depth where the photosynthetically available radiation is 1 % of that just below the surface | ocean optics, biology | `EuphoticDepth` | m | Gattuso et al. 2020, p. 1699 |
+| transparency, water clarity | depth at which a Secchi disk is no longer seen from the surface; not a transmittance | ocean optics | `SecchiDepth` | m | CF, secchi_depth_of_sea_water |
+| sigma, s (ocean model) | coordinate from 0 at the surface to -1 at the bottom; not the density anomaly, also written sigma | ocean modelling | `TerrainFollowingCoordinate` | 1 | REMORA documentation, Vertical S-coordinate |
+| critical depth, h_c (ocean model) | thickness that controls the stretching of the levels; not that of a flow nor that of a sound channel | ocean modelling | `StretchingThickness` | m | NEMO 5.0.1, p. 298 |
+| ice thickness | thickness of the ice where there is some; or volume of ice per area of sea, open water included | sea ice | `FloatingIceThickness`, `SeaIceVolumePerArea` | m | SI3, p. 12 |
+| Ekman depth | depth where the current is opposite to that of the surface, pi (2 A/f)^(1/2); or the scale of its decrease, pi times smaller | oceanography, meteorology | `EkmanLayerDepth` for the first | m | Stewart 2008, p. 139 |
+| Ekman transport | of mass, the stress over f; or of volume, over the density also | oceanography | `EkmanVolumeTransport` for the second, per unit of width | m²/s | Stewart 2008, pp. 143 and 144 |
+| Stokes drift | mean velocity of a particle of water under the waves less that at a fixed point, at the surface or at a depth | waves, oceanography | `SurfaceStokesDriftSpeed`, `StokesDriftSpeed` | m/s | CF, `sea_surface_wave_stokes_drift_speed` |
+| phase angle | deviation of a scattered ray, 0 forward | scattering | `ScatteringAngle` | rad | Henyey and Greenstein (1941), p. 76 |
+| phase angle | angle between the Earth and the Sun seen from the Moon, 0 at the full Moon | astronomy | `LunarPhaseAngle` | rad | Krisciunas and Schaefer (1991), p. 1034 |
+| obscuration (of a solar eclipse) | part of the area of the solar disk hidden, not of its diameter, which is the magnitude of the eclipse | astronomy | `SolarEclipseObscuration` | 1 | IFS CY50R1, Part IV, eq. 2.104 (f_eclip) |
+| precipitable water, integrated water vapour | mass of the vapour of a column per unit area; as a depth of liquid water, 1 kg/m² is 1 mm and 10 kg/m² are 1 cm | meteorology, CF `atmosphere_mass_content_of_water_vapor` | `PrecipitableWater` | kg/m² | CF standard name table; Flerchinger et al. (2009), table 1, in centimetres |
+| PAR, photosynthetically active radiation | energy received between 0.4 and 0.7 µm | meteorology, CF `surface_downwelling_photosynthetic_radiative_flux_in_air` | `PhotosyntheticallyActiveFlux` | W/m² | CF standard name table |
+| PAR, photosynthetic photon flux density (PPFD) | photons received between 0.4 and 0.7 µm, about 4.57 µmol for 1 J of daylight | plant physiology | `PhotosyntheticPhotonFluxDensity` | µmol/(m² s) | Noriega Gardea et al. (2021) |
+| reflectance (of a satellite product) | radiance over that of a perfect diffuser lit alike: a reflectance factor, which can exceed 1 | remote sensing | `TopOfAtmosphereReflectanceFactor`, `SurfaceReflectanceFactor` | 1 | Nicodemus et al. (1977), section II.B |
+| surface temperature (of the land, from a satellite), LST | temperature of the surface in view, its emissivity and the atmosphere corrected for; the brightness temperature corrects for neither | remote sensing | `LandSurfaceTemperature` | K | Cristobal et al. (2018); CF standard name table |
+| emissivity (of a surface) | ratio to the black body in one band of the thermal infrared, or the mean of two bands | remote sensing | `ThermalBandEmissivity` | 1 | Ermida et al. (2020), eq. 2 |
+| emissivity (of a surface) | ratio to the black body over the whole thermal spectrum, for a flux | meteorology, CF `surface_longwave_emissivity` | `SurfaceLongwaveEmissivity` | 1 | ECMWF IFS CY50R1, Part IV, 2.4.5 |
+| normalized difference water index (NDWI) | (green − near infrared)/(green + near infrared), open water | hydrology | `OpenWaterIndex` | 1 | McFeeters (2013), eq. 3 |
+| normalized difference water index (NDWI) | (near infrared − 1.24 µm)/(near infrared + 1.24 µm), water of the leaves | vegetation | `LeafWaterIndex` | 1 | Gao (1996), not read |
 | specific humidity | mass of water vapour per mass of moist air | meteorology (CF, NOAA), ASHRAE (γ) | `SpecificHumidity`, q = m/(m + m_d) | g/kg | CF standard name table; ASHRAE Handbook — Fundamentals, ch. 1 |
 | specific humidity | mass of water vapour per mass of dry air | engineering textbooks (Çengel: "absolute or specific humidity") | `MassRatioOfWaterVapourToDryGas` | g/kg | Çengel and Boles |
 | relative humidity | vapour mole fraction over the one at saturation over water, at the same pressure and temperature | WMO (CIMO), CCT | `RelativeHumidity`, U_w = x_v/x_vw (4.A.15) | % | WMO-No. 8 (2024), Annex 4.A; TEOS-10 manual |
 | relative humidity | partial pressure of water vapour over the saturation vapour pressure of pure water, e/e_s; the WMO ratio e'/e'_w takes that of moist air instead, larger by the enhancement factor (about 0.5 % near 1000 hPa) | IUPAC, textbooks, numerical weather prediction, radiosonde manufacturers (Vaisala: with respect to supercooled water below 0 °C) | `RelativeHumidity`, φ = p/p_sat | % | TEOS-10 manual; Bechtold (2015); Vaisala (2013) |
 | relative humidity | mixing ratio over its saturation value, r/r_sat, which TEOS-10 calls the WMO definition | TEOS-10, some textbooks | `RelativeMassRatioOfVapour`, ψ = x/x_sat | % | TEOS-10 manual (3.40.2) |
 | relative humidity over ice | the same ratios with respect to ice, never a relative humidity over water | WMO (4.A.17) | `RelativeHumidityWithRespectToIce`, a sibling of `RelativeHumidity` under `RelativePartialPressure` | % | WMO-No. 8 (2024), Annex 4.A |
+| relative humidity (of a weather model) | over water when warm, over ice when cold, over a mean of the two saturation pressures in between: below 0 °C it is neither of the two above | ECMWF (IFS, ERA5) | `MixedPhaseRelativeHumidity`, their sibling | % | ECMWF IFS CY49R1, Part IV, 7.5.2 |
 | wet-bulb temperature | temperature of a parcel cooled to saturation by evaporation into it (thermodynamic) | thermodynamics, ASHRAE, CF | `WetBulbTemperature` (4.A.19) | K, °C | WMO-No. 8, Annex 4.A; QUDT; CF standard name table |
 | wet-bulb temperature | reading of the wet bulb of a psychrometer, not identical to the thermodynamic one | instruments (WMO-No. 8, 4.3.1.7) | `PsychrometerWetBulbTemperature` (local) | °C | WMO-No. 8 (2024), 4.3.1.7 and Annex 4.A |
 
@@ -281,6 +433,8 @@ defines one, a sibling of the look-alikes
 | gustiness parameter | G = S_r/U_r, the ratio Fairall et al. (2003) call the gustiness factor | air-sea fluxes (Edson et al. 2013) | not entered | 1 | Edson et al. (2013), 2 |
 | transfer coefficient for heat | C_HN, the value the Stanton number C_H takes in neutral conditions, H = ρ c_p C_H U ΔT | boundary-layer meteorology (IFS, COARE) | `NeutralSurfaceDragCoefficientForHeat` (local) | 1 | COARE 3.6 code, Chn_10 (lines 634 to 636) |
 | bulk Richardson number | ratio of buoyancy to wind shear across a layer, g z Δθ_v / (θ_v U²) | numerical weather prediction (IFS) | `BulkRichardsonNumber` (local) | 1 | IFS CY49R1, Part IV, 3.26 |
+| bulk Richardson number, BRN | CAPE over half the square of a difference of winds in the lowest 6 km | thunderstorm forecasting | `ThunderstormBulkRichardsonNumber` (local) | 1 | Stull 2017, eq. 14.20; AWS/TR-79/006, p. 5-40 |
+| shear, bulk shear | magnitude of the difference of the winds of two levels or layers, in m/s, not a derivative | thunderstorm forecasting | `WindVectorDifference` (local) | m/s | Stull 2017, eqs. 14.17 and 14.21 |
 | bulk Richardson number | g ΔT z / (T u² Γ), with the profile coefficient Γ, about 0.1: about ten times the former | evaporation duct models (Jeske, Paulus-Jeske) | `BulkRichardsonNumberOverProfileCoefficient`, a sibling under `DimensionlessRatio` | 1 | NOSC TD 1596 (Paulus 1989), A-4 |
 | gradient function for heat (φ_h, φ_T) | dimensionless gradient of temperature, 1 in neutral conditions; the neutral ratio of eddy diffusivities, if any, sits in the profile equation (α_T = 1.35) or in the definition (the neutral Prandtl number b) | numerical weather prediction (IFS, GUST of the NMC), evaporation duct models (Fairall et al., Frederickson et al.), micrometeorology (Dyer and Hicks) | `GradientFunctionForHeat` (local) | 1 | IFS CY49R1, Part IV, 3.21; NPS61-78-005, equation 8 and appendix B; Dyer and Hicks (1970); Long (1984), equation 1.1b |
 | gradient function for heat (φ_h, φ_T) | (z/θ_*) ∂θ/∂z with θ_* = −w′θ′/(k u_*): about 0.74 in neutral conditions, the inverse of that ratio | micrometeorology (Kansas experiment) | not entered: it would be a sibling kind | 1 | Businger et al. (1971), equations 3 and 14 |
@@ -293,7 +447,7 @@ defines one, a sibling of the look-alikes
 | dilution factor, N | the mass of the plume per mass of fuel burnt: N − 1 of air for one of fuel | contrail formation (Schumann 1996) | not entered | 1 | Schumann (1996), p. 9 and equation 9 (also appendix 1) |
 | dilution factor, N | the environment/exhaust ratio, N grams of air for each gram of exhaust gas, 12N for the 12 g of exhaust gases of a gram of fuel: about a twelfth of Schumann's | contrail formation (Appleman 1953) | not entered | 1 | Appleman (1953), pp. 14-15 |
 | critical relative humidity | U_LC, r_contr: the relative humidity over liquid water the ambient air must exceed for contrails to form below T_LM; negative where dry air gives contrails | contrail formation (Ponater et al. 2002; Schumann 2012) | `ContrailCriticalRelativeHumidity` (catalog, under `DimensionlessRatio`) | 1 | Schumann (2012), equation 12 |
-| critical relative humidity | r_crit, the grid-box mean relative humidity above which a fraction of the box is cloudy | cloud schemes of climate models (Sundqvist et al. 1989, ECHAM) | not entered | 1 | Ponater et al. (2002), equation 3 |
+| critical relative humidity | r_crit, RH_crit: the grid-box mean relative humidity above which a fraction of the box is cloudy | cloud schemes of climate and weather models (Sundqvist et al. 1989, ECHAM; IFS) | `CloudFormationRelativeHumidityThreshold` | 1 | Ponater et al. (2002), equation 3; ECMWF IFS CY50R1, Part IV, 7.19 |
 
 The two meanings of "absolute humidity" differ in dimension (L⁻³M
 versus dimensionless), so mixing them is not a small numerical error.
@@ -355,25 +509,150 @@ algorithms is applied to the saturation specific humidity (IFS, Beljaars
 1998, Fairall et al. 1996) or to the saturation vapour pressure (COARE
 code); since q is not linear in e, the two differ slightly.
 
+## Origins, directions and signs
+
+An angle or a flux has no meaning without its origin and its positive
+direction. nomogram takes one convention per kind, written in the
+description of the kind; the value of a source or a tool that takes
+another is converted before it enters a formula.
+
+### Angles
+
+| Kind | Origin and positive direction | Other conventions, and the conversion |
+|---|---|---|
+| `GeodeticLatitude` | from the equator, positive northward, along the normal to the ellipsoid: the latitude of GNSS receivers and maps | geocentric or astronomical latitude: [below](#latitudes-and-longitudes) |
+| `GeocentricLatitude` | from the equator, positive northward, along the line from the centre of the ellipsoid | convert with `wgs84_geodetic_latitude` |
+| `Longitude` | from the reference meridian, which passes about 100 m east of the old transit circle of Greenwich, positive eastward | positive westward in FAO-56: change the sign |
+| `HourAngle` | from the meridian of the observer, positive westward: negative in the morning for the Sun | the opposite sign in some solar works |
+| `Declination`, `RightAscension`, `EclipticLongitude` | equator and equinox of the date; positive northward, and eastward | ICRS or J2000.0, in star catalogues and some ephemerides: apply the precession: in 2026, about 0.35° of right ascension near the equator, more towards the poles, and up to 0.15° of declination |
+| `AzimuthOfCelestialBody`, `SurfaceAzimuthAngle` | from true north, clockwise: 90° in the east | from south, positive westward: add 180°; from magnetic north: add the magnetic declination, positive eastward; from grid north: add the convergence of the meridians, counted positive where grid north lies east of true north (check the sign: some agencies take the opposite one) |
+| `TrueZenithAngle`, `ApparentZenithAngle` | from the zenith, downward, the zenith being on the normal to the ellipsoid when a geodetic latitude enters; the refraction separates the two | elevation: 90° minus the zenith angle |
+| `SurfaceTiltAngle` | from the horizontal facing the sky, 0, to facing the ground, 180° | — |
+
+`SurfaceAzimuthAngle` is the bearing a slope faces, downhill, as CF
+`ground_slope_direction`. A wind direction is a bearing from true north
+too, but that the wind blows *from* (WMO-No. 8).
+
+The formulas of the Sun and of the Moon give positions seen from the
+centre of the Earth. The parallax lowers a body near the horizon by
+0.0024° for the Sun, negligible here, and by about 1° for the Moon. The
+sidereal time takes UT1; that of the IERS adds the precession, which
+counts the Terrestrial Time, to the Earth rotation angle, which does not
+start from the equinox. UTC is kept within 0.9 s of it, 0.004° of hour
+angle, until 20 May 2027; the leap seconds then stop (28th CGPM, 2026),
+and the difference may grow. The equinox of the date is the mean one in
+the sidereal time of the catalogue; the true one, with the nutation, is
+within 0.005° of it, neglected here.
+
+### Latitudes and longitudes
+
+A latitude is the angle of a line with the plane of the equator; three
+lines through the same point give three latitudes.
+
+| Name | Line | Where it is met | In nomogram |
+|---|---|---|---|
+| geodetic, or ellipsoidal | the normal to the reference ellipsoid, or geodetic vertical | GNSS receivers, maps, every formula of the catalogue that takes a latitude | `GeodeticLatitude` |
+| geocentric | the line from the centre of the ellipsoid | orbits of satellites, spherical harmonics | `GeocentricLatitude`; `wgs84_geocentric_latitude` and `wgs84_geodetic_latitude` convert on the ellipsoid |
+| astronomical | the plumb line, or astronomical vertical | observation of the stars from a levelled instrument | no kind; differs from the geodetic one by the deflection of the vertical |
+| geographic | not a fourth line: the geodetic latitude in cartography (Snyder 1987), a general term for the geodetic and the astronomical ones in hydrography (IHO S-32, 2693); ISO 19111 keeps the word for the reference system | WMO-No. 8, which does not define it but refers positions to WGS 84; Reda and Andreas (2008), whose equations take it as geodetic | `GeodeticLatitude`, unless the source defines another |
+
+- Geodetic and geocentric latitudes are equal at the equator and at the
+  poles, and differ by 0.19° at most, near 45°: 21 km on the ground.
+  At 48.85° geodetic, the geocentric latitude is 48.66°.
+- The geodetic and the geocentric longitudes are equal in the same frame,
+  the ellipsoid being of revolution. The astronomical longitude differs,
+  by the deflection of the vertical too.
+- Two verticals: the geodetic one, normal to the ellipsoid, follows from
+  the geodetic latitude and longitude, and the zenith angles, azimuths and
+  hour angles computed from them refer to it. A spirit level follows
+  the astronomical one, the plumb line. The deflection of the vertical
+  between the two is a few arcseconds in general, and can reach 1', or
+  0.017° (NOAA): negligible for the radiation on a surface.
+- A latitude and a longitude name a point only with their reference
+  frame (WGS 84, ITRF, ETRS89, NAD 27...): between two frames the same
+  numbers may be a metre or some metres apart, some hundreds of metres for the older
+  ones. nomogram does not transform between frames.
+- `wgs84_geocentric_x`, `_y` and `_z` give the Cartesian coordinates of a
+  point from its geodetic latitude, longitude and ellipsoidal height,
+  which is not the altitude ([vertical.md](vertical.md)).
+
+### Shape of the Earth, and values from other tools
+
+- The IFS takes a spherical Earth of radius 6 371 229 m, with a constant
+  g of 9.806 65 m s⁻² (CY50R1, Part IV, 12.2). ECMWF uses the geodetic
+  latitudes of its data of surface elevation as if they were spherical, so a latitude
+  of ERA5 enters as `GeodeticLatitude`, without conversion. The position
+  of the Sun in the local sky, and its incidence on a tilted surface,
+  depend on the direction of the vertical, which the geodetic latitude
+  and longitude give, not on the sphere or the ellipsoid; distances do, by up to 0.6 %, and
+  a slope drawn from heights and distances with them.
+- Skyfield takes WGS84 geodetic latitudes, longitudes positive eastward
+  and azimuths clockwise from north, as nomogram. By default its
+  `radec()` gives ICRS coordinates, not those of the date:
+  `apparent().radec(epoch="date")` gives the `Declination` and the
+  `RightAscension` of nomogram. For the Sun in 2026, the two
+  differ by up to 0.4°.
+- earthkit-meteo sets the cosine of the solar zenith angle to 0 below the
+  horizon; `CosineOfZenithAngle` turns negative there. The two agree by
+  day only, and the zenith angle of a night cannot be found from the
+  first.
+
+### Fluxes
+
+| Kinds | Positive | Other conventions |
+|---|---|---|
+| downwelling, upwelling, incoming, outgoing fluxes (`Irradiance`, `Radiosity`) | always: the name gives the direction | — |
+| net radiative fluxes `…NetDownward…`, at the surface and at the top of the atmosphere | downward | `NetUpwardLongwaveFlux`, upward, is that of FAO-56 |
+| `AtmosphereNetShortwaveAbsorption`, `AtmosphereNetLongwaveAbsorption` | a gain of the atmosphere | — |
+| `SurfaceDownwardSensibleHeatFlux`, `SurfaceDownwardLatentHeatFlux`, `SurfaceDownwardWaterVapourFlux` | downward, toward the surface, as the IFS | many works on turbulence and evaporation count them upward: change the sign |
+| `KinematicHeatFlux` | upward, as QUDT defines it | opposite to the three fluxes above |
+
+With these signs, the heat a surface gains is the plain sum of its net
+radiation, sensible and latent heat fluxes, all positive downward; and
+the net flux at the top of the atmosphere is the absorption by the
+atmosphere plus the net flux at the surface. A kinematic heat flux
+changes sign before it joins them.
+
+## Reading images described in STAC
+
+STAC (SpatioTemporal Asset Catalog) describes images and their files: it
+names no quantity, and refers to UCUM or UDUNITS-2 for units and to CF for
+the names of variables. nomogram takes from it the common names of the
+spectral bands (`Variable.band`). The fields below feed its formulas once
+converted; they have no persistent IRI, hence no `ExternalMatch`.
+
+| STAC field | nomogram | Conversion |
+|---|---|---|
+| `eo:common_name` | `Variable.band` | none: the same names |
+| `view:sun_elevation` | `TrueZenithAngle` or `ApparentZenithAngle`, as the producer computes it | 90° minus the elevation |
+| `view:sun_azimuth` | `AzimuthOfCelestialBody` | none: from true north, clockwise |
+| `view:incidence_angle` | `ViewZenithAngle` | none: at the ground, from the vertical to the satellite; not `IncidenceAngle`, between the Sun and a tilted surface |
+| `view:off_nadir` | none | the angle at the satellite, smaller than `ViewZenithAngle` because the Earth is round |
+| `view:azimuth` | `Azimuth` | check the direction in the data: from the scene to the satellite, as CF `sensor_azimuth_angle`, or the reverse, 180° away |
+| `eo:cloud_cover` | `CloudAreaFraction`, over the scene | divide by 100 |
+| `raster:scale`, `raster:offset` | the gain and the bias of a radiance or of a reflectance, as the file holds one or the other | value = scale × number + offset: the offset is added after the scale, unlike `DigitalNumberOffset` |
+
 ## Physical assumptions
 
 The assumptions of a formula name physical processes and states whose
 words vary between authors. nomogram writes them in one form, given
 below, and leaves the variants to the citations, which keep the words of
 their source. A test refuses a variant elsewhere in the catalog and in
-this documentation.
+this documentation. A term followed by a key names an assumption of the
+catalog (`[assumptions.<key>]`), whose definition is the one that counts.
 
 | Term nomogram writes | Meaning | Variants left to citations | Sources |
 |---|---|---|---|
 | adiabatic | Without heat exchanged with the surroundings; in thermodynamics, a process in a thermally insulated system. The word has other meanings, in reaction dynamics among others: a text that uses it says which. The AMS also excludes any exchange of mass. | — | IUPAC A00141; AMS *adiabatic process* |
-| isentropic | Of constant entropy; in meteorology, of constant potential temperature, the sense of isentropic coordinates and of the interpolation to a potential temperature. A reversible adiabatic process is isentropic. | — | AMS *isentropic* |
+| isentropic (`isentropic`) | Of constant entropy; in meteorology, of constant potential temperature, the sense of isentropic coordinates and of the interpolation to a potential temperature. A reversible adiabatic process is isentropic. | — | AMS *isentropic* |
 | dry adiabatic | Adiabatic, without condensation of water vapour and without liquid water. The dry adiabatic lapse rate, g/c_pd, about 9.8 K/km, is a process lapse rate (below); potential temperature is constant in a layer with this lapse rate. | `dry-adiabatic` | AMS *dry-adiabatic process*, *adiabatic lapse rate* |
 | moist adiabatic, saturated adiabatic | Adiabatic, for saturated air that may contain liquid water: reversible when the total water is conserved, pseudoadiabatic when the condensed water leaves. | `moist-adiabatic`, `saturation-adiabatic` | AMS *moist-adiabatic process* |
 | pseudoadiabatic | Moist adiabatic, the condensed water removed as soon as it forms, by an idealized instantaneous precipitation: irreversible, and defined for an ascent only. | `pseudo-adiabatic` | AMS *pseudoadiabatic process*, *pseudoadiabatic lapse rate* |
-| ideal gas | A gas whose pressure, volume, amount of substance and temperature follow pV = nRT; its internal energy depends on its temperature only. The gases of the atmosphere are ideal to a very good approximation at normal terrestrial temperatures and pressures. | `perfect gas` | IUPAC I02935; AMS *ideal gas* |
-| hydrostatic | The vertical equation of motion reduced to the balance of the vertical pressure force and gravity, dp/dz = −ρg, the Coriolis, curvature, friction and vertical acceleration terms neglected: an error below 0.01 % for cyclonic-scale motions, of 1 % or more in strong convection or mountain waves. | — | AMS *hydrostatic equation*, *hydrostatic equilibrium* |
-| isothermal | At constant temperature. In an isothermal atmosphere in hydrostatic equilibrium, the pressure decreases exponentially with height, and vanishes at no finite height. | — | AMS *isothermal process*, *isothermal atmosphere* |
+| ideal gas (`ideal_gas`) | A gas whose pressure, volume, amount of substance and temperature follow pV = nRT; its internal energy depends on its temperature only. The gases of the atmosphere are ideal to a very good approximation at normal terrestrial temperatures and pressures. | `perfect gas` | IUPAC I02935; AMS *ideal gas* |
+| hydrostatic (`hydrostatic`) | The vertical equation of motion reduced to the balance of the vertical pressure force and gravity, dp/dz = −ρg, the Coriolis, curvature, friction and vertical acceleration terms neglected: an error below 0.01 % for cyclonic-scale motions, of 1 % or more in strong convection or mountain waves. | — | AMS *hydrostatic equation*, *hydrostatic equilibrium* |
+| isothermal (a layer: `isothermal_layer`) | At constant temperature. In an isothermal atmosphere in hydrostatic equilibrium, the pressure decreases exponentially with height, and vanishes at no finite height. | — | AMS *isothermal process*, *isothermal atmosphere* |
 | lapse rate, vertical gradient | The lapse rate is the decrease of temperature with height, −dT/dz (`LapseRate`, QUDT); the vertical gradient, its derivative, dT/dz (`VerticalTemperatureGradient`), of opposite sign. The AMS tells the environmental lapse rate, the vertical profile at a time and place, from a process lapse rate, followed by a parcel (the dry adiabatic lapse rate). | `lapse-rate` | CF `air_temperature_lapse_rate`; AMS *lapse rate*, *environmental lapse rate* |
+| regional fit (`regional_fit`) | The coefficients come from the measurements of a place or of a region, which the text of the assumption names; elsewhere, the formula holds only where the conditions are alike. | — | Reno et al. (2012), section 2.3 |
 
 The AMS entries were read on 1 November 2026, the IUPAC entries in the
 online version 5.0.0 of the Gold Book on the same day. ISO 80000-5,
@@ -555,8 +834,49 @@ carries it.
     kinds, from its pull requests: `MixingLineSlope`, the slope of the
     mixing line of contrail formation (#1621), and
     `SaturationVapourPressureSlope` (#1622), both under no parent kind,
-    with the units nomogram had given them. nomogram takes them, and has
-    no provisional kind left.
+    with the units nomogram had given them. nomogram takes them.
+28. QUDT 3.5.5 leaves the conventions of directions open.
+    `quantitykind:Azimuth` is counted from "a cardinal direction,
+    generally north", without its sense of rotation nor which north
+    (true, magnetic or grid). `quantitykind:ZenithAngle` names the
+    elevation angle as its complement, but QUDT has no kind for it, nor
+    for the latitude, the longitude, the declination, the right
+    ascension, the hour angle and the angle of incidence
+    (`quantitykind:Incidence` is a term of epidemiology). nomogram
+    declares the kinds it needs under `PlaneAngle`, or under `Azimuth`,
+    with their origin and direction in their description.
+29. QUDT tells a received flux from a leaving one (`Irradiance`,
+    `Radiosity`), but has no kind for a net flux, whose sign needs a
+    direction: nomogram's are under `PowerPerArea`. Among the vertical
+    heat fluxes, only `quantitykind:KinematicHeatFlux` states its sign,
+    positive upward; `HeatFluxDensity` states none. CF puts the direction
+    in the name, which nomogram follows.
+30. `quantitykind:CartesianCoordinates` is described for the points of a
+    plane, "by a pair of numerical coordinates". nomogram takes it as the
+    parent of the three geocentric coordinates X, Y and Z.
+31. `unit:YR` is the Julian year, 365.25 days, as pint's `year`; its symbol
+    "a" is also that of the are, 100 m², which nomogram does not take.
+    `unit:MO` is a twelfth of it, 30.4375 days, which is no month of the
+    calendar: nomogram leaves it out, and takes a number of days.
+32. QUDT gives the depths of water per unit of time (mm/h, mm/d, mm/a,
+    cm/h, m/d, in/h) to `Velocity`; nomogram adds them to
+    `quantitykind:VolumetricFlux`, a volume per area and time, and declares
+    the L/(s·ha) of the drainage of rain, the in/d, the m²/d of a
+    transmissivity, the mm/(d·K) of the melting of snow and the hPa⁻¹,
+    which QUDT lacks.
+33. Look-alikes in hydrology: `quantitykind:MoistureDiffusivity` is a volume
+    per time in QUDT, not the area per time of a diffusivity;
+    `quantitykind:Resistance` is electrical, not the resistance to a
+    transfer (s/m).
+34. `quantitykind:AngularWavenumber` is the reciprocal of the wavelength in
+    the words of QUDT, 2π/λ in its formula; nomogram takes 2π/λ, in rad/m or
+    in m⁻¹, as wave guides write it.
+35. QUDT gives m²/Hz no quantity kind; nomogram adds it to
+    `quantitykind:AreaTime`, for the spectrum of the elevation of the sea,
+    and declares the kW/m of the power of waves, which QUDT lacks.
+36. `quantitykind:GaugePressure` is a `Pressure` in QUDT. The pressure of sea
+    water counted from the surface does not feed the input of an absolute
+    pressure: nomogram takes `quantitykind:ForcePerArea` as its parent.
 
 CF table 96 names salinities by their scale: `sea_water_knudsen_salinity`,
 `sea_water_cox_salinity`, `sea_water_practical_salinity`,
@@ -634,6 +954,9 @@ qualifier P9758 *symbol represents*).
   <https://docs.sympy.org/latest/explanation/glossary.html>.
 - SymPy 1.14, *Solve an Equation Algebraically*,
   <https://docs.sympy.org/latest/guides/solving/solve-equation-algebraically.html>.
+- STAC, version 1.1.0, <https://github.com/radiantearth/stac-spec>
+  (Apache-2.0), and its extensions `eo` 2.0.0, `view` 1.1.0 and `raster`
+  2.0.0, <https://github.com/stac-extensions>, read on 31 December 2026.
 - CF standard name table, version 96,
   <https://cfconventions.org/Data/cf-standard-names/96/build/cf-standard-name-table.html>.
 - NIST, *Digital Library of Mathematical Functions*, § 1.4, *Calculus of
@@ -664,5 +987,101 @@ qualifier P9758 *symbol represents*).
   structure matrix for the description of multidisciplinary design,
   analysis, and optimization processes. *Structural and Multidisciplinary
   Optimization* 46(2), 273–284, doi:10.1007/s00158-012-0763-y.
+- ECMWF (2026). *IFS Documentation CY50R1, Part IV: Physical Processes*,
+  section 12.2, doi:10.21957/49928f2338; *ERA5: data documentation*,
+  "Spatial reference systems and Earth model",
+  <https://confluence.ecmwf.int/display/CKB/ERA5%3A+data+documentation>.
+- Skyfield 1.55, *Positions*, <https://rhodesmill.org/skyfield/positions.html>,
+  and its source code (MIT); earthkit-meteo 1.4.0, source code of
+  `solar` (Apache-2.0).
+- Open Geospatial Consortium (2021). *OGC Abstract Specification Topic 2:
+  Referencing by coordinates*, OGC 18-005r5, the text of ISO 19111:2019,
+  <https://docs.ogc.org/as/18-005r5/18-005r5.html>.
+- Snyder, J. P. (1987). *Map projections: a working manual*, U.S.
+  Geological Survey Professional Paper 1395, p. 13 and 17,
+  doi:10.3133/pp1395.
+- U.S. Naval Observatory, *Astronomical Almanac Glossary*, entries
+  *astronomical coordinates*, *geodetic coordinates*, *geocentric
+  coordinates*, *deflection of the vertical*, *meridian, Greenwich*,
+  *zenith*,
+  <https://aa.usno.navy.mil/faq/asa_glossary>, read on 29 December 2026.
+- International Hydrographic Organization, *Hydrographic Dictionary*,
+  S-32, terms 2689, 2692 and 2693, <https://portal.iho.int/iho-ohi/S32/>,
+  read on 29 December 2026.
+- NOAA, National Geodetic Survey, *DEFLEC18*,
+  <https://geodesy.noaa.gov/GEOID/DEFLEC18/>, read on 29 December 2026.
+- 28th CGPM (2026), on the continuity of UTC: read in the draft
+  resolutions, <https://www.bipm.org/documents/d/guest/cgpm-2026-draft-resolutions>
+  (Draft Resolution C), and in a presentation of the ITU that quotes it
+  as Resolution 5; the adopted text was not read.
 - OpenMDAO, *Details of the N2 diagram*,
   <https://openmdao.org/newdocs/versions/latest/features/model_visualization/n2_details/n2_details.html>.
+- Chow, V. T. (1953), *Frequency Analysis of Hydrologic Data with Special
+  Application to Rainfall Intensities*, University of Illinois Engineering
+  Experiment Station, Bulletin 414, <https://hdl.handle.net/2142/4107>.
+- Ulrich, J. et al. (2020), *Estimating IDF Curves Consistently over
+  Durations with Spatial Covariates*, Water 12 (11), 3119,
+  doi:10.3390/w12113119.
+- USDA Natural Resources Conservation Service (2010), *National Engineering
+  Handbook*, Part 630 Hydrology, Chapter 15, *Time of Concentration*.
+- Federal Highway Administration (2024), *Urban Drainage Design*, Hydraulic
+  Engineering Circular No. 22, fourth edition, FHWA-HIF-24-006.
+- Beven, K. J. (2020), *A history of the concept of time of concentration*,
+  Hydrology and Earth System Sciences 24, 2655-2670,
+  doi:10.5194/hess-24-2655-2020.
+- Dooge, J. C. I. (1973), *Linear Theory of Hydrologic Systems*, U.S.
+  Department of Agriculture, Technical Bulletin 1468.
+- Nash, J. E. (1957), *The form of the instantaneous unit hydrograph*, IAHS
+  Publication 45, 114-121.
+- Tarboton, D. G. (2003), *Rainfall-Runoff Processes*, Utah State University.
+- Noilhan, J. and Planton, S. (1989), *A simple parameterization of land
+  surface processes for meteorological models*, Monthly Weather Review 117,
+  536-549.
+- Brooks, R. H. and Corey, A. T. (1964), *Hydraulic properties of porous
+  media*, Hydrology Papers 3, Colorado State University.
+- Rossman, L. A. and Huber, W. C. (2016), *Storm Water Management Model
+  Reference Manual, Volume I: Hydrology (Revised)*, EPA/600/R-15/162A.
+- Andréassian, V. and Sari, T. (2019), *Technical Note: On the puzzling
+  similarity of two water balance formulas – Turc–Mezentsev vs.
+  Tixeront–Fu*, Hydrology and Earth System Sciences, 23, 2339-2350.
+  <https://doi.org/10.5194/hess-23-2339-2019>
+- Pereira, L. S. et al. (2025), *Crop evapotranspiration: Guidelines for
+  computing crop water requirements*, FAO Irrigation and Drainage Paper 56
+  Rev. 1. <https://doi.org/10.4060/cd6621en>
+- McMahon, T. A. et al. (2013), *Estimating actual, potential, reference crop
+  and pan evaporation using standard meteorological data*, Hydrology and Earth
+  System Sciences, 17, 1331-1363. <https://doi.org/10.5194/hess-17-1331-2013>
+- U.S. Army Corps of Engineers (1998), *Runoff from Snowmelt*, Engineer Manual
+  1110-2-1406.
+- McCabe, G. J. and Markstrom, S. L. (2007), *A Monthly Water-Balance Model
+  Driven By a Graphical User Interface*, U.S. Geological Survey Open-File
+  Report 2007-1088.
+- Vionnet, V. et al. (2012), *The detailed snowpack scheme Crocus and its
+  implementation in SURFEX v7.2*, Geoscientific Model Development, 5, 773-791.
+  <https://doi.org/10.5194/gmd-5-773-2012>
+- Hill, D. F. et al. (2019), *Converting snow depth to snow water equivalent
+  using climatological variables*, The Cryosphere, 13, 1767-1784.
+  <https://doi.org/10.5194/tc-13-1767-2019>
+- Arcement, G. J. and Schneider, V. R. (1989), *Guide for selecting Manning's
+  roughness coefficients for natural channels and flood plains*, U.S.
+  Geological Survey Water-Supply Paper 2339.
+- U.S. Bureau of Reclamation (2001), *Water Measurement Manual*, third
+  edition, revised reprint.
+- Kennedy, E. J. (1984), *Discharge ratings at gaging stations*, U.S.
+  Geological Survey, Techniques of Water-Resources Investigations, book 3,
+  chapter A10.
+- Heath, R. C. (1983), *Basic ground-water hydrology*, U.S. Geological
+  Survey Water-Supply Paper 2220.
+- Lohman, S. W. (1972), *Ground-water hydraulics*, U.S. Geological Survey
+  Professional Paper 708.
+- Urumović, K. and Urumović, K., Sr. (2016), *The referential grain size and
+  effective porosity in the Kozeny-Carman model*, Hydrology and Earth System
+  Sciences, 20, 1669-1680. <https://doi.org/10.5194/hess-20-1669-2016>
+- Arneson, L. A. et al. (2012), *Evaluating Scour at Bridges*, Hydraulic
+  Engineering Circular No. 18, fifth edition, FHWA-HIF-12-003.
+- Meyer-Peter, E. and Müller, R. (1948), *Formulas for bed-load transport*,
+  Second Meeting of the International Association for Hydraulic Structures
+  Research, Stockholm, 39-64.
+- USDA Agricultural Research Service (2013), *Science Documentation: Revised
+  Universal Soil Loss Equation, Version 2 (RUSLE2)*.
+- ASTEE (2017), *Mémento technique 2017*.

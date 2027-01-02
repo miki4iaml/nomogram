@@ -237,7 +237,7 @@ def test_the_wmo_states_how_far_e_w_may_stand_for_e_prime_w() -> None:
     found = CATALOG.formulations["vapour_pressure_from_relative_humidity"].assumptions
     stated = [a for a in found if a.reference == "wmo2024"]
     assert len(stated) == 1
-    assert "within 0.5 %" in stated[0].text
+    assert "within 0.5 %" in (stated[0].text or "")
 
 
 def test_the_mixing_ratio_over_its_saturation_value_is_not_the_wmo_relative_humidity() -> (

@@ -1,0 +1,449 @@
+# SPDX-FileCopyrightText: 2026 Miki
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Grids and numerical limits of the models of the ocean: the vertical
+# coordinates and their stretching, the viscosity of Smagorinsky, the
+# limits of stability.
+# Hand-written, validated when loaded by nomogram.catalog. Entries whose
+# details were not checked against the source carry status = "to-confirm".
+
+[catalog]
+name = "ocean-numerics"
+label = "Grids and numerical limits of the ocean models"
+format = 2
+requires = ["ocean-models"]
+keywords = ["oceanography", "ocean model", "numerical model", "grid"]
+
+# --- References -------------------------------------------------------
+
+[references.roms_scoord2020]
+authors = "The ROMS/TOMS Group"
+year = 2020
+title = "scoord.m: Compute and plot ROMS vertical stretched coordinates"
+container = "ROMS, Matlab processing scripts"
+status = "verified"
+note = "Version 996 of 10 January 2020. Read: the help of the script, which gives both transformations. The documentation of ROMS itself was not read."
+
+[references.remora_vertical]
+authors = "REMORA developers"
+year = 2026
+title = "REMORA documentation: Vertical S-coordinate"
+container = "REMORA"
+url = "https://github.com/seahorce-scidac/REMORA"
+status = "verified"
+note = "Read in full; gives the equations of the documentation of ROMS, not read."
+
+[references.cf_conventions2023]
+authors = "CF Conventions"
+year = 2023
+title = "NetCDF Climate and Forecast (CF) Metadata Conventions, version 1.11"
+container = "CF Conventions"
+url = "https://cfconventions.org/Data/cf-conventions/cf-conventions-1.11/cf-conventions.html"
+status = "verified"
+note = "Read: appendix D, the s-coordinates of the ocean."
+
+# --- Quantity kinds ---------------------------------------------------
+
+[kinds.HeightAboveRestingSea]
+label = "Height above the Sea at Rest"
+specialization_of = "Length"
+description = "Height above the surface of the sea at rest, positive upward: negative at a depth. The vertical coordinate z of the models of the ocean."
+
+[kinds.SeaSurfaceElevation]
+label = "Elevation of the Surface of the Sea"
+specialization_of = "HeightAboveRestingSea"
+description = "Height of the surface of the sea above that of the sea at rest, by the tide, the wind, the currents or the pressure."
+cf_standard_names = [{ name = "sea_surface_height_above_geoid", relation = "close", verified = 2027-01-01 }]
+
+[kinds.RescaledHeightInSea]
+label = "Rescaled Height in the Sea"
+specialization_of = "Length"
+description = "Coordinate z* that goes from minus the depth of the sea at rest, at the bottom, to 0 at the surface, whatever its elevation. Close to the height above the sea at rest, not equal to it."
+
+[kinds.TerrainFollowingCoordinate]
+label = "Terrain-Following Coordinate"
+specialization_of = "DimensionlessRatio"
+bounds = { low = -1, high = 0, unit = "UNITLESS", criterion = "From the bottom, -1, to the surface, 0." }
+description = "Fraction s, or sigma, of the levels of a model that follows the bottom, counted from the surface: 0 at the surface, -1 at the bottom."
+cf_standard_names = [
+  { name = "ocean_sigma_coordinate", relation = "narrow", verified = 2027-01-02 },
+  { name = "ocean_s_coordinate", relation = "narrow", verified = 2027-01-02 },
+  { name = "ocean_s_coordinate_g1", relation = "narrow", verified = 2027-01-02 },
+  { name = "ocean_s_coordinate_g2", relation = "narrow", verified = 2027-01-02 },
+]
+
+[kinds.VerticalStretching]
+label = "Vertical Stretching of a Model Grid"
+specialization_of = "DimensionlessRatio"
+bounds = { low = -1, high = 0, unit = "UNITLESS", criterion = "From the bottom, -1, to the surface, 0." }
+description = "Function C of the terrain-following coordinate that brings the levels closer near the surface or the bottom: 0 at the surface, -1 at the bottom."
+
+[kinds.StretchingThickness]
+label = "Thickness that Controls the Stretching"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A length, never negative." }
+description = "Length h_c of a terrain-following grid: the smaller it is next to the depth of the sea, the more the levels follow the stretching function."
+
+[kinds.SurfaceStretchingParameter]
+label = "Surface Stretching Parameter"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A positive number, by its use." }
+description = "Number that sets how much the levels are drawn to the surface: the larger, the finer the grid there."
+
+[kinds.BottomStretchingParameter]
+label = "Bottom Stretching Parameter"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A positive number, by its use." }
+description = "Number that sets how much the levels are drawn to the bottom, in an exponential."
+
+[kinds.BottomStretchingWeight]
+label = "Weight of the Bottom Stretching"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = 1, unit = "UNITLESS", criterion = "A weight, from 0 to 1." }
+description = "Part, from 0 to 1, given to the function that draws the levels to both the surface and the bottom, rather than to the surface alone."
+
+[kinds.ModelLevelIndex]
+label = "Index of a Level of a Model"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A positive number, by its use." }
+description = "Rank of a level of a model, counted from its surface: a half falls between two levels."
+
+[kinds.HorizontalGradientOfCurrent]
+label = "Horizontal Gradient of a Component of the Current"
+specialization_of = "InverseTime"
+description = "Derivative of a component of the velocity of the water along a horizontal direction."
+
+[kinds.HorizontalDeformationRate]
+label = "Horizontal Deformation Rate of a Flow"
+specialization_of = "InverseTime"
+bounds = { low = 0, high = inf, unit = "PER-SEC", criterion = "A square root, never negative." }
+description = "Rate at which a horizontal flow stretches and shears the water, whatever the axes: without the divergence nor the rotation."
+
+[kinds.HorizontalGridSpacing]
+label = "Horizontal Grid Spacing"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A length, never negative." }
+description = "Distance between two neighbouring points of the grid of a model along a horizontal direction."
+
+[kinds.SmagorinskyCoefficient]
+label = "Coefficient of Smagorinsky"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A positive number, by its use." }
+description = "Number C that multiplies the length of the grid in the viscosity of Smagorinsky. The length differs from a model to another, and the number with it."
+
+[kinds.HorizontalEddyViscosity]
+label = "Horizontal Eddy Viscosity"
+specialization_of = "AreaPerTime"
+bounds = { low = 0, high = inf, unit = "M2-PER-SEC", criterion = "It mixes down the gradient." }
+description = "Rate at which a model mixes the momentum horizontally, for the eddies its grid does not resolve. A property of the grid and of the flow, not of the water."
+cf_standard_names = [{ name = "ocean_momentum_xy_laplacian_diffusivity", relation = "exact", verified = 2027-01-01 }]
+
+[kinds.LargestStableHorizontalMixing]
+label = "Largest Stable Horizontal Mixing Coefficient"
+specialization_of = "AreaPerTime"
+bounds = { low = 0, high = inf, unit = "M2-PER-SEC", criterion = "It mixes down the gradient." }
+description = "Viscosity or diffusivity above which the computation of the horizontal mixing of a model diverges."
+
+[kinds.ModelTimeStep]
+label = "Time Step of a Model"
+specialization_of = "Time"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A duration, never negative." }
+description = "Time between two states a model computes."
+
+[kinds.LongestStableTimeStep]
+label = "Longest Stable Time Step"
+specialization_of = "ModelTimeStep"
+bounds = { low = 0, high = inf, unit = "SEC", criterion = "A duration, never negative." }
+description = "Time step above which the computation of a model diverges."
+
+[kinds.CourantNumber]
+label = "Courant Number"
+specialization_of = "DimensionlessRatio"
+bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A positive number, by its use." }
+description = "Number of cells a flow crosses in a time step of a model, along one direction."
+
+# --- Vertical coordinates ---------------------------------------------
+
+[formulations.rescaled_height_in_sea]
+label = "Rescaled height in the sea, z*"
+expression = "h * (z - eta) / (h + eta)"
+fixed_units = false
+note = "Its range, from -h to 0, does not change with time: levels of constant z* move with the surface, and none dries up where the tide falls."
+output = { identifier = "z_star", kind = "RescaledHeightInSea", unit = "M", description = "Rescaled height" }
+inputs = [
+  { identifier = "z", kind = "HeightAboveRestingSea", unit = "M", description = "Height above the sea at rest, positive upward" },
+  { identifier = "eta", kind = "SeaSurfaceElevation", unit = "M", description = "Elevation of the surface" },
+  { identifier = "h", kind = "WaterDepth", unit = "M", description = "Depth of the sea at rest" },
+]
+keywords = ["z-star", "vertical coordinate", "tide"]
+
+[[formulations.rescaled_height_in_sea.domains]]
+bounds = { h = [0, inf] }
+at_most = { z = "eta" }
+criterion = "A depth is never negative, and the water is below its surface."
+
+[[formulations.rescaled_height_in_sea.citations]]
+reference = "griffies2016"
+equation = "C1"
+note = "Page 3245, after Stacey et al. (1995) and Adcroft and Campin (2004), not read."
+notation = { z_star = 'z^*', h = 'H' }
+
+[formulations.roms_original_height_of_level]
+label = "Height of a level of a terrain-following grid, original form of ROMS"
+expression = "h_c * sigma + (h - h_c) * C + eta * (1 + (h_c * sigma + (h - h_c) * C) / h)"
+fixed_units = false
+note = "The script refuses a thickness h_c greater than the smallest depth of the grid."
+output = { identifier = "z", kind = "HeightAboveRestingSea", unit = "M", description = "Height above the sea at rest, positive upward" }
+inputs = [
+  { identifier = "sigma", kind = "TerrainFollowingCoordinate", unit = "UNITLESS", description = "Terrain-following coordinate, from 0 at the surface to -1 at the bottom" },
+  { identifier = "C", kind = "VerticalStretching", unit = "UNITLESS", description = "Stretching function at this coordinate" },
+  { identifier = "h_c", kind = "StretchingThickness", unit = "M", description = "Thickness that controls the stretching" },
+  { identifier = "h", kind = "WaterDepth", unit = "M", description = "Depth of the sea at rest" },
+  { identifier = "eta", kind = "SeaSurfaceElevation", unit = "M", description = "Elevation of the surface" },
+]
+keywords = ["ROMS", "s-coordinate", "sigma coordinate", "Vtransform", "ocean_s_coordinate_g1"]
+
+[[formulations.roms_original_height_of_level.domains]]
+bounds = { h = [0, inf] }
+criterion = "The script refuses a thickness greater than the depth; the formula divides by the depth."
+at_most = { h_c = "h" }
+excluded = { h = "low" }
+
+[[formulations.roms_original_height_of_level.citations]]
+reference = "roms_scoord2020"
+note = "Vtransform = 1, in two lines: Zo = hc s + (h - hc) C and z = Zo + zeta (1 + Zo / h)."
+notation = { sigma = 's', eta = '\zeta' }
+
+[[formulations.roms_original_height_of_level.citations]]
+reference = "cf_conventions2023"
+note = "Appendix D, ocean_s_coordinate_g1."
+notation = { sigma = 's', eta = '\mathrm{eta}', h = '\mathrm{depth}', h_c = '\mathrm{depth}_c' }
+
+[formulations.roms_height_of_level]
+label = "Height of a level of a terrain-following grid, present form of ROMS"
+expression = "eta + (eta + h) * (h_c * sigma + h * C) / (h_c + h)"
+fixed_units = false
+note = "Where the sea is much less deep than h_c the levels are evenly spaced; where it is much deeper, those near the surface depend little on the depth."
+output = { identifier = "z", kind = "HeightAboveRestingSea", unit = "M", description = "Height above the sea at rest, positive upward" }
+inputs = [
+  { identifier = "sigma", kind = "TerrainFollowingCoordinate", unit = "UNITLESS", description = "Terrain-following coordinate, from 0 at the surface to -1 at the bottom" },
+  { identifier = "C", kind = "VerticalStretching", unit = "UNITLESS", description = "Stretching function at this coordinate" },
+  { identifier = "h_c", kind = "StretchingThickness", unit = "M", description = "Thickness that controls the stretching" },
+  { identifier = "h", kind = "WaterDepth", unit = "M", description = "Depth of the sea at rest" },
+  { identifier = "eta", kind = "SeaSurfaceElevation", unit = "M", description = "Elevation of the surface" },
+]
+keywords = ["ROMS", "s-coordinate", "sigma coordinate", "Vtransform", "ocean_s_coordinate_g2"]
+
+[[formulations.roms_height_of_level.domains]]
+bounds = { h = [0, inf] }
+criterion = "A sea that has water."
+excluded = { h = "low" }
+
+[[formulations.roms_height_of_level.citations]]
+reference = "remora_vertical"
+note = "Vtransform = 2, the default of ROMS, in two lines: S = (h_c sigma + h C) / (h_c + h) and z = zeta + (zeta + h) S."
+notation = { eta = '\zeta' }
+
+[[formulations.roms_height_of_level.citations]]
+reference = "roms_scoord2020"
+note = "Vtransform = 2."
+notation = { sigma = 's', eta = '\zeta' }
+
+[[formulations.roms_height_of_level.citations]]
+reference = "cf_conventions2023"
+note = "Appendix D, ocean_s_coordinate_g2."
+notation = { sigma = 's', eta = '\mathrm{eta}', h = '\mathrm{depth}', h_c = '\mathrm{depth}_c' }
+
+[formulations.song_haidvogel1994_stretching]
+label = "Stretching of Song and Haidvogel (1994)"
+expression = "(1 - b) * (exp(theta * sigma) - exp(-theta * sigma)) / (exp(theta) - exp(-theta)) + b * (tanh(theta * (sigma + 1 / 2)) - tanh(theta / 2)) / (2 * tanh(theta / 2))"
+fixed_units = false
+note = "With b = 0 the levels are drawn to the surface alone, with b = 1 to the surface and to the bottom alike."
+output = { identifier = "C", kind = "VerticalStretching", unit = "UNITLESS", description = "Stretching function" }
+inputs = [
+  { identifier = "sigma", kind = "TerrainFollowingCoordinate", unit = "UNITLESS", description = "Terrain-following coordinate, from 0 at the surface to -1 at the bottom" },
+  { identifier = "theta", kind = "SurfaceStretchingParameter", unit = "UNITLESS", description = "Surface stretching parameter" },
+  { identifier = "b", kind = "BottomStretchingWeight", unit = "UNITLESS", description = "Weight of the bottom stretching" },
+]
+keywords = ["s-coordinate", "shelf seas", "ROMS", "Vstretching", "ocean_s_coordinate"]
+
+[[formulations.song_haidvogel1994_stretching.domains]]
+bounds = { theta = [0, 20] }
+criterion = "The range the source gives; the formula divides by a function of the parameter that is zero with it, where the levels are evenly spaced."
+excluded = { theta = "low" }
+
+[[formulations.song_haidvogel1994_stretching.citations]]
+reference = "nemo2026"
+note = "Appendix F. Page 298, without number, with the hyperbolic sines; the manual calls it modified from Song and Haidvogel (1994), not read; the CF Conventions give the same function. By default, theta = 6 and b = 0.8 (namelist F.2)."
+notation = { sigma = 's', C = 'C(s)' }
+
+[[formulations.song_haidvogel1994_stretching.citations]]
+reference = "cf_conventions2023"
+note = "Appendix D, ocean_s_coordinate, where the same function is written otherwise."
+notation = { sigma = 's', theta = 'a' }
+
+[formulations.shchepetkin2010_stretching]
+label = "Stretching of Shchepetkin (2010)"
+expression = "(exp(theta_b * (1 - (exp(theta_s * sigma) + exp(-theta_s * sigma)) / 2) / ((exp(theta_s) + exp(-theta_s)) / 2 - 1)) - 1) / (1 - exp(-theta_b))"
+fixed_units = false
+note = "The source also admits zero, which the formula does not reach: with theta_s = 0 the stretching to the surface becomes -sigma^2, and with theta_b = 0 it stands alone."
+output = { identifier = "C", kind = "VerticalStretching", unit = "UNITLESS", description = "Stretching function" }
+inputs = [
+  { identifier = "sigma", kind = "TerrainFollowingCoordinate", unit = "UNITLESS", description = "Terrain-following coordinate, from 0 at the surface to -1 at the bottom" },
+  { identifier = "theta_s", kind = "SurfaceStretchingParameter", unit = "UNITLESS", description = "Surface stretching parameter" },
+  { identifier = "theta_b", kind = "BottomStretchingParameter", unit = "UNITLESS", description = "Bottom stretching parameter" },
+]
+keywords = ["s-coordinate", "ROMS", "Vstretching"]
+
+[[formulations.shchepetkin2010_stretching.domains]]
+bounds = { theta_s = [0, 10], theta_b = [0, 4] }
+criterion = "The meaningful range, for the source; the formula divides by functions of the parameters that are zero with them."
+excluded = { theta_s = "low", theta_b = "low" }
+
+[[formulations.shchepetkin2010_stretching.citations]]
+reference = "remora_vertical"
+note = "In two lines: the stretching to the surface, with hyperbolic cosines, then that to the bottom, applied to the first. Vstretching = 4 in ROMS."
+notation = { theta_s = '\theta_S', theta_b = '\theta_B' }
+
+[formulations.nemo_orca2_level_height]
+label = "Height of the levels of the grid ORCA2 of NEMO"
+expression = "h_sur - h_0 * k - h_1 * h_cr * ln((exp((k - h_th) / h_cr) + exp(-(k - h_th) / h_cr)) / 2)"
+fixed_units = true
+note = "Every 10 m near the surface, every 500 m near the bottom. A whole k is the top of a cell. For the former definition, that of table F.1, k + 1/2 is its centre, where the temperature is computed; since version 4.0 the model takes by default the mean of the two tops instead, up to 10 m deeper near level 21."
+output = { identifier = "z", kind = "HeightAboveRestingSea", unit = "M", description = "Height above the sea at rest, positive upward" }
+inputs = [
+  { identifier = "k", kind = "ModelLevelIndex", unit = "UNITLESS", description = "Index of the level" },
+]
+coefficients = { h_sur = 4762.96, h_0 = 255.58, h_1 = 245.5813, h_cr = 3, h_th = 21.43336 }
+keywords = ["NEMO", "ORCA2", "z-coordinate", "vertical grid"]
+
+[[formulations.nemo_orca2_level_height.domains]]
+bounds = { k = [1, 31] }
+criterion = "From the surface to the bottom of the grid, 5000 m: 30 layers between 31 levels."
+
+[[formulations.nemo_orca2_level_height.citations]]
+reference = "nemo2026"
+equation = "F.1"
+note = "Appendix F. Page 295, with the numbers of the first standard grid ORCA2; table F.1, page 296, gives the depths."
+notation = { z = 'z_0(k)', h_sur = 'h_{sur}', h_cr = 'h_{cr}', h_th = 'h_{th}' }
+
+# --- Horizontal mixing ------------------------------------------------
+
+[formulations.horizontal_deformation_rate]
+label = "Horizontal deformation rate of a flow"
+expression = "sqrt((dudx - dvdy)**2 + (dudy + dvdx)**2)"
+fixed_units = false
+note = "Zero for a flow that turns as a solid; equal to the shear for a current sheared across its direction."
+output = { identifier = "D", kind = "HorizontalDeformationRate", unit = "PER-SEC", description = "Deformation rate" }
+inputs = [
+  { identifier = "dudx", kind = "HorizontalGradientOfCurrent", unit = "PER-SEC", description = "Gradient along x of the component along x" },
+  { identifier = "dvdy", kind = "HorizontalGradientOfCurrent", unit = "PER-SEC", description = "Gradient along y of the component along y" },
+  { identifier = "dudy", kind = "HorizontalGradientOfCurrent", unit = "PER-SEC", description = "Gradient along y of the component along x" },
+  { identifier = "dvdx", kind = "HorizontalGradientOfCurrent", unit = "PER-SEC", description = "Gradient along x of the component along y" },
+]
+keywords = ["strain rate", "shear", "Smagorinsky"]
+
+[[formulations.horizontal_deformation_rate.citations]]
+reference = "nemo2026"
+equation = "10.10"
+note = "Page 144."
+notation = { D = 'T_{smag}^{-1}', dudx = '\partial_x u', dvdy = '\partial_y v', dudy = '\partial_y u', dvdx = '\partial_x v' }
+
+[formulations.smagorinsky1963_horizontal_viscosity]
+label = "Horizontal eddy viscosity of Smagorinsky (1963), as written in NEMO"
+expression = "(c_s * dx * dy / (pi * (dx + dy)))**2 * D"
+fixed_units = false
+note = "The model then keeps the value between two limits, which is not done here. The length is that of the source, dx / (2 pi) for square cells: another model may take dx itself, and a smaller coefficient. The default of NEMO is 3.5."
+output = { identifier = "A", kind = "HorizontalEddyViscosity", unit = "M2-PER-SEC", description = "Horizontal eddy viscosity" }
+inputs = [
+  { identifier = "c_s", kind = "SmagorinskyCoefficient", unit = "UNITLESS", description = "Coefficient" },
+  { identifier = "D", kind = "HorizontalDeformationRate", unit = "PER-SEC", description = "Deformation rate" },
+  { identifier = "dx", kind = "HorizontalGridSpacing", unit = "M", description = "Grid spacing along x" },
+  { identifier = "dy", kind = "HorizontalGridSpacing", unit = "M", description = "Grid spacing along y" },
+]
+keywords = ["Smagorinsky", "subgrid", "lateral mixing"]
+
+[[formulations.smagorinsky1963_horizontal_viscosity.domains]]
+bounds = { dx = [0, inf], dy = [0, inf] }
+criterion = "A grid that has cells."
+excluded = { dx = "low", dy = "low" }
+
+[[formulations.smagorinsky1963_horizontal_viscosity.citations]]
+reference = "nemo2026"
+equation = "10.10, 10.11"
+note = "Page 144, for the Laplacian operator, after Smagorinsky (1963), not read."
+notation = { A = 'A_{smag}', c_s = 'C', D = 'T_{smag}^{-1}', dx = 'e_1', dy = 'e_2' }
+
+# --- Limits of stability ----------------------------------------------
+
+[formulations.courant_number]
+label = "Courant number of a flow on a grid"
+expression = "max(u, -u) * dt / dx"
+fixed_units = false
+note = "Above 1, the flow crosses more than a cell in a step. The limit of a model depends on its scheme, and may be lower."
+output = { identifier = "Co", kind = "CourantNumber", unit = "UNITLESS", description = "Courant number" }
+inputs = [
+  { identifier = "u", kind = "Velocity", unit = "M-PER-SEC", description = "Velocity along the direction" },
+  { identifier = "dt", kind = "ModelTimeStep", unit = "SEC", description = "Time step" },
+  { identifier = "dx", kind = "Length", unit = "M", description = "Grid spacing along it" },
+]
+keywords = ["CFL", "Courant-Friedrichs-Lewy", "stability", "advection"]
+
+[[formulations.courant_number.domains]]
+bounds = { dx = [0, inf] }
+criterion = "A grid that has cells."
+excluded = { dx = "low" }
+
+[[formulations.courant_number.citations]]
+reference = "nemo2026"
+note = "Section 12.9.4. Page 195, one for each direction."
+notation = { Co = 'C_u', dx = 'e_{1u}', dt = '\Delta t' }
+
+[formulations.croco_longest_barotropic_time_step]
+label = "Longest time step for the surface waves of a model (CROCO)"
+expression = "a / sqrt(g * h * (1 / dx**2 + 1 / dy**2))"
+fixed_units = false
+note = "For the fast steps that compute the mean current over the depth and the surface: the limit comes from the long waves, whose speed is sqrt(g h). With an even spacing, the deepest point of the grid sets it. The 0.89 is that of the scheme of CROCO, and is lower with its option M2_FILTER_NONE."
+output = { identifier = "dt_max", kind = "LongestStableTimeStep", unit = "SEC", description = "Longest stable time step" }
+inputs = [
+  { identifier = "g", kind = "AccelerationOfGravity", unit = "M-PER-SEC2", description = "Acceleration of gravity" },
+  { identifier = "h", kind = "WaterDepth", unit = "M", description = "Depth of the sea at rest" },
+  { identifier = "dx", kind = "HorizontalGridSpacing", unit = "M", description = "Grid spacing along x" },
+  { identifier = "dy", kind = "HorizontalGridSpacing", unit = "M", description = "Grid spacing along y" },
+]
+coefficients = { a = 0.89 }
+keywords = ["CFL", "stability", "barotropic mode", "gravity waves"]
+
+[[formulations.croco_longest_barotropic_time_step.domains]]
+bounds = { h = [0, inf], dx = [0, inf], dy = [0, inf] }
+criterion = "A sea that has water, and a grid that has cells."
+excluded = { h = "low", dx = "low", dy = "low" }
+
+[[formulations.croco_longest_barotropic_time_step.citations]]
+reference = "croco2025"
+note = "Section 1.4.2.5. Page 21, as the product of the step and of the square root, at most 0.89."
+notation = { dt_max = '\Delta t', h = 'H', dx = '\Delta x', dy = '\Delta y' }
+
+[formulations.leapfrog_largest_stable_mixing]
+label = "Largest stable horizontal mixing of a model (leapfrog scheme)"
+expression = "dx**2 / (n * dt)"
+fixed_units = false
+note = "For a diffusion computed forward over two time steps. Necessary, but not sufficient: a model may diverge below it."
+output = { identifier = "A_max", kind = "LargestStableHorizontalMixing", unit = "M2-PER-SEC", description = "Largest stable mixing coefficient" }
+inputs = [
+  { identifier = "dx", kind = "HorizontalGridSpacing", unit = "M", description = "Smallest grid spacing" },
+  { identifier = "dt", kind = "ModelTimeStep", unit = "SEC", description = "Time step" },
+]
+coefficients = { n = 8 }
+keywords = ["stability", "lateral mixing", "diffusion"]
+
+[[formulations.leapfrog_largest_stable_mixing.domains]]
+bounds = { dt = [0, inf] }
+criterion = "The formula divides by the time step."
+excluded = { dt = "low" }
+
+[[formulations.leapfrog_largest_stable_mixing.citations]]
+reference = "nemo2026"
+equation = "2.3"
+note = "Page 22, for the Laplacian diffusion, after Griffies (2004), not read: a condition necessary, but not sufficient."
+notation = { A_max = 'A^h', dx = 'e', dt = '\Delta t' }

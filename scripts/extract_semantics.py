@@ -117,14 +117,27 @@ _NEVER_NEGATIVE = "A {what}, never negative by its definition."
 #: Quantity kinds kept, by QUDT local name.
 KINDS: dict[str, KindSpec] = {
     "ThermodynamicTemperature": KindSpec(
-        "ratio", delta=False, cf_standard_names=(("air_temperature", "narrow"),)
+        "ratio",
+        delta=False,
+        cf_standard_names=(
+            ("air_temperature", "narrow"),
+            ("soil_temperature", "narrow"),
+            ("temperature_in_surface_snow", "narrow"),
+        ),
     ),
     # CF names a temperature by its medium, not by its scale: a variable
     # named air_temperature may be in degC, any unit convertible to the
-    # canonical K being allowed (CF conventions, section 3.3). The air's
-    # temperature is narrower than the kind; so is the air's pressure.
+    # canonical K being allowed (CF conventions, section 3.3). The
+    # temperature of the air, the soil or the snow is narrower than the kind;
+    # so is the air's pressure.
     "CelsiusTemperature": KindSpec(
-        "interval", delta=False, cf_standard_names=(("air_temperature", "narrow"),)
+        "interval",
+        delta=False,
+        cf_standard_names=(
+            ("air_temperature", "narrow"),
+            ("soil_temperature", "narrow"),
+            ("temperature_in_surface_snow", "narrow"),
+        ),
     ),
     # A temperature point, never matched with air temperature. Empirical
     # formulas give it in degC; CF (its canonical unit) and the IFS give it
@@ -376,6 +389,46 @@ KINDS: dict[str, KindSpec] = {
             _NEVER_NEGATIVE.format(what="mass per volume"),
         ),
     ),
+    # The reciprocal of the density, which the hydrostatic and the
+    # Clausius-Clapeyron equations are written with.
+    "SpecificVolume": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "M3-PER-KiloGM",
+            _NEVER_NEGATIVE.format(what="volume per mass"),
+        ),
+    ),
+    # The mass of a constituent per volume of the mixture, under which QUDT
+    # puts the one of water vapour: the water content of a cloud. It takes
+    # g/m3 and ug/m3 from Density, which it specializes.
+    "MassConcentration": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "KiloGM-PER-M3",
+            _NEVER_NEGATIVE.format(what="mass per volume"),
+        ),
+        checked="2026-12-30",
+    ),
+    # Droplets, ice crystals or aerosol particles per volume of air. QUDT
+    # gives it m-3, and cm-3, the unit of cloud physics, to InverseVolume.
+    "NumberDensity": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("PER-CentiM3",),
+        bounds=(
+            0.0,
+            None,
+            "PER-M3",
+            _NEVER_NEGATIVE.format(what="number per volume"),
+        ),
+        checked="2026-12-30",
+    ),
     # The densities of dry and of moist air: local kinds of nomogram until
     # QUDT 3.5.4 (qudt/qudt-public-repo#1600), which links them to no
     # Wikidata item; the item of the density of the atmosphere, moist or
@@ -417,6 +470,8 @@ KINDS: dict[str, KindSpec] = {
     # (catalog), which must not feed an altitude input: the two differ by
     # 19 m at 11 km.
     "Length": KindSpec("ratio", delta=False),
+    # Signed by the side the curve bends to: a ray of sound in the sea.
+    "RadiusOfCurvature": KindSpec("ratio", delta=False, checked="2027-01-01"),
     # The geopotential over the standard acceleration of free fall, in
     # metres, on an interval scale: under Length, not Altitude, which it
     # must not feed. Local kinds of nomogram until QUDT 3.5.4
@@ -439,6 +494,8 @@ KINDS: dict[str, KindSpec] = {
         delta=False,
         offset_units=False,
         never_feeds=("GeopotentialHeight",),
+        cf_standard_names=(("barometric_altitude", "close"),),
+        checked="2026-12-31",
     ),
     # The acceleration of free fall, local or conventional (g_n).
     "AccelerationOfGravity": KindSpec(
@@ -481,11 +538,171 @@ KINDS: dict[str, KindSpec] = {
     # The parent of the geodetic latitude (catalog), in normal gravity
     # formulas.
     "PlaneAngle": KindSpec("ratio", delta=False),
+    # The parent of the geocentric coordinates X, Y, Z (geodesy family), on an
+    # interval scale, its origin being a choice.
+    "CartesianCoordinates": KindSpec("interval", delta=False, offset_units=False),
+    # The parent of the azimuths of a surface and of a celestial body.
+    "Azimuth": KindSpec(
+        "ratio",
+        delta=False,
+        cf_standard_names=(("sensor_azimuth_angle", "narrow"),),
+        checked="2026-12-31",
+    ),
+    # The Sun (sun-moon-geometry family): the parents of the true and
+    # apparent zenith angles, of the times and of the day of the year.
+    # QUDT counts in NUM, another name of the unit one.
+    "ZenithAngle": KindSpec(
+        "ratio",
+        delta=False,
+        cf_standard_names=(
+            ("zenith_angle", "exact"),
+            ("solar_zenith_angle", "narrow"),
+        ),
+        bounds=(
+            0.0,
+            180.0,
+            "DEG",
+            "The angle between two directions, from 0 to 180 degrees.",
+        ),
+        checked="2026-12-29",
+    ),
+    "Time": KindSpec("ratio", delta=False),
+    "Count": KindSpec("ratio", delta=False, added_units=("UNITLESS",)),
+    "Distance": KindSpec("ratio", delta=False),
+    "Irradiance": KindSpec(
+        "ratio",
+        delta=False,
+        checked="2026-12-29",
+        bounds=(
+            0.0,
+            None,
+            "W-PER-M2",
+            _NEVER_NEGATIVE.format(what="radiant power received"),
+        ),
+    ),
+    # Radiation at the surface (surface-radiation family): what leaves it,
+    # emitted and reflected, and the parts it reflects and emits.
+    "Radiosity": KindSpec(
+        "ratio",
+        delta=False,
+        checked="2026-12-29",
+        bounds=(
+            0.0,
+            None,
+            "W-PER-M2",
+            _NEVER_NEGATIVE.format(what="radiant power leaving a surface"),
+        ),
+    ),
+    "Reflectance": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "UNITLESS",
+            _NEVER_NEGATIVE.format(what="ratio of two radiant powers"),
+        ),
+    ),
+    "Emissivity": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            1.0,
+            "UNITLESS",
+            "The part of the radiation of a black body, at the same temperature, that is emitted.",
+        ),
+    ),
+    # Optics of the atmosphere (atmospheric-optics family). QUDT's
+    # MassAttenuationCoefficient covers absorption and scattering.
+    "Transmittance": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(0.0, 1.0, "UNITLESS", "The part of a flux that is transmitted."),
+    ),
+    "MassAttenuationCoefficient": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "M2-PER-KiloGM",
+            _NEVER_NEGATIVE.format(what="cross section per mass"),
+        ),
+    ),
+    # The light of the Moon (moonlight family). QUDT declares the
+    # foot-candle for LuminousFluxPerArea only.
+    "Illuminance": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("FC",),
+        bounds=(
+            0.0,
+            None,
+            "LUX",
+            _NEVER_NEGATIVE.format(what="luminous power received"),
+        ),
+    ),
+    "Luminance": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "CD-PER-M2",
+            _NEVER_NEGATIVE.format(what="luminous power per area and solid angle"),
+        ),
+    ),
+    # The lights of a runway or of a ship (visibility family).
+    "LuminousIntensity": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "CD",
+            _NEVER_NEGATIVE.format(what="luminous power per solid angle"),
+        ),
+        checked="2026-12-30",
+    ),
+    "SpectralIrradiance": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "W-PER-M2-NanoM",
+            _NEVER_NEGATIVE.format(what="radiant power received"),
+        ),
+    ),
+    # Radiation of the sky (sky-radiation family): the precipitable water,
+    # and the photons of photosynthesis.
+    "MassPerArea": KindSpec("ratio", delta=False),
+    "PhotosyntheticPhotonFluxDensity": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "MicroMOL-PER-M2-SEC",
+            _NEVER_NEGATIVE.format(what="number of photons received"),
+        ),
+    ),
+    # Multispectral images (multispectral family). QUDT 3.5.5 describes
+    # ReflectanceFactor in words as a reflectance; its LaTeX definition, the
+    # flux reflected in a cone over that of a perfect diffuser, is the one
+    # used here, that of Nicodemus et al. (1977).
+    "ReflectanceFactor": KindSpec("ratio", delta=False, checked="2026-12-29"),
     # ISO 2533: the speed of sound (equation 21), the dynamic viscosity of
     # Sutherland (22), the kinematic viscosity (23) and the thermal
     # conductivity (24) of air. CF names the speed of sound by its medium.
     "SpeedOfSound": KindSpec(
-        "ratio", delta=False, cf_standard_names=(("speed_of_sound_in_air", "narrow"),)
+        "ratio",
+        delta=False,
+        cf_standard_names=(
+            ("speed_of_sound_in_air", "narrow"),
+            ("speed_of_sound_in_sea_water", "narrow"),
+        ),
     ),
     "DynamicViscosity": KindSpec(
         "ratio",
@@ -577,6 +794,268 @@ KINDS: dict[str, KindSpec] = {
     # (qudt/qudt-public-repo#1621 and #1622).
     "MixingLineSlope": KindSpec("ratio", delta=False),
     "SaturationVapourPressureSlope": KindSpec("ratio", delta=False),
+    # The black body (radiation family). QUDT defines SpectralRadiance and
+    # SpectralEmittance per unit wavelength only: a radiance per unit
+    # frequency or wavenumber, of another dimension, feeds neither. QUDT
+    # gives Wavenumber the unit m-1 only in 3.5.5; spectroscopy writes cm-1.
+    "PowerPerAreaAngle": KindSpec("ratio", delta=False),
+    "Radiance": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "W-PER-M2-SR",
+            _NEVER_NEGATIVE.format(what="radiant power emitted or received"),
+        ),
+        checked="2026-12-29",
+    ),
+    "SpectralRadiance": KindSpec(
+        "ratio",
+        delta=False,
+        cf_standard_names=(("toa_outgoing_radiance_per_unit_wavelength", "narrow"),),
+        checked="2026-12-29",
+    ),
+    "SpectralEmittance": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("W-PER-M2-MicroM",),
+        bounds=(
+            0.0,
+            None,
+            "W-PER-M2-M",
+            _NEVER_NEGATIVE.format(what="radiant power emitted"),
+        ),
+        checked="2026-12-29",
+    ),
+    # Net fluxes, signed (surface-radiation family): QUDT declares the
+    # MJ m-2 d-1 of FAO-56 for Irradiance only.
+    "PowerPerArea": KindSpec("ratio", delta=False, added_units=("MegaJ-PER-M2-DAY",)),
+    "RadiantExitance": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "W-PER-M2",
+            _NEVER_NEGATIVE.format(what="radiant power emitted"),
+        ),
+        checked="2026-12-29",
+    ),
+    "Wavelength": KindSpec(
+        "ratio",
+        delta=False,
+        cf_standard_names=(("radiation_wavelength", "narrow"),),
+        bounds=(0.0, None, "M", _NEVER_NEGATIVE.format(what="wavelength")),
+        checked="2026-12-29",
+    ),
+    "Wavenumber": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("PER-CentiM",),
+        bounds=(0.0, None, "PER-M", _NEVER_NEGATIVE.format(what="wavenumber")),
+        checked="2026-12-29",
+    ),
+    "Frequency": KindSpec(
+        "ratio",
+        delta=False,
+        cf_standard_names=(("radiation_frequency", "narrow"),),
+        bounds=(0.0, None, "HZ", _NEVER_NEGATIVE.format(what="frequency")),
+        checked="2026-12-29",
+    ),
+    # The parent of the rate of precipitation (rain family), of the rainfall
+    # intensity, evapotranspiration, infiltration and hydraulic conductivity
+    # (hydrology), in units of depth per time QUDT gives to Velocity.
+    "VolumetricFlux": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=(
+            "MilliM-PER-HR",
+            "M-PER-SEC",
+            "MilliM-PER-DAY",
+            "MilliM-PER-YR",
+            "M-PER-DAY",
+            "CentiM-PER-HR",
+            "IN-PER-HR",
+        ),
+        checked="2026-12-30",
+    ),
+    # The size of a drop, in mm.
+    "Diameter": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("M", "MilliM"),
+        bounds=(0.0, None, "M", _NEVER_NEGATIVE.format(what="length")),
+        checked="2026-12-30",
+    ),
+    # The parent of the specific differential phase of a radar, which adds
+    # degree per kilometre to the rad/m of QUDT.
+    "PhaseCoefficient": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("DEG-PER-KiloM",),
+        checked="2026-12-30",
+    ),
+    # The power a radar transmits and the power it receives.
+    "Power": KindSpec("ratio", delta=False, checked="2026-12-30"),
+    # The parent of the rates at which cloud water turns into rain, in mass
+    # per mass of air and per second.
+    "InverseTime": KindSpec(
+        "ratio", delta=False, added_units=("PER-SEC", "PER-HR"), checked="2026-12-30"
+    ),
+    # The parent of the rates at which cloud water turns into rain, in mass
+    # per volume of air and per second.
+    "MassConcentrationRateOfChange": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("KiloGM-PER-M3-SEC", "GM-PER-M3-SEC"),
+        checked="2026-12-30",
+    ),
+    # The parent of the specific attenuation of a radio wave, in dB/km.
+    "Log10RatioPerLength": KindSpec("ratio", delta=False, checked="2026-12-30"),
+    # The parent of the kinetic energy of rain per area and depth of water.
+    "EnergyDensity": KindSpec("ratio", delta=False, checked="2026-12-30"),
+    # Hydrology. The parent of the return period: a time per occurrence, not
+    # a duration. QUDT gives it the year per number, not the year.
+    "TimePerCount": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("YR",),
+        bounds=(0.0, None, "YR", _NEVER_NEGATIVE.format(what="time per occurrence")),
+        checked="2026-12-31",
+    ),
+    # Catchments and flow cross-sections.
+    "Area": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # Discharges, with the kind QUDT puts above.
+    "VolumePerTime": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    "VolumeFlowRate": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # Water contents and porosities.
+    "VolumeFraction": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("PERCENT", "UNITLESS"),
+        bounds=(
+            0.0,
+            1.0,
+            "UNITLESS",
+            "A part of a volume over the whole volume, from 0 to 1 by its definition.",
+        ),
+        checked="2026-12-31",
+    ),
+    # Transmissivity, discharge per width and soil water diffusivity. QUDT's
+    # MoistureDiffusivity is a volume per time (3.5.5), not this.
+    "AreaPerTime": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # The intrinsic permeability, not the hydraulic conductivity.
+    "HydraulicPermeability": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(0.0, None, "M2", _NEVER_NEGATIVE.format(what="permeability")),
+        checked="2026-12-31",
+    ),
+    "PermeabilityRatio": KindSpec(
+        "ratio",
+        delta=False,
+        added_units=("UNITLESS",),
+        bounds=(0.0, None, "UNITLESS", _NEVER_NEGATIVE.format(what="ratio")),
+        checked="2026-12-31",
+    ),
+    # Slopes and the hydraulic gradient.
+    "Gradient": KindSpec(
+        "ratio", delta=False, added_units=("UNITLESS",), checked="2026-12-31"
+    ),
+    # The leaf area index.
+    "AreaRatio": KindSpec(
+        "ratio", delta=False, added_units=("UNITLESS",), checked="2026-12-31"
+    ),
+    # The depth of a flow of water and of the sea; positive downward (QUDT, CF).
+    "Depth": KindSpec(
+        "ratio",
+        delta=False,
+        cf_standard_names=(("depth", "exact"),),
+        checked="2026-12-31",
+    ),
+    # The response of the stomata to dry air.
+    "InversePressure": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # The degree-day factor of snowmelt. QUDT gives it no unit.
+    "TemperatureBasedVelocity": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # Soil loss per area and year.
+    "MassPerAreaTime": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # The shear stress of a flow on its bed.
+    "ShearStress": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    "ReynoldsNumber": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(0.0, None, "UNITLESS", _NEVER_NEGATIVE.format(what="Reynolds number")),
+        checked="2026-12-31",
+    ),
+    # Waves of the sea. The periods of a sea state specialize Period, the
+    # dispersion relation holding for any of them.
+    "Period": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(0.0, None, "SEC", _NEVER_NEGATIVE.format(what="duration of a cycle")),
+        checked="2026-12-31",
+    ),
+    # k = 2 pi / L: QUDT 3.5.5 says the reciprocal of the wavelength in words,
+    # 2 pi / lambda in its LaTeX definition, used here. Wave guides write m-1.
+    "AngularWavenumber": KindSpec(
+        "ratio", delta=False, added_units=("PER-M",), checked="2026-12-31"
+    ),
+    "AngularFrequency": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # The parent of the variance spectral density of the waves. QUDT 3.5.5
+    # leaves m2/Hz without a quantity kind (Unknown).
+    "AreaTime": KindSpec(
+        "ratio", delta=False, added_units=("M2-PER-HZ",), checked="2026-12-31"
+    ),
+    # The parent of the wave energy flux, per metre of crest.
+    "LineicPower": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # Tides: the parent of the speed of a constituent, in degrees per hour;
+    # GM of the Earth, the Moon and the Sun.
+    "AngularVelocity": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    "StandardGravitationalParameter": KindSpec(
+        "ratio",
+        delta=False,
+        bounds=(
+            0.0,
+            None,
+            "M3-PER-SEC2",
+            _NEVER_NEGATIVE.format(what="mass times a constant"),
+        ),
+        checked="2026-12-31",
+    ),
+    # Sea water: the parent of the sea pressure, 0 at the surface, and of the
+    # secant bulk modulus of the equation of state EOS-80. Neither feeds the
+    # input of an absolute pressure; QUDT makes its GaugePressure a Pressure.
+    "ForcePerArea": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # The thermal expansion of sea water, negative in cold brackish water.
+    "CubicExpansionCoefficient": KindSpec("ratio", delta=False, checked="2026-12-31"),
+    # The parent of the heat content of a layer of the ocean.
+    "EnergyPerArea": KindSpec("ratio", delta=False, checked="2027-01-01"),
+    # The parent of the dissipation of turbulent kinetic energy.
+    "SpecificPower": KindSpec("ratio", delta=False, checked="2027-01-01"),
+    # Sea ice: the parent of its compressive strength, and the freezing
+    # degree-days.
+    "ForcePerLength": KindSpec("ratio", delta=False, checked="2027-01-01"),
+    "TimeTemperature": KindSpec("ratio", delta=False, checked="2027-01-01"),
+    # Heat conducted through the soil, the snow and the ice: a resistance
+    # (m2 K/W), its inverse, and the heat a volume stores.
+    "ThermalInsulance": KindSpec("ratio", delta=False, checked="2027-01-01"),
+    "CoefficientOfHeatTransfer": KindSpec("ratio", delta=False, checked="2027-01-01"),
+    "VolumetricHeatCapacity": KindSpec("ratio", delta=False, checked="2027-01-01"),
+    # The parent of the buoyancy of a parcel of air, signed, which must not
+    # feed the acceleration of free fall.
+    "Acceleration": KindSpec("ratio", delta=False, checked="2027-01-01"),
+    # The parent of the pH of sea water, which the absorption of sound by the
+    # boric acid depends on. An interval scale: pH 0 is no absence of acidity.
+    # QUDT's unit PH is not kept: a pH is a pure number, and pint reads "pH"
+    # as the picohenry.
+    "Acidity": KindSpec(
+        "interval",
+        delta=False,
+        added_units=("UNITLESS",),
+        offset_units=False,
+        checked="2027-01-01",
+    ),
 }
 
 
@@ -594,9 +1073,33 @@ class LocalUnit(NamedTuple):
 
 
 #: Provisional quantity kinds, by the local name the pull request adding
-#: them to QUDT gives them, with the reason. None since QUDT 3.5.5, which
-#: holds the last two (MixingLineSlope, SaturationVapourPressureSlope).
-LOCAL_KINDS: dict[str, LocalKind] = {}
+#: them to QUDT gives them, with the reason.
+LOCAL_KINDS: dict[str, LocalKind] = {
+    # The aerodynamic and surface resistances of Penman-Monteith (FAO-56,
+    # equation 3), s/m. QUDT declares SEC-PER-M for Pace, a duration per
+    # length travelled, which is none of them.
+    "TransferResistance": LocalKind(
+        label="Transfer Resistance",
+        dimension_vector="A0E0L-1I0M0H0T1D0",
+        scale_type="ratio",
+        delta=False,
+        units=("SEC-PER-M",),
+        pull_request="https://github.com/qudt/qudt-public-repo/pull/1655",
+        opened="2027-01-01",
+    ),
+    # c_p P / (epsilon lambda), a property of the air (FAO-56, equation 8),
+    # kPa/K: added to the slope of the saturation vapour pressure curve, it
+    # is not such a slope.
+    "PsychrometricConstant": LocalKind(
+        label="Psychrometric Constant",
+        dimension_vector="A0E0L-1I0M1H-1T-2D0",
+        scale_type="ratio",
+        delta=False,
+        units=("HectoPA-PER-K", "KiloPA-PER-K", "PA-PER-K"),
+        pull_request="https://github.com/qudt/qudt-public-repo/pull/1656",
+        opened="2027-01-01",
+    ),
+}
 
 #: Units absent from QUDT, declared by nomogram, with the reason; written
 #: as QUDT writes its neighbours (PPM-PER-K, PERCENT-PER-M).
@@ -615,6 +1118,139 @@ LOCAL_UNITS: dict[str, LocalUnit] = {
         pint="g/kg/K",
         kinds=("InverseTemperature",),
     ),
+    # The radar reflectivity factor, a sum of sixth powers of diameters per
+    # volume (FMH-11 Part B, equation 5-2). QUDT 3.5.5 has none.
+    "MilliM6-PER-M3": LocalUnit(
+        label="Millimetre to the Sixth Power per Cubic Metre",
+        symbol="mm⁶/m³",
+        dimension_vector="A0E0L3I0M0H0T0D0",
+        multiplier=1e-18,
+        ucum="mm6.m-3",
+        pint="mm^6/m^3",
+        kinds=("Volume",),
+    ),
+    # The level of the radar reflectivity factor over 1 mm6/m3, the canonical
+    # unit of CF for equivalent_reflectivity_factor. QUDT 3.5.5 has the
+    # decibel, not this one; its DeciB_Z is the Z weighting of acoustics.
+    # Multiplier 0, as QUDT writes its logarithmic units, and no kind: it is
+    # declared by the kind of the reflectivity factor (rain family), not for
+    # every volume.
+    "DeciBZ": LocalUnit(
+        label="Decibel relative to 1 mm⁶/m³",
+        symbol="dBZ",
+        dimension_vector="A0E0L3I0M0H0T0D0",
+        multiplier=0.0,
+        ucum=None,
+        pint="dBZ",
+        kinds=(),
+    ),
+    # The rate of accretion of Kessler (1995, equation 12). QUDT 3.5.5 has
+    # KiloGM- and MilliGM-PER-M3-SEC.
+    "GM-PER-M3-SEC": LocalUnit(
+        label="Gram per Cubic Metre Second",
+        symbol="g/(m³·s)",
+        dimension_vector="A0E0L-3I0M1H0T-1D0",
+        multiplier=0.001,
+        ucum="g.m-3.s-1",
+        pint="g/(m^3*s)",
+        kinds=("MassConcentrationRateOfChange",),
+    ),
+    # The specific differential phase of a radar. QUDT 3.5.5 has DEG-PER-M.
+    "DEG-PER-KiloM": LocalUnit(
+        label="Degree per Kilometre",
+        symbol="°/km",
+        dimension_vector="A0E0L-1I0M0H0T0D0",
+        multiplier=1.7453292519943295e-05,
+        ucum="deg.km-1",
+        pint="degree/km",
+        kinds=("PhaseCoefficient",),
+    ),
+    # The kinetic energy of rain per hectare and millimetre of water
+    # (RUSLE2, equation 3.14).
+    "MegaJ-PER-HA-MilliM": LocalUnit(
+        label="Megajoule per Hectare Millimetre",
+        symbol="MJ/(ha·mm)",
+        dimension_vector="A0E0L-1I0M1H0T-2D0",
+        multiplier=100000.0,
+        ucum="MJ.har-1.mm-1",
+        pint="MJ/(hectare*mm)",
+        kinds=("EnergyDensity",),
+    ),
+    # The rainfall intensity of sewer design, 1 L/(s ha) being 0.36 mm/h.
+    # QUDT 3.5.5 has none.
+    "L-PER-SEC-HA": LocalUnit(
+        label="Litre per Second Hectare",
+        symbol="L/(s·ha)",
+        dimension_vector="A0E0L1I0M0H0T-1D0",
+        multiplier=1e-7,
+        ucum="L.s-1.har-1",
+        pint="L/s/hectare",
+        kinds=("VolumetricFlux",),
+    ),
+    # Snowmelt and daily rain (EM 1110-2-1406, equations 5-19 and 5-20).
+    # QUDT 3.5.5 has the inch per hour.
+    "IN-PER-DAY": LocalUnit(
+        label="Inch per Day",
+        symbol="in/d",
+        dimension_vector="A0E0L1I0M0H0T-1D0",
+        multiplier=0.0254 / 86400,
+        ucum="[in_i].d-1",
+        pint="inch/day",
+        kinds=("VolumetricFlux",),
+    ),
+    # The transmissivity of aquifers. QUDT 3.5.5 has M2-PER-SEC and -HR.
+    "M2-PER-DAY": LocalUnit(
+        label="Square Metre per Day",
+        symbol="m²/d",
+        dimension_vector="A0E0L2I0M0H0T-1D0",
+        multiplier=1 / 86400,
+        ucum="m2.d-1",
+        pint="m^2/day",
+        kinds=("AreaPerTime",),
+    ),
+    # The degree-day factor of snowmelt. QUDT 3.5.5 has none.
+    "MilliM-PER-DAY-K": LocalUnit(
+        label="Millimetre per Day Kelvin",
+        symbol="mm/(d·K)",
+        dimension_vector="A0E0L1I0M0H-1T-1D0",
+        multiplier=1e-3 / 86400,
+        ucum="mm.d-1.K-1",
+        pint="mm/day/K",
+        kinds=("TemperatureBasedVelocity",),
+    ),
+    # The response of the stomata to dry air (ECMWF IFS). QUDT 3.5.5 has
+    # PER-PA and PER-BAR.
+    "PER-HectoPA": LocalUnit(
+        label="Reciprocal Hectopascal",
+        symbol="hPa⁻¹",
+        dimension_vector="A0E0L1I0M-1H0T2D0",
+        multiplier=0.01,
+        ucum="hPa-1",
+        pint="1/hPa",
+        kinds=("InversePressure",),
+    ),
+    # The extinction of light by haze, whose regulations and algorithms are
+    # written for it (40 CFR 51.301). QUDT 3.5.5 has PER-M and PER-KiloM.
+    "PER-MegaM": LocalUnit(
+        label="Reciprocal Megametre",
+        symbol="Mm⁻¹",
+        dimension_vector="A0E0L-1I0M0H0T0D0",
+        multiplier=1e-6,
+        ucum="Mm-1",
+        pint="1/Mm",
+        kinds=("InverseLength", "AttenuationCoefficient"),
+    ),
+    # The power of waves per metre of crest (WMO-No. 702, 1998, p. 13: J in
+    # kW/m). QUDT 3.5.5 has W-PER-M.
+    "KiloW-PER-M": LocalUnit(
+        label="Kilowatt per Metre",
+        symbol="kW/m",
+        dimension_vector="A0E0L1I0M1H0T-3D0",
+        multiplier=1000.0,
+        ucum="kW.m-1",
+        pint="kW/m",
+        kinds=("LineicPower",),
+    ),
 }
 
 #: Units kept, by QUDT local name, with their pint expression.
@@ -629,6 +1265,10 @@ UNITS: dict[str, str] = {
     "W-PER-M2": "W/m^2",
     "KiloGM-PER-M2-SEC": "kg/m^2/s",
     "GM-PER-M3": "g/m^3",
+    "MicroGM-PER-M3": "ug/m^3",
+    # Number concentrations (clouds family).
+    "PER-M3": "1/m^3",
+    "PER-CentiM3": "1/cm^3",
     "KiloGM-PER-M3": "kg/m^3",
     "GM-PER-KiloGM": "g/kg",
     "KiloGM-PER-KiloGM": "kg/kg",
@@ -698,11 +1338,221 @@ UNITS: dict[str, str] = {
     "KiloGM-PER-SEC": "kg/s",
     "MegaJ-PER-KiloGM": "MJ/kg",
     "GM-PER-MOL": "g/mol",
+    # The black body: wavelengths, wavenumbers, frequencies, radiances and
+    # exitances.
+    "MicroM": "um",
+    "NanoM": "nm",
+    "PER-CentiM": "1/cm",
+    "HZ": "Hz",
+    "GigaHZ": "GHz",
+    "TeraHZ": "THz",
+    "W-PER-M2-SR": "W/(m^2*sr)",
+    "W-PER-M2-M-SR": "W/(m^2*m*sr)",
+    "W-PER-M2-MicroM-SR": "W/(m^2*um*sr)",
+    "W-PER-M2-M": "W/(m^2*m)",
+    "W-PER-M2-MicroM": "W/(m^2*um)",
+    # The Sun: times, the astronomical unit, and the energy received in a
+    # day (FAO-56).
+    "SEC": "s",
+    "SEC-PER-M": "s/m",
+    "MIN": "min",
+    "HR": "h",
+    "DAY": "day",
+    "AU": "astronomical_unit",
+    "MegaJ-PER-M2-DAY": "MJ/(m^2*day)",
+    # Optics: mass extinction coefficients and phase functions.
+    "M2-PER-KiloGM": "m^2/kg",
+    "M2-PER-GM": "m^2/g",
+    "M3-PER-KiloGM": "m^3/kg",
+    "PER-SR": "1/sr",
+    # The light of the Moon: illuminances and luminances, in the units of
+    # Krisciunas and Schaefer (1991) too, and the irradiance of a band.
+    "LUX": "lux",
+    "FC": "lumen/ft^2",
+    "CD-PER-M2": "cd/m^2",
+    "LA": "lambert",
+    "SR": "sr",
+    "W-PER-M2-NanoM": "W/(m^2*nm)",
+    # The precipitable water, and photons.
+    "KiloGM-PER-M2": "kg/m^2",
+    "GM-PER-CentiM2": "g/cm^2",
+    # The liquid water path of a cloud.
+    "GM-PER-M2": "g/m^2",
+    "MicroMOL-PER-M2-SEC": "umol/(m^2*s)",
+    # Rain and weather radar (rain family).
+    "MilliM": "mm",
+    "PER-MilliM": "1/mm",
+    "MilliM-PER-HR": "mm/hour",
+    "PER-SEC": "1/s",
+    "W": "W",
+    "J-PER-M3": "J/m^3",
+    "KiloGM-PER-M3-SEC": "kg/(m^3*s)",
+    "DeciB": "dB",
+    "DeciB-PER-KiloM": "dB/km",
+    # Lights and their range (visibility family).
+    "CD": "cd",
+    "MI_N": "nautical_mile",
+    # Hydrology. The year of QUDT is the Julian one, 365.25 days, as pint's.
+    "YR": "year",
+    "CentiM": "cm",
+    "IN": "inch",
+    "M2": "m^2",
+    "HA": "hectare",
+    "KiloM2": "km^2",
+    "MI2": "mile^2",
+    "M3-PER-SEC": "m^3/s",
+    "M3-PER-DAY": "m^3/day",
+    "L-PER-SEC": "L/s",
+    "FT3-PER-SEC": "foot^3/s",
+    "FT-PER-SEC": "foot/s",
+    "MilliM-PER-DAY": "mm/day",
+    "MilliM-PER-YR": "mm/year",
+    "M-PER-DAY": "m/day",
+    "CentiM-PER-HR": "cm/hour",
+    "IN-PER-HR": "inch/hour",
+    "M3-PER-M3": "m^3/m^3",
+    "M2-PER-M2": "m^2/m^2",
+    "M-PER-M": "m/m",
+    "PER-HR": "1/hour",
+    "PER-PA": "1/Pa",
+    "TONNE-PER-HA": "tonne/hectare",
+    "TONNE-PER-HA-YR": "tonne/hectare/year",
+    # The sea: waves, tides, pressure counted from the surface, heat, ice.
+    "RAD-PER-M": "radian/m",
+    "RAD-PER-SEC": "radian/s",
+    "M2-PER-HZ": "m^2/Hz",
+    "W-PER-M": "W/m",
+    "KiloHZ": "kHz",
+    "DEG-PER-HR": "degree/hour",
+    "M3-PER-SEC2": "m^3/s^2",
+    "BAR": "bar",
+    "DeciBAR": "dbar",
+    "J-PER-M2": "J/m^2",
+    "W-PER-M2-K": "W/(m^2*K)",
+    "M2-K-PER-W": "m^2*K/W",
+    "J-PER-M3-K": "J/(m^3*K)",
+    "MegaJ-PER-M2": "MJ/m^2",
+    "GigaJ-PER-M2": "GJ/m^2",
+    "W-PER-KiloGM": "W/kg",
+    "N-PER-M": "N/m",
+    "KiloN-PER-M": "kN/m",
+    "K-DAY": "K*day",
+    "MilliGM-PER-M3": "mg/m^3",
 }
 
 #: Date the links of a unit added after the extraction date of the
 #: others were read; the extraction date for the others.
-UNITS_CHECKED: dict[str, str] = {}
+UNITS_CHECKED: dict[str, str] = dict.fromkeys(
+    (
+        "MicroM",
+        "NanoM",
+        "PER-CentiM",
+        "HZ",
+        "GigaHZ",
+        "TeraHZ",
+        "W-PER-M2-SR",
+        "W-PER-M2-M-SR",
+        "W-PER-M2-MicroM-SR",
+        "W-PER-M2-M",
+        "W-PER-M2-MicroM",
+        "SEC",
+        "MIN",
+        "HR",
+        "DAY",
+        "AU",
+        "MegaJ-PER-M2-DAY",
+        "M2-PER-KiloGM",
+        "PER-SR",
+        "LUX",
+        "FC",
+        "CD-PER-M2",
+        "LA",
+        "SR",
+        "W-PER-M2-NanoM",
+        "KiloGM-PER-M2",
+        "GM-PER-CentiM2",
+        "GM-PER-M2",
+        "MicroMOL-PER-M2-SEC",
+    ),
+    "2026-12-29",
+) | dict.fromkeys(
+    (
+        "MicroGM-PER-M3",
+        "PER-M3",
+        "PER-CentiM3",
+        "MilliM",
+        "PER-MilliM",
+        "MilliM-PER-HR",
+        "PER-SEC",
+        "W",
+        "J-PER-M3",
+        "KiloGM-PER-M3-SEC",
+        "DeciB",
+        "DeciB-PER-KiloM",
+        "CD",
+        "MI_N",
+    ),
+    "2026-12-30",
+)
+UNITS_CHECKED |= dict.fromkeys(
+    (
+        "YR",
+        "CentiM",
+        "IN",
+        "M2",
+        "HA",
+        "KiloM2",
+        "MI2",
+        "M3-PER-SEC",
+        "M3-PER-DAY",
+        "L-PER-SEC",
+        "FT3-PER-SEC",
+        "FT-PER-SEC",
+        "MilliM-PER-DAY",
+        "MilliM-PER-YR",
+        "M-PER-DAY",
+        "CentiM-PER-HR",
+        "IN-PER-HR",
+        "M3-PER-M3",
+        "M2-PER-M2",
+        "M-PER-M",
+        "PER-HR",
+        "PER-PA",
+        "TONNE-PER-HA",
+        "TONNE-PER-HA-YR",
+    ),
+    "2026-12-31",
+)
+UNITS_CHECKED |= dict.fromkeys(
+    (
+        "RAD-PER-M",
+        "RAD-PER-SEC",
+        "M2-PER-HZ",
+        "W-PER-M",
+        "KiloHZ",
+        "DEG-PER-HR",
+        "M3-PER-SEC2",
+        "BAR",
+        "DeciBAR",
+    ),
+    "2026-12-31",
+)
+UNITS_CHECKED |= dict.fromkeys(
+    (
+        "J-PER-M2",
+        "MegaJ-PER-M2",
+        "GigaJ-PER-M2",
+        "W-PER-KiloGM",
+        "N-PER-M",
+        "KiloN-PER-M",
+        "K-DAY",
+        "MilliGM-PER-M3",
+        "W-PER-M2-K",
+        "M2-K-PER-W",
+        "J-PER-M3-K",
+    ),
+    "2027-01-01",
+)
 
 #: CF standard names of conventional scales (catalog `[scales]`), kept
 #: in the frozen subset so that the catalog can check them.
@@ -748,7 +1598,210 @@ LOCAL_KIND_CF_NAMES: tuple[str, ...] = (
     "surface_downward_sensible_heat_flux",
     "surface_downward_latent_heat_flux",
     "magnitude_of_surface_downward_stress",
+    # The brightness temperature (radiation family).
+    "brightness_temperature",
+    "toa_brightness_temperature",
+    # The Sun (sun-moon-geometry family).
+    "longitude",
+    "distance_from_sun",
+    "solar_irradiance",
+    "toa_incoming_shortwave_flux",
+    # The balance at the top of the atmosphere (surface-radiation family).
+    "toa_outgoing_shortwave_flux",
+    "toa_outgoing_longwave_flux",
+    "toa_net_downward_shortwave_flux",
+    "toa_net_downward_longwave_flux",
+    "toa_net_downward_radiative_flux",
+    "planetary_albedo",
+    "atmosphere_net_rate_of_absorption_of_shortwave_energy",
+    "atmosphere_net_rate_of_absorption_of_longwave_energy",
+    # The Sun (sun-moon-geometry family), continued.
+    "solar_azimuth_angle",
+    "solar_elevation_angle",
+    "angle_of_incidence",
+    "ground_slope_angle",
+    "ground_slope_direction",
+    # Radiation at the surface (surface-radiation family).
+    "surface_downwelling_shortwave_flux_in_air",
+    "surface_downwelling_shortwave_flux_in_air_assuming_clear_sky",
+    "surface_direct_along_beam_shortwave_flux_in_air",
+    "surface_diffuse_downwelling_shortwave_flux_in_air",
+    "surface_upwelling_shortwave_flux_in_air",
+    "surface_net_downward_shortwave_flux",
+    "surface_albedo",
+    "surface_downwelling_longwave_flux_in_air",
+    "surface_downwelling_longwave_flux_in_air_assuming_clear_sky",
+    "surface_upwelling_longwave_flux_in_air",
+    "surface_net_downward_longwave_flux",
+    "surface_net_upward_longwave_flux",
+    "surface_net_downward_radiative_flux",
+    "surface_longwave_emissivity",
+    "cloud_area_fraction",
+    "duration_of_sunshine",
+    # Optics of the atmosphere (atmospheric-optics family).
+    "atmosphere_optical_thickness_due_to_ambient_aerosol_particles",
+    "optical_thickness_of_atmosphere_layer_due_to_ambient_aerosol_particles",
+    "atmosphere_absorption_optical_thickness_due_to_ambient_aerosol_particles",
+    "single_scattering_albedo_in_air_due_to_ambient_aerosol_particles",
+    "asymmetry_factor_of_ambient_aerosol_particles",
+    "angstrom_exponent_of_ambient_aerosol_in_air",
+    "atmosphere_optical_thickness_due_to_cloud",
+    "atmosphere_mass_content_of_cloud_liquid_water",
+    "effective_radius_of_cloud_liquid_water_particles",
+    "convective_cloud_longwave_emissivity",
+    # Radiation of the sky (sky-radiation family).
+    "atmosphere_mass_content_of_water_vapor",
+    "surface_downwelling_photosynthetic_radiative_flux_in_air",
+    # Multispectral images (multispectral family).
+    "toa_bidirectional_reflectance",
+    "surface_bidirectional_reflectance",
+    "solar_irradiance_per_unit_wavelength",
+    "normalized_difference_vegetation_index",
+    # The temperature of the land (land-surface-temperature family).
+    "surface_temperature",
+    "surface_skin_temperature",
+    "vegetation_area_fraction",
+    # Clouds (clouds family).
+    "mass_concentration_of_cloud_liquid_water_in_air",
+    "mass_concentration_of_rain_in_air",
+    "mass_fraction_of_cloud_liquid_water_in_air",
+    "mass_fraction_of_cloud_ice_in_air",
+    "mass_fraction_of_cloud_condensed_water_in_air",
+    "mass_fraction_of_liquid_precipitation_in_air",
+    "mass_fraction_of_snow_in_air",
+    "mass_fraction_of_water_in_air",
+    "number_concentration_of_cloud_liquid_water_particles_in_air",
+    "number_concentration_of_ice_crystals_in_air",
+    "number_concentration_of_ambient_aerosol_particles_in_air",
+    "effective_radius_of_stratiform_cloud_ice_particles",
+    "volume_extinction_coefficient_of_radiative_flux_in_air_due_to_cloud_particles",
+    "cloud_area_fraction_in_atmosphere_layer",
+    # The angle of view (land-surface-temperature family).
+    "sensor_zenith_angle",
+    # Rain (rain family).
+    "lwe_precipitation_rate",
+    "rainfall_rate",
+    "lwe_snowfall_rate",
+    "equivalent_reflectivity_factor",
+    # Hydrology.
+    "lwe_thickness_of_precipitation_amount",
+    "thickness_of_rainfall_amount",
+    "water_volume_transport_in_river_channel",
+    "lwe_water_evaporation_rate",
+    "water_vapor_saturation_deficit_in_air",
+    "downward_heat_flux_at_ground_level_in_soil",
+    "sea_floor_sediment_grain_size",
+    "water_surface_height_above_reference_datum",
+    "volume_fraction_of_condensed_water_in_soil",
+    "volume_fraction_of_water_in_soil_at_saturation",
+    "volume_fraction_of_condensed_water_in_soil_at_field_capacity",
+    "volume_fraction_of_condensed_water_in_soil_at_wilting_point",
+    "soil_hydraulic_conductivity_at_saturation",
+    "mass_content_of_water_in_soil_layer",
+    "surface_runoff_amount",
+    "leaf_area_index",
+    "lwe_thickness_of_snowfall_amount",
+    "surface_snow_density",
+    "surface_snow_thickness",
+    "lwe_thickness_of_surface_snow_amount",
+    "root_depth",
+    "canopy_height",
+    "runoff_amount",
+    "subsurface_runoff_amount",
+    "lwe_thickness_of_convective_precipitation_amount",
+    "lwe_thickness_of_stratiform_precipitation_amount",
+    "lwe_convective_precipitation_rate",
+    "lwe_stratiform_precipitation_rate",
+    "lwe_convective_snowfall_rate",
+    "lwe_stratiform_snowfall_rate",
+    "lwe_thickness_of_water_evaporation_amount",
+    "water_evapotranspiration_flux",
+    "water_potential_evaporation_amount",
+    "water_potential_evapotranspiration_amount",
+    "lwe_thickness_of_canopy_water_amount",
+    # The sea.
+    "sea_surface_wave_significant_height",
+    "sea_surface_wave_mean_height",
+    "sea_surface_wave_mean_height_of_highest_tenth",
+    "sea_surface_wave_maximum_height",
+    "sea_surface_wave_mean_period",
+    "sea_surface_wave_significant_period",
+    "sea_surface_wave_period_at_variance_spectral_density_maximum",
+    "sea_surface_wave_mean_period_from_variance_spectral_density_first_frequency_moment",
+    "sea_surface_wave_mean_period_from_variance_spectral_density_second_frequency_moment",
+    "sea_surface_wave_mean_period_from_variance_spectral_density_inverse_frequency_moment",
+    "sea_surface_wave_frequency_at_variance_spectral_density_maximum",
+    "sea_surface_wave_variance_spectral_density",
+    "sea_surface_wave_energy_flux",
+    "sea_surface_wave_maximum_steepness",
+    "sea_surface_wave_stokes_drift_speed",
+    "sea_floor_depth_below_sea_surface",
+    "sea_water_density",
+    "sea_water_pressure_due_to_sea_water",
+    "freezing_temperature_of_sea_water",
+    "sea_water_conservative_temperature",
+    "square_of_brunt_vaisala_frequency_in_sea_water",
+    "tidal_sea_surface_height_above_lowest_astronomical_tide",
+    "coriolis_parameter",
+    "ocean_vertical_momentum_diffusivity",
+    "ocean_vertical_heat_diffusivity",
+    "richardson_number_in_sea_water",
+    "ocean_mixed_layer_thickness",
+    "specific_turbulent_kinetic_energy_dissipation_in_sea_water",
+    "integral_wrt_depth_of_sea_water_conservative_temperature_expressed_as_heat_content",
+    "integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content",
+    "steric_change_in_sea_surface_height",
+    "surface_geostrophic_eastward_sea_water_velocity",
+    "surface_geostrophic_northward_sea_water_velocity",
+    "mass_concentration_of_chlorophyll_in_sea_water",
+    "secchi_depth_of_sea_water",
+    "sea_ice_thickness",
+    "compressive_strength_of_sea_ice",
+    "sea_surface_skin_temperature",
+    "sea_surface_subskin_temperature",
+    "sea_water_potential_temperature",
+    "sea_surface_height_above_geoid",
+    "global_average_steric_sea_level_change",
+    "sea_water_speed_due_to_ekman_drift",
+    "ocean_momentum_xy_laplacian_diffusivity",
+    "mass_concentration_of_chlorophyll_a_in_sea_water",
+    "volume_attenuation_coefficient_of_downwelling_radiative_flux_in_sea_water",
+    "volume_absorption_coefficient_of_radiative_flux_in_sea_water",
+    "volume_backwards_scattering_coefficient_of_radiative_flux_in_sea_water",
+    "surface_ratio_of_upwelling_radiance_emerging_from_sea_water_to_downwelling_radiative_flux_in_air",
+    "aerodynamic_resistance",
+    "canopy_resistance_to_evapotranspiration",
+    "stomatal_resistance_to_transpiration_assuming_fully_open",
+    # The heat in the soil, and the air that rises.
+    "soil_thermal_conductivity",
+    "surface_upward_latent_heat_flux",
+    "atmosphere_lifting_condensation_level",
+    "air_pseudo_equivalent_potential_temperature",
+    "wet_bulb_potential_temperature",
+    "mass_content_of_water_vapor_in_atmosphere_layer",
+    "atmosphere_convective_available_potential_energy",
+    "atmosphere_convective_inhibition",
+    "atmosphere_stability_k_index",
+    "atmosphere_stability_total_totals_index",
+    "atmosphere_stability_showalter_index",
+    "temperature_difference_between_ambient_air_and_air_lifted_adiabatically",
+    "wind_from_direction",
+    # The absorption of sound in the sea.
+    "sea_water_ph_reported_on_total_scale",
+    # The vertical coordinates of an ocean model.
+    "ocean_sigma_coordinate",
+    "ocean_s_coordinate",
+    "ocean_s_coordinate_g1",
+    "ocean_s_coordinate_g2",
 )
+
+#: Labels nomogram displays instead of QUDT's, with the reason.
+LABELS: dict[str, str] = {
+    # QUDT 3.5.5 labels these two kinds "Measurement Unit of Spectral ...",
+    # the label of a unit, not of a quantity kind.
+    "SpectralRadiance": "Spectral Radiance",
+    "SpectralEmittance": "Spectral Emittance",
+}
 
 #: Symbols nomogram displays instead of QUDT's, with the reason.
 SYMBOLS: dict[str, str] = {
@@ -766,8 +1819,20 @@ SYMBOLS: dict[str, str] = {
     "PER-MOL": "mol⁻¹",
     # Likewise "/K" for QUDT, K⁻¹ for the SI Brochure.
     "PER-K": "K⁻¹",
+    # QUDT writes "L" for the lambert, the symbol of the litre; its
+    # description gives Lb too.
+    "LA": "Lb",
     # And "/s²" for QUDT, s⁻² for the SI Brochure.
     "PER-SEC2": "s⁻²",
+    # And "/m³" and "/cm³", m⁻³ and cm⁻³ for the SI Brochure.
+    "PER-M3": "m⁻³",
+    "PER-CentiM3": "cm⁻³",
+    # And "/mm" and "/s", mm⁻¹ and s⁻¹ for the SI Brochure.
+    "PER-MilliM": "mm⁻¹",
+    "PER-SEC": "s⁻¹",
+    # And "/h" and "/Pa", h⁻¹ and Pa⁻¹ for the SI Brochure.
+    "PER-HR": "h⁻¹",
+    "PER-PA": "Pa⁻¹",
 }
 
 #: QUDT's ``wikidataMatch`` is a plain annotation, not a SKOS mapping
@@ -982,7 +2047,7 @@ def extract_kinds(
         kinds[name] = {
             "bounds": bounds,
             "iri": str(subject),
-            "label": _english_label(graph, subject),
+            "label": LABELS.get(name, _english_label(graph, subject)),
             "dimension_vector": _local(_value(graph, subject, QUDT.hasDimensionVector)),
             "specialization_of": _local(_value(graph, subject, QUDT.specializationOf)),
             "organized_under": _local(_value(graph, subject, QUDT.organizedUnder)),
