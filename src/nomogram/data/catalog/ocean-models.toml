@@ -44,6 +44,15 @@ url = "https://github.com/CVMix/CVMix-description"
 status = "verified"
 note = "Read on the page images: pp. 23 and 24, the mixing by the shear, after Pacanowski and Philander (1981) and Large et al. (1994), neither read."
 
+[references.hycom_kpp]
+authors = "HYCOM Consortium"
+year = 2003
+title = "KPP Vertical Mixing"
+container = "Technical note on the mixing models of HYCOM"
+url = "https://www.hycom.org/attachments/067_kpp.pdf"
+status = "verified"
+note = "Read on its page 1."
+
 [references.croco2025]
 authors = "CROCO developers"
 year = 2025
@@ -337,6 +346,12 @@ reference = "cvmix2015"
 equation = "5.7"
 note = "Page 24, after Large et al. (1994), not read. The documentation of CROCO 2.1.0 (p. 31) prints 1 - (Ri/Ri_0)^3 between the two limits, and another constant in unstable water."
 notation = { kappa = '\kappa_\mathrm{kpp\,shear}', kappa_0 = '\kappa_0', Ri_0 = '\mathrm{Ri}_0' }
+
+[[formulations.large1994_shear_diffusivity.citations]]
+reference = "hycom_kpp"
+equation = "5"
+note = "Page 1: the same exponents, 2 on Ri/Ri_0 and 3 on the whole."
+units = { kappa_0 = "M2-PER-SEC" }
 
 [[formulations.large1994_shear_diffusivity.citations]]
 reference = "croco2025"

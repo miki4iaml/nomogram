@@ -185,6 +185,36 @@ bundles a subset of each source:
 What nomogram selects, changes and adds is listed in
 [NOTICE.md](src/nomogram/data/NOTICE.md).
 
+## Acknowledgements
+
+nomogram compares its results with those of other open programs. None of
+them is needed to run it, and none of their code is copied. Our thanks to
+their authors; the last column gives the work to cite for each:
+
+| Program | What it checks | To cite |
+|---|---|---|
+| [MetPy](https://github.com/Unidata/MetPy) | humidity, vertical interpolation | [May et al.](https://doi.org/10.5065/D6WW7G29) |
+| [PsychroLib](https://github.com/psychrometrics/psychrolib) | psychrometrics | [Meyer and Thevenard (2019)](https://doi.org/10.21105/joss.01137) |
+| [earthkit-meteo](https://github.com/ecmwf/earthkit-meteo) | humidity | ECMWF |
+| [ITU-Rpy](https://github.com/inigodelportillo/ITU-Rpy) | radio refractivity, rain attenuation | [del Portillo (2017)](https://github.com/inigodelportillo/ITU-Rpy/) |
+| [lcl.py](https://davidromps.com/papers/pubs-2016-lcl.html) | lifting condensation and deposition levels | [Romps (2017)](https://doi.org/10.1175/JAS-D-17-0102.1) |
+| [pycontrails](https://github.com/contrailcirrus/pycontrails) | contrail formation | [Shapiro et al.](https://doi.org/10.5281/zenodo.7775435) |
+| [COARE 3.6](https://github.com/NOAA-PSL/COARE-algorithm) | air-sea fluxes | [Fairall et al. (2003)](https://doi.org/10.1175/1520-0442(2003)016%3C0571:BPOASF%3E2.0.CO;2), [Edson et al. (2013)](https://doi.org/10.1175/JPO-D-12-0173.1) |
+| [pySeaFlux](https://github.com/lukegre/pySeaFlux) | vapour pressure of sea water | [Gregor and Humphreys (2021)](https://doi.org/10.5281/zenodo.4045403) |
+| [Skyfield](https://github.com/skyfielders/python-skyfield) | positions of the Sun and the Moon | [Rhodes (2019)](https://ui.adsabs.harvard.edu/abs/2019ascl.soft07024R) |
+| [ERFA](https://github.com/liberfa/erfa) | positions of the Sun and the Moon | [Tollerud et al.](https://doi.org/10.5281/zenodo.3564896) |
+| [pvlib](https://github.com/pvlib/pvlib-python) | position of the Sun, diffuse radiation | [Anderson et al. (2023)](https://doi.org/10.21105/joss.05994) |
+| [pyet](https://github.com/pyet-org/pyet) | evapotranspiration | [Vremec et al. (2024)](https://doi.org/10.5194/gmd-17-7083-2024) |
+| [pedon](https://github.com/martinvonk/pedon) | soil water | [Vonk and Peche (2026)](https://doi.org/10.21105/joss.10409) |
+| [AnaFlow](https://github.com/GeoStat-Framework/AnaFlow) | flow to wells | [Müller](https://doi.org/10.5281/zenodo.1135723) |
+| [fluids](https://github.com/CalebBell/fluids) | pipe and channel flow | [Bell and contributors](https://github.com/CalebBell/fluids) |
+| [xclim](https://github.com/Ouranosinc/xclim) | snowfall | [Bourgault et al. (2023)](https://doi.org/10.21105/joss.05415) |
+| [SciPy](https://github.com/scipy/scipy) | laws of extremes, integration | [Virtanen et al. (2020)](https://doi.org/10.1038/s41592-019-0686-2) |
+
+The versions and the points compared are in the
+[catalog](docs/catalog.md#cross-checks-against-other-implementations) and
+in the tests.
+
 ## License
 
 Code: [BSD-3-Clause](LICENSE). Bundled data: see

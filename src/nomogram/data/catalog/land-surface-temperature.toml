@@ -383,7 +383,7 @@ equation = "6"
 label = "First atmospheric function of Landsat 8, from the water vapour and the air temperature"
 expression = "i * w ** 2 + h * T_a ** 2 + g * w + f * T_a + e * T_a ** 2 * w + d * T_a * w + c * T_a * w ** 2 + b * T_a ** 2 * w ** 2 + a"
 fixed_units = true
-note = "For the band 10 of Landsat 8. The land surface temperature it leads to has a root mean square error of 0.78 K on simulations with 0 to 6 g/cm2 of water and an emissivity of 1, and of 1.11 K from 3 to 6 g/cm2."
+note = "For the band 10 of Landsat 8. The land surface temperature it leads to has a root mean square error of 0.78 K on simulations with 0 to 6 g/cm2 of water and an emissivity of 1, and of 1.11 K from 3 to 6 g/cm2. Pairs that are improbable in the atmosphere, cold and humid, stay inside the range of each input: 3 g/cm2 at 273 K gives 0.958, where the definition of the function gives at least 1."
 output = { identifier = "psi_1", kind = "AtmosphericFunction1", unit = "UNITLESS", description = "First atmospheric function", band = "lwir11" }
 inputs = [
   { identifier = "w", kind = "PrecipitableWater", unit = "GM-PER-CentiM2", description = "Precipitable water" },
@@ -400,6 +400,10 @@ assumptions = [
   { text = "The sensor looks at the nadir (section 3).", names = ["near_nadir_view"] },
   { text = "The precipitable water and the air temperature near the surface describe the state of the atmosphere (section 3).", names = ["surface_values_for_column"] },
 ]
+
+[[formulations.cristobal2018_psi_1_landsat8.citations.domains]]
+bounds = { w = [0, 6], T_a = [231, 314] }
+criterion = "The profiles of the simulations range 'from 0 to 6 g cm-2 and from 231 K to 314 K' (section 3)."
 
 [formulations.cristobal2018_psi_2_landsat8]
 label = "Second atmospheric function of Landsat 8, from the water vapour and the air temperature"
@@ -423,6 +427,10 @@ assumptions = [
   { text = "The precipitable water and the air temperature near the surface describe the state of the atmosphere (section 3).", names = ["surface_values_for_column"] },
 ]
 
+[[formulations.cristobal2018_psi_2_landsat8.citations.domains]]
+bounds = { w = [0, 6], T_a = [231, 314] }
+criterion = "The profiles of the simulations range 'from 0 to 6 g cm-2 and from 231 K to 314 K' (section 3)."
+
 [formulations.cristobal2018_psi_3_landsat8]
 label = "Third atmospheric function of Landsat 8, from the water vapour and the air temperature"
 expression = "i * w ** 2 + h * T_a ** 2 + g * w + f * T_a + e * T_a ** 2 * w + d * T_a * w + c * T_a * w ** 2 + b * T_a ** 2 * w ** 2 + a"
@@ -444,6 +452,10 @@ assumptions = [
   { text = "The sensor looks at the nadir (section 3).", names = ["near_nadir_view"] },
   { text = "The precipitable water and the air temperature near the surface describe the state of the atmosphere (section 3).", names = ["surface_values_for_column"] },
 ]
+
+[[formulations.cristobal2018_psi_3_landsat8.citations.domains]]
+bounds = { w = [0, 6], T_a = [231, 314] }
+criterion = "The profiles of the simulations range 'from 0 to 6 g cm-2 and from 231 K to 314 K' (section 3)."
 
 [formulations.jimenez_munoz2014_psi_1_landsat8]
 label = "First atmospheric function of Landsat 8, from the water vapour (Jimenez-Munoz et al. 2014)"
@@ -759,7 +771,7 @@ notation = { T_1 = 'T_i', T_2 = 'T_j', epsilon = '\varepsilon_m' }
 label = "Land surface temperature of GOES-R, split window, day, dry air"
 expression = "C + A_1 * T_1 + A_2 * (T_1 - T_2) + A_3 * epsilon + D * (T_1 - T_2) * (1 / cos(theta_v) - 1)"
 fixed_units = true
-note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
+note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2; moist: above. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
 output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
 inputs = [
   { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
@@ -782,7 +794,7 @@ assumptions = [
 label = "Land surface temperature of GOES-R, split window, day, moist air"
 expression = "C + A_1 * T_1 + A_2 * (T_1 - T_2) + A_3 * epsilon + D * (T_1 - T_2) * (1 / cos(theta_v) - 1)"
 fixed_units = true
-note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
+note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2; moist: above. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
 output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
 inputs = [
   { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
@@ -805,7 +817,7 @@ assumptions = [
 label = "Land surface temperature of GOES-R, split window, night, dry air"
 expression = "C + A_1 * T_1 + A_2 * (T_1 - T_2) + A_3 * epsilon + D * (T_1 - T_2) * (1 / cos(theta_v) - 1)"
 fixed_units = true
-note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
+note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2; moist: above. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
 output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
 inputs = [
   { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },
@@ -828,7 +840,7 @@ assumptions = [
 label = "Land surface temperature of GOES-R, split window, night, moist air"
 expression = "C + A_1 * T_1 + A_2 * (T_1 - T_2) + A_3 * epsilon + D * (T_1 - T_2) * (1 / cos(theta_v) - 1)"
 fixed_units = true
-note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
+note = "Day: a zenith angle of the Sun up to 85 degrees. Dry: a precipitable water up to 2.0 g/cm2; moist: above. The source flags a view beyond 55 degrees, and a temperature outside 213 to 330 K. Version of 2012: the algorithm in service may have changed."
 output = { identifier = "T_s", kind = "LandSurfaceTemperature", unit = "K", description = "Land surface temperature" }
 inputs = [
   { identifier = "T_1", kind = "BrightnessTemperature", unit = "K", description = "Brightness temperature near 11 um", band = "lwir11" },

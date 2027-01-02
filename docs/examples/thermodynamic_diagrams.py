@@ -128,7 +128,7 @@ def read(name: str) -> tuple[Any, Any, Any]:
     if "e" in (table.dtype.names or ()):  # the sounding: kelvins, vapour pressure
         t, e = t - 273.15, table["e"]
     else:  # the model: degrees Celsius, relative humidity
-        saturation = F["bolton1980"].evaluate(t=Q_(t, "degC"))
+        saturation = F["bolton1980"].evaluate(t=Q_(t, "degC"), basis="physical")
         e = saturation.to("hPa").magnitude * table["RH"] / 100
     return table["p"], t, value("metpy171_dew_point", "degC", e=Q_(e, "hPa"))
 

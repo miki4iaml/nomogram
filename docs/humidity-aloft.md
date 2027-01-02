@@ -114,6 +114,8 @@ saturation over ice, or in mixed phase, against the same reference (see
 [Over water or over ice](#over-water-or-over-ice)).
 
 ```python
+from dataclasses import replace
+
 import numpy as np
 
 import nomogram as nomo
@@ -125,7 +127,10 @@ from nomogram.units import Q_
 
 import matplotlib.pyplot as plt
 
-f = catalog().formulations
+f = dict(catalog().formulations)
+bolton = f["bolton1980"]
+cited = tuple(replace(c, domains=()) for c in bolton.citations)
+f["bolton1980"] = replace(bolton, citations=cited)
 air = f["itu_r_p835_temperature"]  # the ISO standard atmosphere up to 32 km
 
 
@@ -202,6 +207,8 @@ nomo.plot.plot_deviation_profile(
 Each curve stops where its source stops answering: Hyland and Wexler at
 0 °C, near 2.3 km, the Magnus form of WMO at -45 °C, Goff and Gratch at
 -50 °C; the saturation over ice of IAPWS starts at the triple point.
+Bolton's form, stated from -35 to 35 °C, is drawn beyond, since the PS-B3
+and MetPy's dew point use it there.
 
 We choose Sonntag (1994) as the reference: of the formulations WMO
 recommends for radiosondes (see
@@ -222,7 +229,7 @@ pressure of each formulation (left panel):
 | Hardy (1998), RS41 | 3.001 Pa | -0.02 % |
 | Hyland and Wexler (1983) | outside its range, below 0 °C | |
 | MetPy 1.7.1 | 2.982 Pa | -0.64 % |
-| Bolton (1980), MetPy's dew point | 2.931 Pa | -2.33 % |
+| Bolton (1980), MetPy's dew point, below its domain | 2.931 Pa | -2.33 % |
 | Tetens (1930) | 2.769 Pa | -7.75 % |
 | Buck (1996), ITU-R P.453 | 2.968 Pa | -1.11 % |
 | Murphy and Koop (2005) | 2.900 Pa | -3.36 % |
@@ -254,7 +261,7 @@ f ∘ f⁻¹, and gives back the start; with another g, it is false, g ∘ f⁻�
 | Sonntag (1994), strict round trip f ∘ f⁻¹ | 1.501 Pa | 0.00 % | 50.00 % | 0.00 %RH |
 | Hardy (1998), RS41 | 1.500 Pa | -0.02 % | 50.00 % | 0.00 %RH |
 | MetPy 1.7.1 | 1.488 Pa | -0.84 % | 49.90 % | -0.10 %RH |
-| Bolton (1980), MetPy's dew point | 1.449 Pa | -3.46 % | 49.42 % | -0.58 %RH |
+| Bolton (1980), MetPy's dew point, below its domain | 1.449 Pa | -3.46 % | 49.42 % | -0.58 %RH |
 | Tetens (1930) | 1.349 Pa | -10.07 % | 48.74 % | -1.26 %RH |
 | Hyland and Wexler (1983) | outside its range, below 0 °C | | | |
 | Sonntag (1990), WMO's Magnus form | outside its range, below -45 °C | | | |

@@ -512,6 +512,49 @@ def test_the_attenuation_by_snow_of_itu_r_f2106() -> None:
     assert dry == pytest.approx(5.4958776 + 0.084010, abs=1e-6)
 
 
+def test_the_snowfall_rate_from_the_visibility() -> None:
+    """Rasmussen et al. (1999), p. 1552: dry and wet snow at 2 mm/h.
+
+    The text gives 0.3 and 2.6 km, without the factor 1.3 of equation 13.
+    """
+    for product, speed, text in ((0.017, 1, 0.3), (0.072, 2, 2.6)):
+        rate = value(
+            "rasmussen1999_snowfall_rate",
+            "mm/hour",
+            Vis=Q_(1.3 * text, "km"),
+            C_3=Q_(product, "g/cm^2"),
+            V_t=Q_(speed, "m/s"),
+        )
+        assert rate == pytest.approx(2, rel=0.03)
+
+
+def test_the_range_by_day_from_that_of_a_light_at_night() -> None:
+    """Rasmussen et al. (1999), p. 1561 and figure 24."""
+
+    def day(night: float) -> float:
+        found = F["rasmussen1999_daytime_visual_range"].evaluate(V_n=Q_(night, "mile"))
+        return float(found.to("mile").magnitude)
+
+    # More than 2.4 times as far below 0.1 mile, a little less than twice at
+    # 0.5 mile, about equal at 15 miles; the curve passes near (1.2, 2).
+    assert day(0.24) < 0.1
+    assert 0.5 < day(1) < 0.52
+    assert day(2) == pytest.approx(1.17, abs=0.03)
+    assert day(15) == pytest.approx(15, rel=0.03)
+    # The same extinction by the laws of Allard and of Koschmieder.
+    night = 2 * 1609.344
+    light = value(
+        "wmo2024_optical_range_from_light",
+        "m",
+        x=Q_(night, "m"),
+        I=Q_(25, "cd"),
+        E_t=Q_(0.084 / 2 / 1609.344**2, "lux"),
+    )
+    expected = light * math.log(0.055) / math.log(0.05) / 1609.344
+    assert day(2) == pytest.approx(expected, rel=1e-9)
+    assert math.isnan(day(300))
+
+
 def test_the_haze_from_its_particles_to_the_deciview() -> None:
     haze = F["improve_extinction_original"].evaluate(
         f=Q_(2.5, ""),

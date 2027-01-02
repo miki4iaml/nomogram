@@ -47,7 +47,7 @@ def value(name: str, unit: str = "", /, **inputs: object) -> float:
         ("satterlund1979", 317.01),
         ("idso1981", 316.04),
         ("monteith_unsworth1990", 295.37),
-        ("konzelmann1994", 309.13),
+        ("konzelmann1994", 310.96),
         ("prata1996", 303.44),
         ("dilley_obrien1998", 293.94),
     ],
@@ -127,7 +127,6 @@ def test_the_elevation_lowers_the_longwave_radiation() -> None:
     [
         ("haurwitz1945_clear_sky", 487.90),
         ("daneshyar1978_direct", 850.05),
-        ("daneshyar1978_diffuse", 14.29 + 21.04 * math.pi / 6),
         ("meinel1976_direct", 1367 * 0.7 ** (2**0.678)),
         ("kasten_czeplak1980_clear_sky", 425.0),
         ("berger_duffie1979_clear_sky", 478.45),

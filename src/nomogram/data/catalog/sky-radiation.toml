@@ -246,6 +246,15 @@ doi = "10.1016/0921-8181(94)90013-2"
 status = "to-confirm"
 note = "Not read."
 
+[references.hock2005]
+authors = "Hock, R."
+year = 2005
+title = "Glacier melt: a review of processes and their modelling"
+container = "Progress in Physical Geography 29, 362-391"
+doi = "10.1191/0309133305pp453ra"
+status = "verified"
+note = "Read on its page 373."
+
 [references.prata1996]
 authors = "Prata, A. J."
 year = 1996
@@ -657,7 +666,7 @@ inputs = [
   { identifier = "T", kind = "ThermodynamicTemperature", unit = "K", description = "Air temperature near the surface", scale = "its90", scale_basis = "inferred-from-date" },
   { identifier = "e", kind = "VapourPressure", unit = "PA", description = "Vapour pressure near the surface" },
 ]
-coefficients = { a = 0.23, b = 0.48 }
+coefficients = { a = 0.23, b = 0.484 }
 constants = ["sigma_codata2022"]
 assumptions = [
   { text = "The relation, fitted on the Greenland Ice Sheet, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
@@ -668,8 +677,12 @@ assumptions = [
 reference = "konzelmann1994"
 
 [[formulations.konzelmann1994_clear_sky.citations]]
+reference = "hock2005"
+note = "Page 373, with 0.484, the vapour pressure in Pa."
+
+[[formulations.konzelmann1994_clear_sky.citations]]
 reference = "formetta2016"
-note = "Tables 1 and 2; table 2 prints the constants to two decimals."
+note = "Tables 1 and 2; table 2 prints the constants to two decimals, 0.48 for 0.484."
 
 [formulations.prata1996_clear_sky]
 label = "Clear-sky longwave radiation (Prata 1996)"
@@ -1117,7 +1130,7 @@ assumptions = [
 
 [[formulations.haurwitz1945_clear_sky.citations]]
 reference = "reno2012"
-note = "Equation 18, with 0.057 for 0.059. A correlation with the measurements of a site, to apply elsewhere with care (p. 14)."
+note = "Equation 18, with 0.057 for 0.059. An empirical correlation: to apply with care away from the places where it was calibrated (p. 14)."
 assumptions = [
   "The zenith angle of the Sun alone sets the irradiance (p. 14).",
 ]
@@ -1126,6 +1139,7 @@ assumptions = [
 label = "Clear-sky direct solar radiation (Daneshyar 1978, after Paltridge and Proctor 1976)"
 expression = "a * (1 - exp(-b * (90 - 180 / pi * z)))"
 fixed_units = true
+note = "Known from Reno et al. (2012): the article of 1978 was not read. The diffuse part that goes with it (their equation 15) is not entered: other works give it other values, with the angle in degrees."
 output = { identifier = "S_n", kind = "DirectNormalShortwaveFlux", unit = "W-PER-M2", description = "Direct flux normal to the beam" }
 inputs = [
   { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
@@ -1144,36 +1158,7 @@ reference = "daneshyar1978"
 
 [[formulations.daneshyar1978_direct.citations]]
 reference = "reno2012"
-note = "Equation 14. A correlation with the measurements of a site, to apply elsewhere with care (p. 14)."
-assumptions = [
-  { text = "The sky is clear (p. 14).", names = ["clear_sky"] },
-  "The zenith angle of the Sun alone sets the irradiance (p. 14).",
-]
-
-[formulations.daneshyar1978_diffuse]
-label = "Clear-sky diffuse solar radiation (Daneshyar 1978, after Paltridge and Proctor 1976)"
-expression = "a + b * (pi / 2 - z)"
-fixed_units = true
-note = "With the direct part times cos(z), the global radiation (equation 16 of Reno et al. 2012)."
-output = { identifier = "S_diff", kind = "DiffuseDownwellingShortwaveFlux", unit = "W-PER-M2", description = "Diffuse downwelling shortwave flux" }
-inputs = [
-  { identifier = "z", kind = "TrueZenithAngle", unit = "RAD", description = "Zenith angle of the Sun" },
-]
-coefficients = { a = 14.29, b = 21.04 }
-assumptions = [
-  { text = "The relation, published for Iran, holds elsewhere.", names = ["regional_fit"], status = "deduced" },
-]
-
-[[formulations.daneshyar1978_diffuse.domains]]
-bounds = { z = [0.0, 1.5707963267948966] }
-criterion = "The Sun above the horizon: the formula describes daylight only."
-
-[[formulations.daneshyar1978_diffuse.citations]]
-reference = "daneshyar1978"
-
-[[formulations.daneshyar1978_diffuse.citations]]
-reference = "reno2012"
-note = "Equation 15. A correlation with the measurements of a site, to apply elsewhere with care (p. 14)."
+note = "Equation 14. An empirical correlation: to apply with care away from the places where it was calibrated (p. 14)."
 assumptions = [
   { text = "The sky is clear (p. 14).", names = ["clear_sky"] },
   "The zenith angle of the Sun alone sets the irradiance (p. 14).",
@@ -1199,7 +1184,7 @@ reference = "meinel1976"
 
 [[formulations.meinel1976_direct.citations]]
 reference = "reno2012"
-note = "Equation 22 and 23. A correlation with the measurements of a site, to apply elsewhere with care (p. 14)."
+note = "Equation 22 and 23. An empirical correlation: to apply with care away from the places where it was calibrated (p. 14)."
 assumptions = [
   { text = "The sky is clear (p. 15).", names = ["clear_sky"] },
   "The zenith angle of the Sun and the irradiance outside the atmosphere alone set the irradiance (p. 14).",
@@ -1228,7 +1213,7 @@ reference = "kasten_czeplak1980"
 
 [[formulations.kasten_czeplak1980_clear_sky.citations]]
 reference = "reno2012"
-note = "Equation 17. A correlation with the measurements of a site, to apply elsewhere with care (p. 14)."
+note = "Equation 17. An empirical correlation: to apply with care away from the places where it was calibrated (p. 14)."
 assumptions = [
   "The zenith angle of the Sun alone sets the irradiance (p. 14).",
 ]
@@ -1253,7 +1238,7 @@ reference = "badescu1997"
 
 [[formulations.berger_duffie1979_clear_sky.citations]]
 reference = "reno2012"
-note = "Equation 19. A correlation with the measurements of a site, to apply elsewhere with care (p. 14)."
+note = "Equation 19. An empirical correlation: to apply with care away from the places where it was calibrated (p. 14)."
 assumptions = [
   "The zenith angle of the Sun and the irradiance outside the atmosphere alone set the irradiance (p. 14).",
 ]
@@ -1277,7 +1262,7 @@ reference = "badescu1997"
 
 [[formulations.adnot1979_clear_sky.citations]]
 reference = "reno2012"
-note = "Equation 20. A correlation with the measurements of a site, to apply elsewhere with care (p. 14)."
+note = "Equation 20. An empirical correlation: to apply with care away from the places where it was calibrated (p. 14)."
 assumptions = [
   "The zenith angle of the Sun alone sets the irradiance (p. 14).",
 ]
@@ -1301,7 +1286,7 @@ reference = "robledo_soler2000"
 
 [[formulations.robledo_soler2000_clear_sky.citations]]
 reference = "reno2012"
-note = "Equation 21. A correlation with the measurements of a site, to apply elsewhere with care (p. 14)."
+note = "Equation 21. An empirical correlation: to apply with care away from the places where it was calibrated (p. 14)."
 assumptions = [
   "The zenith angle of the Sun alone sets the irradiance (p. 14).",
 ]

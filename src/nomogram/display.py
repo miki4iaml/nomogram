@@ -448,7 +448,7 @@ class Rendering:
         formulation, options = self.formulation, self.options
         symbols = dict(self.notation.symbols) if self.notation else {}
         lines = [
-            f"**{formulation.label}**",
+            f"**{_prose(formulation.label)}**",
             "",
             "$$",
             self.latex,
@@ -461,7 +461,9 @@ class Rendering:
             label = _identifier(variable.identifier, symbols, options)
             unit = _unit(variable.unit)
             meaning = (
-                f"{variable.description} [{unit}]" if unit else variable.description
+                f"{_prose(variable.description)} [{unit}]"
+                if unit
+                else _prose(variable.description)
             )
             lines.append(f"- ${label}$: {meaning}")
         if not options.values:
@@ -503,11 +505,11 @@ class Rendering:
                 ),
             ]
         if formulation.conditions:
-            lines += ["", f"Conditions: {formulation.conditions}"]
+            lines += ["", f"Conditions: {_prose(formulation.conditions)}"]
         if formulation.assumptions:
             lines += ["", "Assumptions:", ""]
             lines += [
-                f"- {_assumed(a)} ({_ASSUMED[a.status].format(a.reference)})"
+                f"- {_prose(_assumed(a))} ({_ASSUMED[a.status].format(a.reference)})"
                 for a in formulation.assumptions
             ]
         lines += _special_cases(formulation.special_case_of)
@@ -781,6 +783,11 @@ def symbol(
         return f"${tex}$"
     scale = reference_scale(variable.kind)
     return axis_label(None, tex, _unit(variable.unit), scale=scale, options=chosen)
+
+
+def _prose(text: str) -> str:
+    """Text of the catalog in Markdown: its asterisks (q_*) are no emphasis."""
+    return text.replace("*", r"\*")
 
 
 def _cell(text: str) -> str:

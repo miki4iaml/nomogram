@@ -472,7 +472,8 @@ They guarantee that:
   warning; the passes of a fixed point report their residual
   (`Solution.residual`) and do not test it;
 - the Python examples of the README and of the guides run (those of the
-  sea water guide give the values their comments state), and the README
+  sea water guide give the values their comments state; some guides show
+  excerpts of a longer script, in `docs/examples`, which runs), and the README
   code is the code that drew its plot.
 
 They do not guarantee that:

@@ -46,6 +46,7 @@ import sympy
 from nomogram.expression import (
     MAX_SOURCE_LENGTH,
     ExpressionError,
+    _condition_sides,
     _opaque_calls,
     _opaque_members,
     _relations,
@@ -226,6 +227,7 @@ def _on_scale(variable: Variable, quantity: Any, scale: ScaleConversion) -> Any:
     one; with where the conversion of scale failed (NaN there), or ``None``
     without one.
     """
+    _check_difference(variable, quantity)
     units = semantic_catalog().units
     unit = units[variable.unit].pint
     quantity = _unmasked(quantity)
@@ -255,6 +257,28 @@ def _to_reference(variable: Variable, magnitude: Any, scale: ScaleConversion) ->
     return np.asarray(
         convert(Q_(converted, table), unit).magnitude, dtype=float
     ), failed
+
+
+def _check_difference(variable: Variable, value: Any) -> None:
+    """Refuse a difference given in a unit whose zero is arbitrary.
+
+    A difference of 2 degC would be read as the temperature 275.15 K.
+
+    Raises
+    ------
+    ValueError
+        If the variable is a difference and the unit of its value has an
+        offset.
+    """
+    from nomogram.units import is_offset_unit
+
+    unit = getattr(value, "units", None)
+    if variable.is_difference and unit is not None and is_offset_unit(unit):
+        msg = (
+            f"{variable.identifier} is a difference, and {unit:~P} gives points of a "
+            "scale: give it in K or delta_degC"
+        )
+        raise ValueError(msg)
 
 
 def _check_given(key: str, variable: Variable, value: Any) -> None:
@@ -1053,6 +1077,10 @@ class Variable:
         (:data:`~nomogram.semantics.SPECTRAL_BANDS`): the red and the near
         infrared reflectances of a vegetation index. ``None`` for a
         quantity without band, or a formulation that holds in any band.
+    is_difference : bool
+        Whether its quantity kind is one of differences (a temperature
+        difference), set when the catalog is loaded: a value in a unit
+        whose zero is arbitrary (degC) is then refused.
     """
 
     identifier: str
@@ -1063,6 +1091,7 @@ class Variable:
     scale_basis: ScaleBasis | None = None
     kind_bounds: KindBounds | None = None
     band: str | None = None
+    is_difference: bool = False
 
     def same_band(self, other: Variable) -> bool:
         """Whether two variables may hold one value as to their band: the same
@@ -1358,13 +1387,14 @@ _FUNCTIONS_OF_PURE_NUMBERS = (
 def _check_function_arguments(
     key: str, expr: Any, unit_of: Callable[[Any], Any]
 ) -> None:
-    """Refuse a function of a pure number whose units leave a factor.
+    """Refuse a function, or an exponent, whose units leave a factor.
 
     p/p_0, with p in hPa and p_0 in Pa, is a pure number worth 100 times
     the quotient of their numbers, which the numeric function takes the
     logarithm of: ln(1000 hPa / 100000 Pa) would give -4.6, not 0. A
     power keeps such a factor in the unit of its result, which the factor
-    of the output converts; a function loses it.
+    of the output converts; a function loses it, and so does an exponent:
+    x**r, with r in percent, would take 50 for 0.5.
 
     Raises
     ------
@@ -1374,17 +1404,38 @@ def _check_function_arguments(
     from nomogram.dimensions import DimensionError
 
     for node in sympy.preorder_traversal(expr):
-        if not isinstance(node, _FUNCTIONS_OF_PURE_NUMBERS):
+        if isinstance(node, _FUNCTIONS_OF_PURE_NUMBERS):
+            argument = node.args[0]
+        elif node.is_Pow and not node.exp.is_number:
+            argument = node.exp
+        else:
             continue
-        unit = unit_of(node.args[0])
+        unit = unit_of(argument)
         factor = Q_(1.0, unit).to("dimensionless").magnitude
         if factor != 1.0:
             msg = (
-                f"{key}: {node} takes {node.args[0]} in {unit:~P}, worth "
+                f"{key}: {node} takes {argument} in {unit:~P}, worth "
                 f"{factor:g} times its numbers: write the quantities of the "
                 "argument in units whose ratio is 1"
             )
             raise DimensionError(msg)
+
+
+def _check_conditions(key: str, expr: Any, unit_of: Callable[[Any], Any]) -> None:
+    """The checks of sums and functions, in the conditions of piecewise definitions.
+
+    Those compared with 0 included: p - q < 0 compares the numbers, and
+    10 hPa - 500 Pa would be negative.
+
+    Raises
+    ------
+    DimensionError
+        At the first sum, function or exponent refused.
+    """
+    for side in _condition_sides(expr):
+        for variant in _variants(side):
+            _check_sums(key, variant, unit_of)
+            _check_function_arguments(key, variant, unit_of)
 
 
 @dataclass(frozen=True)
@@ -2150,6 +2201,7 @@ class Formulation:
                 for variant in variants:
                     _check_sums(self.key, variant, unit_of)
                     _check_function_arguments(self.key, variant, unit_of)
+                _check_conditions(self.key, member, unit_of)
             units.append(found[0])
         if len(units) < 2:
             return 1.0
@@ -2642,6 +2694,7 @@ class Formulation:
             for variant in variants:
                 _check_sums(self.key, variant, unit_of)
                 _check_function_arguments(self.key, variant, unit_of)
+            _check_conditions(self.key, self.sympy_expression, unit_of)
         return factors.pop()
 
     def latex(self, notation: Notation | None = None, **options: Any) -> str:

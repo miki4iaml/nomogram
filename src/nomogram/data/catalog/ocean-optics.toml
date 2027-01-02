@@ -226,7 +226,7 @@ assumptions = [{ text = "Case 1 waters, of the open ocean: the phytoplankton and
 label = "Diffuse attenuation of the photosynthetically available radiation (Gattuso et al. 2020)"
 expression = "a + b * K_490 - c / K_490"
 fixed_units = true
-note = "A mean from the surface down to the euphotic depth: near the surface the attenuation is larger, as the red light goes first. Too small in the clearest waters: it falls to 0.008 1/m without chlorophyll, which would put the euphotic depth at 570 m, and to 0.029 1/m at 0.01 mg/m3, for 166 m."
+note = "A mean from the surface down to the euphotic depth: near the surface the attenuation is larger, as the red light goes first. Too small in the clearest waters: it falls to 0.008 1/m without chlorophyll, which would put the euphotic depth at 570 m, and to 0.028 1/m at 0.01 mg/m3, for 166 m."
 output = { identifier = "K_PAR", kind = "DiffuseAttenuationCoefficientOfPAR", unit = "PER-M", description = "Diffuse attenuation coefficient of the photosynthetically available radiation" }
 inputs = [
   { identifier = "K_490", kind = "DiffuseAttenuationCoefficientAt490Nanometres", unit = "PER-M", description = "Diffuse attenuation coefficient at 490 nm" },

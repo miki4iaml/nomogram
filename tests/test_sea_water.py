@@ -362,3 +362,16 @@ def test_an_inverse_takes_practical_salinity_as_a_number() -> None:
     # On the Knudsen scale, the salinity comes with its unit.
     with pytest.raises(ScaleConversionError, match="give it with its unit"):
         inverse.evaluate(S=Q_(35.0), scale="ignore")
+
+
+def test_the_range_of_the_osmotic_coefficient() -> None:
+    # Dickson et al. (2007), eq. 4, for S = 16 to 40: the range of the
+    # molality holds the whole range of the salinity, and little more.
+    osmotic = F["dickson2007_osmotic_coefficient"]
+    composed = F["dickson2007_osmotic_coefficient_of_salinity"]
+    ends = Q_(np.array([16.0, 40.0]))
+    molality = F["dickson2007_total_molality"].evaluate(S=ends, scale="ignore")
+    assert np.isfinite(osmotic.evaluate(m=molality).magnitude).all()
+    assert np.isfinite(composed.evaluate(S=ends, scale="ignore").magnitude).all()
+    outside = osmotic.evaluate(m=Q_(np.array([0.51, 1.35]), "mol/kg"))
+    assert np.isnan(outside.magnitude).all()

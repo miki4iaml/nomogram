@@ -444,7 +444,8 @@ def compose(
     Raises
     ------
     ValueError
-        If an identifier is unknown or kinds do not match.
+        If an identifier is unknown, kinds do not match, or two quantities
+        of different kinds bear one identifier.
     """
     bind = dict(bind or {})
     outer_inputs = {v.identifier: v for v in outer.inputs}
@@ -478,6 +479,24 @@ def compose(
         if not variable.same_band(target):
             msg = f"cannot bind {source} ({variable.band}) to {target_name} ({target.band})"
             raise ValueError(msg)
+    # Inputs of one name are one input, given once: an elevation called phi
+    # must not take the value of a latitude called phi.
+    shared = {n: (outer, v) for n, v in outer_inputs.items() if n not in inner}
+    for formulation in inner.values():
+        for variable in formulation.inputs:
+            name = variable.identifier
+            if name in bind:
+                continue
+            owner, known = shared.setdefault(name, (formulation, variable))
+            if not same_state(variable.kind, known.kind) or not variable.same_band(
+                known
+            ):
+                msg = (
+                    f"{name} is {variable.kind} in {formulation.key} and "
+                    f"{known.kind} in {owner.key}: one name cannot hold both; "
+                    f"evaluate {formulation.key} first and give its result"
+                )
+                raise ValueError(msg)
     return Composition(outer, dict(inner), bind, label)
 
 

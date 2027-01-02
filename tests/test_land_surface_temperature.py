@@ -213,3 +213,17 @@ def test_formulas_not_read_in_the_original_say_so() -> None:
         "sobrino2008",
     ):
         assert CATALOG.references[key].status.value == "to-confirm"
+
+
+def test_the_range_of_the_profiles_of_landsat_8() -> None:
+    # Cristobal et al. (2018), section 3: 0 to 6 g/cm2, 231 to 314 K.
+    for n, unit in enumerate(("", RADIANCE, RADIANCE), 1):
+        name = f"cristobal2018_psi_{n}_landsat8"
+        for water, air, known in (
+            (0, 231, True),
+            (6, 314, True),
+            (6.1, 300, False),
+            (2, 230, False),
+        ):
+            found = value(name, unit, w=Q_(water, "g/cm^2"), T_a=Q_(air, "K"))
+            assert math.isfinite(found) is known, (name, water, air)

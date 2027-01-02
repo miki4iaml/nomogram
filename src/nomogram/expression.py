@@ -117,6 +117,10 @@ _COMPARISONS: Mapping[type[ast.cmpop], Any] = {
 #: Longest accepted source text, to bound parsing work.
 MAX_SOURCE_LENGTH = 2000
 
+#: Most combinations of branches checked one by one: sixteen definitions of
+#: two branches in a sum would make 65536. The bundled catalog needs 16.
+MAX_VARIANTS = 256
+
 #: Most decimal digits of a power of two numbers, which SymPy computes
 #: exactly when the formula is read: 9 ** 9 ** 9 would never end.
 _MAX_POWER_DIGITS = 1000
@@ -691,22 +695,45 @@ def _variants(expr: Any) -> list[Any]:
 
     For a check that needs one expression per branch (the units of a
     quantity equation, which pint evaluates).
+
+    Raises
+    ------
+    ExpressionError
+        Beyond :data:`MAX_VARIANTS` combinations of branches: their number
+        doubles, or more, with each piecewise definition added to a sum.
     """
-    node = next(
-        (
-            n
-            for n in sympy.preorder_traversal(expr)
-            if isinstance(n, (sympy.Piecewise, sympy.Max))
-        ),
-        None,
-    )
-    if node is None:
-        return [expr]
-    if isinstance(node, sympy.Max):
-        values = [e for e in node.args if not e.is_zero]
-    else:
-        values = [e for e, _ in node.args]
-    return [v for e in values for v in _variants(expr.xreplace({node: e}))]
+    found, waiting = [], [expr]
+    while waiting:
+        current = waiting.pop()
+        node = next(
+            (
+                n
+                for n in sympy.preorder_traversal(current)
+                if isinstance(n, (sympy.Piecewise, sympy.Max))
+            ),
+            None,
+        )
+        if node is None:
+            found.append(current)
+            continue
+        if isinstance(node, sympy.Max):
+            values = [e for e in node.args if not e.is_zero]
+        else:
+            values = [e for e, _ in node.args]
+        waiting += [current.xreplace({node: e}) for e in reversed(values)]
+        if len(found) + len(waiting) > MAX_VARIANTS:
+            msg = (
+                f"its piecewise definitions combine into more than {MAX_VARIANTS} "
+                "cases: split it into several formulations"
+            )
+            raise ExpressionError(msg)
+    return found
+
+
+def _condition_sides(expr: Any) -> list[Any]:
+    """The expressions compared by the conditions of the piecewise definitions."""
+    sides = [side for r in _comparisons(expr) for side in (r.lhs, r.rhs)]
+    return [side for side in sides if not side.is_number]
 
 
 def _relations(expr: Any) -> list[Any]:
@@ -716,13 +743,18 @@ def _relations(expr: Any) -> list[Any]:
     compares a flux with no unit to match, as a member 0 of an implicit
     equation has every unit.
     """
+    return [r for r in _comparisons(expr) if not (r.lhs.is_zero or r.rhs.is_zero)]
+
+
+def _comparisons(expr: Any) -> list[Any]:
+    """Every comparison of the conditions of the piecewise definitions."""
     found = []
     for node in sympy.preorder_traversal(expr):
         if isinstance(node, sympy.Piecewise):
             for _, condition in node.args:
                 is_chain = isinstance(condition, sympy.And)
                 found += list(condition.args) if is_chain else [condition]
-    return [r for r in found if not (r.lhs.is_zero or r.rhs.is_zero)]
+    return found
 
 
 def _condition(node: ast.expr, symbols: Mapping[str, Any], number: Any) -> Any:

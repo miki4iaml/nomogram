@@ -15,6 +15,7 @@ Run from the repository (extra ``viz`` installed)::
 """
 
 import sys
+from dataclasses import replace
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -32,7 +33,12 @@ mpl.use("Agg")  # render to a file, without a display
 
 def main(output: str) -> None:
     """Write the three profiles of deviations to ``output``."""
-    f = catalog().formulations
+    f = dict(catalog().formulations)
+    # The radiosonde PS-B3 and MetPy's dew point use Bolton's form below -35 degC,
+    # where its author does not state it: computed here without its domain.
+    bolton = f["bolton1980"]
+    cited = tuple(replace(c, domains=()) for c in bolton.citations)
+    f["bolton1980"] = replace(bolton, citations=cited)
     air = f["itu_r_p835_temperature"]  # the ISO standard atmosphere up to 32 km
 
     def along(key: str, label: str, temperature: Evaluable = air) -> Composition:

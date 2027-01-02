@@ -149,7 +149,9 @@ def test_every_formula_stays_within_the_common_latex_subset(
         for notation in (None, *CATALOG.notations.values()):
             rendering = render(formulation, notation, options=options)
             assert latex_commands(rendering.latex) <= LATEX_COMMANDS, formulation.key
-            assert latex_commands(rendering.markdown) <= LATEX_COMMANDS, formulation.key
+            # An asterisk of the text (q_*) is escaped for Markdown.
+            text = rendering.markdown.replace(r"\*", "")
+            assert latex_commands(text) <= LATEX_COMMANDS, formulation.key
 
 
 def test_the_marks_the_sources_put_on_symbols_are_kept() -> None:

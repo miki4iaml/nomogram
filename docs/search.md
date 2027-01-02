@@ -182,7 +182,7 @@ conditions use the identifiers of its expression (an input, coefficients,
 constants), already found as variables, coefficients and constants.
 A quantity kind is found by its name, label, CF standard names and
 links, and by its origin: `search("provisional")` finds the provisional
-kinds (none since QUDT 3.5.5, which holds the last two), and the number
+kinds (the psychrometric constant and the resistance to a transfer), and the number
 of the pull request adding one to QUDT finds it; the pull request itself
 is read on the kind (`Catalog.kinds[name].pending`).
 Nor does an expression passed to a formulation called (`psi_H(zeta=z_t /
@@ -259,10 +259,11 @@ finds its isentropic analysis, and the relative humidities composed from
 them are found with the others, by their kind. A model written step by
 step comes the same way: `search("evaporation duct")` finds the steps
 of the Paulus-Jeske model, `formulations_of("EvaporationDuctHeight")`
-its three branches beside the implicit heights of Fairall et al. (1978)
+its branches beside the implicit heights of Fairall et al. (1978)
 and Frederickson et al. (1994), `used_by("references.paulus1989_td1596")` every
 formulation it gives, and `search("bulk Richardson number")` the trade
-term whose two meanings tell Jeske's number from that of the IFS. The
+term whose meanings tell Jeske's number from that of the IFS and from that
+of thunderstorms. The
 explicit formulas of the model of Fairall et al. (1978) and Frederickson
 et al. (1994) join the alternatives of their kinds:
 `formulations_of("GradientFunctionForHeat")` sets their gradient

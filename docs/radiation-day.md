@@ -51,8 +51,8 @@ deviations, in W/m²:
 | Formula | Key | uses the humidity | Sun down | Sun up |
 |---|---|---|---|---|
 | Prata (1996) | `prata1996_clear_sky` | yes | −6 | +10 |
-| Konzelmann et al. (1994) | `konzelmann1994_clear_sky` | yes | −2 | +16 |
 | Idso (1981) | `idso1981_clear_sky` | yes | +2 | +17 |
+| Konzelmann et al. (1994) | `konzelmann1994_clear_sky` | yes | −0 | +19 |
 | Angstrom (1918) | `angstrom1918_clear_sky` | yes | +0 | +20 |
 | Brutsaert (1975) | `brutsaert1975_clear_sky` | yes | −29 | −9 |
 | Dilley and O'Brien (1998) | `dilley_obrien1998_clear_sky` | yes | −28 | −13 |

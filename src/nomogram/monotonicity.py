@@ -510,7 +510,15 @@ def _prove(
     wide = False
     for cell in varying:
         sign, at, reason = _sign_of(
-            smooth[cell], symbols, variable, None, cell, budget, constants
+            smooth[cell],
+            symbols,
+            variable,
+            None,
+            cell,
+            budget,
+            constants,
+            # atan(sin(x) / cos(x)) has a slope of 1 and a jump at pi / 2.
+            continuous=True,
         )
         if sign == 0:
             method = f"{_METHOD}: the derivative changes sign"

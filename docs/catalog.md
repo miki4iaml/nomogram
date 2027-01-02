@@ -167,7 +167,10 @@ All sections are optional; a key may be defined in one file only.
   expression), `kind` (a quantity kind), `unit` (a QUDT unit name, or
   one of the units QUDT lacks that the extraction script declares
   (`LOCAL_UNITS`: g/(kg K), `GM-PER-KiloGM-K`; mm⁶/m³, `MilliM6-PER-M3`;
-  dBZ, `DeciBZ`; °/km, `DEG-PER-KiloM`; g/(m³ s), `GM-PER-M3-SEC`; MJ/(ha mm), `MegaJ-PER-HA-MilliM`) and
+  dBZ, `DeciBZ`; °/km, `DEG-PER-KiloM`; g/(m³ s), `GM-PER-M3-SEC`; MJ/(ha mm), `MegaJ-PER-HA-MilliM`;
+  in/d, `IN-PER-DAY`; L/(s ha), `L-PER-SEC-HA`; m²/d, `M2-PER-DAY`; mm/(d K),
+  `MilliM-PER-DAY-K`; kW/m, `KiloW-PER-M`; hPa⁻¹, `PER-HectoPA`; Mm⁻¹,
+  `PER-MegaM`) and
   `description`. The unit must apply to the kind.
 - **`fixed_units`**: `true` when the coefficients only hold in the
   declared units (most empirical fits, such as the Magnus form). Inputs
@@ -466,7 +469,7 @@ criterion = "The dimensionless wind shear (k z/u_*) dU/dz (equation 2) of a wind
   10^(1/16) on the geometric grids, a 63rd of a finite interval on the
   linear one; its ends count, where the slope is exactly 0 at both)
   escape the search, as do two roots on either side of a pole in one
-  cell; a jump smaller than a millionth of the residual's change across
+  cell: three roots in one cell come back as one, without a warning; a jump smaller than a millionth of the residual's change across
   its bracket is taken for a root; the size of the terms
   does not see a compensation buried under a function, such as the
   terms of an exponent, so that the criterion of a zero may miss a root

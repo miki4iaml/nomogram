@@ -457,16 +457,15 @@ def test_the_axes_of_a_caller_keep_their_limits_and_scale() -> None:
 
 
 def test_limits_given_zoom_in_and_say_which_curves_leave() -> None:
-    # The figure of the README, zoomed in on 1 %: Bolton (1980) reaches
-    # 4.25 %, Goff (1957) stays within.
+    # The figure of the README, zoomed in on 1 %: the Magnus form of Buck
+    # (1981) reaches 2.9 %, Goff (1957) stays within.
     temperatures = Q_(np.linspace(-60, 110, 69), "degC")
     table = compare(SATURATION, IAPWS, {"ThermodynamicTemperature": temperatures})
     ax = plot_deviations(table, ylim=(-1.0, 1.0), title="Zoomed in")
     assert ax.get_ylim() == (-1.0, 1.0)
     assert ax.get_title() == "Zoomed in"
     entries = legend(ax)
-    bolton = next(e for e in entries if e.startswith("Magnus form, Bolton"))
-    assert "(off scale, up to 4.2" in bolton
+    assert [e for e in entries if "Buck" in e and "(off scale, up to 2.9" in e]
     assert not [e for e in entries if e.startswith("Goff (1957)") and "off scale" in e]
     # An end left free does not bound: only the curves above 1 % leave.
     ax = plot_deviations(table, ylim=(None, 1.0))
@@ -479,14 +478,14 @@ def test_limits_given_zoom_in_and_say_which_curves_leave() -> None:
 
 def test_an_x_range_narrows_what_the_y_axis_holds() -> None:
     # From 0 to 40 degC, the forms with a constant latent heat reach 4.3 %
-    # rather than 27 %, and the others stay within 0.5 %.
+    # rather than 27 %, and the others stay between -0.5 and 0.1 %.
     temperatures = Q_(np.linspace(-60, 110, 69), "degC")
     table = compare(SATURATION, IAPWS, {"ThermodynamicTemperature": temperatures})
     for window in ((0, 40), (40, 0), (None, 40)):
         ax = plot_deviations(table, xlim=window)
         low, high = ax.get_ylim()
         assert -0.5 < low < -0.4
-        assert 0.2 < high < 0.25
+        assert 0.08 < high < 0.12
         off = [e for e in legend(ax) if "off scale" in e]
         assert len(off) == 2
         assert "(off scale, up to 4.33 %)" in off[1]
@@ -576,7 +575,7 @@ def test_a_tight_bounding_box_keeps_the_signature(comparison: Comparison) -> Non
 
 def test_curves_far_above_the_others_go_off_scale() -> None:
     # The figure of the README: the two forms with a constant latent heat
-    # reach 27 %, the others stay within 4.3 %.
+    # reach 27 %, the others stay within 3 %.
     temperatures = Q_(np.linspace(-60, 110, 341), "degC")
     table = compare(SATURATION, IAPWS, {"ThermodynamicTemperature": temperatures})
     ax = plot_deviations(table)
@@ -593,7 +592,7 @@ def test_curves_far_above_the_others_go_off_scale() -> None:
     ]
     low, high = ax.get_ylim()
     assert -3.0 < low < -2.5
-    assert 4.3 < high < 4.6
+    assert 2.9 < high < 3.3
     # Still drawn, beyond the axis.
     (bechtold,) = (
         line
@@ -808,8 +807,11 @@ def test_the_signature_covers_no_text(
 ) -> None:
     # The figure of the README example, at the default size and at its own.
     temperatures = Q_(np.linspace(-60, 110, 341), "degC")
-    # The default size holds the legend of twenty curves, not of all of them.
+    # The default size holds the legend of twenty curves, the full one that of
+    # twenty-four in two lines each, not of all of them.
     curves = SATURATION if size is not None else SATURATION[:20]
+    if detail == "full":
+        curves = SATURATION[:24]
     table = compare(curves, IAPWS, {"ThermodynamicTemperature": temperatures})
     with display_options(axis_detail=detail, legend_detail=detail):
         ax = plot_deviations(table)

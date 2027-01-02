@@ -577,3 +577,13 @@ note = "Rounded from the Smithsonian tables."
         ]
     )
     assert "constants.k" in noted.search("smithsonian", section="constants").refs
+
+
+@pytest.mark.parametrize(
+    ("typed", "plain"),
+    [("Bolton (1980)", "Bolton 1980"), ("Penman\u2013Monteith", "Penman-Monteith")],
+)
+def test_the_punctuation_around_a_word_is_left_out(typed: str, plain: str) -> None:
+    found = [entry.key for entry in catalog().search(typed)]
+    assert found
+    assert found == [entry.key for entry in catalog().search(plain)]

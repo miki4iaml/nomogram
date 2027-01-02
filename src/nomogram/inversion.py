@@ -71,7 +71,7 @@ import math
 import warnings
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
-from functools import cached_property
+from functools import cached_property, partial
 from itertools import pairwise
 from types import MappingProxyType
 from typing import Any, Literal
@@ -298,8 +298,10 @@ def _closed_form(
     output: Variable,
     input: Variable,
     samples: Any,
+    window: tuple[float, float],
 ) -> tuple[str, list[Coefficient]] | None:
-    """A closed-form inverse of ``expr``, as source text, checked on samples.
+    """A closed-form inverse of ``expr``, as source text, checked on samples,
+    then over the whole window they come from (:func:`_returns`).
 
     Returns the source and the coefficients it uses (those of the
     formulation, plus the offset when the result changes from K to degC
@@ -319,6 +321,11 @@ def _closed_form(
         if _mixes(expr, x) if in_log.has(x) else _mixes(in_log, u):
             return None
         if lhs.count(x) > SYMBOLIC_MAX_OCCURRENCES:
+            return None
+        # A sum of sines of x (an equation of time) becomes a polynomial of
+        # exponentials, which SymPy had not finished factoring after a minute.
+        waves = lhs.atoms(sympy.sin, sympy.cos)
+        if sum(wave.has(x) for wave in waves) > 1:
             return None
         # ln f(x) = k + g(x): solve g(x) = z, then z = ln(y) - k, combined
         # into one logarithm (ln(e/C) for the Magnus form).
@@ -373,9 +380,49 @@ def _closed_form(
             back = np.asarray(
                 compile_numeric(parsed, tuple(names))(targets, *values), dtype=float
             )
-        if np.allclose(back, samples + shift, rtol=1e-9, atol=1e-9):
+        if np.allclose(back, samples + shift, rtol=1e-9, atol=1e-9) and _returns(
+            _forward(formulation, expr),
+            partial(_solved, compile_numeric(parsed, tuple(names)), values),
+            window,
+            shift,
+        ):
             return source, coefficients
     return None
+
+
+def _solved(solution: Callable[..., Any], values: list[float], target: Any) -> Any:
+    """A closed form evaluated, its coefficients and constants last."""
+    return solution(target, *values)
+
+
+def _returns(
+    forward: Callable[[Any], Any],
+    inverse: Callable[[Any], Any],
+    window: tuple[float, float],
+    shift: float,
+) -> bool:
+    """Whether a closed form has a value wherever the source has one.
+
+    On a fine grid of the window, with 0 and points close to it: the cube
+    root y**(1/3) has none for y < 0, where x**3 goes. The value is judged by
+    what the source gives for it, which rounding leaves alone where the
+    source is flat, and within 1e-3, as a difference of two near numbers
+    may cost a closed form most of its digits.
+    """
+    low, high = window
+    grid = np.linspace(low, high, 131)[1:-1]
+    near = np.array([0.0, *(s * 10.0**-k for k in (1, 3) for s in (-1, 1))])
+    points = np.concatenate([grid, near[(near > low) & (near < high)]])
+    with np.errstate(all="ignore"):
+        targets = np.asarray(forward(points), dtype=float)
+        # A value rounded to 0 (exp(-a) next to a pole) has no way back.
+        kept = np.isfinite(targets) & (targets != 0)
+        back = np.asarray(inverse(targets[kept]), dtype=float) - shift
+        again = np.asarray(forward(back), dtype=float)
+    scale = float(np.max(np.abs(targets[kept]), initial=0.0))
+    return not np.isnan(back).any() and np.allclose(
+        again, targets[kept], rtol=1e-3, atol=1e-9 * scale
+    )
 
 
 def _branch_span(
@@ -1101,7 +1148,9 @@ def _closed_form_of_pieces(
         if direction is None or direction == -sign:
             return None
         sign = direction
-        found = _closed_form(formulation, branch, solve_for, output, input, inside)
+        found = _closed_form(
+            formulation, branch, solve_for, output, input, inside, (start, stop)
+        )
         if found is None:
             return None
         source, coefficients = found
@@ -1221,6 +1270,7 @@ def _symbolic(
             output,
             input,
             samples,
+            window,
         )
         why = "" if found is None else _not_monotonic(formulation, solve_for, window)
         if why:

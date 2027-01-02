@@ -9,6 +9,7 @@ levels, and the indices the University of Wyoming prints for it.
 import math
 from typing import Any
 
+import numpy as np
 import pytest
 
 from nomogram.catalog import catalog
@@ -512,3 +513,66 @@ def test_look_alikes_do_not_feed_one_another() -> None:
 )
 def test_the_words_of_the_trade_find_the_entries(query: str, key: str) -> None:
     assert key in CATALOG.search(query).refs
+
+
+#: Printed by the test of the author's program, lcl.py 1.1: the temperature, the
+#: relative humidity over water or over ice, and the height at 1000 hPa.
+ROMPS = (
+    ("lcl", 300.0, 0.5, "water", 1433.844139279),
+    ("lcl", 300.0, 0.5, "ice", 923.2222457185),
+    ("lcl", 200.0, 0.5, "water", 542.8017712435),
+    ("lcl", 200.0, 0.5, "ice", 1061.585301941),
+    ("ldl", 300.0, 0.5, "water", 1639.249726127),
+    ("ldl", 300.0, 0.5, "ice", 1217.336637217),
+    ("ldl", 200.0, 0.5, "ice", 508.6366558898),
+)
+
+
+@pytest.mark.parametrize(("level", "t", "humidity", "over", "expected"), ROMPS)
+def test_the_lifting_levels_of_the_program_of_romps(
+    level: str, t: float, humidity: float, over: str, expected: float
+) -> None:
+    # The program goes beyond the temperatures the article states.
+    def get(key: str, **inputs: Any) -> Any:
+        return F[f"romps2017_{key}"].evaluate(**inputs, outside="ignore")
+
+    temperature, p = Q_(t, "K"), Q_(1000.0, "hPa")
+    water = get("saturation_vapour_pressure_liquid", T=temperature)
+    ice = get("saturation_vapour_pressure_ice", T=temperature)
+    e = humidity * (water if over == "water" else ice)
+    q = get("specific_humidity_from_vapour_pressure", e=e, p=p)
+    name, ratio = ("RH", e / water) if level == "lcl" else ("RH_i", e / ice)
+    reached = get(f"{level}_temperature", T=temperature, q=q, **{name: ratio.to("")})
+    height = get(
+        f"{level}_height", T=temperature, q=q, **{f"T_{level.upper()}": reached}
+    )
+    assert height.to("m").magnitude == pytest.approx(expected, rel=1e-10)
+
+
+def test_the_lifting_levels_from_the_relative_humidity() -> None:
+    system = CATALOG.systems["romps2017_lifting_levels"]
+    p = Q_(1000.0, "hPa")
+    # Romps (2017), page 3896: at 260 K and 50 % over ice, 885 m and 1180 m.
+    t = Q_(260.0, "K")
+    humidity = 0.5 * (
+        F["romps2017_saturation_vapour_pressure_ice"].evaluate(T=t)
+        / F["romps2017_saturation_vapour_pressure_liquid"].evaluate(T=t)
+    )
+    found = system.evaluate(T=t, p=p, RH=humidity)
+    assert found["z_LDL"].to("m").magnitude == pytest.approx(885, abs=1)
+    assert found["z_LCL"].to("m").magnitude == pytest.approx(1180, abs=5)
+    assert found["p_LCL"] < found["p_LDL"] < p
+    # Saturated air is at its condensation level.
+    found = system.evaluate(T=Q_(290.0, "K"), p=p, RH=Q_(1.0, ""))
+    assert found["z_LCL"].to("m").magnitude == pytest.approx(0.0, abs=1e-6)
+
+
+def test_the_saturation_of_romps_against_murphy_and_koop() -> None:
+    for phase, other, low, high, within in (
+        ("liquid", "water", 233.0, 330.0, 6e-3),
+        ("ice", "ice", 180.0, 273.0, 1e-2),
+    ):
+        t = Q_(np.linspace(low, high, 50), "K")
+        here = F[f"romps2017_saturation_vapour_pressure_{phase}"].evaluate(T=t)
+        there = F[f"murphy_koop2005_{other}"].evaluate(T=t)
+        assert np.all(np.abs((here / there).to("").magnitude - 1) < within)

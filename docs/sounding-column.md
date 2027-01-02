@@ -20,7 +20,8 @@ computes the precipitable water (CY50R1, Part I, equation 3.12).
 
 ## The water
 
-The specific humidity of a layer is the mean of its two ends. `evaluate`
+The vapour pressure comes from the dew point by `bolton1980`, used here also
+below the -35 °C where its author stops (`basis="physical"`). The specific humidity of a layer is the mean of its two ends. `evaluate`
 takes arrays, one value per layer:
 
 ```python

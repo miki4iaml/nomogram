@@ -51,7 +51,7 @@ def test_the_loop_of_coare_is_a_system_of_the_catalog() -> None:
     assert SYSTEM.reference == "coare36"
     assert SYSTEM.iterations == 10
     assert SYSTEM in CATALOG.systems_of("FrictionVelocity")
-    assert CATALOG.systems_of("Pressure") == ()
+    assert CATALOG.systems_of("SeaWaterSalinity") == ()
     assert (
         "systems.coare36_surface_layer" in CATALOG.used_by("kinds.ObukhovLength").refs
     )
