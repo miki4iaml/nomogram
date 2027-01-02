@@ -471,6 +471,9 @@ and this project adheres to
 - The temperature of the lifting condensation level of the IFS
   (`ecmwf_ifs_lcl_temperature`) has no value for a dew point above the
   temperature.
+- The osmotic coefficient of sea water (`dickson2007_osmotic_coefficient`)
+  states its domain in molality, 0.52 to 1.334 mol/kg, and gives NaN outside
+  by default.
 - Two formulas of the saturation vapour pressure state their domain, and give
   NaN outside by default: `bolton1980`, from -35 to 35 degC, and
   `schumann2012_saturation_vapour_pressure_liquid`, from -100 to 100 degC.

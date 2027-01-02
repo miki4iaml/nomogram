@@ -549,6 +549,10 @@ assumptions = [
   "The change of the coefficient with the temperature, about 1 % between 0 and 40 degC, is ignored (section 3.2).",
 ]
 
+[[formulations.dickson2007_osmotic_coefficient.citations.domains]]
+bounds = { m = [0.52, 1.334] }
+criterion = "Eq. 4 'for I = 0.3 - 0.8 mol kg-H2O-1 (S = 16-40)'; the bounds are the total molality of eq. 3 at these two salinities."
+
 [formulations.vapour_pressure_from_osmotic_coefficient]
 label = "Vapour pressure of sea water from its osmotic coefficient"
 expression = "p * exp(-k * phi * m)"

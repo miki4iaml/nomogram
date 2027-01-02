@@ -453,8 +453,8 @@ year = 2002
 title = "Experiments in rainfall estimation with a polarimetric radar in a subtropical environment"
 container = "Journal of Applied Meteorology 41, 674-685"
 doi = "10.1175/1520-0450(2002)041<0674:EIREWA>2.0.CO;2"
-status = "to-confirm"
-note = "Not read: cited by the JPOLE report."
+status = "verified"
+note = "Equation 2 and its text read on page 678."
 
 [references.joss1970]
 authors = "Joss, J.; Schram, K.; Thams, J. C.; Waldvogel, A."
@@ -834,15 +834,18 @@ inputs = [
   { identifier = "D", kind = "RaindropDiameter", unit = "MilliM", description = "Diameter of the drop" },
 ]
 coefficients = { a_0 = 0.9951, a_1 = 0.0251, a_2 = 0.03644, a_3 = 0.00503, a_4 = 0.0002492 }
+note = "A fit to several sets of observations. Both sources print a_3 = 0.005030; the open code PyDSD takes 0.005303, which gives 0.656 instead of 0.597 at 6 mm. As printed, the ratio is below the one of Beard and Chuang (1987), for a drop at equilibrium, from about 3.3 mm on."
 keywords = ["raindrop shape", "oblateness"]
+
+[[formulations.brandes2002_raindrop_axis_ratio.citations]]
+reference = "brandes2002"
+equation = "2"
+note = "Page 678."
 
 [[formulations.brandes2002_raindrop_axis_ratio.citations]]
 reference = "ryzhkov2003_jpole"
 equation = "A3"
 note = "Page 42."
-
-[[formulations.brandes2002_raindrop_axis_ratio.citations]]
-reference = "brandes2002"
 
 [formulations.thurai2007_raindrop_axis_ratio]
 label = "Axis ratio of a raindrop, measured after a fall of 80 m (Thurai et al. 2007)"
