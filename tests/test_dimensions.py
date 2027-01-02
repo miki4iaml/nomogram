@@ -14,6 +14,7 @@ import random
 from fractions import Fraction
 
 import pytest
+import sympy
 
 from nomogram.catalog import catalog, load_catalog
 from nomogram.dimensions import (
@@ -349,6 +350,30 @@ def test_roots_and_fractional_powers() -> None:
         "[temperature]": Fraction(-1, 2),
     }
     assert _dimension(units["D"].unit)["[temperature]"] == Fraction(-3, 2)
+
+
+def test_an_absolute_value_keeps_the_unit_of_its_argument() -> None:
+    # SymPy writes the root of a square as an absolute value.
+    source = make(
+        "(t ** 2 / C) ** (1 / 2)",
+        {"C": None},
+        output=("e", "M"),
+        inputs=(("t", "M2"),),
+        fixed_units=False,
+    )
+    assert source.sympy_expression.atoms(sympy.Abs)
+    assert _dimension(infer_units(source)["C"].unit) == {"[length]": Fraction(2)}
+    assert_methods_agree(source)
+    # Inside it, a sum still needs terms of one unit.
+    wrong = make(
+        "((t + h) ** 2) ** (1 / 2) * C",
+        {"C": None},
+        output=("e", "M"),
+        inputs=(("t", "M"), ("h", "SEC")),
+        fixed_units=False,
+    )
+    with pytest.raises(DimensionError, match="in h \\+ t: h in s, t in m"):
+        infer_units(wrong)
 
 
 def test_exponential_of_a_logarithm() -> None:

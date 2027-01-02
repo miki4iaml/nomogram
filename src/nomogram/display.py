@@ -62,6 +62,7 @@ from nomogram.model import (
     Notation,
     Variable,
     _origin,
+    _unqualified,
 )
 from nomogram.semantics import semantic_catalog
 
@@ -405,6 +406,10 @@ class Rendering:
         identifiers += [k.identifier for k in self.formulation.constants]
         for identifier in identifiers:
             _, name = _origin(self.formulation, identifier)
+            derivation = self.formulation.derivation
+            if derivation is not None and name == identifier:
+                # An inverse keeps the names its source gives them.
+                name = (_unqualified(identifier) or (name,))[0]
             if name != identifier and identifier not in symbols:
                 symbols[identifier] = _identifier(name, {}, self.options)
         if self.options.values:

@@ -100,6 +100,7 @@ from nomogram.model import (
     ValidityDomain,
     Variable,
     _origin,
+    _qualify,
 )
 from nomogram.relations import (
     _alike,
@@ -1068,7 +1069,7 @@ def _qualified(formulation: Formulation, identifier: str) -> str:
     is reached.
     """
     definer, written = _origin(formulation, identifier)
-    return f"{written}__{definer}"
+    return _qualify(written, definer)
 
 
 class _Into(ast.NodeTransformer):
@@ -3252,7 +3253,7 @@ class _Builder:
                 elif found is not None and found.key == constant.key:
                     name = written
                 else:
-                    name = f"{written}__{constant.key}"
+                    name = _qualify(written, constant.key)
                     constants.setdefault(
                         name, dataclasses.replace(constant, identifier=name)
                     )

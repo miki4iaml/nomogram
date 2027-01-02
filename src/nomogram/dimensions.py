@@ -170,13 +170,15 @@ class _Context:
         """Whether the dimension of a node involves one of ``names``.
 
         A function, or a power with a symbolic exponent, is a pure number
-        whatever its argument; a sum takes the dimension of a term that
+        whatever its argument, but an absolute value has its dimension; a sum takes the dimension of a term that
         does not involve them, when there is one.
         """
         if node.is_Symbol:
             return node.name in names
         if isinstance(node, (sympy.Piecewise, sympy.Max)):
             return all(self.involves(e, names) for e in _dimensioned(node))
+        if isinstance(node, sympy.Abs):
+            return self.involves(node.args[0], names)
         if node.is_Number or node.is_NumberSymbol or isinstance(node, sympy.Function):
             return False
         if node.is_Pow:
@@ -215,6 +217,8 @@ class _Context:
                 return ureg.dimensionless
             known = (self.unit(e) for e in branches)
             return next((u for u in known if u is not None), None)
+        if isinstance(node, sympy.Abs):
+            return self.unit(node.args[0])
         if node.is_Number or node.is_NumberSymbol or isinstance(node, sympy.Function):
             return ureg.dimensionless
         if node.is_Pow:
@@ -250,6 +254,8 @@ class _Context:
             self.units[node.name] = target
             self.reasons[node.name] = reason
             return True
+        if isinstance(node, sympy.Abs):
+            return self.solve(node.args[0], target, reason)
         if node.is_Pow and node.exp.is_Number:
             return self.solve(node.base, target ** (1 / float(node.exp)), reason)
         if node.is_Mul:
@@ -331,7 +337,9 @@ def _constraints(expr: Any) -> Iterator[_Constraint]:
             yield from _constraints(branch)
         return
     pure: list[Any] = []
-    if isinstance(expr, sympy.Function):
+    # The absolute value, which SymPy writes for the root of a square, keeps
+    # the unit of its argument; any other function takes a pure number.
+    if isinstance(expr, sympy.Function) and not isinstance(expr, sympy.Abs):
         pure = list(expr.args)
     elif expr.is_Pow and not expr.exp.is_Number:
         pure = [expr.base, expr.exp]
@@ -677,6 +685,8 @@ def _linear(
             branches = _dimensioned(node) or _values(node)
             fixed = [e for e in branches if not context.depends(e)]
             return vector(fixed[0] if fixed else branches[0])
+        if isinstance(node, sympy.Abs):
+            return vector(node.args[0])
         if node.is_Number or node.is_NumberSymbol or isinstance(node, sympy.Function):
             return dict.fromkeys(bases, sympy.Integer(0))
         if node.is_Pow:
