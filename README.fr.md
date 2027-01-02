@@ -32,7 +32,14 @@ chacune
 - **prête à l'emploi** : calculer, composer, inverser (avec l'ensemble des
   solutions quand il n'y en a pas exactement une), dériver, résoudre avec
   d'autres en système d'équations, tracer, comparer à ses alternatives, et
-  dessiner avec son système en graphe.
+  dessiner avec son système en graphe ;
+- **expliquée** : l'effet de chaque entrée sur un résultat, son budget
+  d'incertitude, et les hypothèses que fait une formule.
+
+Ses 1 370 formules couvrent l'humidité et la physique de l'air, le
+rayonnement, les nuages et la pluie, la visibilité, la couche de surface
+et la propagation des ondes radio, l'hydrologie, et l'océan, ses vagues
+et ses sons.
 
 Conçu pour la confiance, pas pour la vitesse : montrer qu'un calcul est
 juste, et d'où il vient.

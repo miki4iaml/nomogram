@@ -31,7 +31,14 @@ nomogram does not hard-code functions: it catalogs formulas, each one
 - **ready to use**: compute, compose, invert (with the set of solutions
   where there is not exactly one), differentiate, solve with others as a
   system of equations, plot, compare with its alternatives, and draw with
-  its system as a graph.
+  its system as a graph;
+- **explained**: the effect of each input on a result, its uncertainty
+  budget, and the assumptions a formula makes.
+
+Its 1,370 formulas cover the humidity and the physics of the air,
+radiation, clouds and rain, visibility, the surface layer and the
+propagation of radio waves, hydrology, and the ocean, its waves and its
+sound.
 
 Built for trust, not for speed: to show that a calculation is right, and
 where it comes from.

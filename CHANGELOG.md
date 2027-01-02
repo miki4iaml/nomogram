@@ -8,490 +8,150 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.13.0] - 2027-01-02
+
+From the humidity of the air to the whole water and energy cycle: the
+catalog goes from 436 to 1,370 formulations, each with its source. Three
+results:
+
+- New families cover radiation and the Sun, clouds, rain and visibility,
+  hydrology, the ocean and its sound, convection, and the indices of
+  satellite images.
+- A result comes with what it depends on: the effect of changes of its
+  inputs, its uncertainty budget by the GUM or by Monte Carlo, and the
+  share of its variance that each input explains.
+- Formulas are linked to what they suppose and to where they come from:
+  named assumptions that a search finds, and sixteen general equations.
+
+Six changes are **incompatible**, marked below. References known only
+through another work are marked `to-confirm`.
+
 ### Added
 
-- Family `radiation`: the black body. The Planck law by wavelength, in
-  radiance and in exitance, with its Wien and Rayleigh-Jeans
-  approximations; the Stefan-Boltzmann law; the Wien displacement law by
-  wavelength, frequency and wavenumber; the brightness temperature, and
-  its Rayleigh-Jeans form, used by part of microwave radiometry, a kind of
-  its own.
-- Family `sun-moon-geometry`: the position of the Sun by the approximate
-  formulae of the Astronomical Almanac that WMO-No. 8 gives, by the series
-  of Spencer (1971) and by those of FAO-56; equation of time, hour angle,
-  sunset, zenith angle, refraction, air mass; the flux at the top of the
-  atmosphere, at an instant and over a day.
-- Family `surface-radiation`: the shortwave, longwave and net fluxes at
-  the surface and their balances; the solar radiation from the sunshine
-  duration (Angstrom) and the net radiation of FAO-56; the longwave
-  radiation of the sky, clear or cloudy (Anderson 1954, König-Langlo and
-  Augstein 1994); the albedo of the sea; the net longwave flux over it.
-- Family `geodesy`: the geocentric latitude from the geodetic one and back,
-  and the geocentric Cartesian coordinates of a point (EPSG method 9602), on
-  the ellipsoid WGS 84. `docs/rosetta.md` tells the geodetic, geocentric,
-  astronomical and geographic latitudes and longitudes apart.
-- The radiation balance at the top of the atmosphere: outgoing shortwave
-  and longwave fluxes, planetary albedo, net fluxes; and what the
-  atmosphere absorbs between the top and the surface.
-- A guide, `docs/radiation-day.md`: a clear day of a SURFRAD station, the
-  position of the Sun, the solar and longwave radiation of a clear sky by
-  sixteen formulas and the radiation balance, against the measurements.
-- `docs/rosetta.md` gathers the origins, directions and signs of the angles
-  and of the fluxes, with the conversions from other conventions.
-- The solar radiation on a tilted surface: the angle of incidence of the
-  Sun, from its hour angle or from its azimuth, the direct beam projected
-  on the surface, the diffuse light of the sky (isotropic, or by the models
-  of Hay, Davies, Klucher and Reindl and of Perez et al., 1990), the light
-  the ground reflects, and their sum. A system gives the five steps of the
-  model of Perez in one call.
-- The azimuth of the Sun or of another celestial body, clockwise from
-  north, and its elevation, negative below the horizon. A search for
-  "altitude" or "elevation" tells this angle from the lengths of the same
-  names.
-- The diffuse fraction of the solar radiation, from the clearness index
-  alone or with the air mass (Ruiz-Arias et al. 2010), and a system that
-  splits a global flux into its direct and diffuse parts.
-- The direct flux of the Sun from the transmittance of the atmosphere, 0
-  with the Sun below the horizon, where the transmittance has no value; the
-  global flux is then the diffuse one.
-- The part of the solar disk hidden by an eclipse (IFS CY50R1), from the
-  angular radii of the Sun and of the Moon and the angle between them.
-- A piecewise definition may compare several inputs
-  ([the guide](docs/catalog.md#piecewise-definitions)): the first condition
-  that holds gives the value.
-- The evaporation duct height of the Paulus-Jeske model in a calm: 0 below
-  0.01 knot, where its bulk Richardson number has no value.
-- A physical domain may exclude an end of its bounds (`excluded`,
-  `ValidityDomain.excluded`), where the formula divides by zero: the
-  horizon, for the formulas divided by the cosine of the zenith angle.
-- Family `atmospheric-optics`: the Beer-Lambert law; the optical depth,
-  single scattering albedo and asymmetry factor of aerosols and of their
-  mixtures, and their delta scaling; the Henyey-Greenstein phase function;
-  the Angstrom law; two Rayleigh optical depths (Hansen and Travis 1974,
-  Bodhaine et al. 1999); the optical depth and the longwave emissivity of
-  a water cloud, from its liquid water path (Stephens 1978).
-- The Moon, in the family `sun-moon-geometry`: its position and distance by
-  the leading terms of Van Flandern and Pulkkinen (1979), its phase angle
-  and illuminated fraction.
-- Family `moonlight`: the illuminance of the Moon, the luminance of the
-  moonlit sky (Krisciunas and Schaefer 1991), the reflectance and the
-  irradiance of its disk.
-- Family `sky-radiation`: the longwave and the solar radiation of a clear
-  sky by nineteen formulas, from Angstrom (1918) to Robledo and Soler
-  (2000), and the effect of the clouds on both; the photosynthetically
-  active radiation; other formulas of the net longwave flux and of the
-  albedo of the sea.
-  They are read in reviews and in the code of other tools: their original
-  references are marked `to-confirm`.
-- Six air masses down to the horizon, Kasten and Young (1989) among them,
-  for the true or for the apparent zenith angle; the declination of
-  Cooper (1969).
-- Family `multispectral`: the calibration of Landsat and Sentinel-2
-  images, from the digital number to a radiance, a reflectance or a
-  brightness temperature; the reflectance factor of Nicodemus et al.
-  (1977); seventeen spectral indices of vegetation, water, snow and fire,
-  the NDVI among them, each kind of index a kind of its own.
-- Family `land-surface-temperature`: the temperature of the land from
-  thermal images, by inversion of the radiative transfer, by single-channel
-  and mono-window algorithms and by split windows for Landsat 8 and GOES-R;
-  the emissivity of a surface and its vegetation area fraction from the
-  NDVI. The unit g/cm2 for a mass per area.
-- An input can name its spectral band (`Variable.band`, key `band` in the
-  catalog), by the common names of STAC
-  (`nomogram.semantics.SPECTRAL_BANDS`): the red and the near infrared of
-  an index are told apart by the search, the detection of duplicates,
-  compositions, calls, systems and `compare`, which takes a value by kind
-  and band (`"ReflectanceFactor:red"`).
-- Family `clouds`: the humidity at which clouds and cirrus form, the number
-  and the size of droplets and ice particles, the overlap of the clouds of
-  two layers, the extinction of air, cloud, rain and snow, from which, with
-  that of the aerosol, `ecmwf_ifs_visibility` gives the visibility (IFS
-  CY50R1); the optical
-  depth of a contrail (Schumann 2012); the infrared emissivity and optical
-  depth of a cloud seen by a satellite (NOAA). Some references are marked
-  `to-confirm`.
-- The relative humidity over ice from the one over water, and back; the
-  relative humidity of the IFS, over water, ice or both by the temperature,
-  a kind of its own. The units m-3, cm-3 and ug/m3.
-- The energy of the phase changes in the IFS: the latent heat, the
-  saturation specific humidity and its slope over water, ice or both; the
-  temperature and the condensate after the saturation adjustment; the moist
-  static energy, for a closed and for an open system, and the form the
-  model conserves; the specific heat and the virtual temperature of air with
-  cloud and precipitation; the enthalpy flux at the surface.
-- Family `rain`: the number of raindrops by diameter in the distributions of
-  Marshall and Palmer (1948), Joss et al. (1968), Moumouni et al. (2021,
-  Benin) and Kelkar (1961), and their mean diameters;
-  the fall speed and the axis ratio of a drop; the radar equation, the
-  height, the range and the velocity limits of a radar beam; ten relations
-  between the reflectivity factor and the rate of rain, snow or hail (FMH-11);
-  the rain rate from a polarimetric radar (JPOLE); the attenuation of radio
-  waves by rain (ITU-R P.838-3); the start of the rain in a cloud
-  (Khairoutdinov and Kogan 2000; Kessler 1995); its kinetic energy (RUSLE2). Some references are marked
-  `to-confirm`. The units mm, mm-1, mm/h, mm6/m3, degree/km, s-1, W, J/m3,
-  kg/(m3 s), g/(m3 s) and MJ/(ha mm).
-- Tropical and monsoon rain: the reflectivity factor over the equatorial
-  oceans (Thompson et al. 2015) and at New Delhi (Srivastava and Kapoor
-  1961); the shape and the slope of the size distributions of the Western
-  Ghats (Murali Krishna et al. 2021) and of Gadanki (Abhijeet et al. 2023);
-  the median diameter of Kelkar (1961).
-- The exponential size distribution of the raindrops from their water
-  content and their reflectivity factor (Waldvogel 1974).
-- The axis ratio of raindrops of Thurai et al. (2007); the ground distance
-  of a radar target; the vertically integrated liquid of a layer.
-- The Earth rotation angle and the Greenwich mean sidereal time, and the
-  zenith hydrostatic delay of radio waves, of the IERS Conventions (2010).
-- The roughness Reynolds numbers for heat and humidity of the LKB model of
-  the sea surface (Liu, Katsaros and Businger 1979).
-- The extinction of fog from its water, by Kunkel (1982).
-- Family `visibility`: the meteorological optical range, from the extinction
-  coefficient, a transmissometer or a light (WMO-No. 8), a kind of its own
-  beside the visibility for a contrast of 0.02; the contrast of a distant
-  object; the visual range of a light (Allard's law); the runway visual
-  range and the illuminance threshold of the eye, of WMO and of the FAA;
-  the visibility for aeronautical purposes, in one direction;
-  the intensity of ships' lights (33 CFR 84.14); the attenuation of optical
-  links by fog, haze and rain (ITU-R P.1814-1). The units cd and nautical
-  mile.
-- Family `visibility`, continued: the visibility factor of a grey object
-  against the sky and of a mark on the ground, its apparent contrast, and
-  the errors of the visual ranges that a transmissometer gives (Douglas and
-  Booker 1977); the effective intensity of a flashing light (Blondel and
-  Rey); the attenuation of optical links by wet and dry snow (ITU-R
-  F.2106-1); the extinction by haze from its particles (IMPROVE, original
-  equation) and the deciview index (40 CFR 51.301). The units Mm-1, m2/g
-  and m3/kg, and the QUDT kind of the specific volume.
-- Family `visibility`: the snowfall rate from the visibility, for dry or wet
-  snowflakes, and the visual range by day from that of a light at night, for
-  the same air (Rasmussen et al. 1999).
-- The units and the QUDT kinds of hydrology: the year (365.25 days), the
-  depths of water per day, year or hour, areas and discharges, the
-  L/(s ha) of the drainage of rain, the tonne per hectare; links to the CF
-  standard names of the water of the soil, the snow, the runoff and the
-  evaporation. The month is left out: its length varies.
-- The units and the QUDT kinds of the sea: the period, the wavenumber and
-  the spectrum of waves (m2/Hz), their power per metre of crest (kW/m), the
-  speed of a tide (degrees per hour), the bar and the decibar, the heat
-  content (J/m2), the dissipation of turbulence (W/kg), the strength of ice
-  (N/m) and its degree-days (K d); links to the CF standard names of the
-  waves, the tides, sea water and sea ice.
-- Logarithmic units: a reflectivity factor is taken and written in dBZ as
-  well as in mm6/m3, a differential reflectivity in dB as well as a ratio;
-  attenuations are in dB/km. `ureg` knows `dBZ`, defined as in MetPy.
-- Named assumptions: an assumption that several formulations share has an
-  entry in the section `assumptions` of the catalogue, with a definition,
-  its sources and the assumptions it implies (ideal gas, hydrostatic equilibrium,
-  constant flux layer...). `search(assumption="ideal_gas")` finds the
-  formulations under it, whatever the words of their sources; the legend
-  gives them, and `stats` counts the formulations that declare some
-  (`Catalog.assumptions`, `NamedAssumption`).
-- Named assumptions for a neutral stratification, a kinematic wave and
-  independent events; the steady state now covers the water, the ice and
-  the ground as well as the air, and the layer of Ekman, a steady and
-  uniform flow and a sea limited by the fetch imply it.
-- The assumptions of the formulas of water vapour, moist air, the
-  atmosphere, contrails, radio refractivity and sea water, read in their
-  sources: ideal gas, dry air, hydrostatic equilibrium... Three more are named:
-  isentropic transformation, gravity as the inverse square of the distance,
-  saturation over liquid water in the plume of an aircraft.
-- The assumptions of the formulas of the boundary layer and of the
-  evaporation duct, read in their sources. Eight more are named: Monin-Obukhov
-  similarity with the steady state and the horizontal homogeneity it implies,
-  constant latent heat, specific heat of dry air, buoyancy flux of dry air,
-  air saturated at the surface, constant roughness length.
-- The assumptions of the formulas of radiation, the Sun and the Moon,
-  moonlight, the optics of the atmosphere and the radiation of the sky and of
-  the surface, read in their sources. Eleven more are named, among them the
-  black body, the plane-parallel atmosphere, straight rays, clear sky and
-  values near the ground taken for the whole air column.
-- The assumptions of the spectral indices and of the land surface temperature,
-  read in their sources: among them, whether the reflectances are those of the
-  surface or at the top of the atmosphere. Two more are named: the Lambertian
-  reflection and the view near the nadir.
-- The assumptions of the formulas of clouds, rain and weather radar, with
-  names for the scattering (Rayleigh, spherical particles, none), the drops
-  (no truncation of their sizes, fall speed as a power of the diameter,
-  equilibrium shape, one size distribution for each rain rate) and the
-  spherical Earth.
-- Family `precipitation-frequency`: the rainfall intensity by duration and
-  return period (IDF). The general form and those of Koutsoyiannis et al.
-  (2024) and Ulrich et al. (2020), whose parameters the user gives;
-  relations fitted in India (Kothyari et al. 1990, Ram Babu et al. 2006),
-  Sweden and London (Dahlström 2010, 2021); the intensity factor of the
-  Spanish norm 5.2-IC. Each says where its data come from. With them, the
-  laws of Gumbel and of extreme values, the frequency factor, plotting
-  positions, the risk over several years, and the form of Montana.
-- From the rain of a day to that of a shorter duration, from a fixed day to
-  any 24 hours, and from a point to an area (Leclerc and Schaake 1972,
-  Koutsoyiannis and Xanthopoulos 1999, Spanish norm 5.2-IC); the probable
-  maximum precipitation by the statistical method of Hershfield.
-- Family `runoff`: from the rain to the peak discharge of a small
-  catchment. The curve number method of the NRCS; times of concentration and
-  lag (SCS, sheet flow, type of Kirpich, Spanish norm 5.2-IC, Caquot); the
-  peak discharge by the rational method, by the Spanish norm, by the method
-  of Caquot and by the triangular hydrograph of the SCS. Four systems chain
-  them; two solve the loop between the rain and the time of concentration.
-- Response of a catchment, in the same family: times of concentration of
-  Kerby, Giandotti, Passini and Bransby-Williams; the time of the wave and
-  that of the water down a plane (Beven 2020); the linear reservoir, its
-  recession, the cascade of Nash and the routing step of Muskingum; the
-  compactness of Gravelius, the topographic index and the deficits of
-  TOPMODEL; the volume of a retention basin (ASTEE 2017). A named
-  assumption, `linear_reservoir`.
-- Family `soil-water`: the water a soil holds at a suction and how it lets
-  it flow (Brooks and Corey 1964, Clapp and Hornberger 1978, van Genuchten
-  1980); the infiltration of the rain by Horton, Green and Ampt and Philip,
-  with the time to ponding; the flux of Darcy, the infiltration and the
-  surface runoff of a grid box in the IFS CY50R1. A system gives the
-  infiltration of a constant rain after ponding. Five named assumptions,
-  among them `sharp_wetting_front` and `no_retention_hysteresis`.
-- Family `evapotranspiration`: the reference evapotranspiration of FAO-56 in
-  its revision of 2025, with a system that starts from the weather of a day;
-  that of a tall crop (ASCE 2005); the evaporation of open water (Penman 1948
-  and 1956); the formulas of Priestley and Taylor, Makkink, Turc, Hargreaves
-  and Samani, Thornthwaite and Hamon. Two named assumptions,
-  `well_watered_surface` and `no_advected_energy`.
-- What a catchment evaporates over many years, from its precipitation and the
-  potential evapotranspiration: the formulas of Schreiber, Ol'dekop, Budyko,
-  Turc and Mezentsev, Tixeront and Fu, and Zhang; the runoff that is left, and
-  the aridity index of the UNEP. A named assumption,
-  `no_change_in_stored_water`.
-- Family `ocean-waves`: the heights of a sea state, H1/3 and Hm0 kept apart,
-  the highest tenth and the most probable highest wave; length, phase speed
-  and group speed of waves at any depth; steepness; speed and length of the
-  waves at the peak of a spectrum. Three named assumptions, `linear_waves`,
-  `deep_water` and `rayleigh_wave_heights`.
-- The sea state in the family `boundary-layer`: two wave ages, the wind sea
-  and the swell of the ECMWF, and the roughness of the sea from its waves, by
-  Edson et al. (2013), COARE 3.6, Taylor and Yelland (2001) and the wave
-  model of the ECMWF. The system `coare36_surface_layer_waves` solves the
-  loop of COARE 3.6 over a known sea state, as its code does.
-- Family `sea-surface-temperature`: the cool skin of the sea, its thickness,
-  its heat loss and its temperature, the sunlight it absorbs, and the
-  temperature within the layer the sun warms (Kang et al. 2024, the IFS,
-  COARE 3.6). The system `coare36_surface_layer_cool_skin` solves the loop of
-  COARE 3.6 from the temperature below the skin, as its code does by default.
-- Guide [The evaporation duct over a young sea, a developed sea and a
-  swell](docs/duct-sea-state.md): what the waves and the cool skin change to
-  the height of the duct, by four laws of the roughness and three ways to
-  the height.
-- Family `tides`: the mean longitudes of the Moon, of the Sun, of their
-  perigees and of the lunar node (IERS Conventions 2010), the argument of a
-  constituent from its Doodson multipliers, its height at a port, the nodal
-  corrections of M2, the equilibrium tide of the Moon and of the Sun, and
-  the tidal coefficient. Not for navigation.
-- Family `sea-water-state`: the density of sea water under pressure (EOS-80),
-  its freezing temperature, the speed of sound (Chen and Millero 1977), the
-  change of temperature with the pressure, the depth from the pressure, and the
-  square of the buoyancy frequency between two levels (TEOS-10).
-- Family `wind-sea`: the spectra of Pierson and Moskowitz (1964) and of
-  JONSWAP, the growth of the waves with the fetch and the duration of the
-  wind, the energy flux of a sea and the height above which a wave breaks.
-- Family `hydrography`: the reduction of a sounding to the datum, and the
-  uncertainties of depths and positions, those of a survey and those the
-  standard S-44 of the IHO accepts.
-- Family `ocean-dynamics`: the Coriolis parameter, the geostrophic currents
-  from the slope of the sea or between two stations, the thermal wind, the
-  heat content of a layer, the steric change of the global sea level, the
-  speed of the internal waves and the radius of deformation.
-- In `ocean-dynamics`, the current the wind drives, by Ekman's theory, and
-  the volume it carries; in `ocean-waves`, the velocity of the water
-  under a wave, the part of its pressure a depth receives, and the Stokes
-  drift with the depth.
-- Family `ocean-models`: simplified equations of state of sea water, the
-  vertical mixing from the Richardson number, the friction on the bottom
-  and the effect of the current on the stress of the wind.
-- Family `ocean-profiles`: the speed of sound in the profile of Munk, its
-  gradient and its critical depth, the curvature of a sound ray, the
-  cutoff of the sound ducts, the deep thermocline, the deepening by
-  convection, and the mixing and the dissipation of the turbulence.
-- Family `ocean-optics`: the part of the sunlight that reaches a depth of
-  the sea, its attenuation from the chlorophyll or from the absorption
-  and the backscattering, the euphotic depth and the Secchi depth.
-- Family `ocean-numerics`: the vertical coordinates of the models of the
-  ocean (z*, ROMS, ORCA2) and their stretching, the viscosity of
-  Smagorinsky and the limits of stability; and the linear friction on
-  the bottom, in `ocean-models`.
-- Family `sea-ice`: the thickness of the ice from the freezing degree
-  days, its conductivity, its strength, its albedo with and without
-  snow, and the level of the sea without its weight.
-- Two provisional kinds, each with its pull request to QUDT:
-  `TransferResistance` (qudt/qudt-public-repo#1655), in s/m, and
-  `PsychrometricConstant` (#1656), in kPa/K. QUDT's `RadiusOfCurvature`
-  joins the bundled subset, with fifteen CF standard names of the sea and
-  of the resistances to evaporation.
-- Family `hydrology`, an aggregate of the extreme rainfall, the water in the
-  soil, the runoff and the evapotranspiration.
-- Family `snow`: the snow in the precipitation of a month, the probability
-  that the precipitation is snow (Jennings and Molotch 2019), the density of the
-  fresh snow (Crocus), the snow water equivalent from the density or from the
-  depth (Hill et al. 2019), the snowmelt by the degree-day method and during
-  rain (US Army Corps of Engineers). A named assumption, `melting_snowpack`.
-- Family `open-channel-flow`: the speed and the discharge of a river or a canal
-  (Manning, Chézy, Darcy and Weisbach) and the links between their friction
-  coefficients, the equation of Colebrook, the Froude number, the critical
-  depth and the least energy, the discharge over a weir, and the rating curve
-  of a gauging station. A system gives the velocity in a pipe or a channel from
-  its slope. Two named assumptions, `steady_uniform_flow` and
-  `rectangular_channel`.
-- Family `groundwater`: the flow through an aquifer (Darcy), its transmissivity
-  and storage coefficient, the hydraulic conductivity from the permeability or
-  from the grains (Kozeny and Carman), and the wells: pumping tests at steady
-  state (Dupuit and Thiem, with the correction of Jacob), the drawdown in time (Theis, Cooper and Jacob), the
-  well function (Kumbhakar and Singh 2024). Two named assumptions,
-  `uniform_aquifer` and `fully_penetrating_well`.
-- Family `crop-water`: the evapotranspiration of a crop, with enough water or
-  not, its coefficients for the climate, the water that a soil holds for the
-  roots and for the evaporation, the reduction of both when it dries (FAO-56
-  Rev. 1), and the rain that saturates a canopy (Gash).
-- Family `surface-resistance`: the resistances of the air, of a canopy and of
-  a bare soil to the evaporation (FAO-56 Rev. 1, IFS CY50R1, ISBA, Sellers
-  1992, dry layer of Martí et al. 2026), the effect of the light, the soil
-  water, the dryness and the temperature of the air on the stomata, the water
-  that the leaves hold, the evaporation through the resistances, the
-  Penman-Monteith equation, the psychrometric constant and the hourly
-  reference evapotranspiration.
-- Family `soil-heat`: the heat flux into the soil, from the change of its
-  temperature, over a month or an hour (FAO-56 Rev. 1) and under
-  vegetation (Choudhury), and the thermal conductivity of a soil, dry, wet
-  or frozen (Johansen 1975).
-- The conduction of heat elsewhere: the thermal conductivity of the snow
-  (Sturm et al. 1997, Yen 1981, Jordan 1991, IFS), the thickness of the ice
-  that grows under snow, and the thermal expansion, the viscosity and the
-  thermal conductivity of sea water (COARE 3.6, IFS, Sharqawy et al. 2010,
-  Castelli et al.).
-- The convection in the sea: the buoyancy it loses with its heat, its
-  Obukhov length and its convective velocity scale; the Bowen ratio of a
-  wet surface.
-- Family `convection`: the lapse rates of saturated air, the height of the
-  condensation level, the temperature of a saturated parcel that rises, its
-  buoyancy, the energy it gains across a layer and the upper bound of the
-  updraught; the K, Vertical, Cross and Total Totals, Showalter and lifted
-  indices; the precipitable water of a layer; the Deardorff velocity and the
-  entrainment at the top of the mixed layer.
-- A guide, `docs/sounding-column.md`: the precipitable water, the CAPE and the
-  CIN of a sounding, summed over its layers.
-- A guide, `docs/thermodynamic-diagrams.md`: a radiosonde sounding and the
-  profile of a model on four diagrams (emagram, skewed emagram, tephigram,
-  Stüve), what the step of the saturated ascent changes in the CAPE, and the
-  hodograph.
-- In `convection`, the lifting condensation level and the lifting deposition
-  level of Romps (2017): temperature, pressure and height, from equations
-  with constant specific heats, solved numerically; the system
-  `romps2017_lifting_levels` gives them from the pressure, the temperature
-  and the relative humidity. In `water-vapour`, the saturation vapour
-  pressures over water and over ice that they use.
-- In `convection`, the temperature of an unsaturated parcel that rises, the
-  temperature on a pseudoadiabat at a pressure, the difference of two winds
-  that forecasters call shear, the bulk Richardson number of a thunderstorm
-  and its shear term, and a kind for the convective inhibition.
-- In `atmosphere`, the components of the wind from its speed and direction.
-- Family `ocean-acoustics`: the speed of sound from the depth (Coppens 1981,
-  Medwin 1975); the angle of a ray, its distance through a layer and its skip
-  distance; the limiting ray, the transition range and the number of modes of
-  a duct; the critical angle of the sea bed; the range of the convergence
-  zone; the absorption of sea water (Thorp, Mellen, Ainslie and McColm), the
-  loss per bounce in a surface duct and the transmission loss.
-- In `radio`, the longest wavelength a radio duct traps (Purves 1974).
-- A kind from QUDT, `Acidity`, for the pH of sea water.
-- A guide, `docs/sound-ducts.md`: the ducts of two profiles of an Argo float.
-- In `moist-air`, the formulas of Bolton (1980): the temperature of the
-  condensation level, the potential temperature of moist air, the
-  pseudo-equivalent potential temperature, a kind of its own, and the
-  wet-bulb potential temperature.
-- Family `sediment`: the shear stress that moves the grains of a river bed
-  (Shields) and the scour of a contracted channel, the bedload (Meyer-Peter and
-  Müller, Wong and Parker), the width, depth and velocity of a river from its
-  discharge (Leopold and Maddock), and the soil loss of a slope (universal soil
-  loss equation, slope factors of RUSLE2).
-- The extreme rainfall of western India (Kothyari et al. 1990) and of its
-  central and eastern zones (Ram Babu et al. 1979), and the travel time of a
-  flow over land of the Federal Aviation Administration.
-- The return period of the annual maximum and the one that counts every
-  event are two kinds, with the relations of Chow (1953) between them.
-  Neither is the duration of the rain.
-- Kinds for the depth of precipitation and of rain, linked to their CF
-  names.
-- The assumptions of the formulas of visibility, with names for the uniform
-  extinction along the path, the scattered light lost and the gamma size
-  distribution of the drops.
-- A guide, `docs/extreme-rainfall.md`: the rain of ten years by seven
-  relations, what each calls the rain of 24 hours and which return period it
-  counts.
-- A guide, `docs/ecmwf-variables.md`: the quantity kind, the sign and the
-  accumulation of variables of ERA5 and ERA5-Land, by `paramId`; two formulas
-  from a mass of precipitation to its depth and from a mass flux to a rate.
-- `search(assumption="regional_fit")` lists the formulas fitted on the
-  measurements of one place or region; each names it, in the assumptions
-  its legend shows.
-- The solar radiation averaged over a day, under any sky or a clear one, has
-  its own two kinds: a formula made for an instant no longer passes for one
-  of a day.
-- The largest of several values, `max(a, b, ...)`, in the expressions of
-  the catalog.
-- `docs/rosetta.md` tells how to read the angles, the cloud cover and the
-  scales of images described in STAC. Links to the CF standard names
-  `sensor_zenith_angle`, `sensor_azimuth_angle`, `barometric_altitude` and
-  `visibility_in_air`.
-- General equations ([the guide](docs/catalog.md#general-equations)): the
-  relations written with derivatives that formulas come from, in a section
-  of their own (`general_equations`, `nomogram.general`), displayed and
-  searched, never evaluated. Sixteen to begin with: hydrostatic,
-  Clausius-Clapeyron, the gradients of wind and of potential temperature in
-  the surface layer, radiative transfer, attenuation of a beam, conduction
-  of heat (Fourier), law of Darcy, radial flow to a well, infiltration,
-  balance of the water stored, adiabatic change of temperature, buoyancy
-  frequency, curvature of rays, geostrophic balance, Ekman balance. 140
-  formulations say which one they come from, under which conditions and
-  whether exactly (`special_case_of`), each link checked by a computation.
-  `Catalog.special_cases_of` and `Catalog.formulations_supposing` tell the
-  formulas that come from an equation from those that suppose it; the
-  search field `general_equation` finds the former.
+Tools and model:
+
 - `nomogram.sensitivity`: the effect on a result of changes the caller gives
-  for its inputs, one at a time or together, for a formulation, a
-  composition, a numerical inverse or a system. A change is added, relative
-  or a factor (`Change`); the result is computed again, never approximated,
-  and remarks say where a side leaves a domain or has no solution. A
-  coefficient changes when named by its formulation
-  (`"sonntag1990_magnus.A"`), wherever the target uses it, and so do the
-  constants that are properties of matter; those of the SI and the
-  conventions stay fixed. The derivatives are exact, through compositions,
-  numerical inverses and systems, and a remark says where an effect is far
-  from the derivative times the change. Over a range (`over`), it gives the
-  lowest and the highest result and where they are. Guide: `docs/sensitivity.md`.
-- `nomogram.uncertainty`: the uncertainty budget of a result whose inputs carry
-  an uncertainty (`propagate`), by the law of propagation of the GUM, with
-  correlations, effective degrees of freedom and the correlations of the outputs
-  of a system, or by a Monte Carlo method. The first order is checked against
-  the formula each time. An `Uncertainty` says what it is: standard, expanded,
-  an interval or limits. Guide: `docs/uncertainty.md`.
+  for its inputs and coefficients, one at a time or together, for a
+  formulation, a composition, a numerical inverse or a system, with exact
+  derivatives ([the guide](docs/sensitivity.md)).
+- `nomogram.uncertainty`: the uncertainty budget of a result (`propagate`),
+  by the law of propagation of the GUM, with correlations and effective
+  degrees of freedom, or by a Monte Carlo method
+  ([the guide](docs/uncertainty.md)).
 - `nomogram.sobol.sobol_indices`: the share of the variance of a result that
-  each input explains, alone and with the others, over ranges where two to six
-  inputs or coefficients vary together.
+  each input explains, alone and with the others.
+- Named assumptions: an assumption that several formulations share has an
+  entry of its own, with a definition, its sources and the assumptions it
+  implies (`Catalog.assumptions`, `NamedAssumption`).
+  `search(assumption="ideal_gas")` finds the formulations under it, whatever
+  the words of their sources; `"regional_fit"` lists those fitted on the
+  measurements of one place.
+- General equations ([the guide](docs/catalog.md#general-equations)): sixteen
+  relations written with derivatives, displayed and searched, never
+  evaluated (`general_equations`, `nomogram.general`). 140 formulations say
+  which one they come from, under which conditions and whether exactly,
+  each link checked by a computation (`special_case_of`,
+  `Catalog.special_cases_of`, `Catalog.formulations_supposing`).
+- An input can name its spectral band (`Variable.band`), by the common names
+  of STAC; `compare` takes a value by kind and band
+  (`"ReflectanceFactor:red"`).
+- A piecewise definition may compare several inputs
+  ([the guide](docs/catalog.md#piecewise-definitions)); `max(a, b, ...)` in
+  the expressions; a physical domain may exclude an end of its bounds
+  (`ValidityDomain.excluded`).
+- Logarithmic units: a reflectivity factor in dBZ, a differential
+  reflectivity in dB.
+
+Radiation and remote sensing:
+
+- `radiation`: the black body (Planck, Wien, Stefan-Boltzmann) and the
+  brightness temperature.
+- `sun-moon-geometry` and `moonlight`: the position of the Sun and of the
+  Moon, the air mass, the flux at the top of the atmosphere, on a tilted
+  surface and during an eclipse; the phase and the light of the Moon.
+- `surface-radiation` and `sky-radiation`: the fluxes at the surface and at
+  the top of the atmosphere, their balances, the direct and diffuse parts,
+  the radiation of a clear or cloudy sky by some twenty formulas.
+- `atmospheric-optics`: attenuation, aerosols, Rayleigh scattering, water
+  clouds.
+- `multispectral` and `land-surface-temperature`: the calibration of Landsat
+  and Sentinel-2 images, seventeen spectral indices, the temperature of the
+  land from thermal images.
+- `geodesy`: geocentric latitude and coordinates, on WGS 84.
+
+Atmosphere:
+
+- `clouds`: droplets, ice particles, overlap and extinction; in
+  `moist-air`, the phase changes and the energy of the IFS (CY50R1).
+- `rain`: size distributions, shape and fall speed of raindrops, weather
+  radar, attenuation of radio waves, tropical and monsoon rain.
+- `visibility`: meteorological optical range, range of lights, runway visual
+  range, haze, fog, rain and snow; the snowfall rate from the visibility.
+- `convection`: condensation levels, among them those of Romps (2017),
+  parcels, stability indices, precipitable water, shear of storms, mixed
+  layer; in `moist-air`, the formulas of Bolton (1980).
+
+Hydrology, which `hydrology` gathers:
+
+- `precipitation-frequency`, `runoff`, `soil-water` and
+  `evapotranspiration`: extreme rainfall by duration and return period, peak
+  discharge of a catchment, infiltration, reference evapotranspiration of
+  FAO-56 in its revision of 2025, mean annual balance.
+- `snow`, `open-channel-flow`, `groundwater`, `sediment`, `crop-water`,
+  `surface-resistance` and `soil-heat`.
+
+Ocean:
+
+- `ocean-waves`, `wind-sea`, `tides` and `sea-surface-temperature`: the sea
+  state, its growth and its effect on the roughness, the cool skin and the
+  warm layer. Two systems solve the loop of COARE 3.6 with the waves or with
+  the cool skin.
+- `sea-water-state`, `ocean-dynamics`, `ocean-profiles`, `ocean-models`,
+  `ocean-numerics`, `ocean-optics`, `sea-ice` and `hydrography`.
+- `ocean-acoustics`: speed of sound, rays, ducts, absorption and losses.
+- The tides and the soundings are not meant for navigation.
+
+Vocabularies and documentation:
+
+- Two provisional kinds, each with its pull request to QUDT:
+  `TransferResistance` (qudt/qudt-public-repo#1655) and
+  `PsychrometricConstant` (#1656). Many kinds, units and links to CF
+  standard names join the bundled subset.
+- Guides: [a clear day of a radiation station](docs/radiation-day.md),
+  [the duct and the sea state](docs/duct-sea-state.md),
+  [from a sounding to a column](docs/sounding-column.md),
+  [thermodynamic diagrams](docs/thermodynamic-diagrams.md),
+  [sound ducts of the sea](docs/sound-ducts.md),
+  [a rain of ten years](docs/extreme-rainfall.md) and
+  [the variables of the ECMWF](docs/ecmwf-variables.md).
+- `docs/rosetta.md` gathers the origins, directions and signs of the angles
+  and of the fluxes, and tells latitudes, visibilities and return periods
+  apart.
+- The README thanks the programs that results are compared with.
 
 ### Changed
 
-- The temperature of the lifting condensation level of the IFS
+- **Incompatible**: the temperature of the lifting condensation level of the IFS
   (`ecmwf_ifs_lcl_temperature`) has no value for a dew point above the
   temperature.
-- The osmotic coefficient of sea water (`dickson2007_osmotic_coefficient`)
+- **Incompatible**: the osmotic coefficient of sea water (`dickson2007_osmotic_coefficient`)
   states its domain in molality, 0.52 to 1.334 mol/kg, and gives NaN outside
   by default.
-- Two formulas of the saturation vapour pressure state their domain, and give
+- **Incompatible**: two formulas of the saturation vapour pressure state their domain, and give
   NaN outside by default: `bolton1980`, from -35 to 35 degC, and
   `schumann2012_saturation_vapour_pressure_liquid`, from -100 to 100 degC.
   `basis="physical"` still computes beyond.
-- **Breaking:** `Citation.assumptions` holds `Assumption` objects, as
+- **Incompatible**: `Citation.assumptions` holds `Assumption` objects, as
   `Formulation.assumptions` does, and no longer texts: read their `text`.
   In `Formulation.assumptions`, a deduced assumption may have names and no
   text, which is then `None`. A catalog that writes them as texts loads as
   before.
-- **Breaking:** the physical validity domains of a formulation (an air mass
+- **Incompatible**: the physical validity domains of a formulation (an air mass
   only with the Sun above the horizon) always apply. `basis` is now
   `"all"`, the default, or `"physical"`, which leaves aside the domains the
   sources state; `"stated"`, the former default, is refused with a message.
   `outside="ignore"` still computes everywhere.
-- **Breaking:** a division by zero or an overflow gives NaN, no longer an infinity, in a
+- **Incompatible**: a division by zero or an overflow gives NaN, no longer an infinity, in a
   formulation as in a chain. So does a division by 0, or the logarithm of 0,
   inside the expression, even where the arithmetic gives a number:
   `exp(-1 / x)` at 0. `outside="ignore"` still gives what the arithmetic does.
@@ -3043,7 +2703,8 @@ First release.
 - Expressions accept `log10`, written `\log_{10}` in LaTeX.
 - README: usage example.
 
-[Unreleased]: https://github.com/miki4iaml/nomogram/compare/v0.12.0...develop
+[Unreleased]: https://github.com/miki4iaml/nomogram/compare/v0.13.0...develop
+[0.13.0]: https://github.com/miki4iaml/nomogram/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/miki4iaml/nomogram/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/miki4iaml/nomogram/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/miki4iaml/nomogram/compare/v0.9.0...v0.10.0
