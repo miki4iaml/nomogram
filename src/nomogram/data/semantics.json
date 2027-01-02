@@ -396,6 +396,22 @@
       "canonical_units": "m2 s-1",
       "pint": "m ** 2 * s ** -1"
     },
+    "ocean_s_coordinate": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "ocean_s_coordinate_g1": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "ocean_s_coordinate_g2": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
+    "ocean_sigma_coordinate": {
+      "canonical_units": "1",
+      "pint": "dimensionless"
+    },
     "ocean_vertical_heat_diffusivity": {
       "canonical_units": "m2 s-1",
       "pint": "m ** 2 * s ** -1"

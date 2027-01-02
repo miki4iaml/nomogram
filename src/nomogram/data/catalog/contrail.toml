@@ -75,7 +75,7 @@ note = "Read on its pages 14 to 16, 19 and 20: the 12 g of exhaust gases, 1.4 g 
 
 [assumptions.water_saturation_criterion]
 label = "Saturation over liquid water in the plume"
-category = "regime"
+category = "approximation"
 definition = "A contrail forms only where the mixture of the exhaust and the ambient air reaches saturation over liquid water."
 sources = [{ reference = "schumann2012", section = "p. 546" }, { reference = "appleman1953", section = "p. 14" }]
 keywords = ["Schmidt-Appleman criterion"]

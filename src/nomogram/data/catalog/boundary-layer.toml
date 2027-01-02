@@ -804,7 +804,7 @@ keywords = ["gradient function", "Monin-Obukhov", "unstable", "IFS"]
 [[formulations.ecmwf_ifs_gradient_function_momentum_unstable.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.21"
-note = "Section 3.2.2 (i), for zeta < 0."
+note = "Section 3.2.2 (i), for zeta < 0, with k = 0.4 (under equation 3.10)."
 notation = { Phi_M = '\Phi_{\mathrm{M}}', zeta = '\zeta' }
 assumptions = [
   { text = "The turbulent fluxes are constant with height in the surface layer, equal to their surface values (section 3.2, p. 47); the IFS also uses the function above it, for local closure (p. 49).", names = ["constant_flux_layer"] },
@@ -869,7 +869,7 @@ keywords = ["gradient function", "Monin-Obukhov", "unstable", "IFS"]
 [[formulations.ecmwf_ifs_gradient_function_heat_unstable.citations]]
 reference = "ecmwf_ifs_cy49r1"
 equation = "3.21"
-note = "Section 3.2.2 (i), for zeta < 0."
+note = "Section 3.2.2 (i), for zeta < 0, with k = 0.4 (under equation 3.10)."
 notation = { Phi_H = '\Phi_{\mathrm{H}}', zeta = '\zeta' }
 assumptions = [
   { text = "The same function for specific humidity, Phi_Q = Phi_H.", names = ["equal_scalar_functions"] },
@@ -1179,10 +1179,9 @@ keywords = ["gradient function", "Monin-Obukhov", "stable", "SHEBA", "Arctic"]
 [[formulations.grachev2007_gradient_function_momentum_stable.citations]]
 reference = "grachev2007"
 equation = "9a"
-note = "p. 329."
+note = "p. 329. Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows. With a von Karman constant of 0.4 (p. 317)."
 notation = { Phi_M = '\varphi_m', zeta = '\zeta', a_m = 'a_m', b_m = 'b_m' }
 assumptions = [
-  "Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows.",
   "The surface fluxes give the scales, rather than the local ones, 'the surface scaling is superior to the local scaling' (p. 329).",
 ]
 
@@ -1205,10 +1204,9 @@ keywords = ["gradient function", "Monin-Obukhov", "stable", "SHEBA", "Arctic"]
 [[formulations.grachev2007_gradient_function_heat_stable.citations]]
 reference = "grachev2007"
 equation = "9b"
-note = "p. 329."
+note = "p. 329. Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows. With a von Karman constant of 0.4 (p. 317)."
 notation = { Phi_H = '\varphi_h', zeta = '\zeta', a_h = 'a_h', b_h = 'b_h', c_h = 'c_h' }
 assumptions = [
-  "Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows.",
   "The surface fluxes give the scales, rather than the local ones, 'the surface scaling is superior to the local scaling' (p. 329).",
 ]
 
@@ -1231,10 +1229,9 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "SHEBA", "Arctic"]
 [[formulations.grachev2007_profile_function_momentum_stable.citations]]
 reference = "grachev2007"
 equation = "12"
-note = "p. 330."
+note = "p. 330. Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows. With a von Karman constant of 0.4 (p. 317)."
 notation = { Psi_M = '\Psi_m', zeta = '\zeta', a_m = 'a_m', b_m = 'b_m' }
 assumptions = [
-  "Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows.",
   "The surface fluxes give the scales, rather than the local ones, 'the surface scaling is superior to the local scaling' (p. 329).",
 ]
 
@@ -1257,10 +1254,9 @@ keywords = ["profile function", "Monin-Obukhov", "stable", "SHEBA", "Arctic"]
 [[formulations.grachev2007_profile_function_heat_stable.citations]]
 reference = "grachev2007"
 equation = "13"
-note = "p. 330."
+note = "p. 330. Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows. With a von Karman constant of 0.4 (p. 317)."
 notation = { Psi_H = '\Psi_h', zeta = '\zeta', a_h = 'a_h', b_h = 'b_h', c_h = 'c_h' }
 assumptions = [
-  "Valid for RiB < RiB cr, about 0.2 (p. 330), the bulk Richardson number of equation 8, which is no input of the function: no bound on zeta follows.",
   "The surface fluxes give the scales, rather than the local ones, 'the surface scaling is superior to the local scaling' (p. 329).",
 ]
 
@@ -2856,7 +2852,7 @@ keywords = ["transfer coefficient", "stability", "Richardson number", "Louis", "
 [[formulations.louis1982_stability_factor_momentum.citations]]
 reference = "beljaars1992"
 equation = "110, 112"
-note = "p. 40, the functions used at ECMWF since December 1981."
+note = "p. 40, the functions used at ECMWF since December 1981, adjusted on physical arguments and on the performance of the model."
 units = { c = "UNITLESS", k = "UNITLESS" }
 notation = { F_M = 'F_\mathrm{M}', Ri_b = 'Ri_0', z_1 = 'z_1', z_0M = 'z_{0\mathrm{M}}' }
 
@@ -2881,7 +2877,7 @@ keywords = ["transfer coefficient", "stability", "Richardson number", "Louis", "
 [[formulations.louis1982_stability_factor_heat.citations]]
 reference = "beljaars1992"
 equation = "111, 113"
-note = "p. 40, the functions used at ECMWF since December 1981."
+note = "p. 40, the functions used at ECMWF since December 1981, adjusted on physical arguments and on the performance of the model."
 units = { c = "UNITLESS", k = "UNITLESS" }
 notation = { F_H = 'F_\mathrm{H}', Ri_b = 'Ri_0', z_1 = 'z_1', z_0M = 'z_{0\mathrm{M}}' }
 

@@ -1079,7 +1079,7 @@ criterion = "The Sun above the horizon: the formula describes daylight only."
 [[formulations.perez1990_circumsolar_coefficient.citations]]
 reference = "gilman2018"
 equation = "6.19"
-note = "With table 6, p. 29."
+note = "With table 6, p. 29. Empirical coefficients, derived from measurements over a range of skies and of places (p. 28)."
 notation = { epsilon = '\varepsilon', Delta = '\Delta', z = "Z" }
 
 [[formulations.perez1990_circumsolar_coefficient.citations]]
@@ -1106,7 +1106,7 @@ criterion = "The Sun above the horizon: the formula describes daylight only."
 [[formulations.perez1990_horizon_coefficient.citations]]
 reference = "gilman2018"
 equation = "6.19"
-note = "With table 6, p. 29."
+note = "With table 6, p. 29. Empirical coefficients, derived from measurements over a range of skies and of places (p. 28)."
 notation = { epsilon = '\varepsilon', Delta = '\Delta', z = "Z" }
 
 [[formulations.perez1990_horizon_coefficient.citations]]

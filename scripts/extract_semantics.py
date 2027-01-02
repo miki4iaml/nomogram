@@ -1788,6 +1788,11 @@ LOCAL_KIND_CF_NAMES: tuple[str, ...] = (
     "wind_from_direction",
     # The absorption of sound in the sea.
     "sea_water_ph_reported_on_total_scale",
+    # The vertical coordinates of an ocean model.
+    "ocean_sigma_coordinate",
+    "ocean_s_coordinate",
+    "ocean_s_coordinate_g1",
+    "ocean_s_coordinate_g2",
 )
 
 #: Labels nomogram displays instead of QUDT's, with the reason.

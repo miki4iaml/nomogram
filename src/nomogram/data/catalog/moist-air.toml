@@ -295,7 +295,7 @@ keywords = ["dry adiabatic"]
 
 [assumptions.isentropic]
 label = "Isentropic transformation"
-category = "regime"
+category = "idealization"
 definition = "The entropy of the parcel does not change, as in a reversible adiabatic transformation."
 sources = [{ reference = "bechtold2015", section = "section 8, and equation 29, p. 5" }]
 keywords = ["reversible adiabatic"]

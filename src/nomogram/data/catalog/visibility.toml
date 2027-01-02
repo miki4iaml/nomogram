@@ -833,7 +833,7 @@ keywords = ["fog", "haze", "free-space optics", "infrared"]
 [[formulations.itu_r_p1814_attenuation_by_particles_3_7_um.citations]]
 reference = "itu_r_p1814_1"
 equation = "10"
-note = "Page 8, table 3."
+note = "Page 8, table 3: the best fit of measurements by several authors."
 notation = { Gamma = '\Gamma_\mathrm{sp}' }
 
 [[formulations.itu_r_p1814_attenuation_by_particles_3_7_um.citations.domains]]
@@ -853,7 +853,7 @@ keywords = ["fog", "haze", "free-space optics", "infrared"]
 [[formulations.itu_r_p1814_attenuation_by_particles_10_6_um.citations]]
 reference = "itu_r_p1814_1"
 equation = "10"
-note = "Page 8, table 3."
+note = "Page 8, table 3: the best fit of measurements by several authors."
 notation = { Gamma = '\Gamma_\mathrm{sp}' }
 
 [[formulations.itu_r_p1814_attenuation_by_particles_10_6_um.citations.domains]]

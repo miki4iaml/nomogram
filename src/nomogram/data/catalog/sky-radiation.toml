@@ -1117,9 +1117,9 @@ assumptions = [
 
 [[formulations.haurwitz1945_clear_sky.citations]]
 reference = "reno2012"
-note = "Equation 18, with 0.057 for 0.059."
+note = "Equation 18, with 0.057 for 0.059. A correlation with the measurements of a site, to apply elsewhere with care (p. 14)."
 assumptions = [
-  "The zenith angle of the Sun alone sets the irradiance: the formula is a correlation with the measurements of a site, to apply elsewhere with care (p. 14).",
+  "The zenith angle of the Sun alone sets the irradiance (p. 14).",
 ]
 
 [formulations.daneshyar1978_direct]
@@ -1144,10 +1144,10 @@ reference = "daneshyar1978"
 
 [[formulations.daneshyar1978_direct.citations]]
 reference = "reno2012"
-note = "Equation 14."
+note = "Equation 14. A correlation with the measurements of a site, to apply elsewhere with care (p. 14)."
 assumptions = [
   { text = "The sky is clear (p. 14).", names = ["clear_sky"] },
-  "The zenith angle of the Sun alone sets the irradiance: the formula is a correlation with the measurements of a site, to apply elsewhere with care (p. 14).",
+  "The zenith angle of the Sun alone sets the irradiance (p. 14).",
 ]
 
 [formulations.daneshyar1978_diffuse]
@@ -1173,10 +1173,10 @@ reference = "daneshyar1978"
 
 [[formulations.daneshyar1978_diffuse.citations]]
 reference = "reno2012"
-note = "Equation 15."
+note = "Equation 15. A correlation with the measurements of a site, to apply elsewhere with care (p. 14)."
 assumptions = [
   { text = "The sky is clear (p. 14).", names = ["clear_sky"] },
-  "The zenith angle of the Sun alone sets the irradiance: the formula is a correlation with the measurements of a site, to apply elsewhere with care (p. 14).",
+  "The zenith angle of the Sun alone sets the irradiance (p. 14).",
 ]
 
 [formulations.meinel1976_direct]
@@ -1199,10 +1199,10 @@ reference = "meinel1976"
 
 [[formulations.meinel1976_direct.citations]]
 reference = "reno2012"
-note = "Equation 22 and 23."
+note = "Equation 22 and 23. A correlation with the measurements of a site, to apply elsewhere with care (p. 14)."
 assumptions = [
   { text = "The sky is clear (p. 15).", names = ["clear_sky"] },
-  "The zenith angle of the Sun and the irradiance outside the atmosphere alone set the irradiance: the formula is a correlation with the measurements of a site, to apply elsewhere with care (p. 14).",
+  "The zenith angle of the Sun and the irradiance outside the atmosphere alone set the irradiance (p. 14).",
 ]
 
 [formulations.kasten_czeplak1980_clear_sky]
@@ -1228,9 +1228,9 @@ reference = "kasten_czeplak1980"
 
 [[formulations.kasten_czeplak1980_clear_sky.citations]]
 reference = "reno2012"
-note = "Equation 17."
+note = "Equation 17. A correlation with the measurements of a site, to apply elsewhere with care (p. 14)."
 assumptions = [
-  "The zenith angle of the Sun alone sets the irradiance: the formula is a correlation with the measurements of a site, to apply elsewhere with care (p. 14).",
+  "The zenith angle of the Sun alone sets the irradiance (p. 14).",
 ]
 
 [formulations.berger_duffie1979_clear_sky]
@@ -1253,9 +1253,9 @@ reference = "badescu1997"
 
 [[formulations.berger_duffie1979_clear_sky.citations]]
 reference = "reno2012"
-note = "Equation 19."
+note = "Equation 19. A correlation with the measurements of a site, to apply elsewhere with care (p. 14)."
 assumptions = [
-  "The zenith angle of the Sun and the irradiance outside the atmosphere alone set the irradiance: the formula is a correlation with the measurements of a site, to apply elsewhere with care (p. 14).",
+  "The zenith angle of the Sun and the irradiance outside the atmosphere alone set the irradiance (p. 14).",
 ]
 
 [formulations.adnot1979_clear_sky]
@@ -1277,9 +1277,9 @@ reference = "badescu1997"
 
 [[formulations.adnot1979_clear_sky.citations]]
 reference = "reno2012"
-note = "Equation 20."
+note = "Equation 20. A correlation with the measurements of a site, to apply elsewhere with care (p. 14)."
 assumptions = [
-  "The zenith angle of the Sun alone sets the irradiance: the formula is a correlation with the measurements of a site, to apply elsewhere with care (p. 14).",
+  "The zenith angle of the Sun alone sets the irradiance (p. 14).",
 ]
 
 [formulations.robledo_soler2000_clear_sky]
@@ -1301,9 +1301,9 @@ reference = "robledo_soler2000"
 
 [[formulations.robledo_soler2000_clear_sky.citations]]
 reference = "reno2012"
-note = "Equation 21."
+note = "Equation 21. A correlation with the measurements of a site, to apply elsewhere with care (p. 14)."
 assumptions = [
-  "The zenith angle of the Sun alone sets the irradiance: the formula is a correlation with the measurements of a site, to apply elsewhere with care (p. 14).",
+  "The zenith angle of the Sun alone sets the irradiance (p. 14).",
 ]
 
 [formulations.kasten_czeplak1980_cloudy_sky]
