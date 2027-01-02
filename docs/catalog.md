@@ -671,6 +671,8 @@ inputs = [
     (`A__sonntag1990_magnus`), however it is reached (through a
     composition, branches or another call), so that those of two
     formulations never meet, and two calls of one formulation share them;
+    what an identifier cannot hold in a key, such as the colon of a
+    personal one, is coded there;
   - a constant keeps its identifier when it is the same constant
     everywhere; one of the same identifier but another constant (the
     epsilon of another source) takes a name qualified by its key

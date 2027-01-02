@@ -4,6 +4,7 @@
 """Tests for :mod:`nomogram.expression`."""
 
 import math
+from typing import Any
 
 import numpy as np
 import pytest
@@ -350,3 +351,23 @@ def test_identifiers_sympy_writes_with_other_commands_stay_in_the_subset(
 def test_latex_commands_are_listed() -> None:
     assert latex_commands(r"a \times \frac{b}{c}\,d") == {r"\times", r"\frac", r"\,"}
     assert latex_commands("a + b") == set()
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "x", "expected"),
+    [
+        (1.0, 3.0, [0.0, 2.0, 4.0], [1.0, 2.0, 3.0]),
+        ([1.0, 3.0, 1.0], 3.0, 2.0, [2.0, 1.0, 2.0]),
+        (1.0, [3.0, 1.0, 5.0], 2.0, [2.0, 3.0, 2.0]),
+        (1.0, [[3.0], [1.0]], [0.0, 2.0, 4.0], [[1.0, 2.0, 3.0], [1.0, 3.0, 3.0]]),
+    ],
+)
+def test_the_two_bounds_of_a_condition_broadcast(
+    a: Any, b: Any, x: Any, expected: Any
+) -> None:
+    expression = parse_expression(
+        "piecewise((1, x < a), (2, a <= x < b), (3, x >= b))", ("a", "b", "x")
+    )
+    function = compile_numeric(expression, ("a", "b", "x"))
+    found = function(*(np.asarray(v) for v in (a, b, x)))
+    np.testing.assert_array_equal(found, expected)

@@ -164,6 +164,12 @@ neutral. A flux that is 0 through the logarithm of a roughness length of
 0 makes no neutral atmosphere: such a system is not solved, and with
 `outside="ignore"` the fixed-point method gives its last pass only.
 
+Three limits are known, which no formula of the catalog meets. A sum that
+holds the infinite quotient hides the right angle: `atan(1 + 1 / x)` is NaN
+at 0. SymPy simplifies `x ** 2 / x` into `x` before the check: 0 at 0, not
+NaN. And the numerical inverse of `exp(-1 / x)` gives `x = 0` for the
+value 0, where the formula itself gives NaN.
+
 ## 6. Derived formulations are checked both ways
 
 nomogram derives new formulations by symbolic computation. Inverting

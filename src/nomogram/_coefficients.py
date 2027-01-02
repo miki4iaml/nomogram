@@ -25,6 +25,7 @@ from nomogram.model import (
     Formulation,
     PhysicalConstant,
     _origin,
+    _unqualified,
 )
 from nomogram.semantics import semantic_catalog
 from nomogram.systems import System
@@ -140,8 +141,9 @@ def coefficient_name(formulation: Formulation, identifier: str) -> str:
     ):
         # Its coefficients are those of its source, under their names: a
         # coefficient of a formulation called is qualified there.
-        name, _, definer = written.partition("__")
-        if definer and not definer.isdigit():
+        found = _unqualified(written)
+        if found is not None:
+            name, definer = found
             return f"{definer}.{name}"
         return f"{derivation.source}.{written}"
     return f"{key}.{written}"

@@ -36,6 +36,7 @@ from sympy.codegen.cfunctions import log10
 from sympy.core.function import AppliedUndef
 from sympy.printing.conventions import split_super_sub
 from sympy.printing.latex import LatexPrinter, translate
+from sympy.printing.numpy import NumPyPrinter
 
 __all__ = [
     "CONSTANTS",
@@ -1051,6 +1052,28 @@ def _lambdify(expr: Any, arguments: tuple[str, ...]) -> Callable[..., Any]:
     return _numeric(symbols, expr)
 
 
+class _NumPyPrinter(NumPyPrinter):  # type: ignore[misc]
+    """SymPy's printer, whose conditions of several parts broadcast.
+
+    SymPy writes ``a <= x < b`` as ``logical_and.reduce((a <= x, x < b))``,
+    which numpy refuses where the two parts differ in shape: an array on one
+    side, a number on the other.
+    """
+
+    def _nested(self, name: str, parts: Iterable[Any]) -> str:
+        function = self._module_format(f"{self._module}.{name}")
+        first, *others = (self._print(part) for part in parts)
+        for other in others:
+            first = f"{function}({first}, {other})"
+        return str(first)
+
+    def _print_And(self, expr: Any) -> str:
+        return self._nested("logical_and", expr.args)
+
+    def _print_Or(self, expr: Any) -> str:
+        return self._nested("logical_or", expr.args)
+
+
 def _numeric(symbols: Iterable[Any], expr: Any) -> Callable[..., Any]:
     """``sympy.lambdify`` with arguments that no identifier can shadow.
 
@@ -1071,6 +1094,18 @@ def _numeric(symbols: Iterable[Any], expr: Any) -> Callable[..., Any]:
     # Common subexpressions computed once: 5 to 6 times faster on the
     # longest compositions, to a relative 1e-11 or so.
     function: Callable[..., Any] = sympy.lambdify(
-        renamed, body, modules="numpy", cse=True, docstring_limit=0
+        renamed,
+        body,
+        modules="numpy",
+        printer=_NumPyPrinter(
+            # Those lambdify gives its own printer.
+            {
+                "fully_qualified_modules": False,
+                "inline": True,
+                "allow_unknown_functions": True,
+            }
+        ),
+        cse=True,
+        docstring_limit=0,
     )
     return function

@@ -3264,6 +3264,38 @@ class Formulation:
         return Q_(magnitude, semantic_catalog().units[self.output.unit].pint)
 
 
+#: What stands for the colon of a personal key in an identifier, and what
+#: surrounds the code of another character an identifier cannot hold: two
+#: letters for Python, that no key is expected to contain.
+_COLON, _CODE = "\u02d0", "\u02d1"
+_UNFIT = re.compile(r"[^A-Za-z0-9_]|^_|(?<=_)_|_$")
+_CODED = re.compile(f"{_CODE}([0-9a-f]+){_CODE}")
+
+
+def _qualify(written: str, key: str) -> str:
+    """An identifier qualified by the key of the entry that defines it.
+
+    ``A__sonntag1990_magnus``. A key may hold what an identifier cannot, such
+    as the colon of a personal key: it is coded, and so is an underscore at an
+    end or after another, so that the last ``__`` is always the separator.
+    Two entries never give the same name, and :func:`_unqualified` reads it
+    back.
+    """
+    coded = _UNFIT.sub(
+        lambda m: _COLON if m[0] == ":" else f"{_CODE}{ord(m[0]):x}{_CODE}", key
+    )
+    return f"{written}__{coded}"
+
+
+def _unqualified(identifier: str) -> tuple[str, str] | None:
+    """The identifier as written and the key that qualifies it, if one does."""
+    written, _, coded = identifier.rpartition("__")
+    if not written or coded.isdigit():
+        return None
+    key = _CODED.sub(lambda m: chr(int(m[1], 16)), coded.replace(_COLON, ":"))
+    return written, key
+
+
 def _origin(formulation: Formulation, identifier: str) -> tuple[str, str]:
     """Where a coefficient or a constant of a formulation comes from.
 

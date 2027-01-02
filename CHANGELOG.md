@@ -535,6 +535,15 @@ and this project adheres to
   the units had one zero. No formulation of the catalog was in this case.
 - Newton's method follows a variable that an equation takes in a
   logarithmic unit (dBZ) and another holds in a linear one.
+- A condition with two bounds (`a <= x < b`) accepts an array for one bound
+  and a number for the other.
+- The units of a formulation that holds the root of a square, which SymPy
+  writes as an absolute value, are checked and inferred: the absolute value
+  was taken for a pure number.
+- A formulation of a personal catalog may call another of its catalog that
+  has coefficients: it did not load.
+- The derivative of an absolute value raises `DerivationError`, which says
+  what is not differentiated.
 
 ## [0.12.0] - 2026-12-28
 
