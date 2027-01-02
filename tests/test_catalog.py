@@ -584,6 +584,11 @@ def test_every_declared_unit_is_listed_with_its_reason() -> None:
         ("us_cfr_deciview_index", "b_0"): "stated",
         # Seconds, which the source does not write.
         ("blondel1911_effective_intensity", "a"): "added",
+        # Candles and a constant in 1/mile there; a density left out.
+        ("rasmussen1999_daytime_visual_range", "C_DB"): "added",
+        ("rasmussen1999_daytime_visual_range", "I_0"): "added",
+        ("rasmussen1999_daytime_visual_range", "mi"): "added",
+        ("rasmussen1999_snowfall_rate", "rho_w"): "added",
         # The density of the water, a number of the source.
         ("snow_water_equivalent", "rho_w"): "stated",
         # One number of a ratio says the unit of the others.

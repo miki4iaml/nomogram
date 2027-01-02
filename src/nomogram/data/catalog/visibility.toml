@@ -171,12 +171,39 @@ specialization_of = "DimensionlessRatio"
 bounds = { low = 0, high = inf, unit = "UNITLESS", criterion = "A ratio of two extinctions." }
 description = "Extinction by the particles of a salt at the humidity of the air, over their extinction once dry, f(RH): 1 in dry air, larger as the particles take up water."
 
+[kinds.DaytimeVisualRange]
+label = "Daytime Visual Range of a Black Object"
+specialization_of = "Length"
+bounds = { low = 0, high = inf, unit = "M", criterion = "A distance." }
+description = "Greatest distance at which a black object can be seen against the horizon sky, for the contrast threshold the formulation states. The visibility, for 0.02, and the meteorological optical range, for 0.05, each have a kind."
+
+[kinds.SnowflakeDensityTimesDiameter]
+label = "Density of Snowflakes Times Their Diameter"
+specialization_of = "MassPerArea"
+bounds = { low = 0, high = inf, unit = "KiloGM-PER-M2", criterion = "A mass over an area." }
+description = "Product C_3 of the bulk density of a snowflake and of its diameter, nearly the same for the flakes of all sizes of one type of snow: larger for wet or rimed snow than for dry snow."
+
+[kinds.SnowflakeFallSpeed]
+label = "Terminal Fall Speed of Snowflakes"
+specialization_of = "Speed"
+bounds = { low = 0, high = inf, unit = "M-PER-SEC", criterion = "Counted downward." }
+description = "Mean speed at which the snowflakes fall in still air once the drag balances their weight."
+
 [kinds.DeciviewIndex]
 label = "Deciview Index"
 specialization_of = "DimensionlessRatio"
 description = "Index of the haze, ten times the natural logarithm of the extinction coefficient over 10 Mm-1: 0 for air nearly free of particles, 10 more each time the extinction is multiplied by 2.72. A number, which the regulation counts in deciviews."
 
 # --- References -------------------------------------------------------
+
+[references.rasmussen1999]
+authors = "Rasmussen, R. M.; Vivekanandan, J.; Cole, J.; Myers, B.; Masters, C."
+year = 1999
+title = "The Estimation of Snowfall Rate Using Visibility"
+container = "Journal of Applied Meteorology 38, 1542-1563"
+doi = "10.1175/1520-0450(1999)038<1542:TEOSRU>2.0.CO;2"
+status = "verified"
+note = "Sections 4a and 6 read (pp. 1550 to 1552, 1560 and 1561), equations 2 to 13 and 20 to 25, 13 and 25 on the page images."
 
 [references.faa_e_2772b]
 authors = "Federal Aviation Administration"
@@ -1007,6 +1034,64 @@ reference = "itu_r_f2106_1"
 equation = "11"
 note = "Page 15, which derives the intensity of the snow from that of the rain: a depth of water."
 notation = { Gamma = '\mathrm{Att}_\mathrm{snow}', lambda_ = '\lambda' }
+
+[formulations.rasmussen1999_snowfall_rate]
+label = "Snowfall rate from the visibility, for aggregated snow (Rasmussen et al. 1999)"
+expression = "a * C_3 * V_t / (rho_w * Vis)"
+fixed_units = false
+note = "For snowflakes, not for single crystals. The source takes C_3 = 0.017 g/cm2 and V_t = 1 m/s for dry snow, 0.072 g/cm2 and 2 m/s for wet or rimed snow. At 2 mm/h its text gives 0.3 km and 2.6 km: the equation as printed gives 0.40 km and 3.4 km, 1.3 times as much. The factor 1.3 follows from its equations 3, 5 and 12, as 3.912 / 3."
+output = { identifier = "S", kind = "SnowfallRate", unit = "MilliM-PER-HR", description = "Liquid equivalent snowfall rate" }
+inputs = [
+  { identifier = "Vis", kind = "Visibility", unit = "M", description = "Visibility by day" },
+  { identifier = "C_3", kind = "SnowflakeDensityTimesDiameter", unit = "GM-PER-CentiM2", description = "Density of the snowflakes times their diameter" },
+  { identifier = "V_t", kind = "SnowflakeFallSpeed", unit = "M-PER-SEC", description = "Mean fall speed of the snowflakes" },
+]
+keywords = ["snow", "snowflake", "snow intensity", "aviation", "deicing"]
+
+[formulations.rasmussen1999_snowfall_rate.coefficients]
+a = 1.3
+rho_w = { value = 1000, unit = "KiloGM-PER-M3", unit_basis = "added", note = "Density of water, 1 g/cm3 in the source, which leaves it out of the equation." }
+
+[[formulations.rasmussen1999_snowfall_rate.citations]]
+reference = "rasmussen1999"
+equation = "13"
+note = "Page 1552."
+notation = { V_t = '\overline{V}_t', Vis = '\mathrm{Vis}' }
+assumptions = [
+  { text = "The sizes of the snowflakes follow a gamma distribution, which cancels out (pp. 1550 and 1552).", names = ["gamma_size_distribution"] },
+  { text = "The snowflakes are spheres (p. 1550).", names = ["spherical_particles"] },
+  "The extinction cross section of a snowflake is twice its geometric one (p. 1550).",
+  "The density of a snowflake is inversely proportional to its diameter (p. 1552).",
+]
+
+[formulations.rasmussen1999_daytime_visual_range]
+label = "Daytime visual range from that of a light at night (Rasmussen et al. 1999)"
+expression = "ln(epsilon) * V_n / ln(C_DB * (V_n / mi) / I_0)"
+fixed_units = true
+note = "For one extinction coefficient, with the parameters of the automatic stations of the United States (ASOS). In fog or snow the light is seen from farther at night than a black object by day, about twice as far for 800 m by day; the two are equal near 26 km. The source writes the distances in miles."
+output = { identifier = "V_d", kind = "DaytimeVisualRange", unit = "M", description = "Distance at which a black object is just visible by day" }
+inputs = [
+  { identifier = "V_n", kind = "VisualRangeOfLight", unit = "M", description = "Distance at which the light is just visible at night" },
+]
+domains = [{ bounds = { V_n = [0, 478971] }, criterion = "Beyond I_0 / C_DB, 298 miles, the light could not be seen even through air without extinction." }]
+keywords = ["night", "ASOS", "snow intensity", "Allard", "Koschmieder"]
+
+[formulations.rasmussen1999_daytime_visual_range.coefficients]
+epsilon = { value = 0.055, note = "Contrast threshold." }
+I_0 = { value = 25, unit = "CD", unit_basis = "added", note = "Intensity of the light; the source writes 25 candles." }
+C_DB = { value = 0.084, unit = "CD", unit_basis = "added", note = "In candelas per mile: the illuminance threshold is this constant over the range at night in miles (Douglas and Booker). The source writes 1/mile." }
+mi = { value = 1609.344, unit = "M", unit_basis = "added", note = "The statute mile, in which the source writes the ranges." }
+
+[[formulations.rasmussen1999_daytime_visual_range.citations]]
+reference = "rasmussen1999"
+equation = "25"
+note = "Page 1561, from Koschmieder's law (21) and the simplified law of Allard (24)."
+notation = { epsilon = '\epsilon', C_DB = 'C_{\mathrm{DB}}', I_0 = 'I_o' }
+assumptions = [
+  { text = "The extinction coefficient is the mean along the path, the same by day and at night (pp. 1560 and 1561).", names = ["homogeneous_extinction_path"] },
+  "The light is a point source (p. 1561).",
+  "The illuminance threshold of the eye is inversely proportional to the range at night (equation 23).",
+]
 
 # --- Trade terms ------------------------------------------------------
 

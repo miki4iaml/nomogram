@@ -161,6 +161,9 @@ and this project adheres to
   F.2106-1); the extinction by haze from its particles (IMPROVE, original
   equation) and the deciview index (40 CFR 51.301). The units Mm-1, m2/g
   and m3/kg, and the QUDT kind of the specific volume.
+- Family `visibility`: the snowfall rate from the visibility, for dry or wet
+  snowflakes, and the visual range by day from that of a light at night, for
+  the same air (Rasmussen et al. 1999).
 - The units and the QUDT kinds of hydrology: the year (365.25 days), the
   depths of water per day, year or hour, areas and discharges, the
   L/(s ha) of the drainage of rain, the tonne per hectare; links to the CF
